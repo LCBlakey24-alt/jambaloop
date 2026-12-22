@@ -20,8 +20,7 @@ function cabinet(s, escape) {
   const count=drawers?sealed.size:s.party.submissions, total=drawers?roster.length:s.party.responseTarget;
   return `<div class="rare-wait rare-cabinet">${vaultSeal}<div class="answer-wall">
     ${drawers?`<ul class="face-wall" aria-label="Contestant drawers">${drawers}</ul>`:''}
-    <p role="status"><strong>${count}</strong> of ${total} responses locked</p></div>
-    <p>Answers stay sealed until review or reveal.</p></div>`;
+    <p role="status"><strong>${count}</strong> of ${total} responses locked</p></div></div>`;
 }
 
 function rarityReason(group, panelSize) {
@@ -90,16 +89,16 @@ export function rareFindView(s,{host,canControl,escape,icons,reply}){
  const phase=s.phase,write=phase==='rare-write',review=phase==='rare-review',reveal=phase==='rare-reveal',finished=phase==='finished';
  const header=host?`<header class="rare-head"><span class="rare-wordmark">RARE<span>FIND</span></span>
    <span class="rare-round">ROUND ${s.index+1} / ${s.total}</span>
-   <span class="rare-status">${write?'SEEK AN ANSWER':review?'HOST REVIEW':reveal?'RARITY REVEAL':'GAME COMPLETE'}</span></header>`
+   ${write?'':`<span class="rare-status">${review?'HOST REVIEW':reveal?'RARITY REVEAL':'GAME COMPLETE'}</span>`}</header>`
    : finished?'':`<span class="rare-round">Round ${s.index+1} of ${s.total}</span>`;
  let stage='',footer='';
  if(finished){
   stage=finalRows(s,escape,host);
   if(canControl)footer=`<div class="rare-footer">${replayButtons(s,icons)}</div>`;
  }else{
-  const prompt=`<div class="rare-prompt"><span class="rare-eyebrow">${escape(p.category)} · ${p.panelSize ? 'UK RESEARCH PANEL' : 'ROOM RARITY'}</span> ${questionLevelBadge(p.difficulty)}
+  const prompt=`<div class="rare-prompt"><span class="rare-eyebrow">${escape(p.category)}</span>
     <h1>${escape(p.prompt)}</h1>
-    <p>${p.panelSize?(review?'Match a spelling to its listed answer for full credit. An unlisted valid answer earns 20 base points.':write?'Choose quietly. Score more when fewer of the 20 UK participants named your answer. A shared answer costs 5 points.':'Out of 20 UK participants, how many named each answer in one minute?'):write?'Try for a valid answer nobody else will choose. Unique: 200 pts · two matches: 100 each · 3+: 50 each.':
+    <p${write&&s.index>0?' hidden':''}>${p.panelSize?(review?'Match a spelling to its listed answer for full credit. An unlisted valid answer earns 20 base points.':write?'Choose quietly. Score more when fewer of the 20 UK participants named your answer. A shared answer costs 5 points.':'Out of 20 UK participants, how many named each answer in one minute?'):write?'Try for a valid answer nobody else will choose. Unique: 200 pts · two matches: 100 each · 3+: 50 each.':
       review?'Unrecognised entries must be checked before any round results can be revealed.':
       'These are the real submissions from your room. Different spellings of accepted answers count together.'}</p></div>`;
   let body='';

@@ -93,7 +93,7 @@ export function catchUpView(state, { host, canControl, escape, icons }) {
         <b class="catch-count" data-catch-count>${party.count}</b>${party.chasing ? `<div class="catch-need"><small>TO BEAT</small><strong>${party.target}</strong></div>` : ''}
         <div class="catch-clock"><small>${party.seconds?'TIME LEFT':'UNTIMED LEG'}</small><span id="timer" class="timer"></span></div></div>${track(party, turn)}`;
     if (host) {
-      body = `<header class="catch-head is-live"><span class="catch-kicker">${kicker}</span> ${questionLevelBadge(party.question.difficulty)}</header>${scoreboard}
+      body = `<header class="catch-head is-live"><span class="catch-kicker">${kicker}</span></header>${scoreboard}
         <h2 class="catch-question">${escape(party.question.prompt)}</h2>
         <ol class="catch-options">${party.question.options.map((option, index) => `<li data-option="${index}"><i>${letters[index]}</i><span>${escape(option)}</span></li>`).join('')}</ol>${last}${next(party.seconds?'Stop the clock':'End leg')}`;
     } else if (party.canAnswer) {

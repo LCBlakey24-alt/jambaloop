@@ -54,6 +54,7 @@ import { relicAllowedVariants } from './relic-riot-voice.js';
 import { musicFor, titleStingFor } from './game-media.js';
 import { playChiptune, playCue, playTick, playRulerTick, playTowerImpact } from './sound-cues.js';
 import { duckMusic, muteMusicForFilm, playMusic, playSfx, preloadSfx, stopMusic } from './sfx.js';
+import { clockTick, everydaySfx, everydaySounds, pressSound } from './everyday-sounds.js';
 import { bindPickerSwipe, gatherPhone, gatherTv, movePicker, pickerPhone, pickerTv, stepMode } from './lobby-picker.js';
 import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
 import { replyDraftKey, typingProgress, updateTypingProgress, withoutReplyCounts } from './typing-progress.js';
@@ -555,6 +556,8 @@ function renderHome() {
   if(topicCount)topicCount.textContent=String(categories.length-1);
   const gameCount=app.querySelector('[data-action="home-tab"][data-tab="games"] span');
   if(gameCount)gameCount.textContent=String(homeLauncherModes().length);
+  paintHomeSound();
+  if (soundEnabled && soundScreen()) playMusic('lobby'); else restoreSound();
 }
 
 function showHomeTab(tab) {
@@ -1944,7 +1947,7 @@ function render(s) {
       ${!host && s.playerCount > s.players.length ? `<h2>${s.teams.length ? 'Top 10 players' : 'Top 10'}</h2>` : ''}${fullLeaderboard(s.players, 'Full standings')}${s.review.length ? reviewView(s.review, escape, formatNumber) : ''}<div class="actions">${canControl ? replayButtons(s, icons) : `<button class="button outline" data-action="leave">Back to home ${icons('arrow-right')}</button>`}</div>
       ${canControl ? '' : '<p class="status">Stay here if the captain or host starts a rematch.</p>'}</div>`;
   } else if(isEstimateShow(s.mode) && s.phase==='reveal' && s.estimateReveal){
-    body=`<div class="game-panel so-close-broadcast"><div class="eyebrow">ROUND ${s.index+1}${s.mode==='wayoff'?` · ${s.stillIn} STILL IN`:` OF ${s.total}`} ${questionLevelBadge(s.question.difficulty)}</div><p class="so-close-reveal-prompt">${controllerOnly?'Round results':escape(s.question.prompt)}</p>${s.wayOut?`<div class="way-out" role="status">${s.wayOut.length?`<strong>WAY OFF!</strong> ${s.wayOut.map(row=>`<span class="way-out-player">${avatarView(row,escape)}${escape(row.name)}</span>`).join('')} ${s.wayOut.length===1?'is':'are'} out.${!host&&s.out?' That includes you.':''}`:`<strong>NOBODY IS OUT</strong> ${s.wayLevel?'Every guess was equally far.':'Not enough guesses to cut anyone.'}`}</div>`:''}${host?freeMissTvNote(s.freeMisses?.map(row=>row.name),escape):s.freeMiss?freeMissPhoneNote():''}<div id="so-close-frame" aria-live="polite"></div>${canControl?`<div class="actions so-close-reveal-actions"><button class="button outline" data-action="estimate-reveal-skip">Skip to results</button><button class="button primary" data-action="advance" hidden>${nextQuestionLabel(s)} ${icons('arrow-right')}</button></div>`:''}</div>`;
+    body=`<div class="game-panel so-close-broadcast"><div class="eyebrow">ROUND ${s.index+1}${s.mode==='wayoff'?` · ${s.stillIn} STILL IN`:` OF ${s.total}`} ${host ? '' : questionLevelBadge(s.question.difficulty)}</div><p class="so-close-reveal-prompt">${controllerOnly?'Round results':escape(s.question.prompt)}</p>${s.wayOut?`<div class="way-out" role="status">${s.wayOut.length?`<strong>WAY OFF!</strong> ${s.wayOut.map(row=>`<span class="way-out-player">${avatarView(row,escape)}${escape(row.name)}</span>`).join('')} ${s.wayOut.length===1?'is':'are'} out.${!host&&s.out?' That includes you.':''}`:`<strong>NOBODY IS OUT</strong> ${s.wayLevel?'Every guess was equally far.':'Not enough guesses to cut anyone.'}`}</div>`:''}${host?freeMissTvNote(s.freeMisses?.map(row=>row.name),escape):s.freeMiss?freeMissPhoneNote():''}<div id="so-close-frame" aria-live="polite"></div>${canControl?`<div class="actions so-close-reveal-actions"><button class="button outline" data-action="estimate-reveal-skip">Skip to results</button><button class="button primary" data-action="advance" hidden>${nextQuestionLabel(s)} ${icons('arrow-right')}</button></div>`:''}</div>`;
   } else if (host && s.privateQuestions) {
     const revealed = s.phase === 'reveal';
     timer = !revealed && s.ends ? '<div class="tv-clock"><span class="timer" id="timer"></span><small>TIME LEFT</small></div>' : '';
@@ -1953,8 +1956,8 @@ function render(s) {
       <div class="eyebrow">PRIVATE QUESTIONS · ROUND ${s.index + 1} OF ${s.total}</div>
       <h2>${revealed ? 'Round complete' : 'Questions are on your phones'}</h2>
       <p>${showdown ? 'Answer privately. The side with the best average wins the round.' : 'Each player gets a different question on their phone.'}</p>
-        <p class="round-value"><strong>${s.scoring.base.toLocaleString()} ${showdown ? 'personal base points' : 'base points'}</strong>${s.ends && s.scoring.bonus ? `<span>Up to +${s.scoring.bonus.toLocaleString()} for speed</span>` : ''}${s.boost > 1 ? '<span>×2 this round</span>' : ''}</p>
-      ${checkpointNote(s)}<div class="round-footer">${pauseButton}<button class="button primary" data-action="advance">${nextQuestionLabel(s)}</button></div>
+        ${s.boost > 1 ? '<p class="round-value"><strong>×2 this round</strong></p>' : ''}
+      <div class="round-footer">${pauseButton}<button class="button primary" data-action="advance">${nextQuestionLabel(s)}</button></div>
       </div>${tvRoundHud(s, timer, response, host)}</div>`;
   } else {
     const revealed = s.phase === 'reveal';
@@ -1971,7 +1974,11 @@ function render(s) {
     const base = question.basePoints;
     const bonusMax = s.ends && question.type !== 'estimate' ? board ? base * s.boardSpeed / 100 : s.scoring?.bonus : 0;
     const estimateStake = estimateRoundStake(s.mode);
-    const scoringLine = estimateStake ? `<p class="round-value"><strong>${estimateStake}</strong></p>` : base ? `<p class="round-value"><strong>${base.toLocaleString()} base ${base === 1 ? 'point' : 'points'}</strong>
+    // The TV keeps to the question (owner, 22 December 2026: "too much that goes on the TV"): what a round is worth is
+    // on the phones and the settings page, so here only a doubled round says so. So Close and Way Off, whose scoring is
+    // unusual, explain it on their first question.
+    const scoringLine = host && !(estimateStake && s.index === 0) ? s.boost > 1 ? '<p class="round-value"><strong>×2 this round</strong></p>' : ''
+      : estimateStake ? `<p class="round-value"><strong>${estimateStake}</strong></p>` : base ? `<p class="round-value"><strong>${base.toLocaleString()} base ${base === 1 ? 'point' : 'points'}</strong>
       ${bonusMax ? `<span>Up to +${bonusMax.toLocaleString()} for speed</span>` : ''}${s.boost > 1 ? '<span>×2 this round</span>' : ''}</p>` : '';
     timer = !revealed && s.ends
       ? host ? '<div class="tv-clock"><span class="timer" id="timer"></span><small>TIME LEFT</small></div>'
@@ -1993,7 +2000,7 @@ function render(s) {
       : locked ? question.type === 'estimate' ? 'Another guess was closer.' : 'Incorrect.' : 'Question closed.';
     const response = host && !revealed
       ? `<progress id="response-progress" class="response-progress" value="${s.answered}" max="${Math.max(1, responseTarget(s))}" aria-label="Players who answered"></progress>` : '';
-    const promptHelp = !revealed ? `<p class="question-guide">${host && special ? 'On your phone: ' : ''}${isEstimateShow(s.mode) ? 'Swipe the number wheel or enter a number, then lock in your guess.' : answerGuide(question.type)[1]}</p>` : '';
+    const promptHelp = !revealed && (!host || special && (s.index === 0 || question.type === 'order')) ? `<p class="question-guide">${host && special ? 'On your phone: ' : ''}${isEstimateShow(s.mode) ? 'Swipe the number wheel or enter a number, then lock in your guess.' : answerGuide(question.type)[1]}</p>` : '';
     const passedReveal = revealed && Boolean(s.twist?.passed);
     const playerFeedback = !host && (revealed || locked || sending || eliminated || passed)
       ? `<div class="player-answer-feedback" role="status" data-feedback="${revealed ? won ? 'correct' : passedReveal ? 'passed' : 'incorrect' : eliminated ? 'spectating' : locked ? 'locked' : passed ? 'passed' : 'sending'}">
@@ -2004,7 +2011,7 @@ function render(s) {
       </div>` : '';
     body = `${host ? '<div class="tv-round' + (showdown ? ' showdown-round' : '') + '">' : ''}<div class="game-panel question-panel ${revealed ? 'is-reveal' : ''}" data-question-version="${s.questionVersion ?? 0}">
       <div class="eyebrow round-kicker"><span>${knockout && s.playerCount > 1 ? (s.decider ? 'THE DECIDER' : `LEVEL ${s.level} OF 6 · QUESTION ${s.index + 1}`) : `${board ? 'TURN' : 'QUESTION'} ${s.index + 1} OF ${s.total}`}</span>
-        <span>${escape(s.quizTitle || categoryName(question.category))}</span><span>${answerGuide(question.type)[0]}</span>${questionLevelBadge(question.difficulty)}</div>
+        <span>${escape(s.quizTitle || categoryName(question.category))}</span>${host ? '' : `<span>${answerGuide(question.type)[0]}</span>${questionLevelBadge(question.difficulty)}`}</div>
       ${board || rally ? rollRecap(s) : ''}${board ? boardPrediction(s, host) : ''}${scoringLine}${twistQuestionBanner(s, { host })}${lifeInfo}
       ${ownTeam && s.playStyle === 'teams' ? `<p class="your-team" style="--team:${ownTeam.color}">Team ${escape(ownTeam.name)}${showdown ? ' · Captain ' + escape(ownTeam.captain) : ''}${showLiveScores ? ' · ' + ownTeam.score.toLocaleString() + (showdown ? (ownTeam.score === 1 ? ' round win' : ' round wins') : ' pts') : ''}</p>` : ''}
       <h2>${controllerOnly ? (revealed ? 'Answer revealed' : 'Look at the TV') : escape(s.question.prompt)}</h2>
@@ -2016,7 +2023,7 @@ function render(s) {
       <strong>${'ABCD'[index]}</strong><span>${escape(option)}${revealed && s.question.correct === index ? '<b class="answer-tick" aria-hidden="true"> ✓</b>' : ''}</span>
       ${s.breakdown ? `<small class="answer-count"><b class="vote-share">${s.answered ? Math.round(100 * s.breakdown[index] / s.answered) : 0}%</b><span>${s.breakdown[index]} ${s.breakdown[index] === 1 ? 'vote' : 'votes'}</span></small>` : ''}</button>`).join('')}</div>`}${passButton}
       ${revealed && s.question.source ? `<a class="question-source" href="${escape(s.question.source)}" target="_blank" rel="noopener noreferrer">Verified answer source</a>` : ''}
-       ${host && s.liveGuesses ? '<div class="live-guesses" data-live-guesses aria-label="Guesses, live"></div>' : ''}${checkpointNote(s)}<div class="round-footer">${host || openEstimate ? '' : `<div class="round-status"><p class="status" ${playerFeedback ? '' : 'role="status"'}>${revealed ? revealStatus + (showLiveScores ? ' Total: ' + s.player.score.toLocaleString() + ' pts.' : '') : answerStatus}</p>${revealed && s.player.streak >= 2 ? `<span class="streak-tag">${s.player.streak} in a row</span>` : ''}</div>`}
+       ${host && s.liveGuesses ? '<div class="live-guesses" data-live-guesses aria-label="Guesses, live"></div>' : ''}${host ? '' : checkpointNote(s)}<div class="round-footer">${host || openEstimate ? '' : `<div class="round-status"><p class="status" ${playerFeedback ? '' : 'role="status"'}>${revealed ? revealStatus + (showLiveScores ? ' Total: ' + s.player.score.toLocaleString() + ' pts.' : '') : answerStatus}</p>${revealed && s.player.streak >= 2 ? `<span class="streak-tag">${s.player.streak} in a row</span>` : ''}</div>`}
       ${pauseButton}
       ${canControl ? `<button class="button primary captain-next" data-action="advance">${nextQuestionLabel(s)} ${icons('arrow-right')}</button>` : ''}</div>
       </div>${host && knockout ? knockoutLadder(s, escape) : ''}${tvRoundHud(s, timer, response, host)}${host ? '</div>' : ''}${revealed && board && showLiveScores ? `<div class="game-panel round-leaders"><h2>Race standings</h2>${teamList(s, ownTeam?.id, true)}</div>` : ''}
@@ -2407,11 +2414,12 @@ function updateTimer() {
   const fill = document.querySelector('#time-fill');
   if (fill) fill.style.transform = `scaleX(${fraction})`;
   timer.closest('.tv-clock, .potato-stage-clock')?.style.setProperty('--clock-fill', `${fraction * 100}%`);
-  const final = clockTension(timer.closest('.game'), { fraction, remaining, paused: Boolean(state.pausedAt), live: state.phase === 'question' });
-  // A tick each second through the last five on the TV (sound is opt-in).
-  if (final && session?.host && soundEnabled) {
-    const beat = `${state.game}/${state.index}/${secondsLeft}`;
-    if (beat !== lastQuestionTick) { lastQuestionTick = beat; playTick(sound, true); }
+  clockTension(timer.closest('.game'), { fraction, remaining, paused: Boolean(state.pausedAt), live: state.phase === 'question' });
+  // A tick each second through the last ten on the TV, sharper in the last five, in every game with a clock.
+  const tick = session?.host && soundEnabled ? clockTick(state, remaining) : undefined;
+  if (tick) {
+    const beat = `${state.game}/${state.index}/${state.phase}/${secondsLeft}`;
+    if (beat !== lastQuestionTick) { lastQuestionTick = beat; playTick(sound, tick === 'urgent'); }
   }
   if (state.phase === 'party-potato') {
     potatoHeat(app, fraction);
@@ -2536,7 +2544,7 @@ function receive(next, current) {
   if (next.mode === 'debate' && next.phase.startsWith('debate-') && next.party?.historyId !== state?.party?.historyId)
     rememberQuestion(next.party?.historyId);
   state = next;
-  if (current.host) restoreSound();
+  if (current.host) restoreSound(); else quietController();
   prefetchGameViews(next);
   readQuestion(next);
   // Store only opaque question IDs, never answer keys or other players' data.
@@ -2602,7 +2610,7 @@ function receive(next, current) {
     if (welcome && picker.version !== welcome.version) { welcome.version = picker.version; welcomeAction('end'); }
     // Follow the room, except just after this screen moved it itself.
     // The TV ticks softly as the captain browses the games (sound on only).
-    if (current.host && soundEnabled && browsed) playSfx(sound, 'ui-tap', { volume: 0.5 });
+    if (current.host && soundEnabled && browsed && Date.now() - lastTap > 500) playSfx(sound, 'ui-tap', { volume: 0.5 });
     if (Date.now() - lastLocalPick > 700) movePicker(app, picker.mode, escape, playlistGroupSize(next));
   }
   const responseProgress = document.querySelector('#response-progress');
@@ -2797,25 +2805,75 @@ function readQuestion(next) {
 
 /** Everything that begins with Sound: the effects are fetched and the room's music starts. */
 function startSound() {
-  preloadSfx(sound, ['whoosh', 'lockin', 'drumroll', 'reveal', 'correct', 'fanfare', 'cheer', 'bell', 'wheel', 'sizzle', 'ui-tap', 'dice-shake', 'dice-throw-1', 'dice-throw-2', 'card-place-1', 'card-slide']);
+  preloadSfx(sound, [...everydaySfx, 'fanfare', 'cheer', 'bell', 'wheel', 'sizzle', 'dice-shake', 'dice-throw-1', 'dice-throw-2', 'card-slide']);
+  if (!state) return playMusic('lobby');
   roomMusic(state);
   updateRacingSound(undefined, state);
 }
 
-/** A TV that had Sound on before this page opened (a refresh, an update, back from Marble Race) has it again. */
+/** The screens that make sound: the room's TV, and the home page of anything that isn't a phone. */
+const soundScreen = () => session ? Boolean(session.host) : !smallScreen();
+/**
+ * Sound is on from the first press (owner direction, 22 December 2026: "it was too quiet"). Browsers allow none before
+ * that. Turning it off lasts for the visit, through a refresh, an update and the trip to Marble Race and back.
+ */
 let soundRestored = false;
 function restoreSound() {
   if (soundRestored) return;
+  if (!window.AudioContext || !soundWanted() || !soundScreen()) return;
   soundRestored = true;
-  if (!window.AudioContext || !soundWanted()) return;
   sound ??= new AudioContext();
   wakeSound(sound, () => {
-    if (soundEnabled || !session?.host || !state || !soundWanted()) return;
+    if (soundEnabled || !soundScreen() || !soundWanted()) return;
     soundEnabled = true;
     startSound();
-    render(state);
+    if (session && state) render(state); else paintHomeSound();
   });
 }
+/** The Sound button, on the TV and on the home page. */
+async function toggleSound() {
+  soundEnabled = !soundEnabled;
+  rememberSound(soundEnabled);
+  if (soundEnabled) {
+    sound ??= new AudioContext();
+    await sound.resume();
+    playCue(sound, state?.mode ?? 'classic', 'preview');
+    playSfx(sound, 'ui-switch', { volume: 0.5 });
+    startSound();
+  } else {
+    raceSound?.stop();
+    stopMusic();
+    stopGameCommentary();
+  }
+}
+/** This screen has become somebody's controller, so it goes quiet. */
+function quietController() {
+  if (!soundEnabled) { soundRestored = false; return; }
+  soundEnabled = false; soundRestored = false;
+  raceSound?.stop(); stopMusic(); stopGameCommentary();
+}
+/** The home page's own Sound button, for the screens that have sound. */
+function paintHomeSound() {
+  const button = document.querySelector('.nav-sound');
+  if (!button) return;
+  button.hidden = !window.AudioContext || smallScreen();
+  button.setAttribute('aria-pressed', String(soundEnabled));
+  button.setAttribute('aria-label', soundEnabled ? 'Sound on' : 'Sound off');
+  button.innerHTML = `${icons(soundEnabled ? 'volume-2' : 'volume-x')} <span>${soundEnabled ? 'Sound on' : 'Sound off'}</span>`;
+}
+// Every press and every step of the remote is heard on the TV.
+let lastTap = 0;
+document.addEventListener('click', event => {
+  if (!soundEnabled || !soundScreen()) return;
+  const owed = pressSound(event.target);
+  if (owed) playSfx(sound, owed[0], { volume: owed[1] });
+}, true);
+document.addEventListener('keydown', event => {
+  if (!soundEnabled || !soundScreen() || !/^Arrow/.test(event.key) || event.target.closest?.('input:not([type="checkbox"], [type="radio"]), textarea')) return;
+  if (Date.now() - lastTap < 90) return;
+  lastTap = Date.now();
+  playSfx(sound, 'ui-tap', { volume: 0.4 });
+}, true);
 
 /** The waiting room and the results have the house music; the game in view has its own. */
 function roomMusic(s) {
@@ -2840,6 +2898,8 @@ function soundMoments(before, next) {
   else if (next.phase !== 'finished') roomMusic(next);
   // Each game's own effects: card events, reveals and counts the TV already shows.
   for (const [name, volume, at] of gameSfxFor(before, next)) playSfx(sound, name, { volume, at });
+  // And the everyday ones: joining, readying up, answers going in, results.
+  for (const [name, volume, at] of everydaySounds(before, next)) playSfx(sound, name, { volume, at });
   if (!moved) return;
   if (before.phase === 'lobby' && gameSfx[next.mode]) preloadSfx(sound, gameSfx[next.mode]);
   // The first question arrives under the title sting, so no whoosh there.
@@ -4181,6 +4241,7 @@ document.addEventListener('click', async event => {
     }
     return;
   }
+  if (action === 'home-sound') { await toggleSound(); paintHomeSound(); return; }
   if (!session || !state) return;
   const current = session;
   // Disabling a pressed button can blur it before an SSE render arrives.
@@ -4206,19 +4267,7 @@ document.addEventListener('click', async event => {
       readQuestion(state);
       render(state);
     } else if (action === 'sound') {
-      soundEnabled = !soundEnabled;
-      rememberSound(soundEnabled);
-      if (soundEnabled) {
-        sound ??= new AudioContext();
-        await sound.resume();
-        playCue(sound, state.mode, 'preview');
-        playSfx(sound, 'ui-switch', { volume: 0.5 });
-        startSound();
-      } else {
-        raceSound?.stop();
-        stopMusic();
-        stopGameCommentary();
-      }
+      await toggleSound();
       readQuestion(state);
       render(state);
       updateTimer();

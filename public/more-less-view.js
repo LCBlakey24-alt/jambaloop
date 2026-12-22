@@ -73,7 +73,7 @@ export function moreLessView(state,{host,canControl,escape,icons}) {
     : '<p class="moreless-status">Choose your answer.</p>';
   return `<section class="game-panel moreless-stage">
     ${host ? '' : '<div class="moreless-scale" aria-hidden="true"></div>'}
-    <header><p class="moreless-kicker">MORE OR LESS · ${p.style==='elimination'?'ELIMINATION':'POINTS'}</p><span>ROUND ${state.index+1} / ${state.total}</span>${questionLevelBadge(p.difficulty)}</header>
+    <header><p class="moreless-kicker">MORE OR LESS${host?'':` · ${p.style==='elimination'?'ELIMINATION':'POINTS'}`}</p><span>ROUND ${state.index+1} / ${state.total}</span>${host?'':questionLevelBadge(p.difficulty)}</header>
     <h1>${escape(p.prompt)}</h1><div class="moreless-options">${options}</div>
     ${status}${action(reveal?(p.lastRound||state.index+1>=state.total?'Final results':'Next question'):'Reveal answer')}
   </section>`;

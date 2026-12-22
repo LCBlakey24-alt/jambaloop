@@ -93,15 +93,15 @@ export function readScreenChoice(search = globalThis.location?.search ?? '') {
 }
 
 /* ----------------------------------------------------------- sound -- */
-// Sound stays opt-in, but one press lasts for the visit: it survives a refresh, an update and the move between the
-// lobby and Marble Race, which is a page of its own. It ends when the tab closes.
+// Sound is on for the TV unless somebody turns it off (owner direction, 22 December 2026). Turning it off lasts for the
+// visit: it survives a refresh, an update and the move between the lobby and Marble Race, which is a page of its own.
 const SOUND = 'jambaloop-sound';
-export const soundWanted = () => { try { return sessionStorage.getItem(SOUND) === '1'; } catch { return false; } };
+export const soundWanted = () => { try { return sessionStorage.getItem(SOUND) !== '0'; } catch { return true; } };
 export function rememberSound(on) { try { sessionStorage.setItem(SOUND, on ? '1' : '0'); } catch { /* this page only */ } }
 
 /** Wake an audio context on a fresh page. A browser that wants a press first is given the next one. */
 export function wakeSound(context, done, env = globalThis) {
-  const nudge = event => { if (!event.target?.closest?.('[data-action="sound"], #marble-sound')) context.resume(); };
+  const nudge = event => { if (!event.target?.closest?.('[data-action="sound"], [data-action="home-sound"], #marble-sound')) context.resume(); };
   const types = ['pointerup', 'keydown'];
   types.forEach(type => env.addEventListener(type, nudge, true));
   return context.resume().then(() => { types.forEach(type => env.removeEventListener(type, nudge, true)); done(); }).catch(() => {});

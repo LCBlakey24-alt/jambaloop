@@ -33,11 +33,11 @@ function castDesk(role, player, { active, own, escape }) {
     '</small><strong>'+name+'</strong></div></article>';
 }
 
-function questionPanel(party,escape) {
+function questionPanel(party,escape,host) {
   const question=party.question;
   if(!question) return '';
   return '<div class="spotlight-question"><span class="spotlight-topic">'+escape(party.topic||'MIXED BAG')+
-    '</span> '+questionLevelBadge(question.difficulty)+'<h2>'+escape(question.prompt)+'</h2></div>';
+    '</span> '+(host?'':questionLevelBadge(question.difficulty))+'<h2>'+escape(question.prompt)+'</h2></div>';
 }
 
 function optionsPanel(party,phase,{host,escape}) {
@@ -137,7 +137,7 @@ export function spotlightView(state,{host,canControl,escape,icons}) {
       ||phase==='spotlight-answer'&&party.contestantTurn&&party.contestantSubmitted
       ||!host&&!revealed&&party.yourGuess;
     const ownAlong=!host&&revealed&&party.yourGuess?'<p class="spotlight-along-note" role="status">'+(party.yourGuess.right?'Your play-along guess was right.':'Your play-along guess missed.')+'</p>':'';
-    content='<div class="spotlight-question-stage">'+questionPanel(party,escape)+privateHint+
+    content='<div class="spotlight-question-stage">'+questionPanel(party,escape,host)+privateHint+
       (host?'':roleMessage)+optionsPanel(party,phase,{host,escape})+(host?roleMessage:'')+
       (locked?'<p role="status" class="spotlight-locked">Your selection is locked in.</p>':'')+
       revealSummary+ownAlong+source+'</div>';

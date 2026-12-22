@@ -178,7 +178,7 @@ try{
       // A short valid answer can also be an avatar initial or the lock count.
       // Whitelist the entire visible cabinet instead of searching it for that word.
       const visibleCabinet=(await host.locator('.rare-cabinet').innerText()).replace(/\s+/g,' ').trim();
-      assert.match(visibleCabinet,/^A Alex ✓ Sealed B Bailey … Writing C Charlie … Writing 1 of 3 responses locked Answers stay sealed until review or reveal\.$/,'The neutral TV exposes only contestant names and their lock status');
+      assert.match(visibleCabinet,/^A Alex ✓ Sealed B Bailey … Writing C Charlie … Writing 1 of 3 responses locked$/,'The neutral TV exposes only contestant names and their lock status');
 
       await answer(keys[1],round,round===0?single:prompt.answers[0]);
       await answer(keys[2],round,round===0?common:prompt.answers[1]);

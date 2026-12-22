@@ -31,7 +31,7 @@ test('So Close picker handles bounds and hides actual number while guessing',()=
   assert.doesNotMatch(phone,/917/);
   const tv=soCloseView({unit:'metres',correct:917},{host:true},String);
   assert.doesNotMatch(tv,/917|1,000|RANGE</);
-  assert.match(tv,/NO RANGE · NO CLUES/);
+  assert.match(tv,/Answer in metres/);
   const locked=soCloseView(question,{selection:500},String);
   assert.match(locked,/GUESS LOCKED/);
   assert.doesNotMatch(locked,/submit-special/);

@@ -206,19 +206,21 @@
     align-content:stretch;
   }
   body.playing .game.host-screen[data-mode="edge"] > .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]) {
-    grid-template-columns:minmax(260px, .7fr) minmax(0, 1fr);
-    grid-template-rows:minmax(0, 1fr) auto auto;
+    grid-template-columns:minmax(300px, .82fr) minmax(0, 1fr);
+    grid-template-rows:auto auto minmax(0, 1fr) auto;
   }
   .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]) > .edge-strip {
     grid-area:1 / 1;
     align-self:start;
   }
-  .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]) > .edge-main {
-    grid-area:1 / 2 / 4 / 3;
-  }
+  /* The tray has the right-hand side to itself; the points sit under the question, where there was empty space
+     (owner, 22 December 2026: the tray was too small to follow from the sofa). */
+  .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]) > .edge-main { display:contents; }
+  .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]) .edge-stage { grid-area:1 / 2 / 5 / 3; }
+  .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]) .edge-board { grid-area:3 / 1; align-self:start; max-height:100%; }
   .game.host-screen[data-mode="edge"] .edge-tv > .edge-order-row { grid-area:2 / 1; }
   .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]) > .edge-actions {
-    grid-area:3 / 1;
+    grid-area:4 / 1;
     justify-content:flex-start;
   }
   .game.host-screen[data-mode="edge"] .edge-tv .edge-main {

@@ -136,6 +136,8 @@
 {"game":"soclose","prompt":"What is the Moon’s diameter, to the nearest kilometre?","answer":"3475 km","method":"fetched","sources":["https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html"],"groups":["weak"]},
 {"game":"soclose","prompt":"What is the total height of Angel Falls in Venezuela, the world’s highest waterfall, to the nearest metre?","answer":"979 metres","method":"reference","sources":["https://en.wikipedia.org/wiki/Angel_Falls"],"groups":["weak"]},
 {"game":"soclose","prompt":"What is the wingspan of the Angel of the North sculpture, in metres?","answer":"54 metres","method":"reference","sources":["https://en.wikipedia.org/wiki/Angel_of_the_North"],"groups":["weak"]},
+{"game":"trivia","prompt":"How many small squares are on a standard chessboard?","answer":"64 squares","method":"fetched","sources":["https://handbook.fide.com/chapter/E012023"],"groups":["sources"],"checkedOn":"2026-12-22"},
+{"game":"trivia","prompt":"How many small squares are there on a chessboard?","answer":"64","method":"fetched","sources":["https://handbook.fide.com/chapter/E012023"],"groups":["sources"],"checkedOn":"2026-12-22"},
 {"game":"trivia","prompt":"“Silent Night” was first performed in Austria.","answer":"true","method":"reference","sources":["https://en.wikipedia.org/wiki/Silent_Night"],"groups":["sample"]},
 {"game":"trivia","prompt":"A £48 board game is reduced by one eighth of its price. What is the new price?","answer":"£42","method":"definition","sources":[],"groups":["sample"]},
 {"game":"trivia","prompt":"A bag with 5 red and 15 blue counters contains 25% red counters.","answer":"true","method":"definition","sources":[],"groups":["sample"]},

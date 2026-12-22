@@ -62,16 +62,6 @@
 }
 .twist-card strong { font-size: 1.35rem; line-height: 1.1; }
 .twist-card small { font-size: .95rem; line-height: 1.35; }
-/* While the wheel turns, the twist waits for the landing. */
-.twist-card.is-landing {
-  animation: twist-land .45s ease-out both;
-  animation-delay: var(--twist-delay, 0ms);
-}
-@keyframes twist-land {
-  from { opacity: 0; transform: scale(.85); }
-  to { opacity: 1; transform: none; }
-}
-
 /* Dice Rally: the phone's one action before the roll. */
 .ride-choice {
   display: grid;
@@ -190,7 +180,4 @@
   .ride-choice { margin-top: .4rem; }
   .ride-option { min-height: 0; padding: .3rem .4rem; gap: 0; }
   .ride-own { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .twist-card.is-landing { animation: none; }
 }

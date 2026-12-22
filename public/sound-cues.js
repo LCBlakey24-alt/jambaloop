@@ -91,6 +91,56 @@ export function playRulerTick(context, landing = false) {
   oscillator.stop(start + .035);
 }
 
+let clickBuffer;
+let clickContext;
+/**
+ * Spin the Wheel's pointer clicking over each slice, `times` in milliseconds from now: a soft whirr while the wheel is
+ * fast, then louder single clicks as it slows. Returns a function that silences whatever is still to come.
+ */
+export function playWheelTicks(context, times) {
+  if (context?.state !== 'running' || !times.length) return () => {};
+  if (clickContext !== context) {
+    clickBuffer = context.createBuffer(1, Math.ceil(context.sampleRate * .05), context.sampleRate);
+    const samples = clickBuffer.getChannelData(0);
+    for (let at = 0; at < samples.length; at++) {
+      const time = at / context.sampleRate;
+      samples[at] = (Math.sin(2 * Math.PI * 1500 * time) * .7 + Math.sin(2 * Math.PI * 620 * time) * .3) * Math.exp(-time * 130);
+    }
+    clickContext = context;
+  }
+  const out = context.createGain();
+  out.connect(context.destination);
+  const start = context.currentTime + .02;
+  for (const [index, at] of times.entries()) {
+    const click = context.createBufferSource();
+    const level = context.createGain();
+    const gap = at - (times[index - 1] ?? at - 45);
+    level.gain.value = Math.min(1, (.1 + Math.min(.14, gap / 2600)) * lift);
+    click.buffer = clickBuffer;
+    click.connect(level).connect(out);
+    click.start(start + at / 1000);
+  }
+  return () => out.disconnect();
+}
+
+/** The wheel stops: a low knock and three rising bells. */
+export function playWheelLanding(context) {
+  if (context?.state !== 'running') return;
+  const start = context.currentTime + .01;
+  for (const [frequency, at, length, amount, wave] of [[150, 0, .22, .16, 'sine'], [659, .04, .5, .075, 'triangle'], [831, .15, .5, .075, 'triangle'], [988, .26, .9, .085, 'triangle']]) {
+    const tone = context.createOscillator();
+    const volume = context.createGain();
+    tone.type = wave;
+    tone.frequency.value = frequency;
+    volume.gain.setValueAtTime(.001, start + at);
+    volume.gain.exponentialRampToValueAtTime(amount * lift, start + at + .015);
+    volume.gain.exponentialRampToValueAtTime(.001, start + at + length);
+    tone.connect(volume).connect(context.destination);
+    tone.start(start + at);
+    tone.stop(start + at + length + .02);
+  }
+}
+
 export function playTowerImpact(context, hit) {
   if (context?.state !== 'running') return;
   const start = context.currentTime;

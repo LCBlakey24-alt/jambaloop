@@ -18,18 +18,17 @@ import { rideOutcome } from './quiz-twists-view.js';
 import { classicSentence, classicSteps, twistModes, usesTwists } from './quiz-twists.js';
 import { letteringOn, wheelColours } from './wheel-colours.js';
 
-export function wheelView(state, { handset = false } = {}) {
+export function wheelView(state, { handset = false, labels = !handset } = {}) {
   const entries = wheelCategories(state.includeChristmas);
   const slice = 360 / entries.length;
   // Dealt round the whole circle, so no slice ever sits beside its own colour (public/wheel-colours.js).
   const inks = wheelColours(entries.length);
   const colors = inks.map((ink, index) => `${ink} ${index * slice}deg ${(index + 1) * slice}deg`).join(',');
   const selected = entries.findIndex(([id]) => id === state.motion?.category);
-  const turn = 360 * 5 - selected * slice;
   return `<div class="wheel-frame${handset ? ' wheel-handset' : ''}" role="img" aria-label="${selected < 0 ? 'Category wheel ready to spin' : 'Category wheel landing on ' + categoryName(state.motion.category)}">
     <div class="wheel-pointer"></div>
-    <div class="wheel-disk ${selected < 0 ? '' : 'spinning'}" style="--wheel-colors:${colors};--wheel-slice:${slice}deg;--wheel-start:${-slice / 2}deg;--wheel-turn:${turn}deg">
-      ${handset ? '' : entries.map(([, , , , , short], index) => `<span class="wheel-label" style="--wheel-letter:${letteringOn(inks[index])};--angle:${index * slice}deg;--flip:${index * slice > 180 ? 180 : 0}deg">${short}</span>`).join('')}
+    <div class="wheel-disk" style="--wheel-colors:${colors};--wheel-slice:${slice}deg;--wheel-start:${-slice / 2}deg">
+      ${!labels ? '' : entries.map(([, , , , , short], index) => `<span class="wheel-label" style="--wheel-letter:${letteringOn(inks[index])};--angle:${index * slice}deg;--flip:${index * slice > 180 ? 180 : 0}deg">${short}</span>`).join('')}
     </div>
     <span class="wheel-hub">✦</span>
   </div>`;

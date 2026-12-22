@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pinfall Party | Physics lab</title>
+<style>
+:root{color-scheme:dark;background:#07111d;color:#f5f9ff;font-family:system-ui,sans-serif;font-size:16px}
+body{margin:0;padding:clamp(8px,3vw,32px)}main{max-width:900px;margin:auto}
+h1{font-size:clamp(1.4rem,4vw,2.2rem);margin:0}.sub{font-size:.9rem;color:#b7cad8;margin:.3rem 0 1rem}
+.layout{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr) minmax(260px,1fr)}
+section{min-width:0;border:1px solid #364c60;background:#13263a;padding:1rem;border-radius:16px}
+canvas{display:block;width:100%;height:auto;background:#111a23;border-radius:8px}
+label{display:block;margin:.9rem 0 .35rem}input[type=range]{width:100%;margin:0;height:44px;accent-color:#68e7b9}
+.meter{position:relative;background:#3f4b62;border-radius:6px;height:8px;overflow:hidden}.zone{position:absolute;top:0;height:100%;background:#68e7b9}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:.7rem}button{font:inherit;font-weight:650;color:#08141e;background:#68e7b9;border:0;border-radius:12px;padding:10px 14px;min-height:44px;flex:1}
+button.alt{color:#e6edf5;background:#304d63}button:disabled{opacity:.5}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+output{color:#b7cad8;font-weight:700}#status{min-height:2.8em}table{width:100%;border-collapse:collapse;text-align:center}th,td{padding:.4rem;border-bottom:1px solid #364c60}
+@media(max-width:620px){.layout{grid-template-columns:1fr}.sub{font-size:.8rem}section{padding:.65rem}canvas{max-height:46vh;object-fit:contain}}
+</style></head><body><main><h1>Pinfall Party: Physics practice</h1>
+<p class="sub">Experimental three-frame Classic bowling. Local only. Physical pin collisions; no impact on live games.</p>
+<div class="layout"><section aria-label="Lane replay"><canvas id="lane" width="360" height="570" aria-label="Top-down bowling lane and moving pins"></canvas></section>
+<section aria-label="Controls and score"><p id="shot">Loading the practice rack…</p>
+<label for="aim">Aim: <output id="aimValue">0.00</output></label><input id="aim" type="range" min="-1" max="1" step=".005" value="0">
+<label for="power">Power: <output id="powerValue">0%</output></label><div class="meter"><div class="zone" id="zone"></div></div>
+<input id="power" type="range" min="0" max="1" step=".005" value=".7"><p class="sub">Below green curves left; above green curves right. Inside green follows your aim.</p>
+<div class="controls"><button id="timed">Start timed aim</button><button class="alt" id="bowl">Bowl selected values</button></div>
+<div class="controls"><button class="alt" id="replay" disabled>Replay last ball</button><button class="alt" id="skip" disabled>Skip replay</button><button class="alt" id="reset">Reset</button></div>
+<p id="status" role="status" aria-live="polite"></p><table><thead><tr><th>Frame</th><th>Marks</th><th>Score</th></tr></thead><tbody id="scores"></tbody></table><p id="total"></p>
+</section></div></main><script type="module" src="/practice-ui.mjs"></script></body></html>

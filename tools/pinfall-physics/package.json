@@ -2,6 +2,12 @@
   "name": "jambaloop-pinfall-physics-lab",
   "private": true,
   "type": "module",
-  "scripts": {"test": "node --test verify.mjs"},
-  "dependencies": {"@dimforge/rapier3d-compat": "0.21.0"}
+  "scripts": {
+    "test": "node --test verify.mjs practice.test.mjs",
+    "practice": "node practice-server.mjs",
+    "balance:practice": "node balance-practice.mjs"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0"
+  }
 }

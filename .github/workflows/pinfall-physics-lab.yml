@@ -1,0 +1,25 @@
+name: Pinfall physical bowling lab
+on:
+  pull_request:
+    paths:
+      - 'tools/pinfall-physics/**'
+      - 'public/strike-meters.js'
+      - 'public/strike-sim.js'
+      - 'public/strike-score.js'
+      - '.github/workflows/pinfall-physics-lab.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-practice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix tools/pinfall-physics
+      - run: npm test --prefix tools/pinfall-physics
+      - run: node --check tools/pinfall-physics/practice-ui.mjs
+      - run: node --check tools/pinfall-physics/practice-server.mjs
+      - run: npm run balance:practice --prefix tools/pinfall-physics

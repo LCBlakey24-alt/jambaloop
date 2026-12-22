@@ -87,3 +87,8 @@ test('the harness that photographs quiz results insists every game reaches them'
   const harness = readFileSync(new URL('../scripts/screen-phases-browser.mjs', import.meta.url), 'utf8');
   assert.match(harness, /if \(s\.phase !== 'finished'\) problems\.push/);
 });
+test('Don\'t Look! never labels a word "Act it out" in a round where acting is not allowed', async () => {
+  const { deckLabel } = await import('../public/dont-look-view.js');
+  assert.equal(deckLabel('Act it out'), 'An action');
+  assert.equal(deckLabel('Animals'), 'Animals');
+});

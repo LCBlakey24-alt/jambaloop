@@ -136,8 +136,8 @@ async function check(mode,count,teams=false) {
       assert.deepEqual(seen.cut,[],where+': no player is cut off');
       assert.deepEqual(expected.filter(name=>!seen.shown.includes(name)),[],where+': every player is listed');
       assert.deepEqual(seen.small,[],where+': the rows can be read across a room');
-      // The left column holds the teams and both drawers: none may be below the panel's edge.
-      const below=await tv.evaluate(()=>{ const panel=document.querySelector('.results').getBoundingClientRect(); return [...document.querySelectorAll('.results > .team-scoreboard > li, .results > details > summary')].filter(item=>item.getBoundingClientRect().bottom>panel.bottom-1).map(item=>item.textContent.replace(/\s+/g,' ').trim().slice(0,40)); });
+      // The left column holds the teams and both drawers: none may be below the panel's edge. (Some games draw their own final.)
+      const below=await tv.evaluate(()=>{ const panel=document.querySelector('.results')?.getBoundingClientRect(); return !panel?[]:[...document.querySelectorAll('.results > .team-scoreboard > li, .results > details > summary')].filter(item=>item.getBoundingClientRect().bottom>panel.bottom-1).map(item=>item.textContent.replace(/\s+/g,' ').trim().slice(0,40)); });
       assert.deepEqual(below,[],where+': the teams and drawers are on the panel');
       if(teams) assert.equal(await tv.locator('.results > .ranking > li .team-tag b').count(),expected.length,where+': every row says which team');
       assert.ok(seen.buttons.length>=2,where+': the next choices are offered');

@@ -90,6 +90,22 @@ layout differ.
 locked as "Coming Soon" and rightly has only "Full details", so the check now expects that for the locked game. Every
 other game keeps the full check (`6c4e42a`).
 
+## Also fixed the same evening
+
+- **Quiz finals with a big room (TV).** With twenty or more people the tenth name was cut off at 720p, and three or four
+  teams pushed "Full standings" and the question review below the panel. Classic Quiz, Spin the Wheel, Dice Rally, Board
+  Race, Team Showdown, Knockout, So Close and Way Off now fit with 30.
+- **Team games** put each player's side beside their name. In Board Race the top scorer is often not on the winning team,
+  so the list looked wrong. A losing phone names the winner instead of repeating "your team", and a solo racer is not
+  called a team.
+- **Knockout** counts everyone who is out, not only the ten faces it has room for.
+- **Shade** draws the winning square's ring over neighbouring guesses.
+- **Bloodmoon and Don't Look!** give a name two lines, so full names fit in small rooms.
+- **Don't Look!** labelled some words "Act it out" in the speaking-only round. The label is now "An action".
+- **Punchline Party** puts the captain's "Open voting" beside the heading, and "Lock in reply" is on the first view at
+  320×568.
+- **Sketch Sprint** gives the artist's bonus a line of its own, and **Floor Time** says how many ballots are expected.
+
 ## Found but not fixed
 
 These were seen in the pictures. They were left because the audit was cut short, or because the best answer is a
@@ -97,12 +113,7 @@ matter of taste.
 
 | Game and screen | Problem | Severity | Why it was left |
 | --- | --- | --- | --- |
-| Shade: reveal (TV) | A player's initial can sit on the winning square and hide part of its ring. [Picture](screen-audit-2026-12-22/social/open-shade-reveal.webp) | Medium | Needs a design choice: move the initials or show the ring on top |
-| Punchline Party: writing (captain's small phone) | "Open voting" sits above the prompt, before the captain has written anything, and pushes "Lock in reply" off the first view at 320×568. [Picture](screen-audit-2026-12-22/social/open-punchline-captain-phone.webp) | Medium | The button was placed there on purpose; moving it changes the captain's flow |
-| Sketch Sprint: results (TV) | The scoring line runs together: "Gwendolyn +75 Bartholomew earned +50" | Low | Ran out of time |
-| Floor Time: vote (TV) | "0 ballots locked" does not say how many are expected | Low | Ran out of time |
 | Punchline Party, Spot the Bluff, Same Page: results (TV) | The winner is announced twice, in the heading and in the banner beneath. [Picture](screen-audit-2026-12-22/social/open-punchline-results.webp) | Low | Owner's choice; see idea 1 |
-| Bloodmoon and Don't Look!: player cards (TV) | Long names are cut to about 12 letters even in small rooms | Low | Needs a layout choice |
 | Fork in the Tracks: driver decides (TV, 720p) | One run reported that remote focus landed on a "TV focus" control that was off the screen. A second full run did not | Unknown | Could not be repeated; may be a timing fault in the check |
 
 ## Not checked
@@ -110,8 +121,7 @@ matter of taste.
 - **After Hours versions**, including whether the 18+ label is on every screen during play.
 - **Rooms of 12 or more, before the final results**, in Spotlight Wheel, Brain Ladder, Top Answers, Rare Find, Floor Time
   and Bloodmoon. Spot the Bluff, Punchline Party, Fill the Blank, Same Page and Fork in the Tracks have now been played
-  through with 30. The finals of Spin the Wheel, Dice Rally, The Board, Bloodmoon and the race are not checked at that
-  size either: they need players to take turns.
+  through with 30, and so have the quizzes. Bloodmoon's final is not checked at that size.
 - **Rematch, switching games, a player joining late and refreshing mid-game.**
 - **How-to and guide screens**, captions and the written fallback when a film cannot play.
 - **Game Night playlist editor, recap, crown and score breaks.** Only the standings strip on results was seen.

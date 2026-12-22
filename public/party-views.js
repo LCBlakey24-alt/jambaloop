@@ -266,7 +266,9 @@ function socialView(state, { host, canControl, escape, reply, icons }) {
         <div class="party-hand-options">${party.redrawAvailable ? '<button class="button outline" type="button" data-action="social-redraw">Refresh my six cards</button><small>One free hand refresh each round, before you lock in.</small>' : '<small>Hand refresh already used for this round.</small>'}</div>`
       : `<form id="bluff-form"><label>Your reply<textarea name="reply" rows="3" maxlength="100" required>${escape(reply ?? '')}</textarea></label><button class="button primary" type="submit">Lock in reply</button></form>`;
     const captainVote = mode === 'punchline' && !host && canControl;
-    body = `<h1>${mode === 'cards' ? 'Complete the sentence' : 'Write a punchline'}</h1>${captainVote ? `<div class="punchline-captain-write">${next('Open voting')}</div>` : ''}${party.votePoints === 200 ? '<p class="party-final-bonus" role="status">Final round · Every vote earns double points</p>' : ''}${prompt}
+    // The captain writes too: their button shares the heading's line, so it does not push the reply off a small phone.
+    const heading = `<h1>${mode === 'cards' ? 'Complete the sentence' : 'Write a punchline'}</h1>`;
+    body = `${captainVote ? `<div class="punchline-captain-write">${heading}${next('Open voting')}</div>` : heading}${party.votePoints === 200 ? '<p class="party-final-bonus" role="status">Final round · Every vote earns double points</p>' : ''}${prompt}
       ${host ? answerWall(state, escape, 'answers in') || `<p role="status">${party.submissions} of ${party.responseTarget} entered</p>` : waiting || editor}
       ${mode === 'punchline' ? punchlinePresentationToggle(state, {canControl}) : ''}${captainVote ? '' : next('Open voting')}`;
   } else if (mode === 'punchline') {

@@ -75,3 +75,8 @@ html #app .game.player-only[data-mode="punchline"] :is(.party-vote-button, .punc
   .game[data-mode="punchline"] .punchline-spotlight,
   .game[data-mode="punchline"] .punchline-favourites { border-color: CanvasText; background: Canvas; color: CanvasText; box-shadow: none; }
 }
+
+/* The captain's phone while writing: heading and "Open voting" on one line. */
+.punchline-captain-write { display:flex; align-items:center; gap:10px; margin-block:6px 8px; }
+.punchline-captain-write > h1 { flex:1 1 0; min-width:0; margin:0; }
+.punchline-captain-write > .button { flex:none; margin:0; }

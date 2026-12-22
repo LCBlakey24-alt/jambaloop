@@ -120,12 +120,12 @@ for (const mode of games) {
   };
   if (s.phase !== question) { problems.push({ name: mode, error: 'never reached a question: ' + s.phase }); await shots('stuck'); continue; }
   await shots('question');
-  // Everyone answers: the first choice, or a middling estimate.
+  // Everyone answers: the first choice, or an estimate of their own (the most a TV has to show at once).
   if (mode === 'quizrace') await raceAnswers();
-  else for (const key of keys) {
+  else for (const [seat, key] of keys.entries()) {
     const mine = (await api('/' + code, { key })).body;
     const question = mine.question ?? {};
-    const option = question.type === 'estimate' ? Math.round(((question.min ?? 0) + (question.max ?? 100)) / 2)
+    const option = question.type === 'estimate' ? Math.round(((question.min ?? 0) + (question.max ?? 100)) / 2) + seat * 137
       : question.type === 'order' ? question.options.map((_, index) => index) : 0;
     await api('/' + code + '/answer', { key, body: { option, index: mine.index, game: mine.game, questionVersion: mine.questionVersion ?? 0 } });
   }

@@ -45,7 +45,7 @@ export function debateView(state,{host,canControl,escape,icons}){
    cue=!margin?'Tie · no points':p.guest===side?escape(p.speakers[side])+' takes the vote · guest speaker, no points'
      :escape(p.speakers[side])+' wins '+margin+' '+(margin===1?'point':'points');
  }else{
-   cue=host?p.voted+' '+(p.voted===1?'ballot':'ballots')+' locked':speaker?'The audience is voting':p.locked?'Vote locked':'Who made the better case?';
+   cue=host?p.voted+' of '+Math.max(p.voted,state.playerCount-p.speakers.length)+' ballots locked':speaker?'The audience is voting':p.locked?'Vote locked':'Who made the better case?';
  }
  const nextLabel=phase==='debate-first'?'Next speaker':phase==='debate-second'?'Open ballot':voting?'Close ballot':state.index+1<state.total?'Next debate':'Final standings';
  const instruction=`<p class="debate-cue"><span role="status">${cue}</span>${pitch?' <span class="timer" id="timer" role="timer" aria-label="Time remaining"></span>':''}</p>`;

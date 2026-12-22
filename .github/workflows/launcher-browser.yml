@@ -218,6 +218,9 @@ on:
       - 'public/race-driver.js'
       - 'public/race-world.js'
       - 'public/race-3d.js'
+      - 'public/race-trackside.js'
+      - 'public/models/racing/barrier-*.glb'
+      - 'scripts/race-trackside-browser.mjs'
       - 'public/race-camera.js'
       - 'public/race-stunts.js'
       - 'public/race-course.js'
@@ -375,7 +378,7 @@ jobs:
             suites: main-event main-event-types
           # Keep the rendering budget and small phone checks out of the long controller run.
           - group: Living room
-            suites: strike-budget collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell
+            suites: strike-budget collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell race-trackside
           - group: Controllers
             suites: lobby-picker welcome-show host-reactions stale-narration phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
     steps:

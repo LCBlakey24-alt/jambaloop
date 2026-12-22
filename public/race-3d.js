@@ -7,6 +7,7 @@ import { raceRenderScale } from './race-render-scale.js';
 import { circuits } from './race-course.js';
 import { courseCurve, kartPlacement, ROAD_HALF, themes } from './race-world.js';
 import { raceCameraShot, RACE_CAMERA_UP, RACE_CAMERA_BACK } from './race-camera.js';
+import { cornerBarrierSpots, buildCornerTyres, buildCornerBarriers } from './race-trackside.js';
 export { courseCurve };
 
 // A small repeatable random stream, so the crowd and scenery are the same on every TV and every frame.
@@ -589,32 +590,29 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
     tree.position.set(x, GROUND, z);
     scatter.add(tree);
   }
-  // Tyre stacks on the outside of the tightest corners.
-  const tyreGeometry = keep(new THREE.CylinderGeometry(.2, .2, .16, 12));
-  const tyreMaterials = [new THREE.MeshStandardMaterial({ color: '#1d2028', roughness: .9 }), new THREE.MeshStandardMaterial({ color: theme.kerb ?? '#e0364f', roughness: .8 }), new THREE.MeshStandardMaterial({ color: '#f4f1ea', roughness: .8 })];
-  for (let i = 0; i < 240; i++) {
-    const u = i / 240;
-    const before = curve.getTangentAt(u);
-    const after = curve.getTangentAt((u + .012) % 1);
-    const bend = before.x * after.z - before.z * after.x;
-    const p = curve.getPointAt(u);
-    if (Math.abs(bend) < .085 || p.y > .1) continue;
-    const n = new THREE.Vector3(-before.z, 0, before.x).normalize();
-    const side = bend > 0 ? -1 : 1;
-    const x = p.x + n.x * side * (ROAD_HALF + 1.05); const z = p.z + n.z * side * (ROAD_HALF + 1.05);
-    if (!clearOfRoad(x, z, ROAD_HALF + .8)) continue;
-    for (let level = 0; level < 3; level++) {
-      const tyre = new THREE.Mesh(tyreGeometry, tyreMaterials[(i + level) % 3]);
-      tyre.position.set(x, GROUND + .25 + .08 + level * .16, z);
-      scatter.add(tyre);
-    }
-  }
+  // Outside corners: the old tyre stacks are an instanced, immediate fallback.
+  // The small CC0 red/white barrier meshes can replace them without changing
+  // where the track, racers or camera are placed.
+  const barrierSpots = cornerBarrierSpots(curve, ROAD_HALF, clearOfRoad);
+  const fallbackTyres = buildCornerTyres(barrierSpots, GROUND, theme.kerb);
+  scatter.add(fallbackTyres);
+  canvas.dataset.raceTrackside = barrierSpots.length ? 'tyres' : 'none';
   const towerMaterial = new THREE.MeshStandardMaterial({ color: '#5a6072', metalness: .5, roughness: .4 });
   const towerGeometry = keep(new THREE.CylinderGeometry(.07, .12, 5, 8));
   // Trackside buildings from the Racing Kit. `turn` is the way the prop faces (0 = towards the camera).
   let tornDown = false;
   const props = new THREE.Group();
   scene.add(props);
+  // Keep the original silhouette for the start/finish gantry. Only the
+  // corners use these two lightweight Racing Kit 1.2 props.
+  if (barrierSpots.length) {
+    Promise.all([loadProp('barrier-red'), loadProp('barrier-white')]).then(([red,white]) => {
+      if (tornDown) return;
+      props.add(buildCornerBarriers(red, white, barrierSpots, GROUND));
+      fallbackTyres.visible = false;
+      canvas.dataset.raceTrackside = 'barriers';
+    }).catch(() => { /* never remove the fallback if either model fails */ });
+  }
   const prop = (name, x, z, size, turn = 0, y = GROUND) => loadProp(name).then(source => {
     if (tornDown) return;
     const model = source.clone(true);
@@ -822,6 +820,7 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
       for (const car of cars.values()) disposeCar(car);
       cars.clear();
       scene.traverse(object => {
+        if (object.isInstancedMesh) object.dispose();
         object.geometry?.dispose?.();
         const materials = Array.isArray(object.material) ? object.material : object.material ? [object.material] : [];
         for (const material of materials) { material.map?.dispose(); material.dispose(); }

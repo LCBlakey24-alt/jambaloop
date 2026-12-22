@@ -9,7 +9,7 @@ The owner prefers matching symbols to answering questions in the race. From this
 - The game is called **Symbol Dash** everywhere, with the line "Tap the matching symbol to power your kart round the track."
 - Setup has no topic, no festive questions switch, no question format and no race type. It offers symbols on the phone, the symbol timer (on or off), time per symbol, race length, track theme and single race or league.
 - **Up to 16 symbols at once.** Easy is 6, Medium 9, Hard 12 and the new Expert 16. Mixed starts at 6 and grows to 16. There are now 20 shapes: the new ones are a house, crown, cloud, drop, fish, flag, hourglass and mushroom. All were drawn for Jambaloop.
-- **Nothing scrolls or moves.** The board keeps one height for the whole race. Every symbol is at least 44 px, and the three power buttons, Pass and the captain's Pause all stay on the screen. This was measured in a real room at 320×568, 360×640, 390×844, 430×932, 640×320, 667×375 and 844×390.
+- **Nothing scrolls or moves.** The board takes exactly the space the rest of the screen leaves, so it keeps one size for the whole race. Every symbol is at least 44 px down to a 320×480 screen, and the three power buttons, Pass and the captain's Pause are always on the screen. A message such as "Your shield stopped…" now lies over the foot of the road view; before, a long name pushed the buttons down. `scripts/symbol-dash-compact-browser.mjs` measures 496 layouts in a real room, upright and sideways, with the longest names and messages.
 - **A mistake says why the kart slows.** The phone shows "Wrong symbol: slowing down" or "Out of time: slowing down" for as long as the slowdown lasts.
 - "Nudge" is now **Shove** in all wording. Boost, Shove, Shield, their counts and their effects have not changed.
 - The default stays 4 seconds a symbol. The host can pick up to 120 seconds or turn the timer off. The 20-second question clock does not apply to racing.
@@ -38,4 +38,4 @@ The owner prefers matching symbols to answering questions in the race. From this
 
 ## Tests
 
-`test/symbol-dash-only.test.js` covers the conversion, old tabs, saved playlists, both kinds of restored room, the setup form, the wording, the skipped calls and the slow-down message. The race, launcher and phone browser checks were moved to the new format, and `scripts/symbol-dash-compact-browser.mjs` now measures 16 symbols at six phone sizes.
+`test/symbol-dash-only.test.js` covers the conversion, old tabs, saved playlists, both kinds of restored room, the setup form, the wording, the skipped calls and the slow-down message. The race, launcher and phone browser checks were moved to the new format, and `scripts/symbol-dash-compact-browser.mjs` measures the largest grid on every phone shape.

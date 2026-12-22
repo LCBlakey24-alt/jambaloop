@@ -1,51 +1,74 @@
-// Start the draft app locally and set SITE. Run with Playwright installed.
+// Symbol Dash on every phone shape. Start the app locally and set SITE.
+// In a real room, at every width and height, nothing in reach of a thumb leaves the screen and every one of the
+// sixteen squares is at least 44 px, with short words and with the longest names and messages. The board keeps one
+// size from the first grid to the last, and between grids.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true });
 const site = process.env.SITE || 'http://127.0.0.1:3000';
 try {
-  for (const viewport of [{width:320,height:480}, {width:320,height:568}, {width:360,height:640}, {width:390,height:844}, {width:640,height:300}, {width:844,height:390}]) {
-    const page = await browser.newPage({viewport, isMobile:true, hasTouch:true, deviceScaleFactor:1});
+  const api = async (path, key, data) => {
+    const response = await fetch(site+'/api/rooms'+path, {method:data?'POST':'GET',
+      headers:{'content-type':'application/json', ...(key?{'x-game-key':key}:{})}, body:data?JSON.stringify(data):undefined});
+    assert.ok(response.ok, path+': '+response.status);
+    return response.status === 204 ? undefined : response.json();
+  };
+  const heights = [480, 533, 568, 600, 640, 667, 700, 740, 741, 760, 800, 844, 882, 932];
+  const portrait = [320, 344, 360, 390, 412, 430].flatMap(width => heights.filter(height => height/width > 1.3 && height/width < 2.7).map(height => [width, height]));
+  const landscape = [[568,320], [640,300], [640,360], [667,375], [740,360], [780,344], [844,390], [882,344], [915,412], [932,430]];
+  async function sweep(seat, raceQuestionSeconds, shapes) {
+    const {code, host} = await api('', null, {mode:'quizrace', category:'mixed', format:'choice', count:5, seconds:0,
+      raceLength:'long', raceDifficulty:'expert', raceQuestionSeconds});
+    const seats = [];
+    for (const name of ['Ada', 'Bo']) seats.push(await api('/'+code+'/join', null, {name}));
+    const context = await browser.newContext({viewport:{width:390,height:844}, isMobile:true, hasTouch:true, reducedMotion:'reduce'});
+    await context.addInitScript(session => sessionStorage.setItem('quizmas-session', JSON.stringify(session)), {code, key:seats[seat].key, host:false});
+    const page = await context.newPage();
     await page.goto(site);
-    for (const seconds of [20, 0]) {
-      const measurements = await page.evaluate(async seconds => {
-        const {quizRaceView} = await import('/quiz-race-view.js');
-        const symbol = 'shape:star';
-        const app = document.querySelector('#app');
-        document.documentElement.classList.add('mobile-deck');
-        document.body.classList.add('playing');
-        const driver = {id:'driver', name:'Driver', position:1, color:'#2255ee', speed:1, distance:0};
-        const data = [];
-        for (const size of [6, 9, 12, 16, 0]) {
-          const race = { style:'symbols', difficulty:'mixed', length:100, racers:[driver], track:'neon', questionSeconds:seconds,
-            own:{position:1, distance:0, question:size?{id:size, symbols:{target:symbol,tiles:Array(size).fill(symbol)}}:null} };
-          const content = quizRaceView({race, mode:'quizrace', phase:'race', player:driver, playerCount:4, isCaptain:true}, {host:false, canControl:true, icons:()=>'', sending:false});
-          app.innerHTML = '<div class="game player-only" data-mode="quizrace">' + content + '</div>';
-          app.scrollTop = 0;
-          await new Promise(resolve=>requestAnimationFrame(resolve));
-          const {width,height,offsetTop,offsetLeft} = visualViewport;
-          const grid = app.querySelector('.race-symbol-grid').getBoundingClientRect();
-          const buttons = Array.from(app.querySelectorAll('.race-symbol-tile')).map(el => {
-            const r = el.getBoundingClientRect();
-            return {size:Math.min(r.width,r.height), visible:r.left>=offsetLeft && r.top>=offsetTop && r.right<=offsetLeft+width+1 && r.bottom<=offsetTop+height+1};
+    await page.locator('.game.player-only').waitFor();
+    const {game, phase, index, lobbyVersion} = await api('/'+code, host);
+    await api('/'+code+'/advance', host, {game, phase, index, lobbyVersion});
+    await page.locator('.race-symbol-tile').first().waitFor({timeout:15000});
+    let smallest = Infinity;
+    for (const [width, height] of shapes) {
+      await page.setViewportSize({width, height});
+      await page.waitForFunction(h => innerHeight === h && getComputedStyle(document.documentElement).getPropertyValue('--phone-height').trim() === h+'px', height);
+      for (const long of [false, true]) {
+        // Set the words, measure and put them back in one task, between two updates from the server.
+        const seen = await (await page.waitForFunction(long => {
+          const tiles = [...document.querySelectorAll('.race-symbol-tile')];
+          if (tiles.length !== 16) return false;
+          const words = [['.race-symbol-target strong','SEMICIRCLE'], ['[data-race-alert]','🛡 Your shield stopped Bartholomew Longname X!'],
+            ['.is-boost small','ARMED · match now!'], ['.is-ram small','3 left · hit Bartholomew Longname X']]
+            .map(([selector, text]) => ({node:document.querySelector(selector), text}));
+          for (const word of words) { word.was = word.node.textContent; if (long) word.node.textContent = word.text; else if (word.node.matches('[data-race-alert]')) word.node.textContent = ''; }
+          const controls = [...tiles, ...document.querySelectorAll('.race-powers button, .race-pass, .race-phone > [data-action="clock"], .race-steering button')].map(node => node.getBoundingClientRect());
+          const app = document.querySelector('#app');
+          const seen = {square:Math.min(...tiles.map(tile => Math.min(tile.offsetWidth, tile.offsetHeight))), count:controls.length,
+            bottom:Math.max(...controls.map(box => box.bottom)), right:Math.max(...controls.map(box => box.right)), scroll:app.scrollHeight-app.clientHeight};
+          // Six, nine and twelve squares, and the moment between grids, leave the board and the powers where they are.
+          const grid = document.querySelector('.race-symbol-grid'), powers = document.querySelector('.race-powers');
+          const place = () => { const box = grid.getBoundingClientRect(); return [box.top, box.bottom, powers.getBoundingClientRect().top].map(Math.round).join(); };
+          const full = place(), size = grid.dataset.size;
+          seen.moved = [6, 9, 12, 0].filter(count => {
+            grid.replaceChildren(...tiles.slice(0, count)); grid.dataset.size = count || size; grid.classList.toggle('is-empty', !count);
+            return place() !== full;
           });
-          data.push({size, boardHeight:grid.height, visible:buttons.every(b=>b.visible && b.size>=43.9), count:buttons.length,
-            steering:!!app.querySelector('.race-steering'),
-            pass:!!app.querySelector('[data-action="race-pass"]'),
-            boost:!!app.querySelector('[data-kind="boost"]'),
-            pause:!!app.querySelector('[data-action="clock"]')});
-        }
-        return data;
-      }, seconds);
-      for (const state of measurements) {
-        assert.equal(state.count, state.size);
-        assert.equal(state.pass, seconds === 0 && state.size > 0);
-        assert.ok(state.steering && state.boost && state.pause, 'live controls remain available');
-        assert.ok(state.visible, JSON.stringify({viewport,...state}));
-        assert.equal(state.boardHeight, measurements[0].boardHeight, 'board must not grow or collapse mid-race');
+          grid.replaceChildren(...tiles); grid.dataset.size = size; grid.classList.remove('is-empty');
+          for (const word of words) word.node.textContent = word.was;
+          return seen;
+        }, long, {polling:30, timeout:8000})).jsonValue();
+        const where = JSON.stringify({width, height, long, seat, raceQuestionSeconds, ...seen});
+        assert.equal(seen.count, 22 + (raceQuestionSeconds ? 0 : 1) + (seat ? 0 : 1), 'Every control is drawn: '+where);
+        assert.ok(seen.square >= 44, 'Squares are big enough to tap: '+where);
+        assert.ok(seen.bottom <= height && seen.right <= width && seen.scroll <= 1, 'Nothing leaves the screen: '+where);
+        assert.deepEqual(seen.moved, [], 'The board never changes size or place: '+where);
+        smallest = Math.min(smallest, seen.square);
       }
-      console.log({viewport, seconds}, measurements);
     }
-    await page.close();
+    await context.close();
+    return {layouts:shapes.length*2, smallest};
   }
+  const swept = await Promise.all([[0,0,portrait], [0,4,portrait], [1,0,portrait], [0,0,landscape], [1,4,landscape]].map(run => sweep(...run)));
+  console.log(`PASS: ${swept.reduce((sum, run) => sum+run.layouts, 0)} real phone layouts keep every control on the screen; the smallest square is ${Math.min(...swept.map(run => run.smallest))}px`);
 } finally { await browser.close(); }

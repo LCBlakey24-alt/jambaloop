@@ -37,7 +37,7 @@ try{
   const ram=phone.locator('.race-power.is-ram'); const boost=phone.locator('.race-power.is-boost');
   await ram.waitFor({timeout:20000});
   await phone.waitForFunction(()=>!document.querySelector('.race-power.is-ram')?.disabled,null,{timeout:15000});
-  assert.match(await ram.innerText(),/Bo · 3 left/,'side by side off the line: Bo is alongside');
+  assert.match(await ram.innerText(),/3 left · hit Bo/,'side by side off the line: Bo is alongside');
   await phone.screenshot({path:'browser-screenshots/race-powers-phone.png'});
   // Race commentary intentionally leaves five seconds after a call before a hit
   // can be announced. The opening line must also have left the narration channel.
@@ -59,7 +59,7 @@ try{
   console.log('PASS: the boost arms for the next symbol');
   // Shield: once per race, and it counts down on the button.
   const shield=phone.locator('.race-power.is-shield');
-  assert.match(await shield.innerText(),/Blocks shoves for 6s/);
+  assert.match(await shield.innerText(),/Blocks for 6s/);
   await shield.click();
   await phone.waitForFunction(()=>/Up · \d+s/.test(document.querySelector('.race-power.is-shield')?.innerText??''),null,{timeout:8000});
   assert.equal((await snap(players[0].key)).race.own.shields,0);

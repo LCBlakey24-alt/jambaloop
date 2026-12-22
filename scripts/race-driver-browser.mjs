@@ -44,7 +44,7 @@ async function checkLayout(page, width, height, fixture) {
       return { x, y, width, height, right, bottom };
     };
     const driver = document.querySelector('.race-driver-view');
-    const controls = [...document.querySelectorAll('.race-question button, .race-powers button, .race-phone [data-action="clock"]')];
+    const controls = [...document.querySelectorAll('.race-question button, .race-pass, .race-powers button, .race-phone [data-action="clock"]')];
     const roomControls = [...document.querySelectorAll('.game-top :is([data-action="room-safety"], [data-action="leave"])')].map(element => {
       const box = rect(element);
       const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);

@@ -321,3 +321,6 @@ body.playing .host-screen[data-mode="quizrace"] .race-results[data-crowd]>div{pa
     width:min(100%,308px);
   }
 }
+
+/* Also marks a hit when motion is reduced or WebGL is unavailable. */
+.race-racer[data-race-impact] circle:first-child{stroke:#ff7b72;stroke-width:8}

@@ -1,146 +1,130 @@
 # Screen audit, group C: card, table and physical games (22 December 2026)
 
-Owner request: go through every screen of every game, find layout problems, TV text that is too small, things the
-TV does not need, and ways to look more premium. This record covers **Bank, Relic Riot, Colour Circuit, Pinfall
-Party (all four ways to play), The Night Broker, Tumble Tray (counters and pot) and Marble Race**. Quiz Race, Symbol
-Dash and Turnbuckle Tussle were out of scope; Pinfall's physics and all audio (draft PRs #321, #322) were not touched.
+The owner asked for every screen of every game to be checked for layout problems, TV text that is too small, things
+the TV does not need, and ways to look more premium. This record covers Bank, Relic Riot, Colour Circuit, Pinfall
+Party, The Night Broker, Tumble Tray and Marble Race. **It is a partial audit:** see "Not audited" below.
 
-**Evidence is desktop Chromium, not a real TV or phone.** 3D was drawn with SwiftShader software WebGL; the flat
-fallbacks were seen through reduced motion (Pinfall, Tumble Tray, Marble) rather than a separate `--disable-webgl` pass
-for every game. The machine was heavily loaded during the runs, which caused timing-only harness errors (below).
-Status of everything here: **in branch** `claude/screen-audit-tables`, not merged, not deployed.
+Status: **in branch** `claude/screen-audit-tables`. Not merged, not deployed. Everything was seen in desktop Chromium
+with software graphics, **not on a real TV, Fire Stick or phone**. Audio, rules, timers and Pinfall's physics were
+not touched.
 
 ## How it was checked
 
-- `scripts/screen-phases-party-browser.mjs` (the shared real-screen harness) plays each game through its real phases
-  with long names and captures every distinct screen on a 1280×720 TV, a 1920×1080 TV, 320×568 and 568×320 phones,
-  an 844×390 phone, a 390×844 phone and a 1024×768 tablet, then runs the shared checks in `scripts/screen-checks.mjs`
-  (sideways scroll, off-screen controls, cut-off text, TV text under 16 px at 720p / 24 px at 1080p, phone text under
-  11 px, phone buttons under 44 px, panels hiding content, TV focus ring). The 720p TV is also pressed with the remote
-  (arrow keys) on every screen.
-- **Harness changes in this branch:** it now launches Chromium with SwiftShader so 3D tables really draw (`--flat`
-  turns WebGL off instead), and it gained drivers for The Night Broker (`offer`), Pinfall Party
-  (`strike-classic`, `strike-storm`, `strike-lastpin`, `strike-finalpin`) and Tumble Tray (`edge`, `edge-pot`). Before
-  this, only Bank, Relic Riot and Colour Circuit were covered.
-- Marble Race uses its own page: `scripts/marble-room-layout.mjs` (44 reduced-motion layouts with 24 racers, a
-  spectator, the longest winner name, paged rankings and remote focus: **passed**) and `scripts/marble-room-browser.mjs`
-  (3D, three phones, join by code, race, reconnect, finish, rematch, shared-picker re-entry: **passed**).
-- Every TV screenshot was also looked at by eye for hierarchy, duplication and finish.
+- `scripts/screen-phases-party-browser.mjs` played each game with long names and captured the TV at 1280×720 and
+  1920×1080, and phones at 320×568, 568×320, 844×390 and 390×844, plus a tablet. It measures text size, cut-off or
+  off-screen content, short phone buttons, overlaps and the TV focus ring.
+- This branch adds The Night Broker, Pinfall Party (four modes) and Tumble Tray (two styles) to that script, which
+  did not play them before. It also turns software 3D on, with `--flat` to turn it off.
+- **The script always asks for reduced motion.** Relic Riot's arena still drew its standees, but Pinfall Party and
+  Tumble Tray were seen only in their reduced-motion pictures. Pinfall's 3D alley was therefore not audited.
+- Marble Race used its own scripts: `marble-room-layout.mjs` (24 racers, 44 layouts) and `marble-room-browser.mjs`
+  (three racers in 3D, from joining to rematch). Both passed on the code before this branch's fixes; no Marble Race
+  file has been changed.
+- The script measured every captured screen. **Only a selection was looked at by eye**, mostly 1280×720 TV screens
+  and a few 320×568 phones.
 
-## Results by game
+Pictures are in `screen-audit-2026-12-22/tables/`.
 
-Severity: **High** = something a player needs is unreachable or unreadable; **Medium** = clearly wrong or cheap-looking;
-**Low** = polish.
+## Findings
 
 ### Relic Riot
 
-| Finding | Severity | Status |
-| --- | --- | --- |
-| TV pick screen: the host's **Deal everyone at random** button sat below a 720p screen (52 px of the panel hidden at 720p, 23 px at 1080p). Cause: every character tile reserved an empty line for the "chosen by" pill. | High | **Fixed** (`public/relic-riot.css`): on the TV the pill now sits on the portrait's lower edge, an empty pill takes no space, the footer keeps the button beside the status (status clamps to two lines) and the button is TV-sized. Harness: the pick screens now pass the cut/off-screen checks at both TV sizes. |
-| 3D arena: the character title under each standee's name was baked into the card texture at about 7 px tall on a 720p TV, and repeated on the seat plate above. | Medium | **Fixed** (`public/relic-fight-draw.js`): the plate carries the name alone, up to 74 px in the texture (about a third larger on screen). Texture size and draw count unchanged, so the Fire TV budget is unchanged. |
-| Knocked-out characters lie as dark grey noisy slabs: reads as placeholder 3D. | Medium | **Proposed** (3D model, see below). |
-| When the same card is played twice in a row, the "earlier" story line repeats the headline almost word for word. | Low | Left (correct history, only looks like a duplicate). |
-
-![Relic Riot pick, before](screen-audit-2026-12-22/tables/before-relicriot-01-card-table-picking--tv1280.jpg)
-![Relic Riot pick, after](screen-audit-2026-12-22/tables/after-relicriot-01-card-table-picking--tv1280.jpg)
+| Screen | Problem | Evidence | Status |
+| --- | --- | --- | --- |
+| TV, choosing a character | **High.** The "Deal everyone at random" button was below the bottom of a 720p TV and clipped at 1080p. Each tile kept an empty line for "chosen by". | `before-` and `after-relicriot-01…` | **Fixed** in `relic-riot.css`. |
+| TV arena, character standees | **Medium.** The title under each name was too small to read (estimated 7 px at 720p). The script cannot measure text drawn inside a picture. The title is also on the plate above while a player waits. | `proposal-relicriot-08…` (before) | **Fixed** in `relic-fight-draw.js`: title removed, name up to 28% larger. No after picture was reviewed. |
+| TV arena, knocked-out characters | **Medium.** They lie as dark, noisy slabs that look unfinished. | `proposal-relicriot-08…` | Not fixed: needs an art decision. |
+| TV arena, story panel | **Low.** The second line can repeat the headline almost word for word. | `proposal-relicriot-08…` | Not fixed: cause not traced. |
 
 ### Colour Circuit
 
-| Finding | Severity | Status |
-| --- | --- | --- |
-| TV header read **TURN 2 / 400**: the 400-turn safety limit looked like debug text. | Medium | **Fixed** (`public/card-table-view.js`): "Turn 2"; the limit appears only in the last 20 turns ("Turn 381 / 400"). Unit test added in `test/card-table-presentation.test.js`. |
-| TV finale fills only the top half of the screen above the Game Night panel; the lower third is empty. | Low | **Proposed**: centre the result block in the free height or add the winning card as a hero image. |
-| Centre discard card is small on the TV for the main thing everyone watches. | Low | **Proposed**: about 1.4× larger centre card (needs a check at 8 seats). |
+| Screen | Problem | Evidence | Status |
+| --- | --- | --- | --- |
+| TV and phone, turn label | **Medium.** "Turn 2 / 400" showed the safety limit and read like debug text. | `before-` and `after-colourcircuit-02…` | **Fixed** in `card-table-view.js`: the limit appears only for the last 20 turns. |
+| TV result | **Low.** The bottom third of the screen is empty. | Seen, picture not kept | Not fixed: see ideas. |
 
 ### Bank
 
-| Finding | Severity | Status |
-| --- | --- | --- |
-| All checks passed on every screen, including the Joker, pair, banked, final-stretch and winner screens. | — | — |
-| The saved-banks strip truncates long names ("Persephone Wynd…") although the strip has spare width; the area under the right column on the opening turn is empty. | Low | **Proposed**: let the strip chips grow to fill the row. |
-| "Last bank 15" on the progress bar is unexplained on first sight. | Low | Left (owner-settled rules wording; raise with the owner). |
+| Screen | Problem | Evidence | Status |
+| --- | --- | --- | --- |
+| All captured screens | The script found no layout problem with three players. | `proposal-bank-01…` | Nothing to fix. |
+| TV, saved banks | **Low.** Long names are cut although the row has spare width. | `proposal-bank-01…` | Not fixed: see ideas. |
 
-### Pinfall Party (all four ways to play)
+### Pinfall Party
 
-| Finding | Severity | Status |
-| --- | --- | --- |
-| Classic TV finale: the standings list and the full scorecard were stacked, the fourth bowler's row was cut off, **Replay this game / Choose another game / Change settings were off the screen** at 720p, and the remote's control bar covered the winner headline. The line under the headline repeated the winner's name and score. | High | **Fixed** (`public/strike-view.js`, `public/strike-night.css`): on the TV, standings and scorecard sit side by side and the repeated line is left to the phones. Harness: the finale passes off-screen, cut and covered checks. |
-| Flat (reduced-motion) lane for Pin Storm, Last Pin Standing and Final Pin is a thin strip in a large black panel; most of the TV is empty. | Medium | **Proposed** (screenshot below). Not changed: Pinfall's lane and physics are being prototyped separately. |
-| Storm / Last Pin / Final Pin finales: small centred list, lots of empty space. | Low | **Proposed**: same two-column finale as Classic with a per-mode highlight. |
-
-![Pinfall finale, before](screen-audit-2026-12-22/tables/before-strike-classic-03-results-finished-tv1280.jpg)
-![Pinfall finale, after](screen-audit-2026-12-22/tables/after-strike-classic-03-results-finished-tv1280.jpg)
+| Screen | Problem | Evidence | Status |
+| --- | --- | --- | --- |
+| TV, Classic result | **High.** The standings and scorecard were stacked, so the last bowler was cut off and Replay, Choose another game and Change settings were off a 720p screen. | `before-` and `after-strike-classic-03…` | **Fixed** in `strike-view.js` and `strike-night.css`: they sit side by side, and the repeated winner line is hidden on the TV. Checked with four bowlers and three frames only. |
+| TV, Classic scorecard | **Low.** Long names are still cut in the scorecard. The full names are in the standings beside it. | `after-strike-classic-03…` | Not fixed. |
+| TV, reduced-motion lane | **Medium.** The lane is a thin strip in a mostly black panel. | `proposal-strike-storm-01…` | Not fixed: the lane is being prototyped elsewhere. |
 
 ### The Night Broker
 
-| Finding | Severity | Status |
+| Screen | Problem | Evidence | Status |
+| --- | --- | --- | --- |
+| Phones, header | **Medium.** "Fictional points only" was 10.2 px on most phones, under the 11 px floor. | Script measurement. The before and after pictures show different turns, so do not compare them directly. | **Fixed** in `offer.css`: 11.5 px. |
+| TV, contestant strip | **Low.** Long names are cut although the row has spare width. | Seen, picture not kept | Not fixed. |
+
+### Tumble Tray
+
+| Screen | Problem | Evidence | Status |
+| --- | --- | --- | --- |
+| TV, scoreboard | **Medium.** Longer names were cut to a few letters ("Bartholome…"). | `before-` and `after-edge-01…` | **Fixed** in `over-the-edge.css`: a wider board, and names wrap to two lines with up to eight rows. Checked with four players only. |
+| TV, question | **Low.** The lower left is empty and the tray is small in its panel. | `after-edge-01…` | Not fixed: see ideas. |
+
+### Marble Race
+
+| Screen | Problem | Evidence | Status |
+| --- | --- | --- | --- |
+| Lobby, race and finish | Both scripts passed, including fit and remote focus. | `proposal-1280-host-racing.jpg`, `proposal-room-tv-racing.jpg` | Nothing to fix. |
+| TV, race order | **Medium.** It shows six racers at a time, so places 7 to 24 stay hidden unless someone uses the remote. | `proposal-1280-host-racing.jpg` | Not fixed: changes behaviour, so it is an idea below. |
+
+## Ideas to make it look more premium
+
+None of these are built. Each needs the owner's say.
+
+1. **Marble Race:** turn the race order's pages automatically, so every racer appears on the TV.
+2. **Relic Riot:** replace the slabs with a proper knocked-out pose or a shared tombstone.
+3. **Result screens:** give Colour Circuit, Tumble Tray and Pinfall Party a large winner feature, such as the portrait
+   or winning card, instead of a short list above empty space.
+4. **Tumble Tray:** make the tray fill its panel and give it brass rails and more depth.
+5. **Pinfall Party:** make the reduced-motion lane fill its panel.
+6. **The Night Broker:** give the lockers more depth and detail, as they are the main thing on screen.
+7. **Bank and The Night Broker:** let the bottom name strips use the full width.
+8. **Colour Circuit:** make the card in the middle of the table larger.
+
+### Where a better 3D model would help most
+
+Sizes are starting suggestions, not measured budgets.
+
+| Game | Model | Rough size and style |
 | --- | --- | --- |
-| Phone header "Fictional points only" drew at 10.2 px on every phone size, under the 11 px phone floor. | Medium | **Fixed** (`public/offer.css`, 11.5 px). Harness passes on all phone sizes. |
-| TV: the bottom contestant strip truncates names ("Persephone Wyn…") with space to spare; "Still in the hall" has an empty lower band. | Low | **Proposed**. |
-| Lockers are flat teal blocks: the most-watched object on the screen. | Low | **Proposed** (3D/2D art, see below). |
+| Relic Riot | One shared mossy tombstone, or a fallen pose for each character | Under 3,000 triangles; painted storybook style |
+| Tumble Tray | Pusher tray with brass rails and a wooden back | Under 4,000 triangles; warm seaside arcade |
+| Marble Race | Start gate and finish arch (scenery only) | Under 5,000 triangles; yellow and purple |
+| The Night Broker | One locker, repeated | Under 600 triangles; teal and brass |
 
-### Tumble Tray (counters and pot)
+## Fire TV cost
 
-| Finding | Severity | Status |
-| --- | --- | --- |
-| TV scoreboard cut every longer name to "Bartholome…", "Maximilian …" at 720p while the tray panel had empty width either side. | Medium | **Fixed** (`public/over-the-edge.css`): board column 22vw (was 18vw), and with up to eight rows a long name wraps to two lines instead of being cut. |
-| Question screen: the question panel ends halfway down, leaving the lower left empty apart from the host button. | Low | **Proposed**: larger question type or move the order row up. |
-| The tray drawing is small inside its panel and is the 2D picture, not a lit tray. | Low | **Proposed** (3D model, see below). |
+No 3D objects, lights or textures were added. The standee picture is the same size with one line of text fewer. No
+frame rate was measured.
 
-![Tumble Tray, before](screen-audit-2026-12-22/tables/before-edge-01-edge-question-tv1280.jpg)
-![Tumble Tray, after](screen-audit-2026-12-22/tables/after-edge-01-edge-question-tv1280.jpg)
+## Not audited
 
-### Marble Race (2, 3 and 24 racers)
-
-| Finding | Severity | Status |
-| --- | --- | --- |
-| Lobby with QR and room code, marble pick, ready, start by remote, race, finish and rematch: all 44 layouts at 1024/1280/1920 TV and 320/390/667/844 phones passed fit and remote focus with 24 racers; the 3D three-phone race passed end to end. Watch-only, one shared track, server results untouched. | — | — |
-| The TV race order shows six rows and a "1–6 of 24" pager during the race; nobody presses it, so places 7–24 are never seen on the TV. | Medium | **Proposed**: auto-cycle the pages every few seconds on the TV (taste/behaviour change, so not built). |
-| Racer name tags over the 3D marbles are tiny in the wide TV shot; with 3 racers the race-order panel is mostly empty. | Low | **Proposed**. |
-| "Room safety" and "How to play" are small header buttons on the TV. | Low | Left (shared pattern; group B owns shared chrome). |
-
-## Premium proposals needing the owner's decision (not built)
-
-1. **Pinfall flat lane** (Storm, Last Pin, Final Pin): use the panel's full height with a wider perspective lane, or a
-   framed lane with lit gutters; today most of the TV is black. ![Pinfall flat lane](screen-audit-2026-12-22/tables/proposal-strike-storm-01-strike-aim-aim-tv1280.jpg)
-2. **Marble Race TV ranking auto-cycles** through all 24 places during the race. ![Marble race order](screen-audit-2026-12-22/tables/proposal-1280-host-racing.jpg)
-3. **Relic Riot knocked-out standees**: a proper fallen pose or tombstone instead of a grey slab. ![Relic KO](screen-audit-2026-12-22/tables/proposal-relicriot-08-card-table-playing-storm-tv1280.jpg)
-4. **Card-table finales** (Colour Circuit, Pinfall non-Classic, Tumble Tray): fill the screen with a winner hero area
-   (portrait or winning card) rather than a small list over empty space.
-5. **Bank saved-banks strip** uses the full width so long names are not truncated. ![Bank](screen-audit-2026-12-22/tables/proposal-bank-01-bank-turn-opening-turn-start-tv1280.jpg)
-
-## Where a better 3D model would lift a screen most
-
-| Screen | Model | Rough size and style |
-| --- | --- | --- |
-| Relic Riot knocked-out seat | A fallen/kneeling pose per character, or one shared mossy tombstone with a gold rim | Under 3k triangles each, one 512 px texture, matching the painted storybook card art |
-| Marble Race wide TV shot | Finish arch and start gate in the Kenney yellow-and-purple Variation B colours | Under 5k triangles, flat colours, no textures; must not change radius, collision or results |
-| Tumble Tray | A low-poly pusher tray with brass rails and wooden back panel | Under 4k triangles, two 512 px textures; the drop simulation stays the shared 2D-authoritative one |
-| The Night Broker | A row-of-lockers wall (one locker instanced 20 times) with brass plates | One locker under 600 triangles, instanced; Art Deco brass and teal |
-| Pinfall Party | Pin and ball are fine; a back wall with pinsetter and lane lights would lift the wide shot | Under 6k triangles, one 1024 px texture |
-
-## Fire TV budgets
-
-No new 3D objects, lights, materials or textures were added. The Relic Riot texture change redraws the same 520×700
-canvas with one fewer text line. No draw counts changed.
+- Pinfall Party's 3D alley, and any full-motion transition in this group.
+- Big tables: Relic Riot at 12, Pinfall Party above four, Bank at 12, Colour Circuit at 8, and teams or crews of
+  20 to 30.
+- Pinfall Party with ten frames, which has the widest scorecard.
+- Relic Riot's Field guide and its Heroes v Monsters battle.
+- Setup and lobby screens, how-to guides and rematches, except in Marble Race.
+- Marble Race with exactly 2 or 12 racers.
+- A full walk of each screen with the remote. The script presses only the first arrow keys on the 720p TV.
+- A run with 3D turned off (`--flat`).
+- Longest question or card text; only long player names were used on purpose.
 
 ## Files changed
 
-- `public/relic-riot.css`, `public/relic-fight-draw.js` (Relic Riot)
-- `public/card-table-view.js` and `test/card-table-presentation.test.js` (Colour Circuit turn label; shared by Relic Riot
-  and Colour Circuit views only)
-- `public/strike-view.js`, `public/strike-night.css` (Pinfall Party)
-- `public/offer.css` (The Night Broker)
-- `public/over-the-edge.css` (Tumble Tray)
-- `scripts/screen-phases-party-browser.mjs` (SwiftShader and `--flat`; new drivers)
-- **No shared stylesheets and no `public/app.js` were edited.**
-
-## Not reached or not verified
-
-- Big groups: Relic Riot at 12 seats, Pinfall Storm at 20–30, Tumble Tray teams and The Night Broker teams were not
-  re-run after the fixes (the machine was overloaded; the coordinator asked for one heavy process at a time).
-- Pinfall's harness captures only three screens per mode (aim, roll, finale) because its sub-stages share one phase.
-- A `--flat` (no WebGL) pass of the party harness was not run; the Marble fallback is covered by its own script.
-- Harness errors left on the final loaded run were timing only: "the page never showed X" (the room had already moved
-  on while a capture waited) and "TV focus toggle off the screen" measured while the host bar was still sliding in
-  (the screenshot shows it on screen with a ring). Neither is a layout finding; they should be re-run on CI.
+`public/relic-riot.css`, `public/relic-fight-draw.js`, `public/card-table-view.js`, `public/strike-view.js`,
+`public/strike-night.css`, `public/offer.css`, `public/over-the-edge.css`, `scripts/screen-phases-party-browser.mjs`
+and `test/card-table-presentation.test.js`. No shared stylesheet and no `public/app.js` change. The harness is shared
+with the social-games audit. Only the turn label has its own unit test; the layout fixes rely on the harness.

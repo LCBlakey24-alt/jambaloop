@@ -311,6 +311,8 @@ const answerSourceFor = (mode, prompt) => verifiedSourceFor(prompt) ?? (isEstima
 function resetGame(room, settings, { keepWaiting = false } = {}) {
   // Play again in a room that last ran the old question race: the new game is Symbol Dash.
   settings = offeredRaceSettings(settings);
+  // And one whose room was kept through a deploy may hold a question time from before the 30-second minimum.
+  if (questionTime(settings.seconds) !== settings.seconds) settings = {...settings, seconds: questionTime(settings.seconds)};
   // Carry already seen race prompts into the shared per-room history before replaying.
   if (room.race?.issued) for (const prompt of room.race.issued) rememberTriviaFact(room.seen, prompt);
   if (!keepWaiting) {

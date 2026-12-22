@@ -106,13 +106,13 @@ test('a playlist saved with a question race reads and loads as Symbol Dash', asy
 
 const question = { type: 'choice', prompt: 'Which planet is closest to the Sun?', options: ['Venus', 'Mercury', 'Mars', 'Earth'], correct: 1, category: 'Science' };
 /** The room's sealed copy, as a server from before this change would have sealed it. */
-async function oldCopy(room, change) {
+async function oldCopy(room, change, old = { raceStyle: 'quiz', category: 'science', raceQuestionSeconds: 20 }) {
   const copy = (await server.call(room.path + '/keep', { key: room.host })).body;
   const key = sealingKey(secret);
   const kept = openKept(key, copy.room, copy.faces).room;
   change(kept);
-  Object.assign(kept.settings, { raceStyle: 'quiz', category: 'science', raceQuestionSeconds: 20 });
-  Object.assign(kept, { raceStyle: 'quiz', category: 'science', raceQuestionSeconds: 20 });
+  Object.assign(kept.settings, old);
+  Object.assign(kept, old);
   const sealed = keepRoom(key, kept);
   return { room: sealed.room, faces: sealed.faces };
 }
@@ -233,4 +233,21 @@ test('the server lifts a 15 or 20 second question time to 30, and still refuses 
     assert.equal((await server.call('/' + made.code, { key: made.host })).body.seconds, kept, String(seconds));
   }
   assert.equal((await server.call('', { body: { mode: 'classic', category: 'mixed', count: 5, seconds: 10 } })).status, 400);
+});
+
+test('a room kept through a deploy with a 15 second question time comes back at 30, and so does the game after it', async () => {
+  const room = await openRoom({ mode: 'classic', seconds: 60 });
+  const copy = await oldCopy(room, () => {}, { seconds: 15 });
+  await server.stop();
+  server = await startServer();
+  assert.equal((await server.call('/restore', { key: room.host, body: copy })).status, 201);
+  const lobby = await room.state();
+  assert.deepEqual([lobby.phase, lobby.seconds], ['lobby', 30]);
+  assert.equal(await room.press(), 204);
+  const asked = await room.state();
+  assert.deepEqual([asked.phase, asked.seconds], ['question', 30]);
+  assert.ok(asked.ends - asked.now > 28_000, 'the first question opens with the full time');
+  assert.equal((await server.call(room.path + '/end-game', { key: room.host, body: { game: asked.game, phase: asked.phase, index: asked.index, confirm: true } })).status, 204);
+  const again = await room.state();
+  assert.deepEqual([again.phase, again.seconds], ['lobby', 30], 'the saved settings behind the next game are lifted too');
 });

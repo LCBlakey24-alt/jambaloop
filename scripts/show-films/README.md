@@ -48,4 +48,15 @@ Run `python scripts/show-films/verify.py` to decode the collection, compare medi
 
 Each enabled guide uses the versioned `public/videos/<mode>.mp4` in the running build. English subtitles start off for the welcome and game films, but remain selectable. If an MP4 fails to play in a room, show the current written rules rather than starting a second animated explainer. A blank picture with working audio can still switch to stills from the **same** film without restarting the soundtrack.
 
-The current film library has 27 playable game guides, plus the welcome. Spin the Wheel, Dice Rally, Relic Riot and Marble Race have older recordings that are intentionally withheld because their rules changed. Pinfall Party, The Night Broker, Tumble Tray and the locked Turnbuckle Tussle still need a current film. Turnbuckle's older take remains withdrawn. Keep these distinctions rather than activating a silent or out-of-date clip just because the file exists.
+The current film library has 21 playable game guides, plus the welcome. Spin the Wheel, Dice Rally, Relic Riot and Marble Race have older recordings intentionally withheld because their rules changed. Pinfall Party, The Night Broker, Tumble Tray and the locked Turnbuckle Tussle still need a current film. Turnbuckle's older take remains withdrawn.
+
+The 22 December rules comparison also withdraws these six films and matching narrated guides (their files and old scripts remain for reviewing the original recordings):
+
+- Quiz Race: streak thresholds are 3/5 for quiz answers but 10/15 for Symbol Dash. Include the new visible directional shove and slowdown, and match the current phone controls.
+- Grid Gambit: everyone else can submit a private play-along guess that scores nothing; the picker alone plays for points.
+- Spot the Bluff: the bluffer earns 50 per fooled voter but that subtotal is capped at 150, plus 100 for escaping.
+- Shade: the clue-giver's per-near-guess award is capped at 9 per round.
+- Hot Potato: choose one, three or five potatoes; favour connected recipients with fewer turns; the holder at each expiry gets a catch and the fewest catches wins.
+- Floor Time: everyone speaks twice in groups up to 12; above 12 each gets one scoring turn, and any returning guest plays for fun.
+
+Update both spoken script and visual examples against the current rules before restoring a film. Until then use the written quick rules. Keep these distinctions rather than activating a silent or out-of-date clip just because the file exists.

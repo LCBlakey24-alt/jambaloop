@@ -69,6 +69,15 @@ export const circuits = {
 
 export const ROAD_HALF = 1.85;
 const LANES = 6;
+export const raceLaneCount = count => Math.min(LANES,count);
+const raceLaneSlot = (racer,count) => (racer.marker - 1) % raceLaneCount(count);
+
+// The server and both displays agree which side an adjacent grid slot is on.
+// In the same slot, use the steering difference, then a stable tie-break.
+export function raceShoveSide(racer,target,count) {
+  return Math.sign(raceLaneSlot(target,count) - raceLaneSlot(racer,count)
+    || (target.wheel ?? 0) - (racer.wheel ?? 0) || target.marker - racer.marker) || 1;
+}
 
 // Predict only to the next snapshot. Replay frames already contain the
 // interpolated wheel, with no steering command to extrapolate.
@@ -81,8 +90,8 @@ export function steeringWheel(racer, ahead = 0) {
 
 export function kartPlacement(racer, count, trackLength, courseLength, msAhead, field = []) {
   // Up to six lanes across the road, in as many as five staggered rows.
-  const perRow = Math.min(LANES, count);
-  const slot = (racer.marker - 1) % perRow;
+  const perRow = raceLaneCount(count);
+  const slot = raceLaneSlot(racer,count);
   // Lanes as wide as the road allows (a car is ~0.6 wide), never touching.
   const spacing = Math.min(0.95, (ROAD_HALF * 2 - .5) / perRow);
   let lane = (slot - (perRow - 1) / 2) * spacing;

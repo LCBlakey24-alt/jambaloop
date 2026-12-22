@@ -2,6 +2,26 @@
 // Shared by the server (which works out how long the replay runs, so every screen agrees when it ends)
 // and the TV (which draws it). Presentation only: the recording holds what the TV showed live, nothing more.
 
+// The event is based on the race clock, so pause and replay preserve the pose.
+export const SHOVE_MS = 540;
+export const SPIN_MS = 1200;
+export const playing = (at, start, length) => Number.isFinite(start) && at >= start && at < start + length;
+
+export function activeRaceStunts(racer, at) {
+  const shove = playing(at, racer.shoveAt, SHOVE_MS) ? racer.shoveAt : 0;
+  const hit = playing(at, racer.hitAt, SPIN_MS) ? racer.hitAt : 0;
+  return shove || hit ? [shove, shove ? racer.shoveSide : 0, hit, hit ? racer.hitSide : 0] : undefined;
+}
+
+// Replay rows are sampled at 4 Hz. Use the original timestamp from the next
+// sample if the impact has already happened between those two snapshots.
+export function replayRaceStunts(before, after, at) {
+  const pick = i => after?.[i] > 0 && after[i] <= at ? [after[i], after[i+1]] : [before?.[i] ?? 0, before?.[i+1] ?? 0];
+  const [shoveAt, shoveSide] = pick(0);
+  const [hitAt, hitSide] = pick(2);
+  return activeRaceStunts({shoveAt:shoveAt || undefined,shoveSide,hitAt:hitAt || undefined,hitSide},at);
+}
+
 const HOLD_START = 1200;   // a moment on the grid before the karts move
 const HOLD_END = 2500;     // the finishing order held on screen at the end
 // Keep replay at the recorded race speed. The TV and server share this clock;
@@ -43,6 +63,7 @@ export function replayRacers(replay, at) {
     return { id: racer.id, name: racer.name, color: racer.color, marker: racer.marker, distance: +distance.toFixed(3), speed: +speed.toFixed(3),
       wheel: ((a[3] ?? 0) * (1 - mix) + (b[3] ?? 0) * mix) / 100,
       finishedAt: finished ? racer.finishedAt : undefined, power: a[1] || undefined,
+      stunts: replayRaceStunts(a[4], b[4], at),
       fire: Boolean(flags & 1) || undefined, shield: Boolean(flags & 2) || undefined, armed: Boolean(flags & 4) || undefined };
   });
   // Places as they stood at that moment: finishers in finishing order, then the rest by distance.

@@ -159,22 +159,22 @@ try {
   for (const width of [320,390]) {
     const {page,context}=await newPage({viewport:{width,height:844},isMobile:true,hasTouch:true});
     const media=[];
-    page.on('request',request=>{if(/\.mp4$/.test(request.url()))media.push(request.url());});
+    page.on('request',request=>{if(new URL(request.url()).pathname.endsWith('.mp4'))media.push(request.url());});
     await page.evaluate(async()=>{
       const {explainer}=await import('/learning.js');
       const dialog=document.querySelector('#dialog');
       dialog.classList.add('setup-dialog');
-      document.querySelector('#dialog-content').innerHTML=explainer('gridgambit',true);
+      document.querySelector('#dialog-content').innerHTML=explainer('classic',true);
       dialog.showModal();
     });
     await page.locator('[data-film-picture]').click();
-    await waitPicture(page,'gridgambit',0);
+    await waitPicture(page,'classic',0);
     assert.deepEqual(media,[],'manual picture selection does not preload the movie');
     assert.equal(await page.locator('#dialog').evaluate(e=>getComputedStyle(e).transform),'none');
     await page.locator('[data-film-play]').click();
     await page.waitForFunction(()=>document.querySelector('video').currentTime>.2);
     await seekPaused(page,12);
-    await waitPicture(page,'gridgambit',12);
+    await waitPicture(page,'classic',12);
     const bounds=await page.locator('.film-player').boundingBox();
     assert.ok(bounds.x>=0&&bounds.x+bounds.width<=width+1,'phone picture stays within viewport');
     assert.equal(await page.locator('[data-film-caption]').isVisible(),false);
@@ -186,8 +186,18 @@ try {
     await page.waitForFunction(()=>window.removedFilm.paused);
     assert.equal(await page.locator('.film-player').count(),0);
     assert.equal(await page.locator('#dialog').evaluate(e=>e.classList.contains('film-dialog')),false,'ordinary dialogs recover their own entrance');
+    // Grid Gambit's old film is intentionally withheld. Confirm the same
+    // phone can open its written rules without requesting a withdrawn movie.
+    const before=media.length;
+    await page.evaluate(async()=>{
+      const {explainer}=await import('/learning.js');
+      document.querySelector('#dialog-content').innerHTML=explainer('gridgambit',true);
+    });
+    assert.equal(await page.locator('#dialog-content video').count(),0);
+    assert.match(await page.locator('#dialog-content').innerText(),/Quick written rules/i);
+    assert.equal(media.length,before,'withdrawn film does not request its MP4');
     await context.close();
-    console.log('PASS',width+'px phone','lazy preview, illustrated controls/captions and removal stops audio');
+    console.log('PASS',width+'px phone','lazy preview, illustrated controls/captions, removal stops audio, withdrawn film stays written-only');
   }
   assert.deepEqual(errors,[]);
   console.log('PASS guide-picture recovery browser checks');

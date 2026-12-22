@@ -1,3 +1,4 @@
+import {duoRecordings} from '../public/duo-recordings.js';
 // The owners' original small-table performances stay intact. Never read the "twelve players"
 // line to a crowd of thirty, or talk about someone else's secret card on a shared phone.
 import assert from 'node:assert/strict';
@@ -17,7 +18,8 @@ test('the Quiz Race cast and transcript skip the outdated driver count and keep 
   const preview = launcherPreview('quizrace');
   assert.match(preview, /Max:.*Start your engines.*Poppy:.*Vince:.*away we go/s);
   assert.doesNotMatch(preview, /up to twelve drivers/i);
-  assert.ok(playableTake('guide-quizrace'));
+  assert.ok(duoRecordings['guide-quizrace']?.length, 'original guide remains archived');
+  assert.equal(playableTake('guide-quizrace'), undefined, 'outdated Symbol Dash guide cannot play');
 });
 
 for (const [mode, limit, changes] of [
@@ -87,7 +89,9 @@ test('Floor Time switches to a single scoring turn above the connected-speaker l
     const text = guide.script.map(([,line]) => line).join(' ');
     if (debatePlan(connected).order.length === connected) {
       assert.match(text, /everyone speaks twice/i);
-      assert.ok(playableTake(guide.recordingKey));
+      assert.equal(guide.recordingKey, 'guide-debate');
+      assert.ok(duoRecordings[guide.recordingKey]?.length, 'original small-table guide remains archived');
+      assert.equal(playableTake(guide.recordingKey), undefined, 'generic guide is withheld until its crowd rule is updated');
     } else {
       assert.match(text, /one scoring turn.*guest/i);
       assert.doesNotMatch(text, /everyone speaks twice/i);
@@ -101,7 +105,8 @@ test('auto-briefing does not run a silent or mismatched room guide', async () =>
   const {hasNarratedGuide} = await import('../public/game-media.js');
   assert.equal(hasNarratedGuide('bank', false, 12), true);
   assert.equal(hasNarratedGuide('bank', false, 13), false);
-  assert.equal(hasNarratedGuide('debate', false, 30, 12), true);
+  assert.equal(hasNarratedGuide('debate', false, 30, 12), false);
+  assert.equal(hasNarratedGuide('quizrace', false, 30), false);
   assert.equal(hasNarratedGuide('debate', false, 30, 13), false);
   assert.equal(hasNarratedGuide('strike'), false);
 });

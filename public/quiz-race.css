@@ -321,3 +321,16 @@ body.playing .host-screen[data-mode="quizrace"] .race-results[data-crowd]>div{pa
     width:min(100%,308px);
   }
 }
+
+/* Also marks a hit when motion is reduced or WebGL is unavailable. */
+.race-racer[data-race-impact] circle:first-child{stroke:#ff7b72;stroke-width:8}
+
+/* Do not expose the 2D recovery track during async 3D loading. Hide a blank or
+   lost canvas as well; the SVG remains available when 3D genuinely fails. */
+.race-track-wrap[data-race-visual="loading"] .quiz-race-scene{visibility:hidden}
+.race-track-wrap[data-race-visual="loading"] > .race-3d-canvas,.race-track-wrap[data-race-visual="fallback"] > .race-3d-canvas{visibility:hidden}
+.race-track-loading{display:none;position:absolute;inset:0;z-index:1;place-content:center;text-align:center;gap:8px;color:#e6f5ff;background:radial-gradient(ellipse at center,#243862,#111a32);pointer-events:none}
+.race-track-loading strong{font-size:clamp(24px,4vw,48px);color:#1dd9be}
+.race-track-loading span{font-size:clamp(14px,2vw,22px)}
+.race-track-wrap[data-race-visual="loading"] .race-track-loading{display:grid}
+.race-track-wrap[data-race-visual="loading"] .quiz-race-standings{position:relative;z-index:2}

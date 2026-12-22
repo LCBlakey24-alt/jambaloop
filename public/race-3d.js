@@ -2,13 +2,14 @@
 // course as the SVG track and places cars from the server's race snapshot.
 // Visual positions never decide who wins.
 import * as THREE from '/vendor/three.module.js';
+import { raceStuntPose } from './race-stunts.js';
 import { raceRenderScale } from './race-render-scale.js';
 import { circuits } from './race-course.js';
 import { courseCurve, kartPlacement, ROAD_HALF, themes } from './race-world.js';
 import { raceCameraShot, RACE_CAMERA_UP, RACE_CAMERA_BACK } from './race-camera.js';
 export { courseCurve };
 
-// A small repeatable random stream, so the crowd and scenery are the same on every TV and every frame.
+// A small repeatable random stream, so static scenery is the same on every TV and every frame.
 function seeded(seed) {
   let value = seed >>> 0;
   return () => { value = (value + 0x6D2B79F5) >>> 0; let t = value; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -473,7 +474,7 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
   const deck = new THREE.MeshStandardMaterial({ color: '#2a2f3d', roughness: .8, side: THREE.DoubleSide });
   for (const { from, to } of raised) if (to > from) scene.add(keep(ribbon(curve, -ROAD_HALF - .3, ROAD_HALF + .3, -.18, deck, 60, from, to)));
 
-  // Where the road is, sampled once: used to keep the crowd and the scenery off every part of the lap.
+  // Where the road is, sampled once: used to keep the scenery off every part of the lap.
   const roadSamples = [];
   for (let i = 0; i < 480; i++) roadSamples.push(curve.getPointAt(i / 480));
   const clearOfRoad = (x, z, gap) => roadSamples.every(p => (p.x - x) ** 2 + (p.z - z) ** 2 > gap * gap);
@@ -481,67 +482,11 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
   const random = seeded(course.length * 7919 + track.length * 104729);
   const GROUND = -0.3;
 
-  // The crowd: little people (a body and a head) standing three deep along both sides of the road,
-  // drawn as two instanced meshes so a thousand of them cost two draw calls. They bob in frame().
-  const people = [];
-  const crowdColours = ['#ff5d8f', '#ffd34d', '#4fd1c5', '#8f6bff', '#ff8f5a', '#f4f1ea', '#5aa9ff', '#7bd66a', '#e0364f'];
-  const skinTones = ['#f6d3b3', '#e8b98f', '#c98f62', '#9a6642', '#6f4628'];
-  for (let i = 0; i < 620; i++) {
-    const u = i / 620;
-    const p = curve.getPointAt(u);
-    if (p.y > .12) continue;
-    const t = curve.getTangentAt(u);
-    const n = new THREE.Vector3(-t.z, 0, t.x).normalize();
-    for (const side of [-1, 1]) for (let row = 0; row < 3; row++) {
-      // Gaps between groups, so it reads as a crowd and not a fence.
-      if (Math.sin(u * 61 + side * 2.1) + Math.sin(u * 23 + row) * .5 < -.72) continue;
-      const out = ROAD_HALF + 1.5 + row * .42 + random() * .12;
-      const x = p.x + n.x * side * out + (random() - .5) * .16;
-      const z = p.z + n.z * side * out + (random() - .5) * .16;
-      if (!clearOfRoad(x, z, out - .2)) continue;
-      people.push({ x, z, lift: row * .13, size: .8 + random() * .35, phase: random() * Math.PI * 2, pace: 5 + random() * 4, turn: Math.atan2(-n.x * side, -n.z * side),
-        shirt: crowdColours[Math.floor(random() * crowdColours.length)], skin: skinTones[Math.floor(random() * skinTones.length)] });
-    }
-  }
-  const bodies = keep(new THREE.InstancedMesh(new THREE.CapsuleGeometry(.11, .2, 3, 8), new THREE.MeshStandardMaterial({ roughness: .8 }), people.length));
-  const heads = keep(new THREE.InstancedMesh(new THREE.SphereGeometry(.1, 10, 8), new THREE.MeshStandardMaterial({ roughness: .7 }), people.length));
-  const colour = new THREE.Color();
-  people.forEach((person, i) => { bodies.setColorAt(i, colour.set(person.shirt)); heads.setColorAt(i, colour.set(person.skin)); });
-  const personMatrix = new THREE.Matrix4();
-  const personScale = new THREE.Vector3();
-  const personPosition = new THREE.Vector3();
-  const noTurn = new THREE.Quaternion();
-  people.forEach((person,i) => {
-    const feet=GROUND+person.lift;
-    personScale.setScalar(person.size);
-    bodies.setMatrixAt(i,personMatrix.compose(personPosition.set(person.x,feet+.21*person.size,person.z),noTurn,personScale));
-    heads.setMatrixAt(i,personMatrix.compose(personPosition.set(person.x,feet+.5*person.size,person.z),noTurn,personScale));
-  });
-  if(!reducedMotion){
-    bodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    heads.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  }
-  let nextCrowdUpdate=0;
-  function placeCrowd(time) {
-    // Only their vertical translation changes. Keep the race camera at its native refresh rate.
-    if(time<nextCrowdUpdate)return;
-    nextCrowdUpdate=time+1000/12;
-    for(let i=0;i<people.length;i++){
-      const person=people[i];
-      const hop=Math.abs(Math.sin(time*person.pace/1000+person.phase))*.13*person.size;
-      const feet=GROUND+person.lift+hop;
-      const y=i*16+13; // Matrix4 translation Y in the instance buffer.
-      bodies.instanceMatrix.array[y]=feet+.21*person.size;
-      heads.instanceMatrix.array[y]=feet+.5*person.size;
-    }
-    bodies.instanceMatrix.needsUpdate=true;
-    heads.instanceMatrix.needsUpdate=true;
-  }
-  bodies.frustumCulled = heads.frustumCulled = false;
-  if (people.length) scene.add(bodies, heads);
-
-  // Scenery beyond the crowd, different on each track theme: trees, cacti, pines, palms or crystals,
-  // with rocks, tyre stacks at the corners, floodlights and a few trackside boards.
+  // Keep the 3D race lightweight by default on TVs and lower-spec laptops.
+  // Animated spectators required thousands of uncullable head/body instances and
+  // repeated matrix uploads, even though they never affected racing. Leave them
+  // out completely: no scene objects, allocations, animation or GPU work.
+  // Static trees, rocks, tyres, floodlights and the main buildings remain.
   const flora = {
     neon:   { trunk: '#5b4636', leaf: ['#2f7d5b', '#3b9a6d', '#256b52'], shape: 'round' },
     desert: { trunk: '#3f7d4a', leaf: ['#4c9a58', '#3f8a4d'], shape: 'cactus' },
@@ -560,7 +505,7 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
   for (let tries = 0, placed = 0; tries < 900 && placed < 150; tries++) {
     const x = bounds.minX - 9 + random() * (bounds.maxX - bounds.minX + 18);
     const z = bounds.minZ - 10 + random() * (bounds.maxZ - bounds.minZ + 15);
-    // Clear of the road and the crowd; nothing tall right in front of the camera.
+    // Clear of the road; nothing tall right in front of the camera.
     if (!clearOfRoad(x, z, ROAD_HALF + 3.6)) continue;
     const tall = z < bounds.maxZ + 1;
     placed++;
@@ -686,6 +631,7 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
   let container;
   let observer;
   let lost = false;
+  let drawn = false;
   const courseLength = curve.getLength();
   const overview = {
     x: (bounds.minX + bounds.maxX) / 2,
@@ -726,9 +672,11 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
       const boosting = racer.speed > 1.02;
       const { wheels, flame, flameMaterial, glowMaterial, paint } = car.userData;
       flame.visible = boosting && racer.finishedAt === undefined;
-      // Power-ups: a rammed car flashes red and fishtails; a boosting car
-      // glows white-hot with a long flame; the rammer lunges forward.
-      const rammed = racer.power === 'rammed';
+      // An impact has the same race-clock pose live and in the replay.
+      const stunt = raceStuntPose(racer.stunts, sim, reducedMotion);
+      const rammed = stunt.hit || racer.power === 'rammed';
+      car.position.addScaledVector(n, stunt.lateral * scale);
+      car.rotation.y += stunt.lunge + stunt.spin;
       const boosted = racer.power === 'boost';
       // A raised shield glows blue round the car.
       glowMaterial.color.set(rammed ? '#ff2a2a' : boosted ? '#ffffff' : racer.shield ? '#58b7ff' : racer.color);
@@ -745,8 +693,6 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
       if (racer.armed && !rammed && !boosted) { glowMaterial.color.set('#58d5ff'); glowMaterial.opacity = 0.75; }
       if (!reducedMotion) {
         const beat = (sim ?? performance.now()) / 45;
-        if (rammed) { car.rotation.y += Math.sin(beat) * 0.32; car.position.y += Math.abs(Math.sin(beat * 1.3)) * 0.07; }
-        if (racer.power === 'ram') car.position.addScaledVector(t, 0.18);
         // A wasted nudge: the kart swings out at nobody and wobbles back.
         if (racer.power === 'miss') { car.position.addScaledVector(n, Math.sin(beat * .5) * 0.22); car.rotation.y += Math.sin(beat * .5) * 0.14; }
         flame.scale.y = flame.scale.z = boosted ? 2.4 : onFire ? 1.5 : 1;
@@ -773,7 +719,6 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
     camera.lookAt(shot.x, 0, shot.z);
     const far = Math.max(190, shot.distance + courseLength);
     if (far > camera.far) { camera.far = far; camera.updateProjectionMatrix(); }
-    if (!reducedMotion) placeCrowd(now);
     renderer.render(scene, camera);
   }
 
@@ -793,7 +738,7 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
         observer.observe(container);
         resize();
       }
-      if (!lost) container.dataset.race3d = 'ready';
+      if (!lost && drawn) container.dataset.race3d = 'ready';
     },
     update(players, trackLength, msAhead = 0, _reduced = false, sim) {
       if (lost || !container?.isConnected) return false;
@@ -810,6 +755,7 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
       }
       lastSim = sim; lastAhead = msAhead; lastDraw = now;
       frame(players, trackLength, msAhead, sim, now);
+      if (!drawn) { drawn = true; container.dataset.race3d = 'ready'; }
       return true;
     },
     /** Cut straight to the next shot instead of gliding there (used when an action replay starts or ends). */

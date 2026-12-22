@@ -145,6 +145,10 @@ function wantFor(room, key, player, now) {
   if (room.mode === 'dice' && room.phase === 'ready' && usesTwists(room.mode, room.classicRules) && !room.diceChoices?.has(key)) {
     return { kind: 'dice', ref: `dice:${room.game}:${room.index}`, due: () => now + turnDelay(level, random, scale()) };
   }
+  // Spin the Wheel: its own spin, when the rota reaches it.
+  if (room.mode === 'wheel' && room.phase === 'ready' && room.wheel?.crew?.includes(key) && !room.wheel.flicks.has(key)) {
+    return { kind: 'spin', ref: `spin:${room.game}:${room.index}`, due: () => now + turnDelay(level, random, scale()) };
+  }
   if (room.mode === 'board' && room.phase === 'ready' && room.teams.length) {
     const team = room.teams[room.index % room.teams.length];
     const members = [...room.players].filter(([, entry]) => entry.team === team?.id);
@@ -370,6 +374,8 @@ function act(room, key, player, plan, hooks) {
       chute: trayChute(level, view.picture, TRAY.front, random), dropId: 'computer-' + view.drop + '-' + player.id.slice(0, 16) });
   }
   if (plan.kind === 'turn') return actTurn(room, key, player, level, random, hooks);
+  // A flick of any strength, either way: it sets how long the wheel spins, never where it stops.
+  if (plan.kind === 'spin') return hooks.roll(room, key, { game: room.game, index: room.index, speed: (0.6 + random() * 2.2) * (random() < 0.5 ? -1 : 1) });
   if (plan.kind === 'roll') {
     const team = room.teams[room.index % room.teams.length];
     if (hooks.needsLane(room, team)) hooks.lane(room, key, { path: boardLane(level, random), game: room.game, index: room.index });

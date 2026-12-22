@@ -1,4 +1,4 @@
-import {defaultPotatoSeconds,phaseTimerField,phaseSeconds} from './public/play-controls.js';
+import {defaultPotatoSeconds,phaseTimerField,phaseSeconds,potatoGridSize} from './public/play-controls.js';
 import {advanceGridGambit, expireGridQuestion, publicGridGambit, startGridGambit, submitGridGambit} from './grid-gambit.js';
 import {startMoreLess,advanceMoreLess,voteMoreLess,publicMoreLess,moreLessReady} from './more-less.js';
 import { clockExpired, stopDeadline, watchDeadline } from './room-clock.js';
@@ -6,6 +6,7 @@ import { captainCovers, connectedPlayers, holdUnlessReady, holdWhileShortHanded,
 import { lockPotatoEntrants, potatoContenders, potatoEntrant } from './potato-results.js';
 import { randomInt } from 'node:crypto';
 import { makeQuestions } from './questions.js';
+import { symbolRound } from './quiz-race.js';
 import { rememberTriviaFact } from './related-trivia-facts.js';
 import {v2Bluff} from './creative-expansion-v2.js';
 import {bluffV4} from './creative-expansion-v4.js';
@@ -101,7 +102,17 @@ export function bluffReply(text) {
 // travels in each sealed recovery snapshot. The normal history-aware dealer
 // refills it as needed, even during an unusually long practice game.
 const potatoBatchSize = 96;
+/** Find the symbol: how long the grid is covered after a wrong tap. The server refuses taps until it has passed. */
+export const potatoFreezeMs = 1500;
+const findsSymbols = room => room.potatoStyle === 'symbols';
+/** What the holder has to do next: a question, or a fresh grid of symbols (the Symbol Dash set, never the same target twice running). */
 function potatoQuestion(room) {
+  room.party.frozenUntil = undefined;
+  if (findsSymbols(room)) {
+    room.party.question = symbolRound(potatoGridSize(room.party.passes), room.party.question?.target);
+    room.party.step++;
+    return;
+  }
   if (!room.party.pool.length) room.party.pool = makeQuestions('mixed', potatoBatchSize, room.seen, 'choice', room.includeChristmas, 'standard', room.questionDifficulty);
   room.party.question = room.party.pool.shift();
   rememberTriviaFact(room.seen, room.party.question.prompt);
@@ -461,10 +472,15 @@ export function submitParty(room, key, data, publish, notify) {
   if (room.phase === 'party-potato' && ['skip', 'answer'].includes(data.action)) {
     if (room.pausedAt) return [409, 'The timer is paused. Try again when it resumes.'];
     if (key !== party.holder || data.step !== party.step) return [409, 'The potato or question has moved on.'];
+    if (findsSymbols(room)) {
+      if (data.action === 'skip') return [400, 'Find the symbol to pass the potato.'];
+      if (Date.now() < party.frozenUntil) return [409, 'Wrong symbol. Wait a moment, then try again.'];
+    }
     if (data.action === 'answer' && (!Number.isInteger(data.option) || data.option < 0 || data.option >= party.question.options.length)) {
       return [400, 'Choose one of the answers.'];
     }
-    if (data.action === 'answer' && data.option === party.question.correct) {
+    const passed = data.action === 'answer' && data.option === party.question.correct;
+    if (passed) {
       const recipients = potatoContenders(room).filter(other => other !== key);
       if (recipients.length) {
         party.holder = nextHolder(recipients, party.turns ??= new Map());
@@ -473,6 +489,7 @@ export function submitParty(room, key, data, publish, notify) {
       party.last = { id: room.players.get(key).id, result: recipients.length ? 'pass' : 'alone' };
     } else party.last = { id: room.players.get(key).id, result: data.action === 'skip' ? 'skip' : 'miss' };
     potatoQuestion(room);
+    if (findsSymbols(room) && !passed) party.frozenUntil = Date.now() + potatoFreezeMs;
     publish(room);
     return [204];
   }
@@ -517,6 +534,9 @@ export function publicParty(room, key) {
   if (room.mode === 'potato') {
     const holder = players.get(party.holder);
     const { correct, ...question } = party.question;
+    // What to do is private to the holder. A grid of symbols goes out as its tiles and the one to find, never the matching square.
+    const theirs = room.phase === 'party-potato' && key === party.holder;
+    const symbols = Array.isArray(question.tiles);
     return {
       practice: room.potatoSeconds === 0,
       match: room.count > 1 || undefined,
@@ -530,7 +550,9 @@ export function publicParty(room, key) {
       holderConnected: key===room.host ? isConnected(room,party.holder) : undefined,
       canRescue: (key===room.host || captainCovers(room,key)) && room.phase==='party-potato' && !room.pausedAt && !clockExpired(room) && !isConnected(room,party.holder)
         && potatoContenders(room).some(other=>other!==party.holder),
-      question: room.phase === 'party-potato' && key === party.holder ? question : undefined,
+      question: theirs && !symbols ? question : undefined,
+      symbols: theirs && symbols ? { target: question.target, tiles: question.tiles } : undefined,
+      frozenFor: theirs && symbols ? Math.max(0, (party.frozenUntil ?? 0) - Date.now()) : undefined,
     };
   }
   const writing = room.phase === 'party-write';

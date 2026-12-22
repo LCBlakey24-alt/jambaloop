@@ -80,12 +80,16 @@ test('three circuits, one per race length: short, the figure of eight, and a lon
 
 test('trackside models are recorded with their licence, and the race still draws if one is missing', () => {
   const models = readdirSync(new URL('../public/models/racing/', import.meta.url)).filter(name => name.endsWith('.glb')).map(name => name.replace('.glb', ''));
-  const used = [...race3d.matchAll(/'(grandStand\w*|pits\w+|lightPostLarge|bannerTower\w+|flagCheckers|tentRoof)'/g)].map(match => match[1]);
+  const used = [...race3d.matchAll(/'(grandStand\w*|pits\w+|lightPostLarge|bannerTower\w+|flagCheckers|tentRoof|barrier-red|barrier-white)'/g)].map(match => match[1]);
   assert.ok(used.length >= 8);
   for (const name of used) assert.ok(models.includes(name), name + ' is used but not shipped');
   for (const name of models) assert.ok(used.includes(name), name + ' is shipped but not used');
   assert.match(readFileSync(new URL('../public/models/racing/LICENCE-CC0.txt', import.meta.url), 'utf8'), /Creative Commons Zero/);
-  assert.match(readFileSync(new URL('../docs/BRANDING_ASSETS.md', import.meta.url), 'utf8'), /public\/models\/racing\/\*\.glb/);
+  assert.match(readFileSync(new URL('../public/models/racing/LICENCE-RACING-KIT-1.2-CC0.txt', import.meta.url), 'utf8'), /Creative Commons Zero/);
+  const register = readFileSync(new URL('../docs/BRANDING_ASSETS.md', import.meta.url), 'utf8');
+  assert.match(register, /public\/models\/racing\/\*\.glb/);
+  assert.match(register, /public\/models\/racing\/barrier-red\.glb/);
+  assert.match(race3d, /fallbackTyres\.visible = false/);
   assert.match(race3d, /\.catch\(\(\) => \{ \/\* the circuit still works without it \*\/ \}\)/);
   // The outer flame of a kart on fire survives the kart model swapping in.
   assert.match(race3d, /\[glow, flame, fire, badge\]\.includes\(child\)/);

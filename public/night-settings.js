@@ -93,7 +93,7 @@ export function publicNightSettings(settings = {}) {
 export function settingsForNightEntry(entry, theme) {
   const mode = nightEntryMode(entry);
   const settings = {
-    boardLength: 24, phoneView: 'answers',
+    boardLength: 24, phoneView: 'full',
     ...queuedSettings(mode, theme),
     ...(plain(entry?.settings) ? entry.settings : {}),
     mode,

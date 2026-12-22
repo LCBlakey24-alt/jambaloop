@@ -732,7 +732,7 @@ function openDialog(mode, value, gameMode, quizId) {
     playlistEntryId = queued ? entry.id : undefined;
     const chosen = queued ? settingsForNightEntry(entry, state.theme) : undefined;
     const setupState = queued ? {
-      boardLength:24, phoneView:'answers', difficulty:'standard', scoreInterval:defaultScoreInterval,
+      boardLength:24, phoneView:'full', difficulty:'standard', scoreInterval:defaultScoreInterval,
       ...chosen, total:chosen.mode === 'potato' ? chosen.potatoRounds ?? 1 : chosen.count,
       playerCount:playlistGroupSize(state), game:playlistDraft.game,
       quizTitle:entry.clearQuiz ? undefined : entry.settings?.customQuiz?.title ?? entry.quizTitle,
@@ -858,7 +858,7 @@ function openDialog(mode, value, gameMode, quizId) {
       <output class="duration-preview" aria-live="polite"></output>
       <small>Estimates use dice odds, question time and time between turns.</small>
     </fieldset>
-    <label id="phone-view-field" class="advanced-setting">Phone display<select name="phoneView">${selected([['answers', 'Answer buttons only · follow the TV'], ['full', 'Also show the full question · no TV needed']], configured ? setupState.phoneView : 'answers')}</select></label>
+    <label id="phone-view-field" class="advanced-setting">Phone display<select name="phoneView">${selected([['full', 'Question and answers'], ['answers', 'Answer buttons only · read the question on the TV']], configured ? setupState.phoneView : 'full')}</select></label>
     <label id="theme-field" class="advanced-setting">Visual style<select name="theme">${selected(themes, configured ? setupState.theme : previewTheme)}</select></label>
     <label class="switch-row advanced-setting"><input type="checkbox" name="autoReveal" ${configured && setupState.autoReveal ? 'checked' : ''}><span><strong>Auto-reveal answers</strong><small>Reveal when every eligible player has answered.</small></span></label>
     <label class="switch-row" id="christmas-field"><input type="checkbox" name="includeChristmas" ${configured && setupState.includeChristmas ? 'checked' : ''}><span>Include Christmas questions</span></label>

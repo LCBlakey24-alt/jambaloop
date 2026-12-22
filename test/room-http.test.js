@@ -112,34 +112,38 @@ test('malformed and oversized JSON return concise API errors', async t => {
   }
 });
 
-test('new shared-TV quiz rooms default to answer-only phones with a full-text fallback', async t => {
-  const {post, room, origin} = await start(t);
-  const current = await room();
-  assert.equal((await current.state()).phoneView, 'answers');
+test('phones show the question unless the host picks answer buttons only', async t => {
+  const {post, origin} = await start(t);
+  const play = async extra => {
+    const made = await post('/api/rooms', {...settings, ...extra});
+    assert.equal(made.status, 201, await made.clone().text());
+    const {code, host} = await made.json();
+    const path = '/api/rooms/' + code;
+    const state = key => fetch(origin + path, {headers: {'x-game-key': key}}).then(response => response.json());
+    const joined = await post(path + '/join', {name: 'TV Player'});
+    assert.equal(joined.status, 201);
+    const {key} = await joined.json();
+    const lobby = await state(host);
+    const started = await post(path + '/advance', {
+      game: lobby.game, index: lobby.index, phase: lobby.phase, lobbyVersion: lobby.lobbyVersion,
+    }, {'x-game-key': host});
+    assert.equal(started.status, 204, await started.text());
+    return {lobby, tv: await state(host), phone: await state(key)};
+  };
 
-  const joined = await post(current.path + '/join', {name:'TV Player'});
-  assert.equal(joined.status,201);
-  const {key}=await joined.json();
-  const playerState = () => fetch(origin + current.path,{headers:{'x-game-key':key}}).then(response=>response.json());
-  assert.equal((await playerState()).phoneView,'answers');
-  const lobby = await current.state();
-  const started = await post(current.path + '/advance', {
-    game:lobby.game,index:lobby.index,phase:lobby.phase,lobbyVersion:lobby.lobbyVersion,
-  },{'x-game-key':current.host});
-  assert.equal(started.status,204,await started.text());
-  const hostQuestion = await current.state();
-  const phoneQuestion = await playerState();
-  assert.equal(hostQuestion.phase,'question');
-  assert.ok(hostQuestion.question.prompt, 'TV host still sees full question');
-  assert.equal(phoneQuestion.question.prompt,undefined, 'phone sees controls, not duplicate TV question');
-  assert.deepEqual(phoneQuestion.question.options,hostQuestion.question.options);
+  // Owner, 22 December 2026: the question is on the phone by default.
+  const usual = await play({});
+  assert.equal(usual.lobby.phoneView, 'full');
+  assert.equal(usual.tv.phase, 'question');
+  assert.ok(usual.tv.question.prompt);
+  assert.equal(usual.phone.question.prompt, usual.tv.question.prompt);
+  assert.deepEqual(usual.phone.question.options, usual.tv.question.options);
 
-  // A host may explicitly enable full mobile questions for remote/accessible play.
-  const full = await post('/api/rooms',{...settings,phoneView:'full'});
-  assert.equal(full.status,201,await full.clone().text());
-  const {code,host} = await full.json();
-  const fullState = await fetch(origin+'/api/rooms/'+code,{headers:{'x-game-key':host}});
-  assert.equal((await fullState.json()).phoneView,'full');
+  const buttons = await play({phoneView: 'answers'});
+  assert.equal(buttons.phone.phoneView, 'answers');
+  assert.ok(buttons.tv.question.prompt, 'the TV still has the full question');
+  assert.equal(buttons.phone.question.prompt, undefined, 'the phone has only the buttons');
+  assert.deepEqual(buttons.phone.question.options, buttons.tv.question.options);
 });
 
 test('budget buckets expire without evicting active addresses', () => {

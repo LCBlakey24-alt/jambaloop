@@ -10,6 +10,8 @@ import {modes,minimumPlayers} from '../public/game-config.js';
 import {queuedSettings} from '../public/game-night.js';
 import {revealPlan,revealFrame,stageFrame} from '../public/so-close-reveal.js';
 import {soCloseRevealView,soCloseView,guessRows} from '../public/so-close-view.js';
+import {soClosePoints} from '../so-close-scoring.js';
+import {lobbyView} from '../public/game-views.js';
 
 test('So Close picker handles bounds and hides actual number while guessing',()=>{
   assert.ok(modes.some(([id])=>id==='soclose'));
@@ -119,9 +121,13 @@ test('So Close server keeps guesses private and awards exact and tied closest po
     assert.equal((await state(b.key)).estimateReveal.skipped,true);
     assert.equal(results.estimateReveal.stage,'results');
     assert.equal(results.question.correct,correct);
-    assert.deepEqual(results.estimateGuesses.map(row=>row.points),round===0?[200,0]:[100,100]);
+    assert.deepEqual(results.estimateGuesses.map(row=>row.points),round===0?[200,75]:[100,100]);
     assert.equal((await state(a.key)).earned,round===0?200:100);
     assert.equal((await state(a.key)).answerCorrect,true);
+    // Second place scores without counting as winning the round.
+    assert.equal((await state(b.key)).earned,round===0?75:100);
+    assert.equal((await state(b.key)).answerCorrect,round===1);
+    assert.deepEqual(results.players.map(row=>row.score).sort((x,y)=>x-y),round===0?[75,200]:[175,300]);
     await advance();
   }
 });
@@ -252,4 +258,41 @@ test('the ruler wheel: a ruler, the numbers beside it, and extra rows to scroll 
   const css = readFileSync(new URL('../public/so-close.css', import.meta.url), 'utf8');
   assert.match(css, /\.ruler-wheel \{[^}]*mask-image: linear-gradient\(to bottom, transparent 0/, 'fades at the top and bottom');
   assert.match(css, /\.host-screen \.ruler-wheel \{ display: none; \}/, 'never on the TV');
+});
+
+test('So Close points: exact 200, then 100, 75, 50 and 25, with ties sharing a place',()=>{
+  assert.deepEqual(soClosePoints([]),[]);
+  assert.deepEqual(soClosePoints([7]),[100],'a lone guess is the closest');
+  assert.deepEqual(soClosePoints([9,1,4,2,30]),[25,100,50,75,0],'in the order the guesses came, not by place');
+  assert.deepEqual(soClosePoints([0,1,2,3,4]),[200,75,50,25,0],'an exact guess takes first place');
+  assert.deepEqual(soClosePoints([0,0,5]),[200,200,50],'two exact guesses use up first and second');
+  assert.deepEqual(soClosePoints([3,3,8,8,9]),[100,100,50,50,0],'above and below by the same amount is a tie');
+  assert.deepEqual(soClosePoints([6,6,6,6,7]),[100,100,100,100,0]);
+  assert.deepEqual(soClosePoints([1,2,2,2,3]),[100,75,75,75,0]);
+});
+
+test('So Close results name each phone’s place and show every scorer on the TV',()=>{
+  const question={correct:100,unit:'metres'};
+  const base={question,estimateReveal:{starts:0,count:3,skipped:true,stage:'results',version:2}};
+  const phone=(selection,earned,answerCorrect=false)=>soCloseRevealView({...base,selection,earned,answerCorrect},{kind:'winner',shown:3},false,String);
+  assert.match(phone(100,200,true),/Bang on! Exact answer!/);
+  assert.match(phone(104,75),/Second closest![\s\S]*\+75 pts/);
+  assert.match(phone(110,50),/Third closest!/);
+  assert.match(phone(150,25),/Fourth closest!/);
+  assert.match(phone(900,0),/Round complete[\s\S]*\+0 pts/);
+  const rows=[['a','Ada',100,200],['b','Bo',104,75],['c','Cy',90,50]].map(([id,name,guess,points])=>({id,name,guess,points,distance:Math.abs(guess-100),won:points===200}));
+  const tv=soCloseRevealView({...base,estimateGuesses:rows},{kind:'winner',shown:3},true,String);
+  assert.match(tv,/Spot on · \+200 pts/);
+  assert.match(tv,/4 metres away · \+75 pts/);
+  assert.match(tv,/10 metres away · \+50 pts/);
+  assert.doesNotMatch(tv,/\b0 metres away/);
+});
+
+test('the lobby states how So Close and Way Off are decided, not a flat points value',()=>{
+  const lobby=mode=>lobbyView({mode,phase:'lobby',joinUrl:'http://127.0.0.1/?join=123456',code:'123456',players:[],teams:[],playerCount:3,seconds:20,total:5,types:['estimate'],format:'estimate',category:'mixed',
+    scoring:{base:100,bonus:0,doubles:'none'},scoreInterval:1,phoneView:'answers',playStyle:'individual'},{host:true,escape:String,icons:()=>'',modeName:String});
+  assert.match(lobby('soclose'),/Closest four: 100, 75, 50, 25 · exact: 200/);
+  assert.match(lobby('wayoff'),/avoiding the furthest guess/);
+  for(const mode of ['soclose','wayoff']) assert.doesNotMatch(lobby(mode),/100 base pts/);
+  assert.match(lobby('classic'),/100 base pts/);
 });

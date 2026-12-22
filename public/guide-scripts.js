@@ -303,7 +303,7 @@ export const gameGuides = {
     ['poppy', '[playfully] Your phone has a number wheel. Scroll it to your best guess. Check the unit first.', 'number'],
     ['max', '[cheerfully] When you are happy, lock it in. The TV shows the guesses, but other phones never do.', 'number'],
     ['poppy', '[excited] Then the TV lines every guess up along a scale and brings in the real answer.', 'closest'],
-    ['max', '[conversational] The closest guess wins a hundred points.', 'scores'],
+    ['max', '[conversational] The closest guess earns a hundred points. Then it is seventy-five, fifty and twenty-five.', 'scores'],
     ['poppy', '[excited] And if you hit it exactly, that is two hundred.', 'scores'],
     ['max', '[warmly] Most points at the end wins. Trust your gut!', 'go'],
   ],

@@ -1,3 +1,4 @@
+import { estimateRoundStake } from './answer-controls.js';
 import {defaultRaceAnswerSeconds} from './play-controls.js';
 import { assetUrl } from './asset-url.js';
 import {bandLabel,gradedModes,timerSummary,phaseSeconds,timeLabel} from './play-controls.js';
@@ -240,7 +241,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
     ${contentUpdate ? `<small class="content-updated">${contentUpdate}</small>` : ''}
     ${customContinuation ? `<small class="custom-quiz-note">${customContinuation}</small>` : ''}
     ${twistRules ? `<small class="twist-rules-note">${escape(twistRules)}</small>` : ''}
-    ${!race && state.scoring ? `<small>${state.scoring.base} base pts${state.scoring.bonus ? ' · Up to +' + state.scoring.bonus + ' for speed' : ''}
+    ${!race && state.scoring ? `<small>${estimateRoundStake(state.mode) || state.scoring.base + ' base pts'}${state.scoring.bonus ? ' · Up to +' + state.scoring.bonus + ' for speed' : ''}
       ${state.scoring.doubles === 'final' ? ' · Double scheduled finale' : state.scoring.doubles === 'third' ? ' · Double every third question' : ''}</small>` : ''}
     ${boardPlan && state.boardSpeed ? `<small>Up to +${state.boardSpeed}% for speed · Difficulty follows the die</small>` : ''}
     ${boardPlan ? `<small>${state.boardLength} spaces · ${boardPlan.teams} ${boardPlan.teams === 1 ? 'piece' : 'pieces'} · About ${durationLabel(boardPlan)}${state.playerCount ? '' : ' with ' + state.teamCount + ' players'}</small>` : ''}

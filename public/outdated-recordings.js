@@ -40,13 +40,15 @@ import { duoRecordings } from './duo-recordings.js';
 // Hot Potato describes unrestricted random passes/a single catch; Floor Time says everyone speaks twice
 // even above 12 players. Keep originals for review. Until re-recorded, serve current written rules instead.
 // The short game introductions don't repeat these outdated claims and remain available.
+// So Close (22 December 2026) now scores the four closest places. Its guide and film mention only 100 for the closest
+// and 200 for an exact guess, so they are withdrawn; its short introduction ("Closest wins") is still true and plays.
 export const outdatedTakes = Object.freeze(new Set([
   'guide-wheel', 'guide-dice', 'dice', 'guide-marble', 'slamdeck', 'guide-slamdeck',
-  'guide-quizrace', 'guide-gridgambit', 'guide-bluff', 'guide-shade', 'guide-potato', 'guide-debate',
+  'guide-quizrace', 'guide-gridgambit', 'guide-bluff', 'guide-shade', 'guide-potato', 'guide-debate', 'guide-soclose',
 ]));
 export const outdatedFilms = Object.freeze(new Set([
   'relicriot', 'wheel', 'dice', 'marble', 'slamdeck',
-  'quizrace', 'gridgambit', 'bluff', 'shade', 'potato', 'debate',
+  'quizrace', 'gridgambit', 'bluff', 'shade', 'potato', 'debate', 'soclose',
 ]));
 
 /**
@@ -95,6 +97,20 @@ export const withdrawnFilmCaptions = Object.freeze({
       ['max', '[excited] Let them roll!', 'go'],
     ],
     timings: [[0, 3.63], [3.63, 7.19], [7.19, 12.37], [12.37, 17.48], [17.48, 23.11], [23.11, 27.48], [27.48, 30.67], [30.67, 32.3]],
+  }),
+  // The earlier scoring, as recorded in public/audio/duo/guide-soclose.mp3 and cut into the So Close film.
+  soclose: Object.freeze({
+    words: [
+        ['poppy', '[cheerfully] This is So Close. Nobody knows the answer. You just have to be nearest.', 'title'],
+        ['max', '[conversational] Every question has a number for an answer. How tall, how many, how far.', 'prompt'],
+        ['poppy', '[playfully] Your phone has a number wheel. Scroll it to your best guess. Check the unit first.', 'number'],
+        ['max', '[cheerfully] When you are happy, lock it in. The TV shows the guesses, but other phones never do.', 'number'],
+        ['poppy', '[excited] Then the TV lines every guess up along a scale and brings in the real answer.', 'closest'],
+        ['max', '[conversational] The closest guess wins a hundred points.', 'scores'],
+        ['poppy', '[excited] And if you hit it exactly, that is two hundred.', 'scores'],
+        ['max', '[warmly] Most points at the end wins. Trust your gut!', 'go'],
+    ],
+    timings: [[0, 4.59], [4.59, 9.63], [9.63, 14.96], [14.96, 20.67], [20.67, 25.93], [25.93, 28.67], [28.67, 31.85], [31.85, 35.19]],
   }),
 });
 

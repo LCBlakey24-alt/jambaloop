@@ -46,7 +46,7 @@ const identities = {
     'Turns rotate through the player list. After 36 squares, the highest score wins. Tied leaders share the win.',
   ]},
   moreless: {lines:['MORE OR','LESS'],strap:'MAKE THE COMPARISON',kind:'TRIVIA',steps:['Read the comparison and choose one of two answers on your phone.','The TV reveals the correct answer after everyone has locked in.','Choose points or elimination, then play the number of rounds you picked.']},
-  soclose: {lines:['SO','CLOSE'],strap:'EVERY NUMBER COUNTS',kind:'ESTIMATION',steps:['Read the question and its measurement unit.','Scroll to your best estimate and lock it in privately.','The closest guess earns 100 points; exact guesses earn 200.']},
+  soclose: {lines:['SO','CLOSE'],strap:'EVERY NUMBER COUNTS',kind:'ESTIMATION',steps:['Read the question and its measurement unit.','Scroll to your best estimate and lock it in privately.','The four closest earn 100, 75, 50 and 25. An exact guess earns 200 instead.']},
   classic:   {lines:['CLASSIC','QUIZ'], strap:'THE ORIGINAL QUIZ', kind:'TRIVIA', steps:['Pick a question category and round length.','Answer questions on your phone.','Collect points and top the leaderboard.']},
   wheel:     {lines:['SPIN THE','WHEEL'], strap:'LET FATE CHOOSE', kind:'TRIVIA', steps:['Spin the wheel for a topic and a twist: Double, Steal, Danger or Straight.','Answer on your phone. In Danger, a wrong answer costs points, so tap Pass if unsure.','The fastest right answer in Steal takes points from the leader.']},
   board:     {lines:['BOARD','RACE'], strap:'ROLL. RACE. WIN.', kind:'RACING', steps:['Choose individual pieces or teams, then the board length.','Roll the die and tackle landing-square questions.','Move around the board towards the finish.']},

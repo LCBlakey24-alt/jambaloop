@@ -2,6 +2,7 @@
 // mouse wheel, direct entry), reload with a locked guess, server-staged
 // reveal on TV and phones, reload mid-reveal, TV skip, and responsive fit at
 // 320px, 390x844, 844x390, 1280x720 and 1920x1080.
+import {soClosePoints} from '../so-close-scoring.js';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
@@ -37,7 +38,7 @@ try{
   const form=setup.locator('#configure-form');
   assert.equal(await form.locator('input[name="mode"]:checked').inputValue(),'soclose');
   assert.equal(await form.locator('#format-field').isVisible(),false,'Question types are fixed to estimates');
-  assert.match(await form.locator('#scoring-note').innerText(),/100 points.*200/);
+  assert.match(await form.locator('#scoring-note').innerText(),/Closest four: 100, 75, 50, 25.*exact: 200/);
   // Moving between a customisable quiz and fixed-rule shows must also change
   // the disabled state, so hidden scoring choices cannot be submitted.
   const scoring=form.locator('#quiz-scoring');
@@ -191,6 +192,17 @@ try{
   assert.equal(final.estimateReveal.stage,'results');
   assert.ok(Number.isFinite(final.question.correct));
   for(const {page} of phones)await page.locator('.so-close-round-winner').waitFor({timeout:10000});
+  // Every place scores: the TV lists all three awards and each phone names its own.
+  const points=soClosePoints(guesses.map(guess=>Math.abs(guess-final.question.correct)));
+  assert.ok(Math.min(...points)>=50,'three players fill the first three places');
+  const listed=await tv.page.locator('.so-close-guesses li').allInnerTexts();
+  for(const [i,{page}] of phones.entries()){
+    assert.ok(listed.some(row=>row.includes(players[i].name)&&row.includes('+'+points[i]+' pts')),players[i].name+' '+points[i]+': '+listed.join(' | '));
+    const own=await page.locator('.so-close-round-winner').innerText();
+    assert.match(own,new RegExp('\\+'+points[i]+' pts'));
+    assert.match(own,{200:/exact answer/i,100:/you win/i,75:/second closest/i,50:/third closest/i}[points[i]]);
+  }
+  console.log('PASS: every place scores on the TV and on its own phone ('+points.join(', ')+')');
   await tvLarge.page.locator('.so-close-round-winner').waitFor({timeout:10000});
   for(const [label,page] of [['tv',tv.page],['tvLarge',tvLarge.page],...phones.map(({page},i)=>['phone '+i,page])])await noSideScroll(page,label+' results');
   const stage=await tv.page.locator('.so-close-broadcast').boundingBox();

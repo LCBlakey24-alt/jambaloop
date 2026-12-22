@@ -4,7 +4,10 @@
 // text cut off at the edges, controls outside the screen, text below the size floor, phone buttons under 44px
 // and content scrolled out of sight inside a panel (the same checks as screen-phases-party-browser.mjs, with
 // the same accepted findings in screen-allowances.mjs). Screenshots go to browser-screenshots/phases/.
-//   CHROME_BIN=... SITE=http://127.0.0.1:PORT node scripts/screen-phases-browser.mjs [mode ...] [--verbose]
+//   CHROME_BIN=... SITE=http://127.0.0.1:PORT node scripts/screen-phases-browser.mjs [mode ...] [--verbose] [--players=12]
+// --players=N seats N players with long names (up to the 24 characters the join form allows) instead of the four
+// short ones, so a large room and long names are checked on the same screens. A leaderboard checkpoint
+// (score-break) met on the way is captured too.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
@@ -14,10 +17,13 @@ import { allowed } from './screen-allowances.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const only = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
+const roomSize = Number(process.argv.find(arg => arg.startsWith('--players='))?.slice(10)) || 0;
+const longNames = ['Bartholomew Featherstone', 'Persephone Wyndham-Hayes', 'Maximilian Ashworth-Reid', 'Gwendolyn Fairweather', 'Jo', 'Christopher Wainwrights', 'Anastasia Bellweather',
+  'Montgomery Tattersall', 'Theodora Blackwood', 'Evangeline Rosencrantz', 'Al', 'Fitzwilliam Cavendish', 'Rosalind Hetherington', 'Leopold Pemberton-Smythe'];
 // The question-led games that this generic driver can play end to end. Party, card and racing games use their
 // own phases: screen-phases-party-browser.mjs plays those.
 const games = (only.length ? only : ['classic', 'showdown', 'soclose', 'wayoff', 'knockout', 'wheel', 'board', 'dice', 'quizrace']);
-const out = 'browser-screenshots/phases';
+const out = 'browser-screenshots/phases' + (roomSize ? '-' + roomSize : '');
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const problems = [];
@@ -53,7 +59,8 @@ for (const mode of games) {
   if (process.argv.includes('--verbose')) console.log(mode, 'room', code, 'host key', host);
   const keys = [];
   // Board Race needs four players; keep its fourth seat API-driven and use a fifth seat for the tablet.
-  for (const name of mode === 'board' ? ['Ada', 'Bo', 'Cy', 'Di', 'Eli'] : ['Ada', 'Bo', 'Cy', 'Di']) keys.push((await api('/' + code + '/join', { body: { name, seenQuestions: [] } })).body.key);
+  const seated = roomSize ? longNames.slice(0, Math.max(roomSize, 5)) : mode === 'board' ? ['Ada', 'Bo', 'Cy', 'Di', 'Eli'] : ['Ada', 'Bo', 'Cy', 'Di'];
+  for (const name of seated) keys.push((await api('/' + code + '/join', { body: { name, seenQuestions: [] } })).body.key);
   const tvs = [];
   for (const [width, height] of [[1280, 720], [1920, 1080]]) {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
@@ -124,13 +131,17 @@ for (const mode of games) {
   await pause(mode === 'soclose' || mode === 'wayoff' ? 9000 : 1500);
   await shots('reveal');
   // Play on to the end: reveal → next, answering as we go, until finished.
+  let shotBreak = false;
   for (let i = 0; i < 80 && (s = await state()).phase !== 'finished'; i++) {
+    if (s.phase === 'score-break' && !shotBreak) { shotBreak = true; await pause(2500); await shots('score-break'); }
     if (s.phase === 'question') {
       for (const [seat, key] of keys.entries()) {
         const mine = (await api('/' + code, { key })).body;
         const question = mine.question ?? {};
         // Different guesses per player: in Way Off, equally far guesses knock nobody out, so the game would never end.
-        const option = question.type === 'estimate' ? Math.round(((question.min ?? 0) + (question.max ?? 100)) / 2) + seat * 7 : question.type === 'order' ? question.options.map((_, index) => index) : 0;
+        // Knockout: different choices per seat, so players drop out at different times and the game can end.
+        const option = question.type === 'estimate' ? Math.round(((question.min ?? 0) + (question.max ?? 100)) / 2) + seat * 7 : question.type === 'order' ? question.options.map((_, index) => index)
+          : mode === 'knockout' ? seat % Math.max(1, question.options?.length ?? 1) : 0;
         await api('/' + code + '/answer', { key, body: { option, index: mine.index, game: mine.game, questionVersion: mine.questionVersion ?? 0 } });
       }
     } else if (s.phase === 'race') {

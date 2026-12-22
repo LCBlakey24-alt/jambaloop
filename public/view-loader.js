@@ -84,7 +84,7 @@ export const viewExports = Object.freeze({
   'so-close-reveal': ['presentationFrame'],
   'so-close-ruler': ['createRulerMotion'],
   'sketch-canvas': ['connectSketchPainter', 'paintSketchBoard', 'clearSketch'],
-  'potato-stage': ['potatoCircleView', 'potatoStanding', 'standingLine', 'animatePotato', 'potatoHeat'],
+  'potato-stage': ['potatoCircleView', 'potatoStanding', 'standingLine', 'animatePotato', 'potatoHeat', 'potatoSymbolsView', 'thawPotato'],
   'knockout-ladder': ['knockoutLadder', 'phoneHearts', 'playKnockout', 'rememberLadder', 'shatterPhoneHeart'],
 });
 

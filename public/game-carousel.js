@@ -71,7 +71,7 @@ export const shelfSteps = {
   tracks: ['One player drives; the rest form two teams.', 'Play cards to defend or sabotage a track.', 'Argue your case. The Driver pulls the lever.'],
   bluff: ['One player never sees the secret prompt.', 'Everyone answers privately.', 'Vote to catch the bluffer.'],
   bloodmoon: ['Peek at your secret role on your phone.', 'By night, the vampires bite.', 'By day, talk and vote to banish someone.'],
-  potato: ['Someone starts with the hot potato.', 'Answer right to pass it on.', 'Do not be holding it at the end.'],
+  potato: ['Someone starts with the hot potato.', 'Answer right, or find the symbol, to pass it on.', 'Do not be holding it at the end.'],
   quizrace: ['Everyone races at once.', 'Tap the matching symbol to speed up.', 'First across the line wins.'],
   showdown: ['Split into two to four teams.', 'Answer on phones for your captain.', 'Best average wins a point. Ties earn none.'],
   samepage: ['Everyone answers the same prompt privately.', 'Answers are grouped on the TV.', 'Score for every answer matching yours.'],

@@ -74,6 +74,33 @@ export function playTick(context, urgent = false) {
   oscillator.stop(start + .05);
 }
 
+/**
+ * One heartbeat, "lub-dub", `at` seconds from now. `tension` (0 to 1) makes it louder, higher and tighter; `quiet`
+ * keeps it under a host's voice. The knock on top is what a television's small speakers can play.
+ */
+export function playHeartbeat(context, { at = 0, tension = 0, quiet = false } = {}) {
+  if (context?.state !== 'running') return;
+  const start = context.currentTime + Math.max(0.005, at);
+  const strength = (0.7 + 0.3 * tension) * (quiet ? 0.25 : 1);
+  const beat = (offset, wave, from, to, level, length) => {
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = wave;
+    oscillator.frequency.setValueAtTime(from, start + offset);
+    oscillator.frequency.exponentialRampToValueAtTime(to, start + offset + length);
+    gain.gain.setValueAtTime(0.0001, start + offset);
+    gain.gain.exponentialRampToValueAtTime(level * strength * lift, start + offset + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + offset + length);
+    oscillator.connect(gain).connect(context.destination);
+    oscillator.start(start + offset);
+    oscillator.stop(start + offset + length + 0.02);
+  };
+  const pitch = 1 + 0.35 * tension, gap = 0.18 - 0.07 * tension;
+  beat(0, 'sine', 118 * pitch, 62 * pitch, 0.34, 0.13);
+  beat(0, 'triangle', 420 * pitch, 180 * pitch, 0.07, 0.05);
+  beat(gap, 'sine', 96 * pitch, 54 * pitch, 0.24, 0.12);
+}
+
 /** Soft measuring-wheel click; its caller owns opt-in and rate limiting. */
 export function playRulerTick(context, landing = false) {
   if (context?.state !== 'running') return;

@@ -23,7 +23,8 @@ export function updatePlayControls(form,mode,seed,event) {
   form.elements.seconds.closest('label').hidden=!ordinary||toggle.value==='off';
   const custom=Boolean(form.elements.quiz.value)&&!form.elements.quiz.disabled;
   const band=form.elements.questionDifficulty;
-  band.disabled=!gradedModes.includes(mode)||custom;
+  // Hot Potato's Find the symbol asks no questions, so it has no level to choose.
+  band.disabled=!gradedModes.includes(mode)||custom||(mode==='potato'&&form.elements.potatoStyle.value==='symbols');
   band.closest('label').hidden=band.disabled;
   form.querySelector('[data-sketch-difficulty]').hidden=mode!=='sketch';
   form.elements.sketchDifficulty.disabled=mode!=='sketch';

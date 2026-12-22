@@ -9,7 +9,7 @@ import { computerPlayersView, computerRemoveButton } from './computer-players-vi
 import { isComingSoon, categories, categoryName, modes, partyModes, minimumPlayers, wheelCategories, capacityError, BOARD_PIECES, offerSummary, strikeGroupingLine, strikeSetupSummary } from './game-config.js';
 import {requiredPlayers, teamPlayModes} from './team-play.js';
 import { practicePlan } from './learning.js';
-import { launcherSteps } from './home-launcher.js';
+import { findSymbolSteps, launcherSteps } from './home-launcher.js';
 import { asksFacts, factsCheckedLabel } from './content-date.js';
 import {contentUpdatedLabel} from './content-updates.js';
 import { showMark } from './show-identity.js';
@@ -147,6 +147,8 @@ const counted = (count, one, many = one + 's') => `${count} ${count === 1 ? one 
 const gameNoun = mode => ['board', 'quizrace'].includes(mode) ? 'race' : partyModes.includes(mode) ? 'game' : 'quiz';
 
 /** A potato clock in words: 1 minute, 90 seconds, 2 minutes ("90-second" as an adjective, never "1.5-minute"). */
+/** Hot Potato set to Find the symbol: no questions, so no level, facts date or question steps. */
+const findsSymbols = state => state.mode === 'potato' && state.potatoStyle === 'symbols';
 const potatoClock = (seconds, adjective = false) => seconds % 60
   ? (adjective ? `${seconds}-second` : counted(seconds, 'second'))
   : (adjective ? `${seconds / 60}-minute` : counted(seconds / 60, 'minute'));
@@ -169,7 +171,7 @@ function partySummary(state) {
     case 'moreless': return `${rounds} · ${moreLessDifficultyLabel(state.moreLessDifficulty)} · ${state.moreLessStyle === 'elimination' ? 'elimination' : 'points for each right call'}`;
     case 'topanswers': return `${counted(state.total, 'live room poll')} · choose then predict · 3+ players`;
     case 'brain': return `${counted(state.total, 'logic level')} · two lives each · points increase as you climb`;
-    case 'potato': return state.potatoSeconds===0?'Untimed practice · host ends each potato · no winner or stars':state.total > 1 ? `${state.total} potatoes · ${potatoClock(state.potatoSeconds ?? defaultPotatoSeconds)} each · fewest catches wins` : `One shared ${potatoClock(state.potatoSeconds ?? defaultPotatoSeconds, true)} countdown`;
+    case 'potato': return (findsSymbols(state) ? 'Find the symbol to pass it · ' : '') + (state.potatoSeconds===0?'Untimed practice · host ends each potato · no winner or stars':state.total > 1 ? `${state.total} potatoes · ${potatoClock(state.potatoSeconds ?? defaultPotatoSeconds)} each · fewest catches wins` : `One shared ${potatoClock(state.potatoSeconds ?? defaultPotatoSeconds, true)} countdown`);
     case 'bluff': return `${rounds} · one secret bluff a round · ${state.bluffDiscussion ? 'discuss, then vote privately' : 'private voting'}`;
     case 'punchline': case 'cards': return `${rounds} · private voting`;
     case 'spotlight': return state.playerCount ? `${counted(state.playerCount * state.total, 'contestant round')} · ${counted(state.total, 'turn')} each` : `${counted(state.total, 'turn')} each as contestant`;
@@ -225,6 +227,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
   const captain = state.captainName ? `<p class="lobby-rule">Captain <strong>${escape(state.captainName)}</strong></p>` : '<p class="lobby-rule">The first player to join becomes captain.</p>';
   const game = escape(state.quizTitle || modeName(state.mode));
   const contentUpdate = contentUpdatedLabel(state);
+  const factual = asksFacts(state.mode) && !state.quizTitle && !findsSymbols(state);
   const customContinuation = state.mode === 'knockout' && state.quizTitle
     ? 'Your quiz starts the ladder; built-in questions follow if players remain.' : '';
   const party = partyModes.includes(state.mode);
@@ -236,8 +239,8 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
   const boardPlan = state.mode === 'board' ? boardDuration({ spaces: state.boardLength, pieces: state.teamCount, players: state.playerCount || state.teamCount, cap: state.total, seconds: state.seconds, autoReveal: state.autoReveal }) : undefined;
   const summary = `<div class="lobby-game"><span class="lobby-tile" aria-hidden="true">${showMark(state.mode)}</span><div class="lobby-game-copy"><strong>${game}</strong>${state.afterDark ? '<small class="lobby-after-dark">After Hours · adults only (18+)</small>' : ''}${race ? `<small>2–30 racers · ${state.raceLeague ? 'league of 3 races: short, medium and long' : escape(state.raceLength) + ' race'} · ${escape(state.raceTrack)} track</small><small>${escape(symbolGridSummary(state.raceDifficulty))} · ${state.raceQuestionSeconds === 0 ? 'no symbol timer' : (state.raceQuestionSeconds ?? defaultRaceAnswerSeconds('symbols')) + ' seconds each'} · ${state.raceLeague ? 'most league points wins' : 'first to finish wins'}</small>` : party ? `<small>${partySummary(state)}</small>` : `<small>${state.mode === 'wayoff' ? 'Furthest guesses go out each round · last one standing' : `${state.total} ${state.mode === 'board' ? 'max turns' : state.total === 1 ? 'question' : 'questions'}`} · ${state.seconds ? state.seconds + 's each' : 'No timer'}</small><small>${state.privateQuestions ? 'Different questions on each phone' : 'Phones · ' + screens}</small>`}
     ${!race && !party && state.scoreInterval !== undefined ? `<small>${state.scoreInterval === 0 ? 'Leaderboard at the end' : state.scoreInterval === 1 ? 'Leaderboard after every question' : `Leaderboard every ${state.scoreInterval} ${state.mode === 'board' ? 'turns' : 'questions'}`}</small>` : ''}
-    ${state.difficulty === 'family' ? '<small>Family mix · ages 8+</small>' : state.difficulty === 'challenge' ? '<small>Challenge mix</small>' : ''}${gradedModes.includes(state.mode)?`<small>${escape(bandLabel(state.questionDifficulty))}</small>`:''}${timerSummary(state)?`<small>${escape(timerSummary(state))}</small>`:''}${state.mode==='sketch'?`<small>Drawing prompts: ${escape(({easy:'Easy',standard:'Medium',challenge:'Hard'})[state.sketchDifficulty]??'Mixed')}</small>`:''}
-    ${asksFacts(state.mode) && !state.quizTitle ? `<small class="facts-checked">${factsCheckedLabel()}</small>` : ''}
+    ${state.difficulty === 'family' ? '<small>Family mix · ages 8+</small>' : state.difficulty === 'challenge' ? '<small>Challenge mix</small>' : ''}${gradedModes.includes(state.mode) && !findsSymbols(state)?`<small>${escape(bandLabel(state.questionDifficulty))}</small>`:''}${timerSummary(state)?`<small>${escape(timerSummary(state))}</small>`:''}${state.mode==='sketch'?`<small>Drawing prompts: ${escape(({easy:'Easy',standard:'Medium',challenge:'Hard'})[state.sketchDifficulty]??'Mixed')}</small>`:''}
+    ${factual ? `<small class="facts-checked">${factsCheckedLabel()}</small>` : ''}
     ${contentUpdate ? `<small class="content-updated">${contentUpdate}</small>` : ''}
     ${customContinuation ? `<small class="custom-quiz-note">${customContinuation}</small>` : ''}
     ${twistRules ? `<small class="twist-rules-note">${escape(twistRules)}</small>` : ''}
@@ -265,10 +268,10 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
   const peopleHere = Math.max(0, (state.connected ?? 0) - computerCount);
   const readyCount = Math.max(0, (state.readyCount ?? 0) - computerCount);
   const readyText = `${readyCount} of ${peopleHere} ready`;
-  const steps = twistModes.includes(state.mode) && !usesTwists(state.mode, state.classicRules) ? [...classicSteps[state.mode]] : launcherSteps(state.mode);
+  const steps = twistModes.includes(state.mode) && !usesTwists(state.mode, state.classicRules) ? [...classicSteps[state.mode]] : findsSymbols(state) ? findSymbolSteps : launcherSteps(state.mode);
   // Keep the instructions optional: returning players can simply press Ready.
   const contentNotes = [
-    asksFacts(state.mode) && !state.quizTitle ? `<span class="facts-checked">${factsCheckedLabel()}</span>` : '',
+    factual ? `<span class="facts-checked">${factsCheckedLabel()}</span>` : '',
     contentUpdate ? `<span class="content-updated">${contentUpdate}</span>` : '',
   ].filter(Boolean).join('');
   const playerGuide = steps.length ? `<details class="player-game-guide">

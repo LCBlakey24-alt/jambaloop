@@ -125,3 +125,5 @@ export const symbolGridChoices = Object.freeze([
 // fifteen, and nobody answers anything, so a call that counts to three or five or talks about answers is skipped.
 const questionCall = /\b(three|five)\b|\banswers?\b|knows their stuff/i;
 export const raceCallsAllowed = (lines, style) => lines.map(([, text]) => style !== offeredRaceStyle || !questionCall.test(text));
+/** Hot Potato's calls say "answer fast": skipped when the holder is finding a symbol. */
+export const potatoCallsAllowed = (lines, style) => lines.map(take => style !== 'symbols' || !questionCall.test(JSON.stringify(take)));

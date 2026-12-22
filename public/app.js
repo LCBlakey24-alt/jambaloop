@@ -1,7 +1,7 @@
 import { captureLiveControls, restoreLiveControls } from './live-control-state.js';
 import {captainMayMove, tvStepNote, tvStepWithFallback} from './captain-controls.js';
 import {awaySeatsView, captainCoverView, captainEndGameView, captainNoticeView, endGameView, endedEarlyView, roomToolsView} from './captain-cover-view.js';
-import {STANDARD_QUESTION_SECONDS,defaultCommonAnswerSeconds,defaultRaceAnswerSeconds,answerDurations,symbolDurations,questionTime,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor,offeredRaceSettings,offeredRaceStyle,raceCallsAllowed,symbolGridChoices,potatoDurations,defaultPotatoSeconds,clockWords} from './play-controls.js';
+import {STANDARD_QUESTION_SECONDS,defaultCommonAnswerSeconds,defaultRaceAnswerSeconds,answerDurations,symbolDurations,questionTime,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor,offeredRaceSettings,offeredRaceStyle,raceCallsAllowed,symbolGridChoices,potatoDurations,defaultPotatoSeconds,potatoStyles,defaultPotatoStyle,potatoCallsAllowed,clockWords} from './play-controls.js';
 import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
 import { showdownCall } from './showdown.js';
 import { dangerPassButton, twistCanPass, twistHud, twistLive, twistPhoneOutcome, twistQuestionBanner, twistTurnPanel } from './quiz-twists-view.js';
@@ -52,8 +52,8 @@ import { createPromptReader } from './prompt-reader.js';
 import { hasFilm, openFilmGuide } from './game-film.js';
 import { relicAllowedVariants } from './relic-riot-voice.js';
 import { musicFor, titleStingFor } from './game-media.js';
-import { playChiptune, playCue, playTick, playRulerTick, playTowerImpact } from './sound-cues.js';
-import { duckMusic, muteMusicForFilm, playMusic, playSfx, preloadSfx, stopMusic } from './sfx.js';
+import { playChiptune, playCue, playHeartbeat, playTick, playRulerTick, playTowerImpact } from './sound-cues.js';
+import { duckMusic, heartbeats, musicIsDucked, muteMusicForFilm, paceMusic, playMusic, playSfx, preloadSfx, stopMusic, tensionRate } from './sfx.js';
 import { bindPickerSwipe, gatherPhone, gatherTv, movePicker, pickerPhone, pickerTv, stepMode } from './lobby-picker.js';
 import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
 import { replyDraftKey, typingProgress, updateTypingProgress, withoutReplyCounts } from './typing-progress.js';
@@ -137,6 +137,7 @@ const playKnockout = (...args) => gameViews.module('knockout-ladder')?.playKnock
 const rememberLadder = (...args) => gameViews.module('knockout-ladder')?.rememberLadder(...args);
 const animatePotato = (...args) => gameViews.module('potato-stage')?.animatePotato(...args);
 const potatoHeat = (...args) => gameViews.module('potato-stage')?.potatoHeat(...args);
+const thawPotato = (...args) => gameViews.module('potato-stage')?.thawPotato(...args);
 const paintSketchBoard = (...args) => gameViews.module('sketch-canvas')?.paintSketchBoard(...args);
 // The room safety panel and the After Hours age check arrive when first opened (public/view-loader.js). If the age
 // check cannot be fetched, the request fails like any other and nothing grown-up is confirmed.
@@ -785,6 +786,7 @@ function openDialog(mode, value, gameMode, quizId) {
       <label>Races<select name="raceLeague">${selected([['off','Single race'],['on','League · 3 races, points for every place']],raceSetup.raceLeague ? 'on' : 'off')}</select></label></div>
       <small>2–30 racers. Each phone names a symbol: tap the match to speed up. The wrong symbol, or running out of time, slows you down. With the timer Off, match or pass at your own pace while the race carries on. Above twelve karts the TV lists the top eight live and everyone at the finish.</small></fieldset>
     <fieldset id="potato-match" hidden><legend>Hot Potato match</legend>
+      <label>How to pass<select name="potatoStyle">${selected(potatoStyles, configured && setupState.mode==='potato' ? setupState.potatoStyle??defaultPotatoStyle : defaultPotatoStyle)}</select></label>
       <label>Potatoes per game<select name="potatoRounds">${selected([[1,'One potato'],[3,'Three potatoes'],[5,'Five potatoes']], configured && setupState.mode==='potato' ? setupState.total : 1)}</select></label>
       <p class="big-group-tip" data-group-tip="potato" role="note" hidden><span>With 8 or more, a 5-potato match spreads the catches out</span><button type="button" class="button outline small" data-use-five="potatoRounds">Use 5 potatoes</button></p>
       <label>Potato timer<select name="potatoTimerEnabled">${selected([['on','On'],['off','Off · untimed practice']],configured && setupState.potatoSeconds===0?'off':'on')}</select></label>
@@ -1040,7 +1042,7 @@ function openDialog(mode, value, gameMode, quizId) {
       scoreInterval.disabled = !supportsScoreCheckpoints(game);
       scoreInterval.closest('label').hidden = scoreInterval.disabled;
       const christmasField = form.querySelector('#christmas-field');
-      christmasField.hidden = race || (party && game !== 'potato') || custom || curated || (!categoryField.hidden && form.elements.category.value !== 'mixed');
+      christmasField.hidden = race || (party && game !== 'potato') || (game === 'potato' && form.elements.potatoStyle.value === 'symbols') || custom || curated || (!categoryField.hidden && form.elements.category.value !== 'mixed');
       form.elements.includeChristmas.disabled = christmasField.hidden;
       const afterDarkField = form.querySelector('#after-dark-field');
       afterDarkField.hidden = !afterHoursModes.includes(game);
@@ -1092,7 +1094,7 @@ function openDialog(mode, value, gameMode, quizId) {
         ? `The starter earns zero. Each correct Higher or Lower prediction earns 1 point. Bank the run after a correct prediction, up to ${Number(form.elements.bankTarget.value) - 5} combined points. Above that, keep playing to ${form.elements.bankTarget.value}. A wrong guess or pair loses the run; a Joker wipes the run and bank.`
         : grid
         ? 'Six random topics, six levels and 36 squares. Take turns choosing a question. Earn 100–600 points for a correct answer or zero for a miss. Play continues until the board is clear.'
-        : soClose ? estimateRoundStake(game) : race ? 'Match symbols to speed up. The wrong symbol slows you down. First across the line wins.' : party ? (moreLess ? 'Check whether the question asks for more or less. Choose privately. Each correct choice earns 100 points in points play. In elimination a wrong or missed answer knocks you out. If everyone remaining misses together, they stay in for the next scheduled question. At the chosen round limit, any remaining players share the win.' : game==='debate' ? 'Everyone speaks twice, or once each in a group of more than 12. Each speaker uses the chosen speech timer, or the TV host ends an untimed speech. Audience votes are private. Win by the vote margin.' : rare && form.elements.rareScoring.value==='panel' ? 'Name an answer fewer UK study participants mentioned. A matching answer costs each player five points. Unlisted valid entries earn 20 base points.' : rare ? 'Everyone secretly enters a valid answer that the other players might not think of. A verified unique answer earns 200 points, a pair earns 100 each, three or more matches earn 50 each. Unrecognised answers need the TV host to review them before reveal. Choose 3, 5 or 7 rounds.' : topAnswers ? 'Everyone privately votes for their genuine favourite among four options. Then secretly predicts the room’s most popular answer. The TV reveals real room vote counts (never invented surveys). Score 20 per vote for your prediction, plus 100 when you predict a top-ranked option. Choose 3, 5 or 7 rounds.' : brain ? 'Climb 5, 7 or 10 original reasoning puzzles. Start with 2 lives; a missed or wrong answer costs 1 life. Each higher level earns more points, and eliminated players can watch the remaining climb.' : spotlight ? 'Everyone takes a contestant turn. A randomly selected expert suggests an answer first. Contestants earn 100 points for a correct answer; experts earn 40 for a correct suggestion. Choose one, two or three turns each, for up to thirty players; everyone else plays along privately. With more than twenty, one turn each keeps it to about twenty minutes.' : matching ? 'Write a short answer privately. Each other player who matches it earns you 100 points. Choose 3, 5 or 7 rounds.' : trolley ? 'Each round: two teams choose one of three cards in each phase (defend, sabotage, reinforce). The Trolley Driver pulls the lever. One round per player.' : game === 'bluff' ? 'Play 3, 5 or 7 rounds. One player per round never sees the secret prompt, and the bluff role rotates. A correct vote earns +100 points. The bluffer earns 50 per voter fooled (up to 150) and 100 more for escaping. The bluffer votes too, but that vote is not counted. A tie for most votes lets the bluffer escape.' : game === 'potato' ? (form.elements.potatoSeconds.value==='0'?'Untimed practice: answer correctly to pass the potato. The host or captain ends each potato. No caught penalty, winner or Game Night stars.':'Only the holder gets a question. Answer correctly to pass it. Every expired timer adds one catch to the holder. Fewest catches wins, including ties. Only players here when the first potato starts take part.') : game === 'sketch' ? 'Choose 3, 5 or 7 rounds. The artist draws a secret prompt on their phone, live on the TV. Everyone else has five guesses. The first correct guess earns 150 points, then 100, then 75; the artist earns 50 when somebody gets it.' : game === 'bloodmoon' ? '5–30 players. Secret roles: one vampire for 5–7 players, then one more for every five seats (two for 8–12, three for 13–17, up to six for 28–30), plus one Oracle and one Warden. Vampires bite by night; by day the village votes to banish. Banish every vampire for a village win.' : game === 'catchup' ? 'Two sides, picked automatically. One side answers as many questions as it can in the leg time; the other side gets the same time and fresh questions to beat it, then they swap. A wrong answer freezes your side for a moment.' : game === 'shade' ? 'One clue-giver a round, up to 8 rounds. Three one-word clues, three guesses. The exact square scores 3, one away 2, two away 1. The clue-giver scores a point for every guess on or beside the target, up to 9 a round.' : game === 'dontlook' ? 'Two teams with 4 or more players; 2 or 3 play as one group. The guesser turns away from the TV while the team describes the word and taps Correct or Pass. Three rounds: speaking only, actions only, then anything goes.' : creativeRounds ? 'Choose 3, 5 or 7 rounds. Players select cards or write punchlines privately, then vote on the funniest entry each round. The same room and cumulative scores continue throughout.' : 'Players use their phones to enter or vote.')
+        : soClose ? estimateRoundStake(game) : race ? 'Match symbols to speed up. The wrong symbol slows you down. First across the line wins.' : party ? (moreLess ? 'Check whether the question asks for more or less. Choose privately. Each correct choice earns 100 points in points play. In elimination a wrong or missed answer knocks you out. If everyone remaining misses together, they stay in for the next scheduled question. At the chosen round limit, any remaining players share the win.' : game==='debate' ? 'Everyone speaks twice, or once each in a group of more than 12. Each speaker uses the chosen speech timer, or the TV host ends an untimed speech. Audience votes are private. Win by the vote margin.' : rare && form.elements.rareScoring.value==='panel' ? 'Name an answer fewer UK study participants mentioned. A matching answer costs each player five points. Unlisted valid entries earn 20 base points.' : rare ? 'Everyone secretly enters a valid answer that the other players might not think of. A verified unique answer earns 200 points, a pair earns 100 each, three or more matches earn 50 each. Unrecognised answers need the TV host to review them before reveal. Choose 3, 5 or 7 rounds.' : topAnswers ? 'Everyone privately votes for their genuine favourite among four options. Then secretly predicts the room’s most popular answer. The TV reveals real room vote counts (never invented surveys). Score 20 per vote for your prediction, plus 100 when you predict a top-ranked option. Choose 3, 5 or 7 rounds.' : brain ? 'Climb 5, 7 or 10 original reasoning puzzles. Start with 2 lives; a missed or wrong answer costs 1 life. Each higher level earns more points, and eliminated players can watch the remaining climb.' : spotlight ? 'Everyone takes a contestant turn. A randomly selected expert suggests an answer first. Contestants earn 100 points for a correct answer; experts earn 40 for a correct suggestion. Choose one, two or three turns each, for up to thirty players; everyone else plays along privately. With more than twenty, one turn each keeps it to about twenty minutes.' : matching ? 'Write a short answer privately. Each other player who matches it earns you 100 points. Choose 3, 5 or 7 rounds.' : trolley ? 'Each round: two teams choose one of three cards in each phase (defend, sabotage, reinforce). The Trolley Driver pulls the lever. One round per player.' : game === 'bluff' ? 'Play 3, 5 or 7 rounds. One player per round never sees the secret prompt, and the bluff role rotates. A correct vote earns +100 points. The bluffer earns 50 per voter fooled (up to 150) and 100 more for escaping. The bluffer votes too, but that vote is not counted. A tie for most votes lets the bluffer escape.' : game === 'potato' && form.elements.potatoStyle.value === 'symbols' ? 'The holder’s phone names a symbol above a grid of symbols. Tap the match to pass the potato. A wrong tap freezes the grid for a moment. The grid grows from 6 symbols to 12 as the potato is passed. ' + (form.elements.potatoSeconds.value==='0'?'Untimed practice: the host or captain ends each potato, with no winner or stars.':'Every expired timer adds one catch to the holder. Fewest catches wins, including ties.') : game === 'potato' ? (form.elements.potatoSeconds.value==='0'?'Untimed practice: answer correctly to pass the potato. The host or captain ends each potato. No caught penalty, winner or Game Night stars.':'Only the holder gets a question. Answer correctly to pass it. Every expired timer adds one catch to the holder. Fewest catches wins, including ties. Only players here when the first potato starts take part.') : game === 'sketch' ? 'Choose 3, 5 or 7 rounds. The artist draws a secret prompt on their phone, live on the TV. Everyone else has five guesses. The first correct guess earns 150 points, then 100, then 75; the artist earns 50 when somebody gets it.' : game === 'bloodmoon' ? '5–30 players. Secret roles: one vampire for 5–7 players, then one more for every five seats (two for 8–12, three for 13–17, up to six for 28–30), plus one Oracle and one Warden. Vampires bite by night; by day the village votes to banish. Banish every vampire for a village win.' : game === 'catchup' ? 'Two sides, picked automatically. One side answers as many questions as it can in the leg time; the other side gets the same time and fresh questions to beat it, then they swap. A wrong answer freezes your side for a moment.' : game === 'shade' ? 'One clue-giver a round, up to 8 rounds. Three one-word clues, three guesses. The exact square scores 3, one away 2, two away 1. The clue-giver scores a point for every guess on or beside the target, up to 9 a round.' : game === 'dontlook' ? 'Two teams with 4 or more players; 2 or 3 play as one group. The guesser turns away from the TV while the team describes the word and taps Correct or Pass. Three rounds: speaking only, actions only, then anything goes.' : creativeRounds ? 'Choose 3, 5 or 7 rounds. Players select cards or write punchlines privately, then vote on the funniest entry each round. The same room and cumulative scores continue throughout.' : 'Players use their phones to enter or vote.')
         : privateQuiz ? 'Each player gets a unique multiple-choice or True or False question in each round.'
         : custom ? 'Uses every question in the saved quiz in its authored order.'
         : curated ? 'A curated mixed-topic pack with multiple-choice questions.' : board
@@ -1472,7 +1474,7 @@ document.addEventListener('submit', async event => {
     const customQuiz = quiz && quiz !== 'current' ? savedQuizzes().find(entry => entry.id === quiz) : undefined;
     const curated = difficulty && difficulty !== 'standard';
     const scoring = basePoints ? { base: Number(basePoints), bonus: Number(speedPoints), doubles: doublePoints } : undefined;
-    const settings = { mode, questionDifficulty:form.elements.questionDifficulty?.disabled!==false?'mixed':form.elements.questionDifficulty.value, phaseTimers:readPhaseTimers(form,mode), sketchDifficulty:mode==='sketch'?form.elements.sketchDifficulty.value:undefined, raceQuestionSeconds:mode==='quizrace'?(form.elements.raceTimerEnabled.value==='off'?0:Number(form.elements.raceQuestionSeconds.value)):undefined, bluffDiscussion: mode==='bluff' ? form.elements.bluffDiscussion.value==='on' : undefined, classicRules: twistModes.includes(mode) ? form.elements.classicRules.value==='classic' : undefined, potatoRounds:mode==='potato'?Number(form.elements.potatoRounds.value):undefined, potatoSeconds:mode==='potato'?Number(form.elements.potatoSeconds.value):undefined, moreLessStyle:mode==='moreless'?form.elements.moreLessStyle.value:undefined, moreLessDifficulty:mode==='moreless'?form.elements.moreLessDifficulty.value:undefined, rareScoring:mode==='rare'?form.elements.rareScoring.value:undefined, edgeStyle:mode==='edge'?form.elements.edgeStyle.value:undefined, playStyle, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: raceLeague === 'on', raceStyle: mode === 'quizrace' ? offeredRaceStyle : undefined, scoring, scoreInterval: scoreInterval === undefined ? undefined : Number(scoreInterval), boardSpeed: boardSpeed === undefined ? undefined : Number(boardSpeed), format: curated ? 'choice' : format, category: curated ? 'mixed' : category, phoneView, teamCount: Number(teamCount), boardLength: Number(boardLength), customQuiz, useRoomQuiz: quiz === 'current', count: Number(count), privateQuestions: privateQuestions === 'on', seconds: Number(seconds), autoReveal: autoReveal === 'on', includeChristmas: includeChristmas === 'on', afterDark: afterHoursModes.includes(mode) && afterDark === 'on' };
+    const settings = { mode, questionDifficulty:form.elements.questionDifficulty?.disabled!==false?'mixed':form.elements.questionDifficulty.value, phaseTimers:readPhaseTimers(form,mode), sketchDifficulty:mode==='sketch'?form.elements.sketchDifficulty.value:undefined, raceQuestionSeconds:mode==='quizrace'?(form.elements.raceTimerEnabled.value==='off'?0:Number(form.elements.raceQuestionSeconds.value)):undefined, bluffDiscussion: mode==='bluff' ? form.elements.bluffDiscussion.value==='on' : undefined, classicRules: twistModes.includes(mode) ? form.elements.classicRules.value==='classic' : undefined, potatoRounds:mode==='potato'?Number(form.elements.potatoRounds.value):undefined, potatoSeconds:mode==='potato'?Number(form.elements.potatoSeconds.value):undefined, potatoStyle:mode==='potato'?form.elements.potatoStyle.value:undefined, moreLessStyle:mode==='moreless'?form.elements.moreLessStyle.value:undefined, moreLessDifficulty:mode==='moreless'?form.elements.moreLessDifficulty.value:undefined, rareScoring:mode==='rare'?form.elements.rareScoring.value:undefined, edgeStyle:mode==='edge'?form.elements.edgeStyle.value:undefined, playStyle, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: raceLeague === 'on', raceStyle: mode === 'quizrace' ? offeredRaceStyle : undefined, scoring, scoreInterval: scoreInterval === undefined ? undefined : Number(scoreInterval), boardSpeed: boardSpeed === undefined ? undefined : Number(boardSpeed), format: curated ? 'choice' : format, category: curated ? 'mixed' : category, phoneView, teamCount: Number(teamCount), boardLength: Number(boardLength), customQuiz, useRoomQuiz: quiz === 'current', count: Number(count), privateQuestions: privateQuestions === 'on', seconds: Number(seconds), autoReveal: autoReveal === 'on', includeChristmas: includeChristmas === 'on', afterDark: afterHoursModes.includes(mode) && afterDark === 'on' };
     if (mode === 'gridgambit') Object.assign(settings, partySettings(mode, theme), {phoneView:'full'});
     if (mode === 'bank') Object.assign(settings, partySettings(mode, theme), {
       bankTarget:Number(form.elements.bankTarget.value), bankJokerCount:Number(form.elements.bankJokerCount.value),
@@ -2211,6 +2213,8 @@ function render(s) {
   if (host) { if (s.phase !== 'question') liveShown.clear(); updateLiveGuesses(app, s); }
   // Catch Up: a frozen side's buttons come back by themselves when the freeze ends.
   if (s.mode === 'catchup' && s.party?.frozenFor > 0) setTimeout(() => app.querySelectorAll('.catch-button[disabled]').forEach(button => { button.disabled = false; }), s.party.frozenFor + 60);
+  // Hot Potato, Find the symbol: the covered grid opens when the server takes taps again.
+  if (s.mode === 'potato' && s.party?.frozenFor > 0) thawPotato(app, s.party.frozenFor - (Date.now() + offset - s.now));
   if(s.mode==='sketch')paintSketchBoard(s.party);
   if (host) showAnswerPage(app, {measure:true});
   // Tumble Tray: the TV's tray (3D, or flat for reduced motion) lives across renders and replays each stored drop.
@@ -2378,7 +2382,25 @@ function updateCeremony() {
   }
 }
 
+/**
+ * Hot Potato on the TV with Sound on: the music speeds up and climbs as the potato's time runs out, over a heartbeat
+ * that quickens through the last thirty seconds. A pause holds the speed and stops the heartbeat. Untimed practice,
+ * the break, the result and every other game play at normal speed.
+ */
+let heartbeatDue;
+function potatoTension() {
+  if (state?.phase !== 'party-potato' || !state.ends) { heartbeatDue = undefined; return paceMusic(1); }
+  const remaining = Math.max(0, state.ends - (state.pausedAt || Date.now() + offset)) / 1000;
+  paceMusic(tensionRate(1 - remaining * 1000 / (state.ends - state.opened)));
+  if (state.pausedAt) { heartbeatDue = undefined; return; }
+  // Beats are booked a quarter of a second ahead, so a busy moment on the TV does not make them stumble.
+  const from = heartbeatDue === undefined || heartbeatDue < remaining - 1 ? remaining : Math.min(heartbeatDue, remaining);
+  const to = heartbeatDue = Math.min(from, remaining - .25);
+  for (const left of heartbeats(from, to)) playHeartbeat(sound, { at: remaining - left, tension: 1 - left / 30, quiet: musicIsDucked() });
+}
+
 function updateTimer() {
+  if (session?.host && soundEnabled) potatoTension();
   const timer = document.querySelector('#timer');
   if (!timer || !state) return;
   if(!state.ends){timer.textContent='No timer';timer.classList.remove('urgent');return;}
@@ -2401,13 +2423,13 @@ function updateTimer() {
   }
   if (state.phase === 'party-potato') {
     potatoHeat(app, fraction);
-    // A tick each second on the TV (sound is opt-in), quicker in the last ten.
+    // A tick each second on the TV (sound is opt-in) until the heartbeat takes over (potatoTension).
     if (session?.host && soundEnabled && !state.pausedAt && remaining > 0) {
       const clockCall = potatoClockCall(lastPotatoLeft, remaining);
       lastPotatoLeft = remaining;
-      if (clockCall) sayReaction(`react-potato-${clockCall}`, hostCalls()?.momentCalls.potato[clockCall]);
-      const beat = remaining < 10000 ? Math.ceil(remaining / 500) : secondsLeft;
-      if (beat !== lastPotatoTick) { lastPotatoTick = beat; playTick(sound, remaining < 10000); }
+      const calls = clockCall && hostCalls()?.momentCalls.potato[clockCall];
+      if (calls) sayReaction(`react-potato-${clockCall}`, calls, { allowed: potatoCallsAllowed(calls, state.potatoStyle) });
+      if (secondsLeft !== lastPotatoTick) { lastPotatoTick = secondsLeft; if (secondsLeft > 30) playTick(sound); }
     }
   }
 }
@@ -2512,7 +2534,8 @@ function receive(next, current) {
   if (state?.game !== next.game || state?.index !== next.index || next.phase === 'lobby') partyReply = '';
   syncReplyDraft(next);
   // A game chosen from the lobby carousel: the TV introduces it out loud.
-  const introduce = current.host && state?.phase === 'lobby' && state.picker && !next.picker && next.phase === 'lobby';
+  const introduce = current.host && state?.phase === 'lobby' && state.picker && !next.picker && next.phase === 'lobby'
+    && next.potatoStyle !== 'symbols'; // the recorded Hot Potato introduction explains the question version
   const browsed = Boolean(state?.picker && next.picker && state.picker.mode !== next.picker.mode);
   const welcomeMoved = current.host && (state?.welcome ?? null) !== (next.welcome ?? null);
   const briefingMoved = current.host && ((state?.briefing ?? null) !== (next.briefing ?? null) || (next.briefing && state?.mode !== next.mode));
@@ -2675,7 +2698,7 @@ function showCommentary(before, next) {
       if (session !== current || !session?.host || reconnecting || document.hidden
         || commentaryMomentKey(state) !== momentKey) return;
       // Relic Riot's older calls say "hero": only the ones still true for this table may play.
-      sayReaction(prefix, lines, {allowed:relicAllowedVariants(prefix, lines.length, state.cardTable)});
+      sayReaction(prefix, lines, {allowed:state.potatoStyle ? potatoCallsAllowed(lines, state.potatoStyle) : relicAllowedVariants(prefix, lines.length, state.cardTable)});
     }, delay);
   }
   if (next.mode === 'board' && next.game === before.game) {

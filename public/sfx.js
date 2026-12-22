@@ -67,6 +67,7 @@ export function playMusic(name, { loop = true, quiet = false, fallback, then } =
   music = track;
   musicName = name;
   musicQuiet = quiet;
+  musicPace = 1; // a new track always starts at its own speed
   track.loop = loop;
   track.muted = filmPlaying;
   track.volume = levelNow();
@@ -87,6 +88,41 @@ export function stopMusic() {
   };
   step();
 }
+
+/**
+ * Play the current track faster and higher (or back at 1, as recorded). The pitch climbs with the speed because the
+ * browser's pitch correction is off. It belongs to the track that is playing: the next one starts at 1.
+ */
+let musicPace = 1;
+export function paceMusic(rate = 1) {
+  const pace = Math.min(2, Math.max(0.5, Number(rate) || 1));
+  // Steps under half a percent cannot be heard, so they are left until they add up.
+  if (!music || pace === musicPace || (pace !== 1 && Math.abs(pace - musicPace) < 0.004)) return;
+  for (const key of ['preservesPitch', 'webkitPreservesPitch', 'mozPreservesPitch']) if (key in music) music[key] = false;
+  music.playbackRate = musicPace = pace;
+}
+
+/** The speed for a clock that is `spent` (0 to 1) of the way through: slow to build, then most of the rise in the last third. */
+export const tensionRate = (spent, top = 1.6) => 1 + (top - 1) * Math.min(1, Math.max(0, spent)) ** 3;
+
+/**
+ * A heartbeat that quickens as a clock runs out: one a second at `span` seconds left, about three a second at the end.
+ * Returns the seconds left at each beat from `from` down to just before `to`. Asking again from that `to` never
+ * repeats or misses one, so a caller can ask a little ahead of time.
+ */
+export function heartbeats(from, to, span = 30) {
+  const slowest = 1, quickest = 0.3, fall = slowest - quickest;
+  const beatAt = left => -span / fall * Math.log(quickest + fall * left / span);
+  const beats = [];
+  for (let beat = Math.max(0, Math.floor(beatAt(Math.min(from, span)))); ; beat++) {
+    const left = span * (Math.exp(-fall * beat / span) - quickest) / fall;
+    if (left <= Math.max(0, to)) return beats;
+    if (left <= from) beats.push(left);
+  }
+}
+
+/** True while a host is talking over the music. */
+export const musicIsDucked = () => musicDucked;
 
 /** Dip the music while Max and Poppy are talking. */
 export function duckMusic(down) {

@@ -176,7 +176,19 @@ const legacySlamGuide = [
   ['max', 'Listen for the bell.', 'go'],
 ];
 
-export function guideForRoom({mode, playerCount, connected, rareScoring, slamFormat}) {
+// Hot Potato when the host picks Find the symbol. Nobody answers a question, so the recorded script does not fit.
+const symbolPotato = [
+  ['poppy', 'This is Hot Potato. Do not be holding it at the end.', 'title'],
+  ['max', 'If you have the potato, your phone names a symbol above a grid of symbols. Only yours.', 'answer'],
+  ['poppy', 'Tap the match and the potato flies to someone else.', 'potato'],
+  ['max', 'A wrong tap freezes your grid for a moment, and you still have the potato.', 'freeze'],
+  ['poppy', 'The grid grows as the potato is passed: 6 symbols, then 9, then 12.', 'speed'],
+  ['max', 'Each time the timer runs out, the holder gets a catch. Fewest catches wins.', 'out'],
+  ['poppy', 'Eyes on your phone!', 'go'],
+];
+
+export function guideForRoom({mode, playerCount, connected, rareScoring, slamFormat, potatoStyle}) {
+  if (mode === 'potato' && potatoStyle === 'symbols') return {script:symbolPotato, recordingKey:'guide-potato-symbols', illustrated:true};
   if (mode === 'slamdeck' && slamFormat === 'classic') {
     return {script:legacySlamGuide, recordingKey:'guide-slamdeck-classic', illustrated:true};
   }

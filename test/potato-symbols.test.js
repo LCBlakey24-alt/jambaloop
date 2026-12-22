@@ -5,8 +5,16 @@ import { test } from 'node:test';
 import { advanceParty, expireParty, potatoFreezeMs, publicParty, rescuePotato, startParty, submitParty } from '../party-games.js';
 import { setClockPaused, stopDeadline } from '../room-clock.js';
 import { encodeRoom, decodeRoom } from '../room-handover.js';
-import { defaultPotatoStyle, potatoGridSize, potatoStyles } from '../public/play-controls.js';
+import { defaultPotatoStyle, potatoCallsAllowed, potatoGridSize, potatoStyles } from '../public/play-controls.js';
 import { tileName } from '../public/race-symbols.js';
+import { partyView } from '../public/party-views.js';
+import { lobbyView } from '../public/game-views.js';
+import { nightSettingsSummary, queuedSettings } from '../public/night-settings.js';
+import { guideForRoom, guideScenes, hasRecordedGuide } from '../public/guide-show.js';
+import { practicePlan } from '../public/learning.js';
+import { momentCalls } from '../public/duo-scripts.js';
+import { gameViews } from '../public/view-loader.js';
+await gameViews.loadAll();
 
 const quiet = () => {};
 function table(t, size = 4, more = {}) {
@@ -176,4 +184,69 @@ test('a room handed to a new server keeps the grid, the freeze and the way to pa
   assert.equal(tap(back, find(back))[0], 409);
   thaw(back);
   assert.deepEqual(tap(back, find(back)), [204]);
+});
+
+// ---- What each screen shows ----
+const escape = value => String(value).replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));
+const avatarView = seat => `<span class="player-avatar">${escape(seat.name[0])}</span>`;
+const plain = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+const screen = (room, key) => partyView({ mode: 'potato', phase: room.phase, index: room.index, total: room.count, potatoSeconds: room.potatoSeconds, potatoStyle: room.potatoStyle, night: { queue: [] },
+  player: key === 'tv' ? undefined : { id: room.players.get(key).id }, party: publicParty(room, key) }, { host: key === 'tv', canControl: key === 'tv', escape, reply: '', icons: () => '', avatarView });
+
+test('the holder\'s phone names the symbol and gives every square a name; the other screens show no grid', t => {
+  const { room, keys } = table(t);
+  const holder = room.party.holder, { target, tiles } = publicParty(room, holder).symbols;
+  const phone = screen(room, holder);
+  assert.ok(phone.includes(`aria-label="Find the ${tileName(target)}"`));
+  assert.deepEqual([...phone.matchAll(/<button[^>]*class="potato-tile"[^>]*data-option="(\d+)"[^>]*aria-label="([^"]+)"/g)].map(match => match[2]), tiles.map(tileName));
+  assert.doesNotMatch(phone, /potato-skip|Skip question|disabled|data-frozen/);
+  for (const key of ['tv', ...keys.filter(other => other !== holder)]) assert.doesNotMatch(screen(room, key), /potato-tile|potato-find|race-symbol/);
+  assert.match(plain(screen(room, keys.find(key => key !== holder))), /Your symbols appear here when the potato reaches you/);
+
+  tap(room, (find(room) + 1) % 6);
+  const frozen = screen(room, holder);
+  assert.match(frozen, /data-frozen/);
+  assert.equal(frozen.match(/class="potato-tile"[^>]* disabled/g).length, 6);
+  assert.match(plain(frozen), /Wrong symbol! You still have the potato\./);
+  assert.doesNotMatch(plain(frozen), /Incorrect|question/i);
+  thaw(room);
+  assert.doesNotMatch(screen(room, holder), /data-frozen|disabled|Wrong symbol/);
+  tap(room, find(room));
+  assert.match(plain(screen(room, holder)), /Got it! You passed the potato\./);
+});
+
+test('the lobby, playlist, guide and spoken calls describe the version being played', () => {
+  const lobby = (potatoStyle, host = true) => lobbyView({ code: '123456', game: 1, mode: 'potato', potatoStyle, total: 3, potatoSeconds: 300, seconds: 0, connected: 4, playerCount: 4, readyCount: 0, isCaptain: true,
+    playStyle: 'individual', teamCount: 2, format: 'choice', questionDifficulty: 'mixed', players: [], teamPreview: [], player: { name: 'Ada', ready: false }, captainName: 'Ada', joinUrl: 'https://example.test/?join=123456', qr: '' },
+  { host, escape, icons: () => '', modeName: () => 'Hot Potato' });
+  assert.match(lobby('symbols'), /Find the symbol to pass it · 3 potatoes · 5 minutes each · fewest catches wins/);
+  for (const host of [true, false]) assert.doesNotMatch(lobby('symbols', host), /levels 1–6|Facts checked|Question bank updated|receives questions/);
+  assert.match(lobby('symbols', false), /names a symbol above a grid of symbols/);
+  for (const style of ['questions', undefined]) {
+    assert.match(lobby(style), /levels 1–6/);
+    assert.match(lobby(style), /Facts checked/);
+    assert.doesNotMatch(lobby(style), /Find the symbol to pass it/);
+  }
+  const summary = settings => nightSettingsSummary({ mode: 'potato', settings });
+  assert.match(summary({ potatoStyle: 'symbols', potatoRounds: 3 }), /3 potatoes · 5 minutes each · Find the symbol/);
+  assert.doesNotMatch(summary({ potatoStyle: 'symbols' }), /difficulty/);
+  assert.doesNotMatch(summary({}), /Find the symbol/);
+  assert.match(summary({}), /Mixed difficulty/);
+  assert.equal(queuedSettings('potato').potatoStyle, undefined, 'a new playlist entry asks questions');
+
+  const guide = guideForRoom({ mode: 'potato', playerCount: 4, connected: 4, potatoStyle: 'symbols' });
+  assert.ok(guide.illustrated, 'written rules, not the recorded question guide');
+  assert.equal(hasRecordedGuide(guide.recordingKey, guide.script), false);
+  assert.match(guide.script.map(([, text]) => text).join(' '), /names a symbol.*Tap the match.*wrong tap freezes/);
+  assert.ok(guide.script.every(([, , scene]) => guideScenes.includes(scene)));
+  assert.equal(guideForRoom({ mode: 'potato', playerCount: 4, connected: 4, potatoStyle: 'questions' }).recordingKey, 'guide-potato');
+  assert.equal(practicePlan({ mode: 'potato', potatoStyle: 'symbols' }), undefined, 'the practice round is a question');
+  assert.equal(practicePlan({ mode: 'potato', potatoStyle: 'questions' }).demo, true);
+
+  for (const [kind, lines] of Object.entries(momentCalls.potato)) {
+    const allowed = potatoCallsAllowed(lines, 'symbols');
+    assert.ok(allowed.some(Boolean), kind + ' still has a line to say');
+    lines.forEach((line, i) => assert.equal(allowed[i], !/answer/i.test(JSON.stringify(line)), JSON.stringify(line)));
+    assert.ok(potatoCallsAllowed(lines, 'questions').every(Boolean));
+  }
 });

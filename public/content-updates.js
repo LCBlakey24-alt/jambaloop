@@ -18,6 +18,7 @@ export const contentUpdates = Object.freeze({family:Object.freeze({...dates([...
 
 export function contentUpdatedOn(state) {
   if (!state || state.quizTitle) return undefined;
+  if (state.mode === 'potato' && state.potatoStyle === 'symbols') return undefined;
   // The measured panel and the two separately curated quiz packs have not changed.
   if (state.mode === 'rare' && state.rareScoring !== 'room') return undefined;
   if (questionModes.includes(state.mode) && ['family','challenge'].includes(state.difficulty)) return undefined;

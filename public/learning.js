@@ -24,7 +24,7 @@ const summaries = {
   tracks: 'Persuade the Trolley Driver to spare your track. Each player on the spared team earns 100 points and keeps them when the teams change.',
   bluff: 'Play 3, 5 or 7 rounds. One player per round gets no prompt and must fake a believable reply. A correct vote earns 100 points. The bluffer earns 50 per voter fooled (up to 150) and 100 more for escaping; their own vote is not counted. Roles rotate and scores carry into the finale.',
   bloodmoon: 'Everyone gets a secret role. One to six vampires, depending on the group size (one more for every five seats), hide among the villagers, with one Oracle and one Warden. Vampires bite by night; by day the village votes to banish someone. Night Cipher is optional. While night lasts, anyone still in can try one pattern. If at least half your side’s living, connected players at nightfall solve it, everyone on your side earns 5 points at the finale, including fallen teammates. Both sides can earn this bonus, up to 15 points per player across the game.',
-  potato: 'One phone at a time has the potato. Get a question right to pass it. Each time the shared timer ends, the holder gets a catch. In a match, fewest catches wins.',
+  potato: 'One phone at a time has the potato. Get a question right to pass it, or find the matching symbol if the host picks that. Each time the shared timer ends, the holder gets a catch. In a match, fewest catches wins.',
   showdown: 'Answer on your phone for your captain. The highest average answer score earns one round point. A tied round earns none. Win the most rounds to take the match.',
   knockout: 'Start with three lives. Wrong or missed answers cost a life. The last player standing wins. If several players survive all six levels, a closest-number question decides it. Below the survivors, later eliminations place higher; players eliminated together share a place.',
   quizrace: 'Everyone races on a curving track. Your phone names a symbol: tap the match to speed up, and quicker matches boost more. The wrong symbol, or running out of time, slows you down. First to finish wins.',
@@ -83,6 +83,7 @@ export function roomAnswerTypes(room) {
  */
 export function practicePlan(room) {
   if (!room?.mode) return { demo: false, types: [...helpTypes] };
+  if (room.mode === 'potato' && room.potatoStyle === 'symbols') return undefined; // the practice round is a question
   const types = roomAnswerTypes(room);
   if (hasDemo(room.mode)) return { demo: true, types };
   return types.length ? { demo: false, types } : undefined;

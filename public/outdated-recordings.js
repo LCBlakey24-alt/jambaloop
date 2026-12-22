@@ -103,7 +103,7 @@ export const withdrawnFilmCaptions = Object.freeze({
   quizrace: Object.freeze({
     words: [
       ["max", "[excited] This is Quiz Race! Brains on the starting grid.", "title"],
-      ["poppy", "[cheerfully] And up in the commentary box, here is Vince to tell you how it works.\", \"handover", "Vince"],
+      ["poppy", "[cheerfully] And up in the commentary box, here is Vince to tell you how it works.", "handover", "Vince"],
       ["vince", "[excited] Cheers, Poppy! Right then. Every player gets a kart, and everyone races at the same time.", "race"],
       ["vince", "In quiz play, answer your own questions on your phone. In symbol play, match the target instead. Get it right to speed up.", "answer"],
       ["vince", "[excited] The faster you answer, the bigger the boost. A wrong answer slams the brakes on.", "speed"],

@@ -5,8 +5,8 @@ export function debateView(state,{host,canControl,escape,icons}){
  const {party:p,phase}=state;
  if(!p)return '';
  if(phase==='finished')return `<section class="game-panel debate-stage"><h1>Final verdict</h1>${partyFinale(state,{host,escape,winner:true})}
-   ${host?`<ol>${state.players.map(player=>`<li>${escape(player.name)} · ${player.score} pts</li>`).join('')}</ol>`:''}
-   ${canControl?replayButtons(state,icons):''}</section>`;
+   ${host?`<ol class="debate-final-board">${state.players.map(player=>`<li><b>#${state.players.findIndex(other=>other.score===player.score)+1}</b><span>${escape(player.name)}</span><strong>${player.score} ${player.score===1?'pt':'pts'}</strong></li>`).join('')}</ol>`:''}
+   ${canControl?`<div class="actions debate-final-actions">${replayButtons(state,icons)}</div>`:''}</section>`;
 
  const {premise,choices}=p.scenario ?? {premise:p.topic[0],choices:p.topic.slice(1,3)};
  const pitch=phase==='debate-first'||phase==='debate-second';
@@ -45,7 +45,7 @@ export function debateView(state,{host,canControl,escape,icons}){
    cue=!margin?'Tie · no points':p.guest===side?escape(p.speakers[side])+' takes the vote · guest speaker, no points'
      :escape(p.speakers[side])+' wins '+margin+' '+(margin===1?'point':'points');
  }else{
-   cue=host?p.voted+' '+(p.voted===1?'ballot':'ballots')+' locked':speaker?'The audience is voting':p.locked?'Vote locked':'Who made the better case?';
+   cue=host?p.voted+' of '+Math.max(p.voted,state.playerCount-p.speakers.length)+' ballots locked':speaker?'The audience is voting':p.locked?'Vote locked':'Who made the better case?';
  }
  const nextLabel=phase==='debate-first'?'Next speaker':phase==='debate-second'?'Open ballot':voting?'Close ballot':state.index+1<state.total?'Next debate':'Final standings';
  const instruction=`<p class="debate-cue"><span role="status">${cue}</span>${pitch?' <span class="timer" id="timer" role="timer" aria-label="Time remaining"></span>':''}</p>`;

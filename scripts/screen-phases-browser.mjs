@@ -4,11 +4,13 @@
 // text cut off at the edges, controls outside the screen, text below the size floor, phone buttons under 44px
 // and content scrolled out of sight inside a panel (the same checks as screen-phases-party-browser.mjs, with
 // the same accepted findings in screen-allowances.mjs). Screenshots go to browser-screenshots/phases/.
-//   CHROME_BIN=... SITE=http://127.0.0.1:PORT node scripts/screen-phases-browser.mjs [mode ...] [--verbose]
+//   CHROME_BIN=... SITE=http://127.0.0.1:PORT node scripts/screen-phases-browser.mjs [mode ...] [--players=30] [--verbose]
+// --players seats a bigger room: the extra players answer through the API, with names of every length.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { queuedSettings } from '../public/night-settings.js';
+import { keepTestSeatsOnline } from './keep-test-seats.mjs';
 import { hasProblem, inspectCovered, inspectScreen } from './screen-checks.mjs';
 import { allowed } from './screen-allowances.mjs';
 
@@ -20,6 +22,8 @@ const games = (only.length ? only : ['classic', 'showdown', 'soclose', 'wayoff',
 const out = 'browser-screenshots/phases';
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const wantedPlayers = Number(process.argv.find(arg => arg.startsWith('--players='))?.slice(10)) || 0;
+const crowdNames = ['Bartholomew Featherstone', 'Persephone Wyndham-Hayes', 'Maximilian', 'Gwendolyn Fairweather', 'Jo', 'Christopher Wainwright', 'Anastasia', 'Al'];
 const problems = [];
 const accepted = [];
 const record = (name, kind, detail) => (allowed(name, kind, detail) ? accepted : problems).push({ name, [kind]: detail });
@@ -54,6 +58,14 @@ for (const mode of games) {
   const keys = [];
   // Board Race needs four players; keep its fourth seat API-driven and use a fifth seat for the tablet.
   for (const name of mode === 'board' ? ['Ada', 'Bo', 'Cy', 'Di', 'Eli'] : ['Ada', 'Bo', 'Cy', 'Di']) keys.push((await api('/' + code + '/join', { body: { name, seenQuestions: [] } })).body.key);
+  const crowd = [];
+  while (keys.length < wantedPlayers) {
+    const joined = await api('/' + code + '/join', { body: { name: `${crowdNames[crowd.length % crowdNames.length].slice(0, 21)} ${keys.length + 1}`, seenQuestions: [] } });
+    if (!joined.body.key) { problems.push({ name: mode, error: `seat ${keys.length + 1}: ${JSON.stringify(joined.body)}` }); break; }
+    keys.push(joined.body.key); crowd.push(joined.body);
+  }
+  const crowdStreams = new AbortController();
+  await keepTestSeatsOnline(site, code, crowd, crowdStreams.signal);
   const tvs = [];
   for (const [width, height] of [[1280, 720], [1920, 1080]]) {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
@@ -108,12 +120,12 @@ for (const mode of games) {
   };
   if (s.phase !== question) { problems.push({ name: mode, error: 'never reached a question: ' + s.phase }); await shots('stuck'); continue; }
   await shots('question');
-  // Everyone answers: the first choice, or a middling estimate.
+  // Everyone answers: the first choice, or an estimate of their own (the most a TV has to show at once).
   if (mode === 'quizrace') await raceAnswers();
-  else for (const key of keys) {
+  else for (const [seat, key] of keys.entries()) {
     const mine = (await api('/' + code, { key })).body;
     const question = mine.question ?? {};
-    const option = question.type === 'estimate' ? Math.round(((question.min ?? 0) + (question.max ?? 100)) / 2)
+    const option = question.type === 'estimate' ? Math.round(((question.min ?? 0) + (question.max ?? 100)) / 2) + seat * 137
       : question.type === 'order' ? question.options.map((_, index) => index) : 0;
     await api('/' + code + '/answer', { key, body: { option, index: mine.index, game: mine.game, questionVersion: mine.questionVersion ?? 0 } });
   }
@@ -129,8 +141,8 @@ for (const mode of games) {
       for (const [seat, key] of keys.entries()) {
         const mine = (await api('/' + code, { key })).body;
         const question = mine.question ?? {};
-        // Different guesses per player: in Way Off, equally far guesses knock nobody out, so the game would never end.
-        const option = question.type === 'estimate' ? Math.round(((question.min ?? 0) + (question.max ?? 100)) / 2) + seat * 7 : question.type === 'order' ? question.options.map((_, index) => index) : 0;
+        // Different answers per player: when everyone does equally well or badly, Way Off and Knockout knock nobody out.
+        const option = question.type === 'estimate' ? Math.round(((question.min ?? 0) + (question.max ?? 100)) / 2) + seat * 7 : question.type === 'order' ? question.options.map((_, index) => index) : (((seat + 1) * (s.index + 3) * 7919) >>> 3) % question.options.length;
         await api('/' + code + '/answer', { key, body: { option, index: mine.index, game: mine.game, questionVersion: mine.questionVersion ?? 0 } });
       }
     } else if (s.phase === 'race') {
@@ -143,9 +155,7 @@ for (const mode of games) {
     await api('/' + code + '/advance', { key: host, body: { game: s.game, phase: s.phase, index: s.index } });
   }
   s = await state();
-  // Knockout runs until one player is left; everyone answering the same way can keep it going, so its results
-  // screen is checked only when it does finish.
-  if (s.phase !== 'finished' && mode !== 'knockout') problems.push({ name: mode, error: 'did not finish: ' + s.phase });
+  if (s.phase !== 'finished') problems.push({ name: mode, error: 'did not finish: ' + s.phase });
   await pause(6000);
   await shots('results');
   // A remote key press brings the host controls down: they must not cover the winner. (During play the bar sits
@@ -157,6 +167,7 @@ for (const mode of games) {
     if (covered.length) problems.push({ name: `${mode}-results-tv${width}-remote`, covered });
     await page.screenshot({ path: `${out}/${mode}-results-tv${width}-remote.png` });
   }
+  crowdStreams.abort();
   for (const [page] of tvs) await page.context().close();
   for (const [page] of phones) await page.context().close();
   console.log('captured', mode, s.phase);

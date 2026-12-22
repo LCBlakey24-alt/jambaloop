@@ -210,6 +210,10 @@ body .game.player-only .answers > .answer > strong { width:clamp(38px,10vw,48px)
 body .game.player-only .question-panel .answers > .answer > span { font-family:var(--id-display),var(--head),sans-serif; font-weight:var(--id-weight); }
 /* Writing games: the reply box gets the room. */
 .mobile-deck .game.player-only:is([data-phase="party-write"],[data-phase="party-build"]) > .game-panel:last-of-type textarea { min-height:28dvh; font-size:clamp(18px,5vw,22px); }
+/* On a short phone that pushed the button under the reply off the screen. */
+@media (orientation:portrait) and (max-height:640px) {
+  .mobile-deck .game.player-only[data-phase="party-write"] > .game-panel:last-of-type textarea { min-height:18dvh; }
+}
 /* Hot Potato, watching: the holder is the hero, potato in hand. */
 .mobile-deck .game.player-only[data-phase="party-potato"] .potato-panel:not([data-holding]) { justify-content:center; align-items:center; text-align:center; }
 .potato-panel:not([data-holding]) .phone-potato { width:min(44vw,190px); margin:0 auto -10px; position:relative; z-index:1; }

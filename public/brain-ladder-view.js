@@ -59,18 +59,20 @@ export function brainLadderView(state,{host,canControl,escape,icons}) {
   const pointValue=80+20*(index+1);
   const leaders=ranking(party);
   const winner=leaders[0]?.score??0;
+  // Points alone decide the ladder, so equal points share a place.
+  const place=player=>leaders.findIndex(other=>other.score===player.score)+1;
   const winners=leaders.filter(p=>p.score===winner);
   const finalHeadline=winners.length===1?escape(winners[0].name)+' tops the ladder!':'A shared top step!';
   const panel=host?'<aside class="brain-rail"><div class="brain-rail-title"><span>THE LADDER</span><strong>'+total+' LEVELS</strong></div>'+
     ladderRail(total,index,finished)+
     '<div class="brain-remaining"><strong>'+party.remaining+'</strong><span>STILL CLIMBING</span></div>'+
-    '<div class="brain-players">'+leaders.slice(0,4).map((p,i)=>'<div><b>'+(i+1)+'</b><span>'+face(p)+escape(p.name)+computerTag(p)+'</span><small>'+('♥'.repeat(p.lives)||'OUT')+'</small></div>').join('')+'</div></aside>':'';
+    '<div class="brain-players">'+leaders.slice(0,4).map(p=>'<div><b>'+place(p)+'</b><span>'+face(p)+escape(p.name)+computerTag(p)+'</span><small>'+('♥'.repeat(p.lives)||'OUT')+'</small></div>').join('')+'</div></aside>':'';
   let body='';
   let next='';
   if(finished) {
     body='<div class="brain-finale"><div class="brain-micro">THE FINAL RUNG</div>'+
       '<h1>'+finalHeadline+'</h1>'+partyFinale(state,{host,escape})+'<p>Two lives. Every decision counted.</p>'+
-      '<ol class="brain-final-leaders">'+leaders.map((p,i)=>'<li><span><b>'+(i+1)+'.</b> '+face(p)+escape(p.name)+computerTag(p)+'</span><span>'+('♥'.repeat(p.lives)||'ELIMINATED')+'</span><strong>'+p.score.toLocaleString()+' PTS</strong></li>').join('')+'</ol>'+
+      '<ol class="brain-final-leaders">'+leaders.map(p=>'<li><span><b>'+place(p)+'.</b> '+face(p)+escape(p.name)+computerTag(p)+'</span><span'+(p.lives>0?'':' data-out')+'>'+('♥'.repeat(p.lives)||'ELIMINATED')+'</span><strong>'+p.score.toLocaleString()+' PTS</strong></li>').join('')+'</ol>'+
       (!host?'<p class="brain-own-final">Your result: <b>'+state.player?.score?.toLocaleString()+' points</b></p>':'')+
       (canControl?'<div class="actions">'+replayButtons(state,icons)+'</div>':'')+'</div>';
   } else {

@@ -1,11 +1,18 @@
 import { partyFinale } from './party-finale.js';
 import {replayButtons} from './game-night.js';
-import { answerWall } from './party-views.js';
+import { answerPages, answerWall, ballotNote } from './party-views.js';
 import { face } from './player-face.js';
 
 // TV/phone view for original Spot the Bluff, with no secret prompt in TV markup.
 // Shown when Next was pressed with fewer than three phones connected (party-games.js holds the game).
 const shortHandedNote=(count,canControl)=>count===undefined?'':`<p class="short-handed-note" role="status"><strong>${count===1?'Only 1 player is':'Only '+count+' players are'} connected.</strong> The next round needs 3. Waiting for phones to reconnect${canControl?'; press again to end the match instead':''}.</p>`;
+// With more than eight, the TV turns through the replies in pages, and a count of votes takes the place of the wall
+// of who has voted. Once votes are counted, the ones that drew them
+// come first, and the unmasked bluffer leads, so the first page tells the story.
+const paged=(host,count)=>host&&count>8;
+const inOrder=(replies,liarId)=>[...replies].sort((a,b)=>(b.id===liarId)-(a.id===liarId)||(b.votes??0)-(a.votes??0));
+// More than three people sharing an award are counted, not listed.
+const several=names=>names.length>3?`${names.length} players`:names.join(' & ');
 // How many replies share the TV: the stylesheet picks the columns and text size that keep them all on screen.
 const replySize=count=>count<=3?'few':count===4?'four':count<=6?'six':count<=8?'eight':'many';
 export function bluffView(s,{host,canControl,escape,reply,icons}){
@@ -44,6 +51,8 @@ export function bluffView(s,{host,canControl,escape,reply,icons}){
     const showTruth=revealing&&!counting;
     const liar=showTruth?(party.replies??[]).find(entry=>entry.id===party.liarId)??{id:party.liarId,name:party.liarName}:undefined;
     const most=Math.max(1,...(party.replies??[]).map(entry=>entry.votes??0));
+    const pages=paged(host,(party.replies??[]).length);
+    const replies=pages&&revealing?inOrder(party.replies,showTruth?party.liarId:undefined):party.replies??[];
     body=`<div class="bluff-show-intro${showTruth?' has-unmask':''}">
       <h1>${showTruth?(party.caught?'Caught!':'Got away with it!'):counting?'The votes are in…':discussing?'Make your case':'Who had no prompt?'}</h1>
       ${party.prompt?`<p class="bluff-show-prompt">${escape(party.prompt)}</p>`:discussing?'<p>Take turns explaining your replies. Keep the secret prompt to yourself.</p>':''}
@@ -54,8 +63,9 @@ export function bluffView(s,{host,canControl,escape,reply,icons}){
           party.bluffPoints?` · +${party.bluffPoints} for the bluffer`:''}</small></div>
         <b>${party.caught?'CAUGHT':'ESCAPED'}</b></div>`:''}
     </div>
-    <div class="bluff-replies bluff-show-cards" data-size="${replySize((party.replies??[]).length)}"${showTruth?' data-unmasked':''} role="list" aria-label="${showTruth?'Round replies and voting results':'Replies to vote on'}">
-      ${(party.replies??[]).length?(party.replies??[]).map((entry,i)=>`<article class="bluff-card party-vote-card ${showTruth&&entry.id===party.liarId?'revealed-bluff':''} ${revealing&&(party.suspects??[]).includes(entry.id)?'is-suspect':''}" role="listitem">
+    ${pages?ballotNote(replies.length,{host,voting:discussing||voting}):''}
+    <div class="bluff-replies bluff-show-cards"${pages?answerPages(s):''} data-size="${replySize((party.replies??[]).length)}"${showTruth?' data-unmasked':''} role="list" aria-label="${showTruth?'Round replies and voting results':'Replies to vote on'}">
+      ${replies.length?replies.map(entry=>`<article class="bluff-card party-vote-card ${showTruth&&entry.id===party.liarId?'revealed-bluff':''} ${revealing&&(party.suspects??[]).includes(entry.id)?'is-suspect':''}" role="listitem">
         <header>${face(entry)}<strong>${escape(entry.name)}</strong>${showTruth&&entry.id===party.liarId?'<b class="bluff-show-truth">THE BLUFF</b>':revealing&&(party.suspects??[]).includes(entry.id)?'<b class="bluff-show-suspect">MOST SUSPECTED</b>':''}</header>
         <p>${escape(entry.text)}</p>
         ${revealing?`<small class="bluff-show-votes"><span class="bluff-vote-bar"><i style="width:${Math.round(100*(entry.votes??0)/most)}%"></i></span>${entry.votes} ${entry.votes===1?'vote':'votes'}</small>`:
@@ -63,7 +73,7 @@ export function bluffView(s,{host,canControl,escape,reply,icons}){
           !host&&!party.voted?`<button type="button" class="button outline small party-vote-button" data-action="bluff-vote" data-id="${escape(entry.id)}" aria-label="Vote for ${escape(entry.name)}">Vote</button>`:''}
       </article>`).join(''):'<p class="bluff-show-empty">No player replies were submitted for this round.</p>'}
     </div>
-    ${voting&&host?answerWall(s,escape,'votes in')||`<p class="bluff-show-progress" role="status">${party.submissions} / ${party.responseTarget} votes submitted</p>`:''}
+    ${voting&&host?!pages&&answerWall(s,escape,'votes in')||`<p class="bluff-show-progress" role="status">${party.submissions} of ${party.responseTarget} votes in</p>`:''}
     ${voting&&!host&&party.voted?'<div class="bluff-show-locked party-vote-confirmation" role="status"><strong>Vote locked in</strong><span>Your choice is saved. Watch the TV for the reveal.</span></div>':''}
     ${showTruth&&!host?`<p class="bluff-show-earned" role="status">You earned <strong>+${party.ownEarned??0} points</strong> this round.</p>`:''}`;
     if(showTruth)body+=shortHandedNote(party.shortHanded,canControl);
@@ -78,8 +88,8 @@ export function bluffView(s,{host,canControl,escape,reply,icons}){
       <h1>${winners.length===1?escape(winners[0].name)+' wins!':'It’s a shared win!'}</h1>
       ${partyFinale(s,{host,escape})}
       ${party.titles?.eye||party.titles?.bluffer?`<div class="bluff-show-titles">
-        ${party.titles.eye?`<div><span>SHARPEST EYE</span><strong>${party.titles.eye.names.map(escape).join(' & ')}</strong><small>spotted the bluffer ${party.titles.eye.count} ${party.titles.eye.count===1?'time':'times'}</small></div>`:''}
-        ${party.titles.bluffer?`<div><span>BEST BLUFFER</span><strong>${party.titles.bluffer.names.map(escape).join(' & ')}</strong><small>fooled ${party.titles.bluffer.count} ${party.titles.bluffer.count===1?'player':'players'}</small></div>`:''}
+        ${party.titles.eye?`<div><span>SHARPEST EYE</span><strong>${several(party.titles.eye.names.map(escape))}</strong><small>spotted the bluffer ${party.titles.eye.count} ${party.titles.eye.count===1?'time':'times'}</small></div>`:''}
+        ${party.titles.bluffer?`<div><span>BEST BLUFFER</span><strong>${several(party.titles.bluffer.names.map(escape))}</strong><small>fooled ${party.titles.bluffer.count} ${party.titles.bluffer.count===1?'player':'players'}</small></div>`:''}
       </div>`:''}
       <p>Spot the bluffer for +100. As the bluffer: +50 for every player you fool (up to +150), and +100 if you escape. The bluffer votes too, but that vote is not counted.</p>
       <ol class="ranking bluff-show-standings">${players.map(p=>{

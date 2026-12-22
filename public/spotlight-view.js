@@ -101,7 +101,7 @@ export function spotlightView(state,{host,canControl,escape,icons}) {
     const headline=winners.length===1?escape(winners[0].name)+' takes the spotlight!':'A shared spotlight!';
     content='<div class="spotlight-final"><span class="spotlight-final-kicker">THE FINAL SPOTLIGHT</span>'+
       '<h1>'+headline+'</h1>'+partyFinale(state,{host,escape})+'<p>Every contestant had their chance to shine.</p>'+
-      '<ol class="spotlight-final-ranking"'+(ranks.length>12?' data-crowd':'')+'>'+ranks.map((person,i)=>'<li><span><b>'+(i+1)+'</b> '+face(person)+escape(person.name)+'</span><strong>'+person.score.toLocaleString()+' PTS</strong></li>').join('')+'</ol>'+
+      '<ol class="spotlight-final-ranking"'+(ranks.length>12?' data-crowd':'')+'>'+ranks.map(person=>'<li><span><b>'+(ranks.findIndex(other=>other.score===person.score)+1)+'</b> '+face(person)+escape(person.name)+'</span><strong>'+person.score.toLocaleString()+' PTS</strong></li>').join('')+'</ol>'+
       (!host?'<p class="spotlight-personal-final">Your points: <b>'+(state.player?.score?.toLocaleString()??0)+'</b></p>':'')+
       (!host&&party.playAlong?.guessed?'<p class="spotlight-along-note">Playing along you got '+party.playAlong.right+' of '+party.playAlong.guessed+' right.</p>':'')+
       (canControl?'<div class="actions">'+replayButtons(state,icons)+'</div>':'')+

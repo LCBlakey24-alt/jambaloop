@@ -1,16 +1,21 @@
 // Original TV-first matching game. All player-submitted strings are escaped.
 import { partyFinale } from './party-finale.js';
 import {replayButtons} from './game-night.js';
-import { answerWall } from './party-views.js';
+import { answerPages, answerWall, pageNote } from './party-views.js';
 import { face } from './player-face.js';
 
-const results = (party, escape, compact=false) =>
-  '<div class="samepage-matches'+(compact?' compact':'')+'">'+
+// The TV names the first dozen in a big match and counts the rest.
+const members = (list, host, escape) => {
+  const shown = host && list.length > 13 ? list.slice(0, 12) : list;
+  return shown.map(p=>face(p)+escape(p.name)).join(' · ')+(shown.length<list.length?` · and ${list.length-shown.length} more`:'');
+};
+const results = (party, escape, host, paging='') =>
+  (paging?pageNote():'')+'<div class="samepage-matches"'+paging+'>'+
     (party.groups?.length ? party.groups.map((group, index) => `
-      <article class="samepage-group ${group.count>1?'matched':'single'}">
+      <article class="samepage-group ${group.count>1?'matched':'single'}${host&&group.count>8?' crowded':''}">
         <div class="samepage-group-count"><span>${group.count>1?'MATCH':'UNIQUE'}</span><strong>${group.count}</strong></div>
         <div class="samepage-group-main"><strong>${escape(group.answer)}</strong>
-          <span class="samepage-names">${group.members.map(p=>face(p)+escape(p.name)).join(' · ')}</span></div>
+          <span class="samepage-names">${members(group.members, host, escape)}</span></div>
         <div class="samepage-group-points">${group.points ? '+'+group.points : '0'}<small>PTS EACH</small></div>
       </article>`).join('') : '<p>No answers were entered this round.</p>')+
     '</div>';
@@ -33,7 +38,7 @@ export function samePageView(state, {host,canControl,escape,icons,reply}) {
       <div class="samepage-victory-mark" aria-hidden="true">✧ ✧</div>
       <h1>${resultTitle}</h1>${partyFinale(state,{host,escape})}
       <p>Most matching minds across ${total} rounds.</p>
-      <ol class="samepage-final-board">${standings.map((player,i)=>`<li><span><b>#${i+1}</b> ${face(player)}${escape(player.name)}</span><strong>${player.score.toLocaleString()} pts</strong></li>`).join('')}</ol>
+      <ol class="samepage-final-board">${standings.map(player=>`<li><span><b>#${standings.findIndex(other=>other.score===player.score)+1}</b> ${face(player)}${escape(player.name)}</span><strong>${player.score.toLocaleString()} pts</strong></li>`).join('')}</ol>
       ${!host ? `<p>Your final score: <strong>${state.player?.score?.toLocaleString()??0} points</strong></p>` : ''}
       ${canControl ? `<div class="actions">${replayButtons(state,icons)}</div>` : '<p>Stay connected for the next game.</p>'}
     </div>`;
@@ -60,7 +65,7 @@ export function samePageView(state, {host,canControl,escape,icons,reply}) {
       <h1>${matches.length ? matchedPlayers+' players found their people!' : 'No matching answers this time!'}</h1>
       <p>${escape(party.prompt)}</p>
       <div class="samepage-reveal-stats"><span>${party.groups?.length??0} distinct answers</span><span>${matchedPlayers} matched players</span></div></div>
-      ${results(party,escape,!host)}
+      ${results(party,escape,host,host?answerPages(state):'')}
       ${!host ? `<p class="samepage-your-score">Your answer: <strong>${escape(party.ownAnswer??'No answer')}</strong> · <b>+${party.earned??0} pts</b></p>` : ''}
       ${canControl ? `<div class="samepage-host-next"><button class="button primary" data-action="advance">${index+1<total?'Next matching round':'Show final standings'} ${icons('arrow-right')}</button></div>` : ''}`;
   }

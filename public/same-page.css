@@ -83,6 +83,11 @@
   .samepage-game {padding:12px;}
   .samepage-matches {grid-template-columns:1fr;}
 }
+/* 22 December 2026: a room of 30 can make fifteen matches. The TV shows three across and turns the page. */
+@media(min-width:761px) and (min-height:560px) {
+  .host-screen .samepage-matches:has(> :nth-child(5)) {grid-template-columns:repeat(3,minmax(0,1fr));}
+  .host-screen :is(.samepage-matches:has(> :nth-child(5)),.samepage-group.crowded) .face {display:none;}
+}
 @media(max-height:680px) and (min-width:761px) {
  .host-screen .samepage-game {padding:10px;gap:6px;}
  .host-screen .samepage-prompt h1 {font-size:clamp(23px,5dvh,36px);}

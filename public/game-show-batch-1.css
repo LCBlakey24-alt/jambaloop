@@ -204,6 +204,7 @@ body.playing .immersive[data-mode="knockout"] .tv-round { grid-template-columns:
 .ko-out { margin-top:6px; padding-top:10px; border-top:2px dashed #ff2a2a66; }
 .ko-out ul { list-style:none; margin:6px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:8px; }
 .ko-out .ko-face { width:clamp(34px,3vw,48px); }
+.ko-out .ko-unseen { align-self:center; font-size:clamp(16px,2.2dvh,26px); font-weight:700; }
 .ko-ladder[data-ko-stage="ready"] .ko-out li[data-now] { opacity:0; }
 .game.player-only .ko-phone-hearts { vertical-align:middle; margin-right:6px; }
 .game.player-only .ko-phone-hearts .pixel-heart { width:22px; }

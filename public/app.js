@@ -59,7 +59,7 @@ import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
 import { replyDraftKey, typingProgress, updateTypingProgress, withoutReplyCounts } from './typing-progress.js';
 import { boardLengths, boardRoute, boardDuration, durationLabel, suggestedTurnCap, boardRequiresChoice, boardPathChoices } from './board-route.js';
 import {teamPlayModes} from './team-play.js';
-import { avatarView, partyView } from './party-views.js';
+import { avatarView, partyView, showAnswerPage } from './party-views.js';
 import { identityVariables } from './game-identities.js';
 import { loadLiveArt } from './live-art.js';
 import { bumpCount, clockTension, lockRail, reactionFor, stageReveal, stageable, updateLockRail } from './show-moments.js';
@@ -70,7 +70,7 @@ import { hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPa
 import { markAppReady } from './launch-signal.js';
 import { enableRemote } from './tv-remote.js';
 import { isComingSoon, cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
-import { boardView, diceView, lobbyView, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard, wheelView } from './game-views.js';
+import { boardView, diceView, lobbyView, pawnMarks, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard, wheelView } from './game-views.js';
 import { assetUrl } from './asset-url.js';
 
 const icons = (name, css = '') => `<img class="${css}" src="${assetUrl(`/icons/${name}.svg`)}" alt="">`;
@@ -1562,12 +1562,18 @@ const lifeLabel = lives => lives === 1 ? '1 life' : lives + ' lives';
 /** True when two players finished level on points (and lives) but in different places: the server's faster-answers tie-break decided it. */
 const speedBrokeTie = players => players.some((player, index) => index > 0 && player.score === players[index - 1].score
   && (player.lives ?? 0) === (players[index - 1].lives ?? 0) && rankOf(players, player) !== rankOf(players, players[index - 1]));
-const leaderboard = players => `<ol class="ranking">${players.map(player => `<li><span>${avatarView(player, escape)}${rankOf(players, player)}. ${escape(player.name)}${computerTag(player)}</span>
+/** Whose side a player was on: in Board Race the top scorer is often not on the team that won. */
+const teamTag = player => {
+  const team = state?.teams?.[player.team];
+  return team ? `<span class="team-tag" style="--team:${team.color}"><i aria-hidden="true">${pawnMarks[team.id] ?? '●'}</i>${state.playStyle === 'individual' ? '' : `<b>${escape(team.name)}</b>`}</span>` : '';
+};
+// In the crowded full list a long name is cut short, so the team's mark goes in front of it.
+const leaderboard = (players, {markFirst = false} = {}) => `<ol class="ranking">${players.map(player => `<li><span>${avatarView(player, escape)}${rankOf(players, player)}. ${markFirst ? teamTag(player) : ''}${escape(player.name)}${computerTag(player)}${markFirst ? '' : teamTag(player)}</span>
   <strong>${player.lives === undefined ? '' : lifeLabel(player.lives) + ' · '}${player.score.toLocaleString()} pts</strong></li>`).join('')}</ol>`;
 
 function fullLeaderboard(players, title) {
   if (players.length <= 12) return leaderboard(players);
-  return leaderboard(players.slice(0, 10)) + `<details class="review-details"><summary>${title} · ${players.length} players</summary>${leaderboard(players)}</details>`;
+  return leaderboard(players.slice(0, 10)) + `<details class="review-details full-standings"><summary>${title} · ${players.length} players</summary>${leaderboard(players, {markFirst: true})}</details>`;
 }
 
 function standings(players) {
@@ -1914,15 +1920,16 @@ function render(s) {
         : 'The race ends in a tie!'
       : s.playStyle === 'teams' ? winningTeams.length === 1 ? 'Team ' + escape(winningTeams[0].name) + ' wins!' : 'The teams are tied!'
       : winners.length === 1 ? escape(winners[0].name) + ' takes the crown!' : 'It’s a tie!';
+    // The TV's winner banner already says so when speed decided first place.
     body = `<div class="game-panel results"><div class="eyebrow">FINAL RESULTS</div><h1>${title}</h1>
-      ${host ? winnerBanner(s, escape) : playerFinish(s)}
-      ${['knockout','wayoff'].includes(s.mode) ? '<p class="status">Places follow survival. Later eliminations place higher; players eliminated together share a place.</p>'
-        : speedBrokeTie(s.players) ? '<p class="status">Level on points? Whoever answered correctly faster on average places higher.</p>' : ''}
+      ${host ? winnerBanner(s, escape) : playerFinish(s, escape)}
+      ${['knockout','wayoff'].includes(s.mode) ? '<p class="status">Places follow survival. Players out together share a place.</p>'
+        : speedBrokeTie(s.players) && !(host && !s.teams.length && speedBrokeTie(s.players.slice(0, 2))) ? '<p class="status">Level on points? The faster average places higher.</p>' : ''}
       ${board ? teamList(s, ownTeam?.id, true) : s.teams.length ? teamScoreboard(s.teams, ownTeam?.id) : ''}
-      ${s.teams.length ? '<h2>Individual scores</h2>' : ''}
+      ${s.teams.length && (host || s.playerCount <= s.players.length) ? '<h2>Individual scores</h2>' : ''}
       ${host ? `<div class="podium">${standings(s.players)}</div>` : ''}
       ${!host ? `<dl class="personal-scorecard"><div><dt>Rounds won</dt><dd>${s.player.wins} / ${s.index + 1}</dd></div><div><dt>Best streak</dt><dd>${s.player.bestStreak}</dd></div><div><dt>${ownTeam ? 'Your own rank' : 'Final rank'}</dt><dd>#${s.rank}</dd></div></dl>` : ''}
-      ${!host && s.playerCount > s.players.length ? '<h2>Top 10</h2>' : ''}${fullLeaderboard(s.players, 'Full standings')}${s.review.length ? reviewView(s.review, escape, formatNumber) : ''}<div class="actions">${canControl ? replayButtons(s, icons) : `<button class="button outline" data-action="leave">Back to home ${icons('arrow-right')}</button>`}</div>
+      ${!host && s.playerCount > s.players.length ? `<h2>${s.teams.length ? 'Top 10 players' : 'Top 10'}</h2>` : ''}${fullLeaderboard(s.players, 'Full standings')}${s.review.length ? reviewView(s.review, escape, formatNumber) : ''}<div class="actions">${canControl ? replayButtons(s, icons) : `<button class="button outline" data-action="leave">Back to home ${icons('arrow-right')}</button>`}</div>
       ${canControl ? '' : '<p class="status">Stay here if the captain or host starts a rematch.</p>'}</div>`;
   } else if(isEstimateShow(s.mode) && s.phase==='reveal' && s.estimateReveal){
     body=`<div class="game-panel so-close-broadcast"><div class="eyebrow">ROUND ${s.index+1}${s.mode==='wayoff'?` · ${s.stillIn} STILL IN`:` OF ${s.total}`} ${questionLevelBadge(s.question.difficulty)}</div><p class="so-close-reveal-prompt">${controllerOnly?'Round results':escape(s.question.prompt)}</p>${s.wayOut?`<div class="way-out" role="status">${s.wayOut.length?`<strong>WAY OFF!</strong> ${s.wayOut.map(row=>`<span class="way-out-player">${avatarView(row,escape)}${escape(row.name)}</span>`).join('')} ${s.wayOut.length===1?'is':'are'} out.${!host&&s.out?' That includes you.':''}`:`<strong>NOBODY IS OUT</strong> ${s.wayLevel?'Every guess was equally far.':'Not enough guesses to cut anyone.'}`}</div>`:''}${host?freeMissTvNote(s.freeMisses?.map(row=>row.name),escape):s.freeMiss?freeMissPhoneNote():''}<div id="so-close-frame" aria-live="polite"></div>${canControl?`<div class="actions so-close-reveal-actions"><button class="button outline" data-action="estimate-reveal-skip">Skip to results</button><button class="button primary" data-action="advance" hidden>${nextQuestionLabel(s)} ${icons('arrow-right')}</button></div>`:''}</div>`;
@@ -2205,6 +2212,7 @@ function render(s) {
   // Catch Up: a frozen side's buttons come back by themselves when the freeze ends.
   if (s.mode === 'catchup' && s.party?.frozenFor > 0) setTimeout(() => app.querySelectorAll('.catch-button[disabled]').forEach(button => { button.disabled = false; }), s.party.frozenFor + 60);
   if(s.mode==='sketch')paintSketchBoard(s.party);
+  if (host) showAnswerPage(app, {measure:true});
   // Tumble Tray: the TV's tray (3D, or flat for reduced motion) lives across renders and replays each stored drop.
   if (s.mode === 'edge' || gameViews.module('over-the-edge-view')) syncEdgeStage(app, s, { host, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
   // The welcome plays when the TV or the captain presses "Start the party".
@@ -3173,11 +3181,14 @@ let questionRefit = 0;
 const refitQuestion = () => { cancelAnimationFrame(questionRefit); questionRefit = requestAnimationFrame(() => {
   const game = app.querySelector('section.game.immersive');
   if (!game || innerWidth <= 760) return;
+  // Answers waiting for their page are sized with the rest, or they would come up too small.
+  for (const card of game.querySelectorAll('[data-answer-pages] > [hidden]')) card.hidden = false;
   // Text raised to the old screen's reading floor goes back to its own size first, then to the new floor.
   for (const element of game.querySelectorAll('[data-tv-legible]')) { element.style.fontSize = ''; delete element.dataset.tvLegible; }
   enforceTvLegibility(game);
   fitHostQuestion(app);
   fitSlamReveal(game.querySelector('.sd-stage'));
+  showAnswerPage(app, {measure:true});
 }); };
 addEventListener('resize', refitQuestion);
 document.fonts?.addEventListener?.('loadingdone', refitQuestion);
@@ -4550,5 +4561,6 @@ setInterval(() => {
   updateTimer();
   updateCeremony();
   updateSoCloseReveal();
+  showAnswerPage(app);
   if (state?.phase === 'score-break') updateScoreBreak(app, Date.now() + offset);
 }, 150);

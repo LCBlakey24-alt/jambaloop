@@ -39,6 +39,9 @@ function scoreboard(party, escape, lit = party.active, showGuesser = true) {
       <ul data-count="${team.members.length}" style="--cols:${team.members.length <= 2 ? team.members.length : team.members.length <= 4 ? 2 : team.members.length <= 9 ? 3 : team.members.length <= 16 ? 4 : 5}">${team.members.map(member => `<li class="${showGuesser && member.id === party.guesser.id ? 'is-guesser' : ''}">${avatarView(member, escape)}<span>${escape(member.name)}</span></li>`).join('')}</ul></div>`).join('')}</div>`;
 }
 
+/** The label over the word. The deck of actions is called "Act it out", which is the wrong advice in a speaking or one-word round. */
+export const deckLabel = deck => deck === 'Act it out' ? 'An action' : deck;
+
 export function dontLookView(state, { host, canControl, escape, icons }) {
   const party = state.party;
   if (!party) return '';
@@ -81,7 +84,7 @@ export function dontLookView(state, { host, canControl, escape, icons }) {
         <b class="look-count">${party.count}</b><div class="look-clock"><small>${party.seconds?'TIME LEFT':'UNTIMED TURN'}</small><span id="timer" class="timer"></span></div></div>`;
     if (host) {
       body = `<header class="look-head is-live"><span class="look-kicker">${kicker}</span></header>${strip}
-        <div class="look-card"><small>${escape(party.card.deck)}</small><strong>${escape(party.card.word)}</strong></div>
+        <div class="look-card"><small>${escape(deckLabel(party.card.deck))}</small><strong>${escape(party.card.word)}</strong></div>
         <p class="look-rule" data-round="${round.id}">${escape(round.rule)}</p>${last}${next(party.seconds?'Stop the clock':'End turn')}`;
     } else if (party.guessing) {
       body = `<header class="look-head is-live"><span class="look-kicker">${kicker} · YOU ARE GUESSING</span><h1>Don’t look!</h1><p>${guessDirections[round.id]}</p></header>
@@ -90,7 +93,7 @@ export function dontLookView(state, { host, canControl, escape, icons }) {
     } else if (party.canMark) {
       body = `<header class="look-head is-live"><span class="look-kicker">${guesser} is guessing · ${party.count} so far</span></header>
         <p class="look-rule" data-round="${round.id}"><strong>${escape(round.name)}.</strong> ${escape(round.rule)}</p>
-        <p class="look-phone-word"><small>${escape(party.card.deck)}</small><strong>${escape(party.card.word)}</strong></p>
+        <p class="look-phone-word"><small>${escape(deckLabel(party.card.deck))}</small><strong>${escape(party.card.word)}</strong></p>
         <div class="look-buttons"><button type="button" class="look-button is-correct" data-action="look-mark" data-result="correct"><span class="look-key-icon" aria-hidden="true">${icons('check')}</span>Correct</button>
           <button type="button" class="look-button is-pass" data-action="look-mark" data-result="pass"><span class="look-key-icon" aria-hidden="true">${icons('skip-forward')}</span>Pass</button></div>${last}`;
     } else {

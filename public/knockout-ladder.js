@@ -45,12 +45,15 @@ export function knockoutLadder(state, escape) {
   // Players knocked out this round start on the ladder, then drop off it.
   const falling = ladder.out.filter(row => row.outNow).slice(0, 4);
   const knocked = ladder.out.filter(row => !row.outNow).slice(0, Math.max(0, 10 - falling.length));
+  // The row holds ten faces, so a big room is told how many more are out.
+  const fallen = Math.max(ladder.out.length, (state.playerCount ?? 0) - total);
+  const unseen = fallen - falling.length - knocked.length;
   return `<aside class="game-panel ko-ladder" aria-label="Survivors">
     <div class="eyebrow">SURVIVORS · <span data-ko-count>${total}</span> STILL IN</div>
     <ol class="ko-rungs">${[...shown, ...falling].map((row, i) => rung(row, i, escape)).join('')}</ol>
     ${total > shown.length ? `<p class="ko-more">+${total - shown.length} more still in</p>` : ''}
-    ${ladder.out.length ? `<div class="ko-out"><div class="eyebrow">KNOCKED OUT</div><ul>${[...falling, ...knocked].map(row =>
-      `<li title="${escape(row.name)}"${row.outNow ? ' data-now' : ''}><span class="ko-face is-out">${avatarView(row, escape)}<i class="ko-x" aria-hidden="true"></i></span></li>`).join('')}</ul></div>` : ''}
+    ${ladder.out.length ? `<div class="ko-out"><div class="eyebrow">KNOCKED OUT${fallen > 1 ? ` · <span data-ko-fallen>${fallen}</span>` : ''}</div><ul>${[...falling, ...knocked].map(row =>
+      `<li title="${escape(row.name)}"${row.outNow ? ' data-now' : ''}><span class="ko-face is-out">${avatarView(row, escape)}<i class="ko-x" aria-hidden="true"></i></span></li>`).join('')}${unseen > 0 ? `<li class="ko-unseen"${ladder.outNowCount ? ' data-now' : ''}>+${unseen} more</li>` : ''}</ul></div>` : ''}
   </aside>`;
 }
 
@@ -81,10 +84,14 @@ export function playKnockout(root, state, { enter, delay = 0, onHit, onKo }) {
     if (was >= 0 && was !== index) row.style.setProperty('--from', was - index);
   });
   panel.dataset.koStage = 'ready';
-  // The count drops only when the knocked-out players actually fall.
-  const count = panel.querySelector('[data-ko-count]');
-  const final = count?.textContent;
-  if (count && outs.length) count.textContent = Number(final) + outs.length;
+  // Both counts change only when the knocked-out players actually fall, however many more fell than the ladder shows.
+  const fell = outs.length ? Math.max(outs.length, state.knockout?.outNowCount ?? 0) : 0;
+  const counts = [['[data-ko-count]', fell], ['[data-ko-fallen]', -fell]].map(([selector, change]) => {
+    const element = panel.querySelector(selector);
+    const final = element?.textContent;
+    if (element && fell) element.textContent = Number(final) + change;
+    return [element, final];
+  });
   hits.forEach((row, i) => at(delay + i * 140, () => {
     const heart = row.querySelector('[data-heart="breaking"]');
     heart?.classList.add('is-shattering');
@@ -95,7 +102,7 @@ export function playKnockout(root, state, { enter, delay = 0, onHit, onKo }) {
   const koAt = delay + hits.length * 140 + 700;
   if (outs.length) at(koAt, () => { outs.forEach(row => row.classList.add('is-ko')); onKo?.(); });
   const settleAt = koAt + (outs.length ? 1500 : 150);
-  at(settleAt, () => { outs.forEach(row => row.classList.add('is-gone')); panel.dataset.koStage = 'falling'; if (count) count.textContent = final; });
+  at(settleAt, () => { outs.forEach(row => row.classList.add('is-gone')); panel.dataset.koStage = 'falling'; for (const [element, final] of counts) if (element) element.textContent = final; });
   at(settleAt + 550, () => { outs.forEach(row => { row.hidden = true; }); panel.dataset.koStage = 'settle'; });
 }
 

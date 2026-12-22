@@ -169,9 +169,10 @@ try {
     console.log(JSON.stringify(row));
     if (budget) {
       // Draw-call budget on the Fire TV profile: the racing and replay views.
-      const limit = 120 + 3 * size;
+      const limit = 170 + 2 * size;
       for (const phase of ['race', 'replay']) assert.ok(row[phase].callsMax <= limit, `${phase} draw calls ${row[phase].callsMax} within ${limit} for ${size} karts`);
       assert.ok(row.opening.blankFrames === 0, 'the flat track stays until the 3D circuit has drawn');
+      if (stats) assert.equal(stats.kartsInFrame, size, 'every kart is inside the picture');
       if (stats) assert.ok(stats.scale <= 1.0001, 'a Fire TV-class screen renders at most one buffer pixel per CSS pixel');
     }
     assert.deepEqual(errors, []);

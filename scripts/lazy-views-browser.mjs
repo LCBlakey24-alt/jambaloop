@@ -22,7 +22,7 @@ const fireAgent = 'Mozilla/5.0 (Linux; Android 9; AFTKA Build/PS7633) AppleWebKi
 const phone = {viewport:{width:390,height:844}, isMobile:true, hasTouch:true};
 const tv = {viewport:{width:960,height:540}, deviceScaleFactor:1, isMobile:true, hasTouch:false, userAgent:fireAgent};
 const lazyFiles = new Set([...Object.keys(viewImporters), ...Object.keys(featureImporters), 'relic-riot-view', 'card-table-moments', 'bloodmoon-challenge-view', 'bloodmoon-story',
-  'shade-grid', 'fork-cards', 'race-course', 'race-symbols', 'race-replay', 'race-stunts', 'so-close-scale', 'host-calls-2026-12-01', 'host-calls-2026-12-01b', 'host-calls-2026-12-26',
+  'shade-grid', 'fork-cards', 'race-course', 'race-symbols', 'so-close-scale', 'host-calls-2026-12-01', 'host-calls-2026-12-01b', 'host-calls-2026-12-26',
   'prompt-recordings', 'prompt-recordings-2026-12-01', 'debate-recordings', 'debate-recordings-2026-12-01', 'guide-scripts'].map(key => `/${key}.js`));
 const scriptPath = url => new URL(url).pathname;
 

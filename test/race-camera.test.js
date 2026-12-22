@@ -90,3 +90,25 @@ test('the reduced-motion overview stays still with cars and on the empty grid',(
   assert.deepEqual([changed.x,changed.z,changed.distance],[initial.x,initial.z,initial.distance]);
   verifyShot(changed,points,aspect);
 });
+
+test('the shot centres on the whole field, not the leader, glides there, and keeps a margin at the edges',()=>{
+  const aspect=16/9, tanH=tanV*aspect;
+  const point=(x,z)=>({x,y:0,z,radius:0});
+  // One runaway leader and three karts together at the back.
+  const field=[point(20,6),point(-10,-2),point(-9,-2),point(-10,0)];
+  const cut=raceCameraShot(field,overview,null,0,tanH,tanV,false);
+  assert.deepEqual([cut.x,cut.z],[5,2],'the middle of the field');
+  const start=raceCameraShot([point(-1,0),point(1,0)],overview,null,0,tanH,tanV,false);
+  const next=raceCameraShot(field,overview,start,100,tanH,tanV,false);
+  assert.ok(next.x>0&&next.x<5,'pans part of the way in a tenth of a second');
+  let settled=next;
+  for(let now=200;now<=6000;now+=100) settled=raceCameraShot(field,overview,settled,now,tanH,tanV,false);
+  assert.ok(Math.abs(settled.x-5)<.01&&Math.abs(settled.z-2)<.01,'and arrives');
+  // No kart is drawn hard against the edge of the picture: the outer tenth stays clear.
+  const camera=new THREE.PerspectiveCamera(36,aspect,.6,500);
+  camera.position.set(cut.x,RACE_CAMERA_UP*cut.distance,cut.z+RACE_CAMERA_BACK*cut.distance);
+  camera.lookAt(cut.x,0,cut.z);
+  camera.updateMatrixWorld(true);
+  const edge=Math.max(...field.map(p=>{const v=new THREE.Vector3(p.x,p.y,p.z).project(camera);return Math.max(Math.abs(v.x),Math.abs(v.y));}));
+  assert.ok(edge<=.9+1e-6&&edge>.85,'fits closely, inside the margin: '+edge);
+});

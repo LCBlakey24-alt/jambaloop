@@ -881,7 +881,8 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
     shot = raceCameraShot(points, overview, shot, now, tanV * camera.aspect, tanV, reducedMotion);
     camera.position.set(shot.x, RACE_CAMERA_UP * shot.distance, shot.z + RACE_CAMERA_BACK * shot.distance);
     camera.lookAt(shot.x, 0, shot.z);
-    const far = Math.max(190, shot.distance + courseLength);
+    // In steps of 50, so a field that is slowly stretching out does not rebuild the projection every frame.
+    const far = Math.max(190, Math.ceil((shot.distance + courseLength) / 50) * 50);
     if (far > camera.far) { camera.far = far; camera.updateProjectionMatrix(); }
   }
 

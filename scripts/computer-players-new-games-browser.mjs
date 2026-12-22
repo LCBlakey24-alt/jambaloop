@@ -4,14 +4,15 @@
 // phone's own buttons where a single tap does it (the bowling Stop meters, answers, chutes, the Broker's decision)
 // and the TV moves reveals on; the bots play by themselves. Checks the "Computer" label and robot face on the TV,
 // that the 320px phone never scrolls sideways, and that no page throws. Starts its own server (COMPUTER3_PORT,
-// default 34512) with every wait shortened for the run; the order of events is the real one.
+// default 31512) with every wait shortened for the run; the order of events is the real one.
 // The record is docs/COMPUTER_PLAYERS_BUILD_2026-12-13.md (phase 3).
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
-const port = Number(process.env.COMPUTER3_PORT || 34512);
+// Below 32768: above that, Linux may already have given the port to somebody's outgoing connection.
+const port = Number(process.env.COMPUTER3_PORT || 31512);
 const site = `http://127.0.0.1:${port}`;
 const output = process.env.COMPUTER_SCREENSHOTS || 'browser-screenshots';
 const tvAgent = 'Mozilla/5.0 (Linux; Android 9; AFTSSS Build/PS7633) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 JambaloopTV/1.2';

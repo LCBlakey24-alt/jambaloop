@@ -262,7 +262,7 @@ test('round two: each split keeps one copy of what both sides use', async () => 
   const intros = await import('../public/duo-intros.js');
   const [{estimateRoundStake}, soClose] = await Promise.all([import('../public/answer-controls.js'), import('../public/so-close-view.js')]);
   assert.equal(soClose.estimateRoundStake, estimateRoundStake, 'So Close re-exports the lobby scoring note');
-  assert.equal(estimateRoundStake('soclose'), '100 points for closest · 200 for exact');
+  assert.equal(estimateRoundStake('soclose'), 'Closest four: 100, 75, 50, 25 · exact: 200');
   assert.equal(estimateRoundStake('classic'), '');
   const calls = await import('../public/duo-scripts.js');
   for (const name of ['hosts', 'duoIntros', 'welcomeScript', 'welcomeBack', 'skipQuips', 'spoken', 'castNames', 'presenters', 'duoVoice'])

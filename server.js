@@ -9,6 +9,7 @@ import { caughtLast, finishRanks as orderedFinishRanks, placementRanks, survival
 import { potatoCaughtId, potatoContenders, potatoOrder, potatoPlacings } from './potato-results.js';
 import { estimateRevealVersion } from './public/so-close-reveal.js';
 import { estimateStage, clearEstimateTimers, scheduleEstimateStages } from './estimate-reveal.js';
+import { soClosePoints } from './so-close-scoring.js';
 import { estimateFloor, ESTIMATE_LIMIT } from './public/answer-controls.js';
 import { deskAwards } from './awards.js';
 import { twistModes, usesTwists, rideStake, classicStake, drawWheelTwist, canPass, diceChoices as diceChoiceIds } from './public/quiz-twists.js';
@@ -891,7 +892,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     freeMisses: freeMisses?.length ? freeMisses : undefined,
     rank: player ? finalRanks?.get(player.id) : undefined, selection: answers.get(key)?.option, now: Date.now(),
     answerCorrect: revealed && answer && !holdOutcome ? Boolean(answer.won) : undefined,
-    earned: revealed && !hiddenScores && !holdOutcome && answer?.won ? answer.points : undefined,
+    earned: revealed && !hiddenScores && !holdOutcome && (answer?.won || answer && room.mode === 'soclose') ? answer.points : undefined,
     closest: revealed && !holdOutcome && question?.type === 'estimate' ? room.closest : undefined,
     estimateReveal: isEstimateShow(room.mode) && revealed && !waiting && room.estimateReveal ? {
       starts: room.estimateReveal.starts, count: room.estimateReveal.count, skipped: room.estimateReveal.skipped, stage: estimateHold,
@@ -1514,6 +1515,9 @@ function reveal(room) {
   const distance = estimates.length ? Math.min(...estimates.map(answer => Math.abs(answer.option - question.correct))) : undefined;
   room.closest = question.type === 'estimate' && distance !== undefined
     ? { distance, count: estimates.filter(answer => Math.abs(answer.option - question.correct) === distance).length } : undefined;
+  // So Close ranks every guess; the nearest still wins the round.
+  const ranked = room.mode === 'soclose' ? soClosePoints(estimates.map(answer => Math.abs(answer.option - question.correct))) : undefined;
+  estimates.forEach((answer, index) => { if (ranked) answer.points = ranked[index]; });
   const tallies = room.teams.map(() => 0);
   const rivalry = room.mode === 'showdown' && Boolean(room.teams[0]?.captain);
   for (const [key, answer] of room.answers) {
@@ -1523,9 +1527,9 @@ function reveal(room) {
     const won = question.type === 'estimate' ? Math.abs(answer.option - question.correct) === distance
       : question.type === 'order' ? answer.option.every((item, index) => item === question.correct[index])
       : answer.option === actual.correct;
-    if (!won) continue;
-    answer.won = true;
-    if (isEstimateShow(room.mode)) answer.points = answer.option === question.correct ? 200 : 100;
+    if (won) answer.won = true;
+    else if (!ranked) continue;
+    if (isEstimateShow(room.mode) && !ranked) answer.points = answer.option === question.correct ? 200 : 100;
     const player = room.players.get(key);
     // Only the active team's correct answers earn the Power Lane multiplier.
     // Other teams still answer the shared question at its normal value.
@@ -1673,7 +1677,7 @@ function reveal(room) {
   if (isEstimateShow(room.mode)) {
     room.estimateGuesses = [...room.answers].flatMap(([playerKey, entry]) => {
       const participant = room.players.get(playerKey);
-      return participant ? [{id:participant.id,name:participant.name,guess:entry.option,distance:Math.abs(entry.option-question.correct),won:Boolean(entry.won),points:entry.won?entry.points:0}] : [];
+      return participant ? [{id:participant.id,name:participant.name,guess:entry.option,distance:Math.abs(entry.option-question.correct),won:Boolean(entry.won),points:entry.won||ranked?entry.points:0}] : [];
     }).sort((a,b)=>a.distance-b.distance);
     room.estimateReveal = { starts: Date.now(), count: room.estimateGuesses.length, version:estimateRevealVersion, skipped: false, before, remainingBefore };
     scheduleEstimateStages(room, publish);

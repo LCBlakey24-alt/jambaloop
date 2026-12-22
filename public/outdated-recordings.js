@@ -43,13 +43,15 @@ import { duoRecordings } from './duo-recordings.js';
 // Racing became Symbol Dash only later the same day (docs/SYMBOL_DASH_ONLY_2026-12-22.md): both recorded
 // introductions (public/audio/duo/quizrace.mp3 and public/audio/narrator/quizrace.mp3) name the question race and
 // talk about right answers, so neither plays and the device voice reads the current script.
+// So Close (22 December 2026) now scores the four closest places. Its guide and film mention only 100 for the closest
+// and 200 for an exact guess, so they are withdrawn; its short introduction ("Closest wins") is still true and plays.
 export const outdatedTakes = Object.freeze(new Set([
   'guide-wheel', 'guide-dice', 'dice', 'guide-marble', 'slamdeck', 'guide-slamdeck',
-  'quizrace', 'guide-quizrace', 'guide-gridgambit', 'guide-bluff', 'guide-shade', 'guide-potato', 'guide-debate',
+  'quizrace', 'guide-quizrace', 'guide-gridgambit', 'guide-bluff', 'guide-shade', 'guide-potato', 'guide-debate', 'guide-soclose',
 ]));
 export const outdatedFilms = Object.freeze(new Set([
   'relicriot', 'wheel', 'dice', 'marble', 'slamdeck',
-  'quizrace', 'gridgambit', 'bluff', 'shade', 'potato', 'debate',
+  'quizrace', 'gridgambit', 'bluff', 'shade', 'potato', 'debate', 'soclose',
 ]));
 
 /**
@@ -114,6 +116,20 @@ export const withdrawnFilmCaptions = Object.freeze({
       ["vince", "[shouting] Lights out, and away we go!", "go"],
     ],
     timings: [[0,3.19],[3.19,7.26],[7.26,12.81],[12.81,21.33],[21.89,27],[27,34.86],[34.86,44.41],[44.41,50.26],[50.26,56.19],[56.19,59.08]],
+  }),
+  // The earlier scoring, as recorded in public/audio/duo/guide-soclose.mp3 and cut into the So Close film.
+  soclose: Object.freeze({
+    words: [
+        ['poppy', '[cheerfully] This is So Close. Nobody knows the answer. You just have to be nearest.', 'title'],
+        ['max', '[conversational] Every question has a number for an answer. How tall, how many, how far.', 'prompt'],
+        ['poppy', '[playfully] Your phone has a number wheel. Scroll it to your best guess. Check the unit first.', 'number'],
+        ['max', '[cheerfully] When you are happy, lock it in. The TV shows the guesses, but other phones never do.', 'number'],
+        ['poppy', '[excited] Then the TV lines every guess up along a scale and brings in the real answer.', 'closest'],
+        ['max', '[conversational] The closest guess wins a hundred points.', 'scores'],
+        ['poppy', '[excited] And if you hit it exactly, that is two hundred.', 'scores'],
+        ['max', '[warmly] Most points at the end wins. Trust your gut!', 'go'],
+    ],
+    timings: [[0, 4.59], [4.59, 9.63], [9.63, 14.96], [14.96, 20.67], [20.67, 25.93], [25.93, 28.67], [28.67, 31.85], [31.85, 35.19]],
   }),
 });
 

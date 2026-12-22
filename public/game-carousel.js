@@ -64,7 +64,7 @@ export const shelfSteps = {
   dice: ['Bank ×1 or ride the dice.', 'Riders: 7+ doubles, 11+ trebles, 6 or under busts.', 'Answer on your phone.'],
   knockout: ['Everyone starts with three lives.', 'A wrong answer costs a life.', 'Last one standing wins.'],
   moreless: ['Read the comparison.', 'Choose your answer on your phone.', 'Play for points, or one miss and you are out.'],
-  soclose: ['Read the question and its unit.', 'Scroll to your best guess.', 'Closest wins. Spot on scores double.'],
+  soclose: ['Read the question and its unit.', 'Scroll to your best guess.', 'The four closest score. Spot on earns 200.'],
   wayoff: ['Everyone guesses the same number.', 'The furthest guess is out.', 'Last one left wins.'],
   punchline: ['Read a ridiculous prompt.', 'Write your funniest reply.', 'Vote for the best one.'],
   cards: ['Get a private hand of phrase cards.', 'Pick the funniest way to finish the prompt.', 'Vote for the best one.'],

@@ -2,6 +2,7 @@
 // mouse wheel, direct entry), reload with a locked guess, server-staged
 // reveal on TV and phones, reload mid-reveal, TV skip, and responsive fit at
 // 320px, 390x844, 844x390, 1280x720 and 1920x1080.
+import {soClosePoints} from '../so-close-scoring.js';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
@@ -37,7 +38,7 @@ try{
   const form=setup.locator('#configure-form');
   assert.equal(await form.locator('input[name="mode"]:checked').inputValue(),'soclose');
   assert.equal(await form.locator('#format-field').isVisible(),false,'Question types are fixed to estimates');
-  assert.match(await form.locator('#scoring-note').innerText(),/100 points.*200/);
+  assert.match(await form.locator('#scoring-note').innerText(),/Closest four: 100, 75, 50, 25.*exact: 200/);
   // Moving between a customisable quiz and fixed-rule shows must also change
   // the disabled state, so hidden scoring choices cannot be submitted.
   const scoring=form.locator('#quiz-scoring');
@@ -147,6 +148,32 @@ try{
   await phones[1].page.screenshot({path:'browser-screenshots/so-close-phone-320x640.png'});
   await phones[2].page.screenshot({path:'browser-screenshots/so-close-phone-844x390.png'});
 
+  // A flicked wheel coasts for about a second. Typing a number, or tapping an arrow, must stop it: the coasting used
+  // to change the number after it was typed, so a player could lock in a guess they never made.
+  const flick=async()=>{
+    const wheel=await rows.boundingBox();
+    const x=wheel.x+wheel.width/2,y=wheel.y+wheel.height/2;
+    await ada.mouse.move(x,y);await ada.mouse.down();await ada.mouse.move(x,y+120,{steps:4});await ada.mouse.up();
+  };
+  const number=ada.locator('.so-close-editor [data-number]');
+  await flick();
+  const released=await value(ada);
+  await ada.waitForFunction(from=>Number(document.querySelector('.so-close-editor [data-number]').value)>from,released,{timeout:3000});
+  // Reaching the field without a tap (a keyboard or a remote) stops the wheel too, before anything is typed.
+  await number.focus();
+  const focused=await value(ada);
+  await ada.waitForTimeout(700);
+  assert.equal(await value(ada),focused,'Moving to the number field stops the coasting wheel');
+  await number.fill('42');
+  await ada.waitForTimeout(700);
+  assert.equal(await value(ada),42,'A typed number stays exactly as typed while the wheel was coasting');
+  await flick();
+  await ada.locator('.so-close-wheel [data-step="-1"]').click();
+  const stepped=await value(ada);
+  await ada.waitForTimeout(700);
+  assert.equal(await value(ada),stepped,'An arrow stops the coasting wheel');
+  console.log('PASS: typing or tapping an arrow stops a coasting wheel');
+
   // Direct entry: Enter locks any whole number, however far out.
   const guesses=[0,537,2_000_000];
   for(const [i,{page}] of phones.entries()){
@@ -158,6 +185,7 @@ try{
   // A reload keeps the locked guess and does not reopen the editor.
   await ada.reload({waitUntil:'domcontentloaded'});
   await ada.getByText('GUESS LOCKED').waitFor({timeout:15000});
+  for(const [i,player] of players.entries())assert.equal((await snap(player.key)).selection,guesses[i],player.name+' locked the number typed');
   assert.equal(await ada.locator('[data-action="submit-special"]').count(),0);
   console.log('PASS: wheel buttons, drag direction, direct entry and reload with a locked guess');
 
@@ -191,6 +219,17 @@ try{
   assert.equal(final.estimateReveal.stage,'results');
   assert.ok(Number.isFinite(final.question.correct));
   for(const {page} of phones)await page.locator('.so-close-round-winner').waitFor({timeout:10000});
+  // Every place scores: the TV lists all three awards and each phone names its own.
+  const points=soClosePoints(guesses.map(guess=>Math.abs(guess-final.question.correct)));
+  assert.ok(Math.min(...points)>=50,'three players fill the first three places');
+  const listed=await tv.page.locator('.so-close-guesses li').allInnerTexts();
+  for(const [i,{page}] of phones.entries()){
+    assert.ok(listed.some(row=>row.includes(players[i].name)&&row.includes('+'+points[i]+' pts')),players[i].name+' '+points[i]+': '+listed.join(' | '));
+    const own=await page.locator('.so-close-round-winner').innerText();
+    assert.match(own,new RegExp('\\+'+points[i]+' pts'));
+    assert.match(own,{200:/exact answer/i,100:/you win/i,75:/second closest/i,50:/third closest/i}[points[i]]);
+  }
+  console.log('PASS: every place scores on the TV and on its own phone ('+points.join(', ')+')');
   await tvLarge.page.locator('.so-close-round-winner').waitFor({timeout:10000});
   for(const [label,page] of [['tv',tv.page],['tvLarge',tvLarge.page],...phones.map(({page},i)=>['phone '+i,page])])await noSideScroll(page,label+' results');
   const stage=await tv.page.locator('.so-close-broadcast').boundingBox();

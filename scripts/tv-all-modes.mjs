@@ -156,7 +156,7 @@ async function stageFor(mode,width,height) {
     }
     if (isEstimateShow(mode)) {
       const stake=await page.locator('.question-panel .round-value').innerText();
-      assert.match(stake,mode==='soclose' ? /100 points for closest.*200 for exact/ : /avoiding the furthest guess/);
+      assert.match(stake,mode==='soclose' ? /Closest four: 100, 75, 50, 25.*exact: 200/ : /avoiding the furthest guess/);
       assert.doesNotMatch(stake,/base points|for speed/,mode+' must show the rules that decide its round');
     }
     if (mode==='quizrace') {

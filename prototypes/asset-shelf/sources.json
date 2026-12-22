@@ -33,7 +33,7 @@
     {"id": "crowd-c", "game": "quiz-race", "pack": "kenney-mini-characters", "status": "review", "file": "character-female-c.glb", "stripSkin": true, "use": "Static spectator, third body."},
     {"id": "crowd-d", "game": "quiz-race", "pack": "kenney-mini-characters", "status": "review", "file": "character-male-d.glb", "stripSkin": true, "use": "Static spectator, fourth body."},
 
-    {"id": "kart-wedge", "game": "symbol-dash", "pack": "meshy", "file": "kart-wedge.glb", "hero": true, "use": "Wedge buggy with a tall fin: a Symbol Dash racer body distinct from the Quiz Race karts."},
+    {"id": "kart-wedge", "game": "symbol-dash", "pack": "meshy", "file": "kart-wedge.glb", "hero": true, "status": "hold", "use": "Do not ship yet: the tyres carry garbled brand-like lettering that must be painted out. Wedge buggy with a tall fin: a Symbol Dash racer body distinct from the Quiz Race karts."},
     {"id": "vehicle-racer", "game": "symbol-dash", "pack": "kenney-toy-car-kit", "file": "vehicle-racer.glb", "hero": true, "use": "Toy racer: Symbol Dash's own brighter toy look."},
     {"id": "vehicle-speedster", "game": "symbol-dash", "pack": "kenney-toy-car-kit", "file": "vehicle-speedster.glb", "hero": true, "use": "Toy speedster silhouette."},
     {"id": "vehicle-drag-racer", "game": "symbol-dash", "pack": "kenney-toy-car-kit", "file": "vehicle-drag-racer.glb", "hero": true, "use": "Toy drag racer with big rear wheels."},

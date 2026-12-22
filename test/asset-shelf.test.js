@@ -65,7 +65,7 @@ test('every shelf model has exactly one catalogue entry and every entry has its 
       assert.ok(m[key] !== undefined && m[key] !== '', `${m.file} lacks ${key}`);
     }
     assert.ok(m.source?.pack && m.source?.author && /^https:\/\//.test(m.source.url), `${m.file} lacks a source`);
-    assert.match(m.status, /^(ready|review)$/);
+    assert.match(m.status, /^(ready|review|hold)$/);
   }
 });
 

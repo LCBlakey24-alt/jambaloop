@@ -32,7 +32,7 @@ for (const m of shown) {
   card.className = 'card';
   card.innerHTML = `<div class="view"></div><div class="info"><b>${m.name}</b><span class="src">${m.source.pack} · ${m.licence}</span>
     <div class="figs"><span>${m.triangles.toLocaleString('en-GB')} tris</span><span>${m.materials} mat</span><span>${m.textureSize ? `${m.textureSize} px` : 'no texture'}</span><span>${kb(m.fileSize)}</span></div>
-    <span class="status ${m.status}">${m.status === 'ready' ? 'Ready' : 'Review'}</span></div>`;
+    <span class="status ${m.status}">${{ready: 'Ready', review: 'Review', hold: 'Do not ship yet'}[m.status]}</span></div>`;
   grid.append(card);
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xffffff, 0x445066, 2.2));

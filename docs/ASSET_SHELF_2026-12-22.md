@@ -17,7 +17,7 @@
 
 - embeds its textures, so every GLB is a single self-contained file;
 - removes duplicate data and unused data, and welds vertices;
-- simplifies only a model that is over its triangle budget (none needed it);
+- simplifies only a model that is over its triangle budget (only the prize belt, from 3,479 to 2,850);
 - caps textures at 512 px. The 2K Meshy maps became 512 px JPEGs, and the Kenney and KayKit colour atlases stay PNG;
 - for Meshy models, moves the pivot to the bottom centre and applies `KHR_mesh_quantization`. three.js's `GLTFLoader` reads that extension with no decoder, and the viewer loads these files through the game's own vendored loader.
 
@@ -30,12 +30,12 @@ Most models have one material. The exceptions are a few Kenney racing and furnit
 
 ## What is on the shelf, per game
 
-"Review" means the owner should look at the model before it goes into a game. Every Meshy model is marked Review. So are the four spectators: when their rig was removed, they were left standing in the bind pose with their hands forward. Everything else is "Ready".
+"Review" means the owner should look at the model before it goes into a game. Every Meshy model is marked Review, except `kart-wedge`, which is **do not ship yet**: its tyres carry garbled lettering that resembles a tyre brand, and it must be painted out first. Also marked Review are the four spectators: when their rig was removed, they were left standing in the bind pose with their hands forward. Everything else is "Ready".
 
 | Game (folder) | Count | Size | Sources (all CC0 unless Meshy) | Models |
 |---|---|---|---|---|
 | Quiz Race (`quiz-race`) | 18 | 883 kB | Kenney Car Kit 3.1, Racing Kit 1.2, Mini Characters 2.0; Meshy | Racers: `kart-bumper` (Meshy, review), `race`, `race-future`. Trackside: `barrier-red`, `barrier-white`, `barrier-wall`, `overhead-lights` (start gantry), `overhead-round`, `light-red-double` (start lights), `tree-large`, `tree-small`, `fence-straight`, `pylon`, `cone`. Crowd: `crowd-a` to `crowd-d` (static, review) |
-| Symbol Dash (`symbol-dash`) | 9 | 503 kB | Kenney Toy Car Kit 1.0; Meshy | `kart-wedge` (Meshy, review), `vehicle-racer`, `vehicle-speedster`, `vehicle-drag-racer`, `vehicle-vintage-racer`, `vehicle-monster-truck`, `gate`, `gate-finish`, `coin-gold` |
+| Symbol Dash (`symbol-dash`) | 9 | 503 kB | Kenney Toy Car Kit 1.0; Meshy | `kart-wedge` (Meshy, **do not ship yet**), `vehicle-racer`, `vehicle-speedster`, `vehicle-drag-racer`, `vehicle-vintage-racer`, `vehicle-monster-truck`, `gate`, `gate-finish`, `coin-gold` |
 | Pinfall Party (`pinfall-party`) | 9 | 262 kB | Kenney Furniture Pack 1.0; Meshy | `ball-return` and `pinsetter-hood` (Meshy, review); `bench-cushion`, `lounge-sofa`, `stool-bar`, `table-round`, `television-modern` (score monitor frame), `speaker`, `trashcan` |
 | Hot Potato (`hot-potato`) | 2 | 163 kB | Meshy; OpenGameArt potato (Paulo Moisés) | `potato-mascot` (Meshy, review), `potato-plain` |
 | Marble Race (`marble-race`) | 10 | 188 kB | Kenney Marble Kit 2.0 with its Variation B texture (the race's own kit) | Spinners `fan-simple-four`, `fan-simple-two`, `fan-standing-two`; `funnel-long`, `bump-a`, `wave-b`, `split-double`, `helix-quarter-left`, `tunnel`, `end-hole-rounded` |
@@ -46,7 +46,7 @@ Most models have one material. The exceptions are a few Kenney racing and furnit
 
 **Keeping each game's look.** Quiz Race stays on Kenney's racing kits, which it already uses. Symbol Dash shares the Quiz Race scene, so it gets the separate, brighter Toy Car Kit to tell the two styles apart. Marble Race gets only more pieces from its own Marble Kit, in Variation B. Each other game takes from one different pack. No pack serves more than one game.
 
-**Where they came from.** kenney.nl, poly.pizza and itch.io answered the build machine with a bot check (HTTP 403 or a redirect), so the Kenney packs were taken from Kenney's own uploads on OpenGameArt. Each zip carries Kenney's CC0 `License.txt`, which was read before any file was taken. The Marble Kit is the copy the owner supplied (the same kit as `public/marble-preview/assets/`). The KayKit packs were taken from Kay Lousberg's GitHub repositories at the recorded commits. Each source URL, retrieval date and file mapping is in the branding guide.
+**Where they came from.** kenney.nl and poly.pizza answered the build machine with HTTP 403 (itch.io was not tried beyond its redirect), so the Kenney packs were taken from Kenney's own uploads on OpenGameArt. Each zip carries Kenney's CC0 `License.txt`, which was read before any file was taken. The Marble Kit is the copy the owner supplied (the same kit as `public/marble-preview/assets/`). The KayKit packs were taken from Kay Lousberg's GitHub repositories at the recorded commits. Each source URL, retrieval date and file mapping is in the branding guide.
 
 ## Meshy
 
@@ -62,7 +62,7 @@ Most models have one material. The exceptions are a few Kenney racing and furnit
 | title-belt | 01a29b0f-d6fb-7482-92b4-d8d4ce3d7778 | 4,000 | 20 | **Rejected**: the centre plate looks like a real wrestling company's logo. Not in the repository |
 | ball-return | 01a29b0f-e887-7227-a490-e1334f790896 | 3,000 | 20 | On shelf, review: the three balls have small cartoon faces |
 | kart-bumper | 01a29b0f-f61b-7533-92ff-38847e8d536f | 5,000 | 20 | On shelf (quiz-race), review |
-| kart-wedge | 01a29b10-04e3-74bc-9b55-bb33261fb96d | 5,000 | 20 | On shelf (symbol-dash), review. Came out yellow rather than lime, and its long axis is X (the Kenney cars use Z) |
+| kart-wedge | 01a29b10-04e3-74bc-9b55-bb33261fb96d | 5,000 | 20 | On shelf (symbol-dash), **do not ship yet**: garbled brand-like lettering on the tyres despite the prompt. Came out yellow rather than lime, and its long axis is X (the Kenney cars use Z) |
 | ring-bell | 01a29b10-11ad-761f-b6ec-674ba55ce09e | 2,000 | 20 | On shelf, review: bell, plaque and hammer are three loose pieces in one mesh |
 | turnbuckle-post | 01a29b10-20a7-755e-90e7-4034d3bca082 | 2,000 | 20 | On shelf, review: two poles with stacked pads, a loose reading of the prompt. The ring below has better posts |
 | card-stand | 01a29b10-2e74-75ae-a1a1-bdec324e1901 | 1,500 | 20 | On shelf, review: a gold frame on a black plinth, ready for a card plane |
@@ -72,7 +72,7 @@ Most models have one material. The exceptions are a few Kenney racing and furnit
 | locker-bank | 01a29b13-abcb-7394-97a5-497779c7a21c | 3,000 | 20 | On shelf (night-broker), review: four navy lockers with brass trim |
 | pusher-marquee | 01a29b13-b9e5-7461-bf12-f881bef1e6f6 | 3,000 | 20 | On shelf as tumble-tray/lighthouse-topper, review: Meshy made a lighthouse rather than a marquee. It suits Tumble Tray's Lighthouse token |
 
-Every prompt is listed in full under [Meshy prompts](#meshy-prompts) below. Each one described an original, stylised, low-poly game prop and ended "No text, no logos" (the belts also said no letters or emblems). None named a brand, a real person, a show or a character, and no reference image was uploaded. Meshy keeps download links for 3 days, and the raw 2K downloads are kept only in the session's scratch space.
+Every prompt is listed in full under [Meshy prompts](#meshy-prompts) below. Each one described an original, stylised, low-poly game prop and ended "No text, no logos" (the belts also said no letters or emblems). None named a brand, a real person, a show or a character, and no reference image was uploaded. Meshy keeps download links for 3 days, and the raw 2K downloads are kept only in the session's scratch space. The raw free packs were deleted after the build, so rebuilding the shelf means downloading them again from the recorded sources.
 
 **Licence position.** Meshy's help centre ([commercial use](https://help.meshy.ai/en/articles/16102098-can-i-use-meshy-assets-commercially) and [ownership](https://help.meshy.ai/en/articles/10137554-what-is-the-ownership-of-the-generated-models), both read 22 December 2026) and the [web app pricing page's licensing table](https://docs.meshy.ai/webapp/pricing) say:
 
@@ -80,14 +80,14 @@ Every prompt is listed in full under [Meshy prompts](#meshy-prompts) below. Each
 - Models made private on a paid plan stay private after cancelling.
 - Publishing a model to the Meshy Community makes it CC0, so these models must not be published there.
 
-This position is clear. The one gap is that the formal Terms of Use page on www.meshy.ai returned a bot check to the build machine, so I could not read its exact wording. **I have not marked the Meshy models "do not ship yet" on licence grounds.** They are marked Review because each needs the owner's visual approval, and the owner should glance at the Terms of Use before a store release.
+This position is clear. The one gap is that the formal Terms of Use page on www.meshy.ai returned a bot check to the build machine, so I could not read its exact wording. **I have not marked the Meshy models "do not ship yet" on licence grounds.** They are marked Review because each needs the owner's visual approval (`kart-wedge` is held for its lettering). Before a store release the owner should read the Terms of Use and check that the models show as Private in the Meshy account, because the API request has no licence setting.
 
 ## Rejected and why
 
 - **Meshy `title-belt`**: its centre plate resembled a real wrestling promotion's logo. Regenerated as `prize-belt-v2` with an explicit plain-star plate.
 - **Poly Pizza**: could not be reached (bot check), so I could not read any individual model's licence there.
-- **Quaternius Cars** (CC0): realistic road cars, the wrong look for a party race, and the download is only a Google Drive folder.
-- **Kenney Mini Arena**: fantasy soldiers, swords and a statue, the wrong look for a wrestling ring.
+- **Quaternius Cars** (CC0): offered as a Google Drive folder that could not be listed from the build machine. The models were not inspected.
+- **Kenney Mini Arena**: by its file list, a soldier, swords and a statue, not a wrestling ring.
 - **Kenney Food Kit**: has no potato.
 - **Kenney Mini Arcade `gambling-machine` and `prize-wheel`**: gambling imagery, not for a family game.
 - **Kenney Toy Car Kit `item-box` and `item-banana`**: too close to a well-known kart game's item pick-ups.
@@ -106,7 +106,7 @@ This position is clear. The one gap is that the formal Terms of Use page on www.
 ## Integration plan per game
 
 - **Quiz Race:** add `race` and `race-future` as extra body types beside the five Car Kit karts, so a large grid shows several silhouettes, tinted per player as now. Line corners with `barrier-red`/`barrier-white`, put `overhead-lights` over the grid and `light-red-double` beside it, scatter instanced `tree-large`/`tree-small` in the infield, and stand the instanced spectators in the existing grandstands after checking them at distance. `kart-bumper` is optional once reviewed.
-- **Symbol Dash:** swap in the Toy Car Kit vehicles when `raceStyle` is `symbols`, so it no longer looks like a reskinned Quiz Race. Use `gate` as each symbol checkpoint, `gate-finish` at the line, and burst `coin-gold` on a correct tap. `kart-wedge` needs a 90° turn to face like the toy cars.
+- **Symbol Dash:** swap in the Toy Car Kit vehicles when `raceStyle` is `symbols`, so it no longer looks like a reskinned Quiz Race. Use `gate` as each symbol checkpoint, `gate-finish` at the line, and burst `coin-gold` on a correct tap. `kart-wedge` is held until its tyre lettering is removed, and then needs a 90° turn to face like the toy cars.
 - **Pinfall Party:** keep the pins and ball in-engine. Place `ball-return` between lanes, `pinsetter-hood` over the pin deck (or keep the current end wall if the owner prefers), `bench-cushion`/`lounge-sofa`/`table-round` behind the approach, and hang `television-modern` over each lane with the score canvas on its screen.
 - **Hot Potato:** put `potato-mascot` on the TV beside the holder. Bob and squash it with a scale and position tween when it is passed and when the timer runs out (it has no rig). `potato-plain` arcs between seats.
 - **Marble Race:** the spinners and funnel are drop-in visual matches for the race's own obstacle geometry. Any physical change must go through the fairness audit and the 24-racer budget run described in `GAME_BUILD_GUIDE.md`, and appearance must never change collisions.
@@ -118,7 +118,7 @@ This position is clear. The one gap is that the formal Terms of Use page on www.
 ## Verification
 
 - `node --test test/asset-shelf.test.js`: 4 tests pass. A check that adds a stray GLB without a catalogue entry fails as expected.
-- Full `npm test`: see the commit report for counts.
+- Full `npm test` on this branch before main (#332) was merged in: 2,273 pass, 0 fail. After the merge only the shelf test and the tests that read the branding guide or `prototypes/` were run; hosted CI covers the rest.
 - The contact sheets were captured with headless Chrome (software WebGL) through the game's own `GLTFLoader`. **No real Fire Stick has loaded these models**, and no game uses them yet.
 
 ## Meshy prompts

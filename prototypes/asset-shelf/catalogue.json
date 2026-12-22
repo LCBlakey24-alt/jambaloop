@@ -512,7 +512,7 @@
     "original": "kart-wedge.glb"
    },
    "licence": "Meshy-paid-private",
-   "status": "review",
+   "status": "hold",
    "triangles": 5100,
    "materials": 1,
    "textureSize": 512,
@@ -524,7 +524,7 @@
     0.523
    ],
    "animations": 0,
-   "suggestedUse": "Wedge buggy with a tall fin: a Symbol Dash racer body distinct from the Quiz Race karts."
+   "suggestedUse": "Do not ship yet: the tyres carry garbled brand-like lettering that must be painted out. Wedge buggy with a tall fin: a Symbol Dash racer body distinct from the Quiz Race karts."
   },
   {
    "id": "vehicle-racer",

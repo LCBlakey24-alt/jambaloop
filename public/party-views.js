@@ -216,7 +216,7 @@ function socialView(state, { host, canControl, escape, reply, icons }) {
       <div class="bluff-replies party-vote-list ${tracks ? 'tracks-grid' : ''}" role="list" aria-label="${voting ? 'Choose an entry to vote for' : 'Voting results'}">
       ${tracks ? party.tracks.map((track, i) => `<article class="bluff-card party-vote-card" role="listitem"><small>Track ${'AB'[i]}</small><p>${escape(track)}</p>
         ${voting ? vote(i, 'Vote Track ' + 'AB'[i]) : `<strong>${votes[i]} ${votes[i] === 1 ? 'vote' : 'votes'}</strong>`}</article>`).join('')
-        : party.ballot.map((entry, i) => `<article class="bluff-card party-vote-card" role="listitem"><small>${voting ? 'Entry ' + (i + 1) : escape(entry.name)}</small>
+        : party.ballot.map((entry, i) => `<article class="bluff-card party-vote-card${!voting && entry.votes > 0 && entry.votes === Math.max(...party.ballot.map(other => other.votes ?? 0)) ? ' party-top-entry' : ''}" role="listitem"><small>${voting ? 'Entry ' + (i + 1) : escape(entry.name)}</small>
           <p>${escape(entry.text)}</p>${voting ? entry.yours ? '<small>Your entry</small>' : vote(entry.id, 'Vote for entry ' + (i + 1))
             : `<strong>${entry.votes} ${entry.votes === 1 ? 'vote' : 'votes'} · ${entry.votes * (party.votePoints ?? 100)} pts</strong>`}</article>`).join('')}
       </div>

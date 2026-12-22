@@ -13,10 +13,10 @@ export function punchlinePresentationToggle(state, {canControl}) {
   </div>`;
 }
 
-function entryCard(entry, index, {escape, vote, voting, favourite = false, votePoints = 100}) {
+function entryCard(entry, index, {escape, vote, voting, favourite = false, joint = false, votePoints = 100}) {
   const known = entry.name !== undefined && entry.votes !== undefined;
   return `<article class="bluff-card party-vote-card${favourite ? ' punchline-favourite-entry' : ''}" role="listitem">
-    <small>${voting || !known ? 'Entry ' + (index + 1) : escape(entry.name)}${favourite ? ' · Joint favourite' : ''}</small>
+    <small>${voting || !known ? 'Entry ' + (index + 1) : escape(entry.name)}${joint ? ' · Joint favourite' : ''}</small>
     <p>${escape(entry.text)}</p>
     ${voting ? entry.yours ? '<small>Your entry</small>' : vote(entry.id, 'Vote for entry ' + (index + 1))
       : known ? `<strong>${entry.votes} ${entry.votes === 1 ? 'vote' : 'votes'} · ${entry.votes * votePoints} pts</strong>` : '<small>Result waiting for its reveal</small>'}
@@ -75,7 +75,7 @@ export function punchlineRoundView(state, {host, canControl, escape, vote, next}
     content = `${!voting ? favouritesView(party, escape) : ''}
       ${voting && entries.length > 6 ? `<p class="party-ballot-note">All ${entries.length} entries are included. Scroll to see every choice before voting.</p>` : ''}
       <div class="bluff-replies party-vote-list punchline-gallery" role="list" aria-label="${voting ? 'Choose an entry to vote for' : 'Voting results'}">
-        ${entries.map((entry, i) => entryCard(entry, i, {escape, vote, voting, votePoints: party.votePoints, favourite: party.favourites?.length > 1 && party.favourites.includes(entry.id)})).join('')}
+        ${entries.map((entry, i) => entryCard(entry, i, {escape, vote, voting, votePoints: party.votePoints, favourite: party.favourites?.includes(entry.id) ?? false, joint: party.favourites?.length > 1 && party.favourites.includes(entry.id)})).join('')}
       </div>${!entries.length ? '<p>No entries were submitted this round.</p>' : ''}`;
     // The captain presents the TV while retaining the complete phone ballot.
     if (voting && !host && canControl && show.enabled && !show.gallery && entries.length) {

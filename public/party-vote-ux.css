@@ -130,3 +130,10 @@
   .game.player-only .party-hand-options button { width: 100%; }
   .game .party-final-bonus { font-size: 13px; }
 }
+
+/* 22 December 2026 screen audit: the results grid gave the most-voted entry no more weight than the rest, so the
+   room had to read every vote count to see who took the round. The top entry (or tied top entries) is marked. */
+.game .party-vote-list .party-vote-card.party-top-entry {
+  outline: 3px solid var(--id-accent, var(--game-accent)); outline-offset: -3px;
+  background: color-mix(in srgb, var(--id-accent, var(--game-accent)) 12%, var(--id-surface, #fff)) !important;
+}

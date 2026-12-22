@@ -9,6 +9,7 @@ import { carouselOffsets, wrapIndex, positionShelf, shelfAttributes } from './ga
 import { homeLauncherModes, tileArt, launcherCopy, launcherTheme, launcherVariables } from './home-launcher.js';
 import { modeStyle, modeVariables } from './mode-style.js';
 import { avatarView, wallColumns } from './party-views.js';
+import { settingUpLine } from './settings-page.js';
 
 const pickerModes = homeLauncherModes();
 const ids = pickerModes.map(([id]) => id);
@@ -36,7 +37,16 @@ export function groupLabel(mode, count) {
 const tooMany = (mode, count) => mode !== 'marble' && count > maximumPlayers(mode);
 const isUnselectable = (mode, count) => isComingSoon(mode) || tooMany(mode, count);
 const chooseLabel = mode => isComingSoon(mode) ? 'Coming Soon' : 'Choose this game';
-const settingsLabel = mode => mode === 'marble' ? 'Race setup' : 'Game settings';
+
+// Choosing a game opens its settings page, so a second "Game settings" button would only repeat it. Marble Race has
+// its own room to set up in.
+const settingsButton = (mode, extra = '') => `<button type="button" class="button outline${extra}" data-action="picker-settings"${mode === 'marble' ? '' : ' hidden'}${isComingSoon(mode) ? ' disabled' : ''}>Race setup</button>`;
+
+/** The line under the shelf: who is choosing, or that they are now on a game's settings. */
+function pickerHint(state, usual, me, escape) {
+  const setting = settingUpLine(state, me);
+  return `<p class="picker-hint${setting ? ' is-setting-up' : ''}" data-setting-up data-usual="${usual}" role="status">${setting ? escape(setting) : usual}</p>`;
+}
 
 function chooseButton(mode, count) {
   return `<button type="button" class="button primary" data-action="picker-play" ${isUnselectable(mode, count) ? 'disabled' : ''}>${chooseLabel(mode)}</button>`;
@@ -114,9 +124,9 @@ export function pickerTv(state, { escape, canDrive }) {
       <div class="picker-centre" aria-live="polite">${centreInfo(state.picker.mode, escape, count, state.afterHoursNight)}</div>
       <div class="game-panel picker-room"><div class="eyebrow">IN THE ROOM · ${state.players.length || state.playerCount || 0}</div>
         ${roomFaces(state, escape, true)}
-        <p class="picker-hint">${state.playerCount ? `${captain} is choosing on their phone` : 'Waiting for players to join'}</p>
+        ${pickerHint(state, state.playerCount ? `${captain} is choosing on their phone` : 'Waiting for players to join', 'tv', escape)}
         ${canDrive ? `${chooseButton(state.picker.mode, count)}
-        <span class="picker-room-actions"><button type="button" class="button outline" data-action="picker-settings"${isComingSoon(state.picker.mode) ? ' disabled' : ''}>${settingsLabel(state.picker.mode)}</button>
+        <span class="picker-room-actions">${settingsButton(state.picker.mode)}
         <button type="button" class="button outline" data-action="welcome-play">▶ Play the welcome</button></span>` : ''}
         ${nightSwitch(state, canDrive)}</div>
     </div></section>`;
@@ -185,7 +195,7 @@ export function movePicker(root, mode, escape, count) {
   const choose = root.querySelector('[data-action="picker-play"]');
   if (choose) { choose.disabled = isUnselectable(mode, count); choose.textContent = chooseLabel(mode); }
   const settings = root.querySelector('[data-action="picker-settings"]');
-  if (settings) { settings.disabled = isComingSoon(mode); settings.textContent = settingsLabel(mode); }
+  if (settings) { settings.disabled = isComingSoon(mode); settings.hidden = mode !== 'marble'; }
   themeTo(root, mode);
   return true;
 }
@@ -207,14 +217,14 @@ export function pickerPhone(state, { escape, canDrive }) {
   const count = playlistGroupSize(state);
   return `<section class="game-panel picker-phone" data-picker-phone ${canDrive ? 'data-driver' : ''} data-night="${state.afterHoursNight ? 'on' : 'off'}">
     <div class="eyebrow">${canDrive ? 'CHOOSE THE NEXT GAME' : 'GAME CAROUSEL'}</div>
-    <p class="picker-hint">${canDrive ? 'Swipe left or right. The TV follows you.' : `${captain} is choosing. Watch the TV.`}</p>
+    ${pickerHint(state, canDrive ? 'Swipe left or right. The TV follows you.' : `${captain} is choosing. Watch the TV.`, canDrive ? 'captain' : undefined, escape)}
     ${welcomePanel(state, canDrive)}
     <div class="game-carousel picker-carousel is-phone">${shelf(state.picker.mode, count)}</div>
     <p class="picker-phone-info" aria-live="polite"><strong class="picker-name" data-picker-name>${escape(name)}</strong><small data-picker-players>${groupLabel(state.picker.mode, count)}</small>${nightNote(state.picker.mode, state.afterHoursNight)}</p>
     ${canDrive ? `<div class="picker-controls"><button type="button" class="button outline" data-action="picker-step" data-direction="-1" aria-label="Previous game">‹</button>
       ${chooseButton(state.picker.mode, count)}
       <button type="button" class="button outline" data-action="picker-step" data-direction="1" aria-label="Next game">›</button>
-      <button type="button" class="button outline picker-settings" data-action="picker-settings"${isComingSoon(state.picker.mode) ? ' disabled' : ''}>${settingsLabel(state.picker.mode)}</button></div>` : ''}
+      ${settingsButton(state.picker.mode, ' picker-settings')}</div>` : ''}
     ${nightSwitch(state, canDrive)}
     <div class="room-install-offer" data-install-slot hidden></div>
   </section>`;

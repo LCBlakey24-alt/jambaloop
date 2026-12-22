@@ -1,0 +1,156 @@
+/*
+ * The settings page (owner, 22 December 2026): one game's settings, full screen, before it is chosen.
+ * settings-page.js lays out the ordinary setup form; this file only draws it. The list scrolls between a title bar
+ * (Back) and a foot that always shows the button to press at the end. Colours are fixed here so the page looks the
+ * same from the home screen's light themes and from inside a room.
+ */
+html #dialog.settings-page[open], html.mobile-deck #dialog.settings-page[open] {
+  --page: #11132a; --card: #1b1e3d; --line: #3a3f70; --text: #f7f5ff; --soft: #c3c6e6; --pick: #ffd23f; --pick-ink: #1c1604;
+  position: fixed; inset: 0; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden;
+  width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none;
+  display: block; background: var(--page); color: var(--text); color-scheme: dark;
+}
+html.mobile-deck #dialog.settings-page[open] { inset: var(--phone-top, 0px) 0 auto; height: var(--phone-height, 100dvh); }
+html #dialog.settings-page > .dialog-inner { height: 100%; padding: 0; display: block; }
+html #dialog.settings-page > .dialog-inner > .icon-button { display: none; }
+html #dialog.settings-page #dialog-content { height: 100%; padding: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+
+/* The title bar: back to choosing a game, and which game this is. */
+.settings-page .settings-head { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--card); min-width: 0; }
+.settings-page .settings-head > .button { flex: none; min-height: 48px; padding-inline: 14px; }
+.settings-page .settings-head .mode-thumb { flex: none; width: 44px; height: 44px; border-radius: 10px; }
+.settings-page .settings-head > div { min-width: 0; }
+html #dialog.settings-page .settings-head h2 { margin: 0; padding: 0; color: var(--text); font-family: var(--head); font-weight: 700; font-size: 24px; line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; outline: none; animation: none; }
+html #dialog.settings-page .settings-head p { margin: 2px 0 0; color: var(--soft); font-size: 14px; line-height: 1.25; }
+
+/* The form: a scrolling list, and a foot that never scrolls away. */
+html #dialog.settings-page .settings-form { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 0; margin: 0; min-height: 0; min-width: 0; }
+.settings-page .settings-form > :not(.settings-groups, .settings-foot) { display: none; }
+.settings-page .settings-groups { overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; padding: 14px 16px 18px; min-width: 0; scroll-padding-block: 14px; }
+.settings-page .settings-foot { padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--card); }
+html #dialog.settings-page .settings-foot > [type="submit"] { width: 100%; min-height: 58px; font-size: 19px; justify-content: center; background: var(--pick); color: var(--pick-ink); border-color: transparent; }
+html #dialog.settings-page .settings-foot > [type="submit"] img { filter: none; }
+html #dialog.settings-page .settings-foot .error { margin: 0 0 8px; color: #ffb3c0 !important; font-size: 15px; }
+
+/* One group after another. */
+.settings-page .settings-groups > *, .settings-page .settings-more-body > * { max-width: 1040px; margin-inline: auto; }
+.settings-page .settings-groups > :not([hidden]) ~ :not([hidden]) { margin-top: 20px; }
+.settings-page .settings-groups [hidden], .settings-page .settings-groups .no-choice { display: none !important; }
+.settings-page .settings-groups :is(label, fieldset) { min-width: 0; }
+.settings-page .settings-groups fieldset { border: 0; padding: 0; margin-block: 0; background: none; }
+.settings-page .settings-groups .form-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.settings-page .settings-groups :is(fieldset > label, .board-planner > *) ~ :is(label, .form-row, p):not([hidden]) { margin-top: 20px; }
+.settings-page .settings-groups label:not(.switch-row) { display: grid; gap: 9px; }
+.settings-page :is(.setting-name, .settings-groups fieldset > legend) { color: var(--text); font-family: var(--body); font-size: 18px; font-weight: 750; line-height: 1.2; letter-spacing: 0; padding: 0; margin: 0; }
+.settings-page .settings-groups fieldset > legend { margin-bottom: 9px; }
+/* The page is already headed with the game's name, so its own box needs no second title. */
+.settings-page .settings-groups > :is([data-phase-controls], [id$="-setup"]:not(#team-play-setup), #potato-match, #board-planner) > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html #dialog.settings-page .settings-groups :is(small, p, output) { color: var(--soft); font-size: 14px; line-height: 1.35; font-weight: 500; }
+html #dialog.settings-page .settings-groups .settings-none { font-size: 17px; }
+html #dialog.settings-page .settings-groups [data-supply-note].supply-warning { color: #ffd18a; font-weight: 650; }
+
+/* A short list is a row of buttons; its select holds the value out of sight. */
+.settings-page select.is-buttons { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; margin: 0; opacity: 0; clip-path: inset(50%); pointer-events: none; }
+.settings-page .settings-groups label { position: relative; }
+.settings-page .setting-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
+.settings-page .setting-choices[hidden] { display: none; }
+.settings-page .setting-choices:is([data-count="1"], [data-count="2"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.settings-page .setting-choices.has-detail { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.settings-page :is(.setting-choice, .play-style-options span, .format-picks-grid label > span, .switch-row) { border: 2px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); }
+.settings-page .setting-choice { display: grid; align-content: center; justify-items: center; gap: 2px; min-width: 0; min-height: 54px; padding: 7px 9px; text-align: center; }
+.settings-page .setting-choice b { font-size: 17px; font-weight: 750; line-height: 1.15; overflow-wrap: anywhere; }
+html #dialog.settings-page .setting-choice small { font-size: 13px; line-height: 1.2; }
+.settings-page .setting-choice[aria-pressed="true"], .settings-page .play-style-options input:checked + span { border: 2px solid var(--pick); background: var(--pick); color: var(--pick-ink); padding: 7px 9px; }
+html #dialog.settings-page :is(.setting-choice[aria-pressed="true"], .play-style-options input:checked + span) small { color: #40330a; }
+.settings-page .setting-choice:disabled { opacity: .42; }
+html #dialog.settings-page .settings-groups :is(select:not(.is-buttons), input[type="number"]) { min-height: 54px; padding: 10px 14px; font-size: 18px; font-weight: 650; border: 2px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); }
+
+/* Individual or Teams, tick boxes and switches, at the same size. */
+.settings-page .play-style-options { gap: 8px; }
+.settings-page .play-style-options span { min-height: 62px; padding: 7px 9px; align-content: center; text-align: center; }
+.settings-page .play-style-options b { font-size: 17px; }
+html #dialog.settings-page .play-style-options small { font-size: 13px; line-height: 1.2; }
+.settings-page .switch-row { display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 9px 14px; }
+.settings-page .switch-row input { width: 26px; height: 26px; flex: 0 0 26px; accent-color: var(--pick); }
+.settings-page .switch-row strong { font-size: 17px; }
+.settings-page .format-picks-grid label { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.settings-page .format-picks-grid input { width: 24px; height: 24px; flex: 0 0 24px; accent-color: var(--pick); }
+html #dialog.settings-page .big-group-tip { align-items: center; }
+.settings-page .big-group-tip .button { min-height: 44px; }
+
+/* More options: closed until asked for. */
+.settings-page .settings-more > .button { min-height: 50px; font-size: 16px; }
+.settings-page .settings-form:not(.show-more) .settings-more-body { display: none; }
+.settings-page .settings-more-body { display: grid; gap: 20px; margin-top: 18px; }
+.settings-page .settings-more-body > * { margin: 0; width: 100%; }
+.settings-page .settings-more-body .button { min-height: 46px; }
+
+/* Where the remote or keyboard is: a ring that shows on every colour used above. */
+.settings-page :is(.button, .setting-choice, select, input):focus-visible,
+.settings-page .play-style-options input:focus-visible + span,
+.settings-page .switch-row:focus-within { outline: 4px solid #fff !important; outline-offset: 2px; box-shadow: 0 0 0 9px #0008; }
+.settings-page .switch-row input:focus-visible { outline: none !important; box-shadow: none; }
+
+/* A wide screen: the setting's name on the left and its choices beside it, so a TV shows most games at once. */
+@media (min-width: 761px) {
+  .settings-page .settings-groups { padding: 18px 28px 22px; }
+  .settings-page .settings-head { padding: 12px 28px; }
+  .settings-page .settings-foot { padding: 12px 28px; }
+  .settings-page .settings-foot > * { max-width: 1040px; margin-inline: auto !important; display: flex; }
+  html #dialog.settings-page .settings-foot > .error:empty { display: none; }
+  .settings-page .settings-groups > :not([hidden]) ~ :not([hidden]) { margin-top: 14px; }
+  .settings-page .settings-groups .form-row { gap: 14px; }
+  .settings-page .settings-groups label.has-name { grid-template-columns: 250px minmax(0, 1fr); column-gap: 20px; align-items: center; }
+  .settings-page .settings-groups label.has-name > .setting-name { grid-column: 1; }
+  .settings-page .settings-groups label.has-name > :not(.setting-name, select.is-buttons) { grid-column: 2; }
+  .settings-page #team-play-setup { display: grid; grid-template-columns: 250px minmax(0, 1fr); column-gap: 20px; align-items: center; }
+  .settings-page #team-play-setup > legend { float: left; margin: 0; grid-column: 1; }
+  .settings-page #team-play-setup > :not(legend) { grid-column: 2; }
+  .settings-page .settings-groups > :is(.switch-row, .big-group-tip) { width: 100%; }
+}
+/* The TV's reading floor (tv-browse.css): nothing on this page is smaller than it. */
+@media (min-width: 761px) {
+  html.tv-screen #dialog.settings-page .settings-head h2 { font-size: var(--tv-title) !important; }
+  html.tv-screen #dialog.settings-page :is(.settings-head p, .settings-groups small, .settings-groups p, .settings-groups output, .setting-choice small, .play-style-options small, .settings-foot .error) { font-size: var(--tv-meta) !important; }
+  html.tv-screen .settings-page :is(.setting-name, .settings-groups fieldset > legend, .setting-choice b, .play-style-options b, .switch-row strong) { font-size: var(--tv-body); }
+  html.tv-screen #dialog.settings-page .settings-groups select:not(.is-buttons) { font-size: var(--tv-body); min-height: calc(var(--tv-floor) * 2.8); }
+  html.tv-screen .settings-page .setting-choice { min-height: calc(var(--tv-floor) * 2.8); }
+  html.tv-screen .settings-page .settings-groups label.has-name, html.tv-screen .settings-page #team-play-setup { grid-template-columns: calc(var(--tv-floor) * 14) minmax(0, 1fr); }
+  html.tv-screen .settings-page :is(.settings-groups > *, .settings-more-body > *, .settings-foot > *) { max-width: calc(var(--tv-floor) * 68); }
+  html.tv-screen .settings-page .button { font-size: var(--tv-meta); min-height: calc(var(--tv-floor) * 2.6); }
+  html.tv-screen #dialog.settings-page .settings-foot > [type="submit"] { font-size: var(--tv-lead); min-height: calc(var(--tv-floor) * 3.2); }
+}
+/* A phone on its side: thinner bars, so the list keeps the room. */
+@media (max-height: 480px) {
+  .settings-page .settings-head { padding: 5px 14px; }
+  .settings-page .settings-head > .button { min-height: 44px; }
+  .settings-page .settings-head .mode-thumb { width: 34px; height: 34px; }
+  html #dialog.settings-page .settings-head h2 { font-size: 19px; }
+  html #dialog.settings-page .settings-head p { display: none; }
+  .settings-page .settings-foot { padding: 6px 14px calc(6px + env(safe-area-inset-bottom, 0px)); }
+  html #dialog.settings-page .settings-foot > [type="submit"] { min-height: 48px; font-size: 17px; }
+}
+@media (max-width: 359px) {
+  .settings-page .settings-head { padding-inline: 10px; gap: 9px; }
+  .settings-page .settings-groups, .settings-page .settings-foot { padding-inline: 12px; }
+  html #dialog.settings-page .settings-head h2 { font-size: 21px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html #dialog.settings-page[open] { animation: settings-page-in .22s ease-out both; }
+  @keyframes settings-page-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+}
+
+/* The other screens while the page is open, and the lobby afterwards. */
+.is-setting-up { color: #1c1604 !important; background: #ffd23f; border-radius: 999px; padding: 6px 14px; font-weight: 750; justify-self: center; align-self: center; text-align: center; }
+.lobby-setting-up { margin: 6px auto; width: fit-content; max-width: 100%; }
+.lobby-setting-up[hidden], .picker-controls [data-action="picker-settings"][hidden], .picker-room-actions [data-action="picker-settings"][hidden] { display: none !important; }
+.host-screen .lobby-game-copy > .lobby-detail { display: none !important; }
+.phone-lobby-notes .lobby-settings-line { font-weight: 650; }
+.change-settings { border-color: #ffd23f !important; border-width: 2px; }
+
+/* Why the page closed, for a few seconds over whatever comes next. */
+.settings-closed-note {
+  position: fixed; z-index: 60; inset: calc(var(--phone-top, 0px) + 12px) 12px auto; margin: 0 auto; width: fit-content; max-width: min(560px, calc(100% - 24px));
+  min-height: 48px; padding: 12px 18px; border: 2px solid #ffd23f; border-radius: 14px; background: #11132a; color: #f7f5ff; font-size: 16px; font-weight: 650; line-height: 1.3; text-align: left; box-shadow: 0 10px 30px #000a;
+}
+html.tv-screen .settings-closed-note { font-size: var(--tv-body, 18px); }

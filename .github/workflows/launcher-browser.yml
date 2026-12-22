@@ -122,6 +122,8 @@ on:
       - 'scripts/motion-lab-browser.mjs'
       - 'scripts/handset-input-browser.mjs'
       - 'scripts/race-steering-browser.mjs'
+      - 'scripts/race-scenery-budget-browser.mjs'
+      - 'scripts/race-start-browser.mjs'
       - 'public/room-session.js'
       - 'public/captain-controls.js'
       - 'public/view-loader.js'
@@ -376,7 +378,7 @@ jobs:
             suites: main-event main-event-types
           # Keep the rendering budget and small phone checks out of the long controller run.
           - group: Living room
-            suites: strike-budget house-audio collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell
+            suites: strike-budget house-audio race-scenery-budget race-start collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell
           - group: Controllers
             suites: lobby-picker welcome-show host-reactions stale-narration phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
     steps:

@@ -82,7 +82,7 @@ export function quizRaceView(s, {host,canControl,icons,replayButtons,sending,rep
     `<div style="--racer:${team.color}"><b>#${index+1} Team ${name(team.name)}</b><span>${percent(team.distance,r.length)}%</span></div>`).join('')}</div>` : '';
   const winningTeam = teamRace && s.teamWinners?.length === 1
     ? s.teams.find(team=>team.id===s.teamWinners[0]) : undefined;
-  const track = () => `<div class="race-track-wrap" data-track="${r.track}">${raceTrackMarkup()}
+  const track = () => `<div class="race-track-wrap" data-track="${r.track}" data-race-visual="loading">${raceTrackMarkup()}<div class="race-track-loading" role="status"><strong>${raceName}</strong><span>Preparing the 3D track…</span></div>
     <div class="quiz-race-standings"${crowd?' data-crowd':''}>${(onGrid ? [...r.racers].sort((a,b)=>a.marker-b.marker).map(p=>({...p,position:'·',distance:0})) : r.racers).map((p,index)=>`<div class="race-rank-row" data-race-rank="${p.id}" style="--racer:${p.color}"${crowd&&index>=CROWD_ROWS?' data-off':''}><span class="race-position">${p.position}</span><span class="race-rank-name">${face(p)}${name(p.name)}${computerTag(p)}<i class="race-rank-status" aria-hidden="true"></i></span><span class="race-rank-percent">${percent(p.distance,r.length)}%</span><span class="race-mini-track"><i style="width:${percent(p.distance,r.length)}%"></i></span></div>`).join('')}${crowd?`<div class="race-rank-more">+${r.racers.length-CROWD_ROWS} more racing · every phone shows its own place</div>`:''}</div></div>`;
   // League: three races, points for every place. The table comes from the server.
   const league = s.league;

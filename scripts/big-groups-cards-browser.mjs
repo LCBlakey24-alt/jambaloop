@@ -18,7 +18,8 @@ let sequence = 0;
 const first = ['Alexandria', 'Bartholomew', 'Charlotte', 'Demetrius', 'Evangeline', 'Fitzgerald', 'Georgiana', 'Humphrey', 'Isadora', 'Jeremiah',
   'Katherine', 'Leopold', 'Margarita', 'Nathaniel', 'Octavia', 'Peregrine', 'Quentin', 'Rosalind', 'Sebastian', 'Theodora',
   'Ulysses', 'Valentina', 'Wilhelmina', 'Xavier', 'Yolanda', 'Zachariah', 'Annabelle', 'Benedict', 'Cordelia', 'Dorian'];
-const names = first.map((name, index) => `${name} ${String.fromCharCode(65 + index % 26)}.`);
+// Every fifth name is long: short ones alone hid tables that printed over each other.
+const names = first.map((name, index) => index % 5 === 2 ? `${name} Wainwright-Hayes`.slice(0, 20) : `${name} ${String.fromCharCode(65 + index % 26)}.`);
 
 async function api(path, key, body, status = body === undefined ? 200 : 204) {
   const response = await fetch(site + '/api/rooms' + path, {method:body === undefined ? 'GET' : 'POST',
@@ -71,11 +72,22 @@ async function fits(tab, label, {tv}) {
     });
     const clipped = offEdge.length;
     window.offEdge = offEdge.slice(0, 5).map(node => node.className || node.tagName);
-    return {scrollWidth:document.documentElement.scrollWidth, width:innerWidth, height:innerHeight,
+    // The panel hides what overflows it, so its own edge proves nothing: ask what is cut off inside, and whether
+    // tables standing side by side print over each other.
+    const root = document.querySelector('.game-panel:not([hidden])');
+    const cut = [root, ...root.querySelectorAll('*')].filter(node => /hidden|clip/.test(getComputedStyle(node).overflowY)
+      && node.clientHeight > 60 && node.scrollHeight > node.clientHeight + 4 && node.innerText?.trim())
+      .map(node => `${node.className || node.tagName} by ${node.scrollHeight - node.clientHeight}px`);
+    const crossed = [...root.querySelectorAll('table + table')].filter(table => {
+      const left = table.previousElementSibling;
+      return Math.max(...[...left.querySelectorAll('th,td')].map(cell => cell.getBoundingClientRect().right)) > table.getBoundingClientRect().left + 1;
+    }).length;
+    return {cut, crossed, scrollWidth:document.documentElement.scrollWidth, width:innerWidth, height:innerHeight,
       panelBottom:Math.round(panel.bottom), scrollHeight:document.documentElement.scrollHeight, clipped};
   });
   assert.ok(box.scrollWidth <= box.width + 1, `${label}: no sideways scroll (${box.scrollWidth} > ${box.width})`);
   assert.equal(box.clipped, 0, `${label}: nothing runs off the right edge`);
+  if (tv) assert.deepEqual([box.cut, box.crossed], [[], 0], `${label}: nothing is cut off or printed over`);
   if (tv) assert.ok(box.panelBottom <= box.height + 2, `${label}: the TV game fits the screen (${box.panelBottom} > ${box.height})`);
   return box;
 }

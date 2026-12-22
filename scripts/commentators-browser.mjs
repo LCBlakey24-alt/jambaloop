@@ -1,4 +1,4 @@
-// Guest commentators: Baz and Clive call Knockout; Vince calls Quiz Race.
+// Guest commentators: Baz and Clive call Knockout; Vince calls Symbol Dash.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 const site=process.env.SITE||'http://127.0.0.1:32000';
@@ -12,6 +12,8 @@ try{
     const advance=async()=>{const s=await snap();await api.request.post(site+'/api/rooms/'+code+'/advance',{headers:{'x-game-key':host},data:{game:s.game,phase:s.phase,index:s.index,lobbyVersion:s.lobbyVersion}});};
     const ctx=await browser.newContext({viewport:{width:1280,height:720}});
     await ctx.addInitScript(({code,host})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key:host,host:true})),{code,host});
+    // The hosts' words are only on screen with subtitles on; these checks read them there.
+    await ctx.addInitScript(()=>localStorage.setItem('jambaloop-subtitles','1'));
     const tv=await ctx.newPage();tv.on('pageerror',e=>errors.push(e.message));
     await tv.goto(site,{waitUntil:'domcontentloaded'});await tv.locator('[data-action="sound"]').waitFor({timeout:15000});await tv.locator('[data-action="sound"]').click();
     return {code,host,players,snap,advance,tv};};
@@ -28,7 +30,7 @@ try{
   await ko.tv.waitForFunction(()=>document.querySelector('.duo-caption')?.dataset.host==='clive',null,{timeout:10000});
   console.log('PASS: Baz and Clive call a Knockout round');
 
-  // Quiz Race: Vince calls the start.
+  // Symbol Dash: Vince calls the start.
   const race=await room({mode:'quizrace',category:'mixed',count:5,seconds:0,format:'choice',raceLength:'short'});
   await race.advance();
   await race.tv.waitForFunction(()=>document.querySelector('.duo-caption')?.dataset.host==='vince',null,{timeout:15000});

@@ -239,7 +239,7 @@ export function openGuide(root, mode, {
   overlay.dataset.mode = mode;
   overlay.setAttribute('style', identityVariables(mode));
   overlay.setAttribute('aria-label', 'How to play ' + nameOf(mode));
-  const voiceNote = playableTake(recordingKey) ? '' : '<small class="guide-device-voice">Device voice · captions</small>';
+  const voiceNote = playableTake(recordingKey) ? '' : '<small class="guide-device-voice">Device voice</small>';
   overlay.innerHTML = `<header class="guide-head"><span class="guide-head-tile">${tileArt(mode)}</span>
       <span><small>HOW TO PLAY</small><strong>${nameOf(mode)}</strong>${voiceNote}</span>
       <span class="guide-steps" aria-hidden="true">${script.map(() => '<i></i>').join('')}</span>

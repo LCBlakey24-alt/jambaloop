@@ -60,15 +60,18 @@ async function scenario(name, width, height) {
     assert.ok(await guide.locator('video').evaluate(el => el.paused), 'No overlapping soundtrack');
     await page.waitForFunction(() => {
       const film = document.querySelector('.site-trailer video');
-      return film?.currentTime > .25 && film.textTracks[0]?.cues?.length > 0;
+      return film?.currentTime > .25;
     });
-    for (const ext of ['jpg','vtt','mp4']) assert.ok(media.includes('/videos/game-night-trailer.' + ext), ext);
+    for (const ext of ['jpg','mp4']) assert.ok(media.includes('/videos/game-night-trailer.' + ext), ext);
+    assert.ok(!media.includes('/videos/game-night-trailer.vtt'), 'subtitles are not downloaded until they are asked for');
     for (const target of [toggle, cc, back]) await reachable(target);
     await page.screenshot({path:output + '/trailer-playing-' + name + '.png'});
     if (tv) await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', {key:'MediaPlayPause', cancelable:true})));
     else await activate(toggle);
     await page.waitForFunction(() => document.querySelector('.site-trailer video')?.paused);
-    assert.equal(await cc.getAttribute('aria-pressed'), 'true');
+    const captionMode = () => video.evaluate(el => el.textTracks[0].mode);
+    assert.equal(await cc.getAttribute('aria-pressed'), 'false', 'subtitles are off by default');
+    assert.equal(await captionMode(), 'disabled');
     if (phone) {
       await page.setViewportSize({width:height,height:width});
       for (const target of [toggle, cc, back]) await reachable(target);
@@ -79,7 +82,10 @@ async function scenario(name, width, height) {
       assert.ok(await focused(cc));
       await page.keyboard.press('Enter');
     } else await activate(cc);
-    await modal.locator('.trailer-cc[aria-pressed="false"]').waitFor();
+    await modal.locator('.trailer-cc[aria-pressed="true"]').waitFor();
+    assert.equal(await captionMode(), 'showing');
+    await page.waitForFunction(() => document.querySelector('.site-trailer video')?.textTracks[0].cues?.length > 0);
+    assert.equal(await page.evaluate(() => localStorage.getItem('jambaloop-subtitles')), '1', 'the choice is remembered for every film and host line');
     await activate(toggle);
     await page.waitForFunction(() => !document.querySelector('.site-trailer video')?.paused);
     if (name === 'desktop') {

@@ -2,7 +2,7 @@
 // For each game: a 720p TV and a 320px phone in the same room, the phone's play-along or vote at the
 // key moment, then the whole game driven through the API to the finish, where the TV must list all
 // thirty names on one screen at 720p and 1080p without clipping or dropping below the legibility floor.
-// Bloodmoon (scripts/bloodmoon-capacity-check.mjs), Quiz Race (quiz-race-crowd-browser.mjs) and
+// Bloodmoon (scripts/bloodmoon-capacity-check.mjs), Symbol Dash (quiz-race-crowd-browser.mjs) and
 // Pinfall Party (strike-crowd-browser.mjs) have their own scripts.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';

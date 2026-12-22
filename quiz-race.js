@@ -1,5 +1,5 @@
 import {defaultRaceAnswerSeconds} from './public/play-controls.js';
-/** Server-authoritative continuous Quiz Race simulation. All times are race-clock ms. */
+/** Server-authoritative continuous race simulation (Symbol Dash). All times are race-clock ms. */
 import {triviaFactId} from './related-trivia-facts.js';
 import {randomInt} from 'node:crypto';
 import {raceSymbols, symbolGridSize} from './public/race-symbols.js';
@@ -34,10 +34,12 @@ export function leagueStandings(league) {
 /** The track theme for a league race: the chosen theme first, then the others in order. */
 export const leagueTrack = (first, round) => raceTracks[(Math.max(0, raceTracks.indexOf(first)) + round) % raceTracks.length];
 export const raceTracks = Object.freeze(['neon', 'desert', 'snow', 'jungle', 'space']);
-export const raceDifficulties = Object.freeze(['easy', 'medium', 'hard', 'mixed']);
+// 'expert' is the sixteen-symbol grid. The question race never had it.
+export const raceDifficulties = Object.freeze(['easy', 'medium', 'hard', 'expert', 'mixed']);
 export const raceQuestionWindow = 12000;
-// Two kinds of race on the same tracks: 'quiz' answers questions, 'symbols' taps the matching symbol on a grid
-// that reshuffles every time. A symbol takes about a second, so its numbers are smaller and its streaks longer.
+// Two kinds of race on the same tracks: 'symbols' (Symbol Dash) taps the matching symbol on a grid that reshuffles
+// every time, and is the only one a new game can be (public/play-controls.js). 'quiz' answers questions: it stays so
+// a room handed over part-way through one can finish it. A symbol takes about a second, so its numbers are smaller and its streaks longer.
 export const raceStyles = Object.freeze(['quiz', 'symbols']);
 export const symbolRace = Object.freeze({ window: 4000, wait: 180, turboStreak: 10, fireStreak: 15,
   correct: Object.freeze({ fast: .95, slow: .45, fastWithin: .7, slowAfter: 2.5, duration: 1700 }),
@@ -70,8 +72,8 @@ export const RACE_MAX = 30;
 export const raceColors = ['#1dd9be', '#ffbd43', '#ff6b71', '#8954ff', '#65aaff', '#f998d2', '#bbef7d', '#ff9a4d', '#6fd3eb', '#f1a9ff', '#d4e87a', '#efb18c'];
 const wait = 700;
 // Power-ups, per racer, per race.
-// Nudge (kind 'ram'): three a race. It only lands on a rival who is alongside,
-// within ramRange track units, and slows them for a moment. A nudge at nobody
+// Shove (kind 'ram'): three a race. It only lands on a rival who is alongside,
+// within ramRange track units, and slows them for a moment. A shove at nobody
 // is wasted: it is spent and does not come back until the next race.
 // Boost: arm it before you answer. If your next answer is right, that answer
 // is worth double speed; if it is wrong, passed or timed out, the boost is gone.
@@ -111,10 +113,10 @@ export function useRacePower(race, key, kind, at = race.time) {
     return { status: 204, armed: true };
   }
   if (kind === 'ram') {
-    if (racer.rams < 1) return { status: 409, error: 'You have no nudges left.' };
+    if (racer.rams < 1) return { status: 409, error: 'You have no shoves left.' };
     const target = ramTarget(race, racer);
     racer.rams--;
-    // Nobody alongside: the nudge is wasted.
+    // Nobody alongside: the shove is wasted.
     if (!target) { racer.power = { kind: 'miss', at }; return { status: 204, missed: true }; }
     const side = raceShoveSide(racer, target, race.racers.size);
     racer.shoveAt = at; racer.shoveSide = side;
@@ -186,7 +188,7 @@ export function createQuizRace(entries, questionPool, { length = 'medium', track
   if (![0,4,8,12,15,20,30,45,60,90,120].includes(questionSeconds)) throw new Error('Invalid answer timer');
   if (!raceStyles.includes(style)) throw new Error('Invalid race setup');
   if (!raceLengths[length] || !raceTracks.includes(track) || !raceDifficulties.includes(difficulty)) throw new Error('Invalid race setup');
-  if (entries.length < 2 || entries.length > RACE_MAX) throw new Error('Quiz Race needs 2 to '+RACE_MAX+' racers');
+  if (entries.length < 2 || entries.length > RACE_MAX) throw new Error('A race needs 2 to '+RACE_MAX+' racers');
   if (style === 'symbols') questionPool = [];
   else if (!Array.isArray(questionPool) || !questionPool.length || questionPool.some(q => q.type !== 'choice' || !Array.isArray(q.options) || !Number.isInteger(q.correct))) {
     throw new Error('A valid multiple-choice question pool is required');
@@ -296,7 +298,7 @@ function timeoutQuestion(race, racer, at) {
 }
 
 // The action replay. While the race runs the server notes, four times a second, how far every kart has gone
-// and what was happening to it (boosting, nudged, on fire, shielded). The TV plays that back afterwards.
+// and what was happening to it (boosting, shoved, on fire, shielded). The TV plays that back afterwards.
 // It holds only what the TV showed live: no questions, grids or answers.
 export const replayStep = 250;
 function recordRace(race, last = false) {

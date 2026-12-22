@@ -20,7 +20,7 @@ export const narration = {
   tracks: "All aboard Fork in the Tracks! Two teams choose their cards, then a different Trolley Driver pulls the lever each round. Everyone gets a turn behind the controls!",
   bluff: "Think you can Spot the Bluff? Someone's pretending to know the prompt, and they are counting on you believing them. Ask questions, read the room, and catch the faker!",
   potato: "Things are heating up in Hot Potato! Answer quickly to pass the pressure to someone else. Don't get caught holding it when time runs out. Good luck!",
-  quizrace: "Welcome to Quiz Race! Think fast, answer correctly, and put your foot down! Every second counts as you race your friends to the finish line. Ready? Let's race!",
+  quizrace: "Welcome to Symbol Dash! Your phone names a symbol. Find it on your grid and tap it to speed up. Tap the wrong one and you slow down. Boost, shove and shield your way to the front. First across the line wins!",
   showdown: "It's Team Showdown! Bring your team together, share your knowledge and pile up the points. Only one side can take the victory — let the showdown begin!",
   samepage: "Welcome to Same Page! Read the prompt, write your first thought, and hope your friends think exactly like you. Every matching mind earns you points!",
   spotlight: "Welcome to Spotlight Wheel! Everyone gets a turn as the contestant. Spin to reveal a trivia topic and a fellow player who will offer expert advice. Listen carefully, make your choice and shine in the spotlight!",
@@ -38,5 +38,5 @@ export const narration = {
 };
 // Registered single-announcer recordings that still match the current rules.
 // Other modes use their recorded dialogue or the device's own speech synthesis.
-export const recordedIntros = new Set(['classic','quizrace']);
+export const recordedIntros = new Set(['classic']);
 export const narratorAsset = mode => recordedIntros.has(mode) ? '/audio/narrator/' + mode + '.mp3' : null;

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { circuits, kartPlacement } from '../public/race-course.js';
-import { raceCameraShot, RACE_CAMERA_UP, RACE_CAMERA_BACK } from '../public/race-camera.js';
+import { circuits, kartPlacement, ROAD_HALF } from '../public/race-course.js';
+import { raceCameraShot, raceHiddenSamples, RACE_CAMERA_UP, RACE_CAMERA_BACK } from '../public/race-camera.js';
 
 const tanV = Math.tan(THREE.MathUtils.degToRad(18));
 const overview = { x: 0, z: 2.6, points: [-27, 27].flatMap(x =>
@@ -89,4 +89,32 @@ test('the reduced-motion overview stays still with cars and on the empty grid',(
   const changed=raceCameraShot(points,overview,initial,17,tanV*aspect,tanV,true);
   assert.deepEqual([changed.x,changed.z,changed.distance],[initial.x,initial.z,initial.distance]);
   verifyShot(changed,points,aspect);
+});
+
+test('the stretch of road under the bridge is known, so kart numbers can show through it',()=>{
+  const sample=course=>{const curve=toCurve(course);return Array.from({length:480},(_,i)=>curve.getPointAt(i/480));};
+  for(const course of ['short','long']) assert.ok(!raceHiddenSamples(sample(course),ROAD_HALF+.3).includes(true),course+' has no bridge over the road');
+  const road=sample('medium');
+  const hidden=raceHiddenSamples(road,ROAD_HALF+.3);
+  const first=hidden.indexOf(true),last=hidden.lastIndexOf(true);
+  assert.ok(hidden.slice(first,last+1).every(Boolean),'one unbroken stretch');
+  assert.ok(first/480>.13&&first/480<.15&&last/480>.18&&last/480<.2,`${first/480} to ${last/480}`);
+  assert.ok(road.every((point,i)=>!hidden[i]||point.y<.5),'karts on the bridge itself are never treated as hidden');
+  // Check against real geometry: from a broadcast shot of that stretch, a ray to the kart meets the deck first.
+  const curve=toCurve('medium'),deck=[];
+  for(let i=0;i<=200;i++){
+    const u=.5+i/200*.25,p=curve.getPointAt(u),t=curve.getTangentAt(u),n=new THREE.Vector3(-t.z,0,t.x).normalize();
+    for(const side of [-1,1]) deck.push(p.x+n.x*side*ROAD_HALF,p.y,p.z+n.z*side*ROAD_HALF);
+  }
+  const index=[];for(let i=0;i<200;i++) index.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2);
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(deck,3));geometry.setIndex(index);
+  const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));mesh.updateMatrixWorld(true);
+  const blocked=i=>{
+    const kart=road[i].clone();kart.y+=.35;
+    const eye=new THREE.Vector3(kart.x,RACE_CAMERA_UP*14,kart.z+RACE_CAMERA_BACK*14);
+    const ray=new THREE.Raycaster(eye,kart.clone().sub(eye).normalize(),0,eye.distanceTo(kart)-.05);
+    return ray.intersectObject(mesh).length>0;
+  };
+  for(let i=0;i<240;i++) if(blocked(i)) assert.ok(hidden[i],'covered at '+i/480);
+  assert.ok(blocked(Math.round((first+last)/2)));
 });

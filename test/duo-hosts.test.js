@@ -1,5 +1,5 @@
 import test from 'node:test';
-import { outdatedFilms, withdrawnFilmCaptions } from '../public/outdated-recordings.js';
+import { outdatedFilms, outdatedTakes, withdrawnFilmCaptions } from '../public/outdated-recordings.js';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { modes } from '../public/game-config.js';
@@ -8,16 +8,21 @@ import { duoRecordings, duoTake } from '../public/duo-recordings.js';
 import { gameGuides, panelGuide } from '../public/guide-scripts.js';
 import { awaitingRecording, recordedShowIds, filmModeIds, hasFilm, musicFor } from '../public/game-media.js';
 
-test('every game has a short cast introduction with both regular presenters', () => {
+// The owner asked for one British presenter instead of the pair (22 December 2026). Introductions move over as they
+// are rewritten; Symbol Dash is the first.
+const onePresenter = new Set(['quizrace']);
+
+test('every game has a short cast introduction: both regular presenters, or the one presenter once it is rewritten', () => {
   assert.deepEqual(Object.keys(duoIntros).sort(), modes.map(([id]) => id).sort());
   for (const [mode, lines] of Object.entries(duoIntros)) {
     assert.ok(lines.length >= 3 && lines.length <= 6, mode);
-    for (const presenter of presenters) assert.ok(lines.some(([host]) => host === presenter), `${mode}: ${presenter} speaks`);
+    if (onePresenter.has(mode)) assert.deepEqual([...new Set(lines.map(([host]) => host))], ['max'], `${mode}: one presenter`);
+    else for (const presenter of presenters) assert.ok(lines.some(([host]) => host === presenter), `${mode}: ${presenter} speaks`);
     for (const [host] of lines) assert.ok(hosts[host], `${mode}: ${host} is a known voice`);
     if (mode === 'bloodmoon') {
       // Hollowmere opens with a handoff, then the Count tells the story in caption-sized lines.
       assert.deepEqual(lines.map(([host]) => host), ['poppy', 'max', 'vesper', 'vesper', 'vesper', 'vesper']);
-    } else {
+    } else if (!onePresenter.has(mode)) {
       for (let i = 1; i < lines.length; i++) assert.notEqual(lines[i][0], lines[i - 1][0], `${mode}: hosts alternate`);
     }
     for (const [, text] of lines) assert.ok(spoken(text).length > 0 && spoken(text).length <= 140, `${mode}: short, captionable lines`);
@@ -57,7 +62,9 @@ test('every recording is committed and has one timing per scripted line', () => 
   for (const [key, timings] of Object.entries(duoRecordings)) {
     assert.ok(scripts[key], `${key} is a known script`);
     assert.ok(existsSync(new URL('../public' + duoTake(key), import.meta.url)), `${key}.mp3 is committed`);
-    assert.equal(timings.length, scripts[key].length, `${key}: one timing per line`);
+    // A withdrawn guide whose script has since been rewritten is checked against the words it was recorded from.
+    const recorded = outdatedTakes.has(key) && withdrawnFilmCaptions[key.replace(/^guide-/, '')]?.words || scripts[key];
+    assert.equal(timings.length, key.startsWith('guide-') ? recorded.length : scripts[key].length, `${key}: one timing per line`);
     timings.forEach(([start, end], index) => {
       assert.ok(end > start, `${key} line ${index + 1} has length`);
       if (index) assert.ok(start >= timings[index - 1][0], `${key} lines are in order`);
@@ -71,9 +78,9 @@ test('mood tags guide the voice but never reach the caption', () => {
     for (const [, text] of lines) assert.doesNotMatch(spoken(text), /[\[\]]/);
 });
 
-test('captions always show the exact line, and nothing is generated at runtime', () => {
+test('subtitles show the exact line, and nothing is generated at runtime', () => {
   const narrator = readFileSync(new URL('../public/narrator.js', import.meta.url), 'utf8');
-  assert.match(narrator, /showCaption\(host, text\)/);
+  assert.match(narrator, /showCaption\(host, text, \{ device: true, heard:/);
   assert.doesNotMatch(narrator, /elevenlabs\.io|xi-api-key/i, 'no API calls from the browser');
 });
 

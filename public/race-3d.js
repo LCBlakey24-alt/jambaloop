@@ -6,7 +6,7 @@ import { raceStuntPose } from './race-stunts.js';
 import { raceRenderScale } from './race-render-scale.js';
 import { circuits } from './race-course.js';
 import { courseCurve, kartPlacement, ROAD_HALF, themes } from './race-world.js';
-import { raceCameraShot, RACE_CAMERA_UP, RACE_CAMERA_BACK } from './race-camera.js';
+import { raceCameraShot, raceHiddenSamples, RACE_CAMERA_UP, RACE_CAMERA_BACK } from './race-camera.js';
 export { courseCurve };
 
 // A small repeatable random stream, so static scenery is the same on every TV and every frame.
@@ -477,6 +477,7 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
   // Where the road is, sampled once: used to keep the scenery off every part of the lap.
   const roadSamples = [];
   for (let i = 0; i < 480; i++) roadSamples.push(curve.getPointAt(i / 480));
+  const underBridge = raceHiddenSamples(roadSamples, ROAD_HALF + .3);
   const clearOfRoad = (x, z, gap) => roadSamples.every(p => (p.x - x) ** 2 + (p.z - z) ** 2 > gap * gap);
   const bounds = roadSamples.reduce((box, p) => ({ minX: Math.min(box.minX, p.x), maxX: Math.max(box.maxX, p.x), minZ: Math.min(box.minZ, p.z), maxZ: Math.max(box.maxZ, p.z) }), { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity });
   const random = seeded(course.length * 7919 + track.length * 104729);
@@ -609,7 +610,7 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
   }
   // Trackside boards behind the back of the lap, facing the camera. Our own names only.
   const boardColours = ['#e0364f', '#2f7de0', '#f4d35e', '#2fa35a'];
-  ['JAMBALOOP', 'QUIZ RACE', 'FULL THROTTLE', 'JAMBALOOP'].forEach((words, i, all) => {
+  ['JAMBALOOP', 'SYMBOL DASH', 'FULL THROTTLE', 'JAMBALOOP'].forEach((words, i, all) => {
     const x = bounds.minX + (i + .5) / all.length * (bounds.maxX - bounds.minX);
     const z = bounds.minZ - 4.4;
     if (!clearOfRoad(x, z, ROAD_HALF + 3)) return;
@@ -670,7 +671,11 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
       car.rotation.y = Math.atan2(-t.z, t.x);
       car.rotation.z = Math.asin(THREE.MathUtils.clamp(t.y, -1, 1));
       const boosting = racer.speed > 1.02;
-      const { wheels, flame, flameMaterial, glowMaterial, paint } = car.userData;
+      const { wheels, flame, flameMaterial, glowMaterial, paint, badge } = car.userData;
+      // Under the bridge the deck hides the kart, so its number shows through, faded, until it comes out.
+      const hidden = underBridge[Math.floor(u * underBridge.length) % underBridge.length];
+      badge.material.depthTest = !hidden;
+      badge.material.opacity = hidden ? .7 : 1;
       flame.visible = boosting && racer.finishedAt === undefined;
       // An impact has the same race-clock pose live and in the replay.
       const stunt = raceStuntPose(racer.stunts, sim, reducedMotion);
@@ -693,7 +698,7 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
       if (racer.armed && !rammed && !boosted) { glowMaterial.color.set('#58d5ff'); glowMaterial.opacity = 0.75; }
       if (!reducedMotion) {
         const beat = (sim ?? performance.now()) / 45;
-        // A wasted nudge: the kart swings out at nobody and wobbles back.
+        // A wasted shove: the kart swings out at nobody and wobbles back.
         if (racer.power === 'miss') { car.position.addScaledVector(n, Math.sin(beat * .5) * 0.22); car.rotation.y += Math.sin(beat * .5) * 0.14; }
         flame.scale.y = flame.scale.z = boosted ? 2.4 : onFire ? 1.5 : 1;
         if (onFire) { const fire = car.userData.fire; fire.scale.set(1 + Math.random() * .7, .8 + Math.random() * .5, .8 + Math.random() * .5); car.userData.fireMaterial.opacity = .55 + Math.random() * .4; }

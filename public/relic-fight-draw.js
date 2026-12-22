@@ -97,12 +97,12 @@ export function drawFace(img, hero, fonts) {
 
     g.textAlign = 'center'; g.textBaseline = 'middle';
     const name = hero?.name ?? '';
-    let size = 58;
+    // Screen audit (22 December 2026): the 28px title line under the name drew about 7px tall on a 720p TV, too small
+    // to read and already on the seat plate above, so the plate now carries the name alone, as large as it fits.
+    let size = 74;
     g.font = `800 ${size}px ${fonts.display}`;
-    while (g.measureText(name).width > W - 80 && size > 30) g.font = `800 ${--size}px ${fonts.display}`;
-    g.fillStyle = '#fff4df'; g.fillText(name, mid, 597);
-    g.font = `700 28px ${fonts.body}`; g.fillStyle = colour;
-    g.fillText(String(hero?.title ?? '').toUpperCase(), mid, 645, W - 110);
+    while (g.measureText(name).width > W - 70 && size > 30) g.font = `800 ${--size}px ${fonts.display}`;
+    g.fillStyle = '#fff4df'; g.fillText(name, mid, 612);
   });
 }
 

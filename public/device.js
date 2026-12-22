@@ -91,3 +91,36 @@ export function readScreenChoice(search = globalThis.location?.search ?? '') {
   else if (params.has('auto')) rememberScreen();
   return params.has('device');
 }
+
+/* ------------------------------------------------------- subtitles -- */
+// Subtitles: one setting for this screen, off until somebody turns it on (owner direction, 22 December 2026).
+// It covers the hosts' live lines, the how-to-play films and the trailer. It never hides words nobody can hear:
+// when a line has no working voice the narrator shows it whatever this setting says.
+const SUBTITLES = 'jambaloop-subtitles';
+let remembered = false; // private windows and TVs without storage keep the choice until the page closes
+const listeners = new Set();
+
+export function subtitlesOn() {
+  try { return localStorage.getItem(SUBTITLES) === '1'; } catch { return remembered; }
+}
+
+export function setSubtitles(on) {
+  remembered = Boolean(on);
+  try { localStorage.setItem(SUBTITLES, remembered ? '1' : '0'); } catch { /* remembered covers this visit */ }
+  for (const button of globalThis.document?.querySelectorAll?.('[data-action="subtitles"]') ?? []) paintButton(button);
+  for (const listener of listeners) listener(remembered);
+}
+
+export const onSubtitles = listener => { listeners.add(listener); return () => listeners.delete(listener); };
+
+function paintButton(button) {
+  const on = subtitlesOn();
+  button.setAttribute('aria-pressed', String(on));
+  const label = button.querySelector('[data-subtitles-label]');
+  if (label) label.textContent = on ? 'Subtitles on' : 'Subtitles off';
+}
+
+export function subtitlesButton(className = 'button outline small', icon = '') {
+  const on = subtitlesOn();
+  return `<button type="button" class="${className}" data-action="subtitles" aria-pressed="${on}">${icon}<span data-subtitles-label>Subtitles ${on ? 'on' : 'off'}</span></button>`;
+}

@@ -58,6 +58,8 @@ on:
       - 'scripts/the-offer-browser.mjs'
       - 'scripts/controller-fit-browser.mjs'
       - 'scripts/strike-stage2-browser.mjs'
+      - 'scripts/table-finals-browser.mjs'
+      - 'scripts/big-groups-cards-browser.mjs'
       - 'card-table-room.js'
       - 'colour-circuit-game.js'
       - 'relic-riot-game.js'
@@ -249,6 +251,7 @@ on:
       - 'scripts/welcome-show-browser.mjs'
       - 'scripts/host-reactions-browser.mjs'
       - 'scripts/stale-narration-browser.mjs'
+      - 'scripts/subtitles-browser.mjs'
       - 'public/welcome-show.js'
       - 'public/narrator.js'
       - 'public/prompt-reader.js'
@@ -363,7 +366,7 @@ jobs:
           - group: Phone input and recap
             suites: handset-input race-steering symbol-dash-compact over-the-edge-tv-fit estimate-crowd-fit game-night-poster motion-lab
           - group: New games
-            suites: controller-fit the-offer over-the-edge strike-night strike-stage2 slam-deck
+            suites: controller-fit the-offer over-the-edge strike-night strike-stage2 table-finals big-groups-cards slam-deck
           - group: Party
             suites: fork party-reconnect same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match party-cards bluff phone-ballot party-phone-quick-actions after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
@@ -380,7 +383,7 @@ jobs:
           - group: Living room
             suites: strike-budget house-audio race-scenery-budget race-start collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell
           - group: Controllers
-            suites: lobby-picker welcome-show host-reactions stale-narration phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
+            suites: lobby-picker welcome-show host-reactions stale-narration subtitles phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

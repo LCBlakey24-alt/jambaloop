@@ -2,9 +2,11 @@
 
 **Start here for scope and priorities.** Source and release snapshot: 11 December 2026, main `e77c2b2` ([#230](https://github.com/LCBlakey24-alt/jambaloop/pull/230)). Refresh that evidence before making release claims. This document does not change game rules, buy tools, or authorise a merge.
 
+**22 December owner direction: racing.** [Symbol Dash](SYMBOL_DASH_ONLY_2026-12-22.md) is the only race offered. New work must not bring back question categories, formats or question timers in the race. The mode id stays `quizrace`.
+
 **20 December development check.** [Victory, questions and physics](VICTORY_AND_PLAY_2026-12-20.md) covers the gold cup, 112 new question cards, 90 new family matchups, pin replays and paired Marble Race simulations. Whirlpool still needs group testing.
 
-**Game Night trailer and 3D details.** The home How to play guide now offers a separate [captioned trailer](../scripts/game-night-trailer/README.md). The Board Race crown opens around the die, Quiz Race has striped gantry supports and Marble Race has two-colour spinner bars. Verify TV remote focus and real device performance on candidate hardware.
+**Game Night trailer and 3D details.** The home How to play guide now offers a separate [captioned trailer](../scripts/game-night-trailer/README.md). The Board Race crown opens around the die, Symbol Dash has striped gantry supports and Marble Race has two-colour spinner bars. Verify TV remote focus and real device performance on candidate hardware.
 
 **19 December integration check.** [Fire TV rehearsal](appstore/REHEARSAL_2026-12-19.md) covers large groups, first-run TV and phone controls, store assets and the physical checks still required for release.
 
@@ -26,7 +28,7 @@ Jambaloop is an original Rookie Quest Games party collection, not the parent sit
 
 | Family | Existing experiences | Regression worth protecting |
 | --- | --- | --- |
-| Trivia and risk | Classic Quiz, Spin the Wheel, Board Race, Dice Rally, Knockout, Quiz Race, Team Showdown, Spotlight Wheel | Correct scoring and turn authority; server-sourced 3D result, working non-WebGL fallback, tie/result labels, correct team and captain actions |
+| Trivia and risk | Classic Quiz, Spin the Wheel, Board Race, Dice Rally, Knockout, Team Showdown, Spotlight Wheel | Correct scoring and turn authority; server-sourced 3D result, working non-WebGL fallback, tie/result labels, correct team and captain actions |
 | Puzzles and comparisons | Brain Ladder, More or Less, Grid Gambit, Rare Find, Top Answers | Strict selected difficulty for More or Less; six choices/difficulty rows per Grid topic and closed wrong squares; verified answers, synonyms and fair prompt reuse; Top Answers reflects actual room choices |
 | Estimates and timed play | So Close, Way Off, Catch Up, Hot Potato | Optional timers where supported; reveal preserves nearest/furthest and ties; Catch Up gives both sides the same time; deadline and presence edge cases don't score twice |
 | Social, drawing and deduction | Punchline Party, Fill the Blank, Fork in the Tracks, Spot the Bluff, Bloodmoon, Same Page, Shade, Don't Look!, Sketch Sprint, Floor Time | Private prompt/ballot/role isolation, anonymous public reveals until allowed, team turn/driver rotation, purposeful choices for waiting players and an unambiguous ending |

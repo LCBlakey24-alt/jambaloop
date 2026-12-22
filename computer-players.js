@@ -112,9 +112,9 @@ export function answerDelay(level, question, random, { window = 0, scale = 1 } =
   const cap = window > 0 ? window - DEADLINE_MARGIN_MS : NO_TIMER_CAP_MS;
   return Math.round(scale * Math.max(MIN_THINK_MS, Math.min(cap, think)));
 }
-/** A symbol race tap: a level-based search time inside the tap window. */
-export function symbolDelay(level, random, { window = 0, scale = 1 } = {}) {
-  const search = logNormal(symbolSearch[level] ?? symbolSearch.medium, random);
+/** A symbol race tap: a level-based search time inside the tap window. Sixteen symbols take a bot longer too. */
+export function symbolDelay(level, random, { window = 0, scale = 1, tiles = 0 } = {}) {
+  const search = logNormal(symbolSearch[level] ?? symbolSearch.medium, random) * (tiles > 12 ? 1.2 : 1);
   return Math.round(scale * (window > 0 ? Math.min(window - DEADLINE_MARGIN_MS / 2, search) : search));
 }
 /** The pause before a bot takes a card or board turn. */

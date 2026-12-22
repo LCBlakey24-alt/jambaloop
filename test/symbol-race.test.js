@@ -16,12 +16,12 @@ const tap = (race, key, right = true, at = race.time) => {
   return submitRaceAnswer(race, key, { questionId: racer.question.id, option: right ? correct : (correct + 1) % options.length }, at);
 };
 
-test('twelve symbols, each with its own shape and its own colour', () => {
-  assert.equal(raceSymbols.length, 12);
-  for (const field of ['id', 'name', 'colour', 'path']) assert.equal(new Set(raceSymbols.map(symbol => symbol[field])).size, 12, field + ' is unique');
+test('twenty symbols, each with its own shape and its own colour', () => {
+  assert.equal(raceSymbols.length, 20);
+  for (const field of ['id', 'name', 'colour', 'path']) assert.equal(new Set(raceSymbols.map(symbol => symbol[field])).size, 20, field + ' is unique');
   assert.match(symbolMarkup('star', true), /aria-label="star"/);
-  assert.deepEqual(['easy', 'medium', 'hard'].map(level => symbolGridSize(level)), [6, 9, 12]);
-  assert.deepEqual([0, .5, .9].map(progress => symbolGridSize('mixed', progress)), [6, 9, 12], 'mixed grows as the race goes on');
+  assert.deepEqual(['easy', 'medium', 'hard', 'expert'].map(level => symbolGridSize(level)), [6, 9, 12, 16]);
+  assert.deepEqual([0, .3, .6, .9].map(progress => symbolGridSize('mixed', progress)), [6, 9, 12, 16], 'mixed grows as the race goes on');
 });
 
 test('a grid has one right square among different tiles, the target changes every time, and grids come in four kinds', () => {
@@ -29,7 +29,7 @@ test('a grid has one right square among different tiles, the target changes ever
   let previous;
   const kinds = new Set();
   for (let i = 0; i < 400; i++) {
-    const round = symbolRound(i % 2 ? 12 : 9, previous);
+    const round = symbolRound([9, 12, 16][i % 3], previous);
     kinds.add(round.kind);
     assert.equal(new Set(round.tiles).size, round.tiles.length, 'no tile appears twice');
     assert.equal(round.tiles[round.correct], round.target);
@@ -118,7 +118,7 @@ test('the phone shows the target, a grid of symbol buttons and the driver\'s-eye
   const kit = { host: false, canControl: false, icons: () => '', replayButtons: () => '', sending: false };
   const state = { ...base, race: publicRaceState(race, 'a', false) };
   const html = quizRaceView(state, kit);
-  assert.match(html, /SYMBOL DASH/);
+  assert.match(html, /YOUR PLACE/);
   assert.match(html, /TAP THE/);
   assert.equal((html.match(/data-action="race-answer"/g) ?? []).length, 12);
   assert.match(html, /data-size="12"/);

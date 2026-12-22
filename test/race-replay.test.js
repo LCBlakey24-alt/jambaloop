@@ -235,7 +235,8 @@ test('Symbol Dash phone: the waiting board is the shape of the grid, and number 
   const waiting = quizRaceView({ ...base, phase: 'race', player: { id: 'A' }, race: between }, { ...kit, host: false, canControl: false });
   assert.match(waiting, /race-symbol-grid is-empty" data-size="12"/);
   const css = readFileSync(new URL('../public/quiz-race.css', import.meta.url), 'utf8');
-  assert.match(css, /\.race-symbol-grid\.is-empty\[data-size="12"\]\{aspect-ratio:4\/3\}/);
+  // One board height for every grid, so nothing on the phone moves between symbols or as a mixed race grows.
+  assert.match(css, /\.race-symbol-grid\s*\{[^}]*height:var\(--symbol-board,/);
   const target = { ...own, own: { ...own.own, question: { ...own.own.question, symbols: { target: 'num:42', tiles: ['num:42', 'num:7', 'num:13', 'num:99', 'num:5', 'num:61'] } } } };
   const html = quizRaceView({ ...base, phase: 'race', player: { id: 'A' }, race: target }, { ...kit, host: false, canControl: false });
   assert.match(html, /<span class="sr-only">number 42<\/span>/);

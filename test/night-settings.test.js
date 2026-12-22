@@ -112,7 +112,7 @@ test('night pace overrides optional timers without changing stored choices or ga
   assert.equal(applyNightPace(queuedSettings('gridgambit'), 'relaxed').phaseTimers.answer, 0);
   assert.equal(applyNightPace(queuedSettings('gridgambit'), 'brisk').phaseTimers.answer, 15);
   assert.equal(applyNightPace({...queuedSettings('quizrace'), raceQuestionSeconds: 60}, 'relaxed').raceQuestionSeconds, 0);
-  assert.equal(applyNightPace({...queuedSettings('quizrace'), raceStyle: 'symbols'}, 'brisk').raceQuestionSeconds, 4);
+  assert.equal(applyNightPace(queuedSettings('quizrace'), 'brisk').raceQuestionSeconds, 4);
 });
 
 test('public projection explicitly excludes private quiz content and unrelated room data', () => {

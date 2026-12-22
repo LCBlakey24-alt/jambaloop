@@ -119,7 +119,7 @@ test('Board Race team grouping supports 2 teams; no lane choice before the junct
   });
 });
 
-test('Quiz Race teams preserve individual racers plus public team standings',async()=>{
+test('Symbol Dash teams preserve individual racers plus public team standings',async()=>{
   await withServer(async({room})=>{
     const r=await room('quizrace','teams',4,2,{format:'choice'});
     await r.advance();

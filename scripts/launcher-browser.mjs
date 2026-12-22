@@ -68,22 +68,23 @@ async function checkCarousel(page,width,height,posters){
     assert.equal(ink,homeInk,'Home title keeps the home colours behind a paper show');
     await page.screenshot({path:'browser-screenshots/carousel-cards-1920x1080.png'});
     // Voice guide: nothing downloads until it is switched on.
-    const raceAt=modes.findIndex(([id])=>id==='quizrace');
-    for(let i=cardsAt;i<raceAt;i++) await page.keyboard.press('ArrowRight');
-    assert.equal(await centre(),'quizrace');
     const early=await page.evaluate(()=>performance.getEntriesByType('resource').filter(e=>e.name.includes('/audio/duo/')).length);
     assert.equal(early,0,'The voice guide is opt-in');
-    const audio=page.waitForRequest(request=>new URL(request.url()).pathname.endsWith('/audio/duo/quizrace.mp3'),{timeout:8000});
+    const audio=page.waitForRequest(request=>new URL(request.url()).pathname.endsWith('/audio/duo/cards.mp3'),{timeout:8000});
     await page.locator('[data-action="carousel-voice"]').click();
     await audio;
     assert.equal(await page.locator('[data-action="carousel-voice"]').getAttribute('aria-pressed'),'true');
     await page.locator('[data-action="carousel-voice"]').click();
+    const raceAt=modes.findIndex(([id])=>id==='quizrace');
+    for(let i=cardsAt;i<raceAt;i++) await page.keyboard.press('ArrowRight');
+    assert.equal(await centre(),'quizrace');
     await page.screenshot({path:'browser-screenshots/carousel-quizrace-1920x1080.png'});
     // The landing page is a showcase: the centre card opens that game's details,
     // and the only way to play is to host a party (which starts on that game).
     await page.locator('.carousel-card[aria-current="true"]').click();
     await page.locator('#game-preview').waitFor();
-    assert.match(await page.locator('#game-preview').innerText(),/Quiz Race/);
+    assert.match(await page.locator('#game-preview').innerText(),/Symbol Dash/);
+    assert.doesNotMatch(await page.locator('#game-preview').innerText(),/quiz|question|answer/i,'the race is Symbol Dash everywhere');
     assert.equal(await page.locator('#game-preview [data-action="party"]').getAttribute('data-mode'),'quizrace');
     await page.locator('#game-preview [data-action="close-preview"]').click();
     console.log('PASS: shelf swipe, remote arrows, paper theme, opt-in voice and details from the centre card');
@@ -132,6 +133,8 @@ async function checkSmallPhoneDetails() {
 
 async function checkQueuedVoiceCancellation() {
   const page = await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'});
+  // The hosts' words are only on screen with subtitles on; these checks read them there.
+  await page.addInitScript(()=>localStorage.setItem('jambaloop-subtitles','1'));
   const requests = [];
   page.on('request', request => {
     const path = new URL(request.url()).pathname;
@@ -252,19 +255,27 @@ try {
       assert.match(await page.locator('#game-preview').innerText(),/How to play/i);
       assert.match(await page.locator('#game-preview').innerText(),/Cross|line first|finish/i);
       assert.equal(await page.locator('#game-preview [data-action="narrator-toggle"]').count(),1);
-      assert.match(await page.locator('.narrator-script').textContent(),/Max:.*Start your engines.*Poppy:/s,'Transcript shows the two-host exchange');
-      const beforeAudio=await page.evaluate(() =>
-        performance.getEntriesByType('resource').filter(entry=>new URL(entry.name).pathname.endsWith('/audio/duo/quizrace.mp3')).length);
-      assert.equal(beforeAudio,0,'Audio should never download before the user taps Listen');
-      const audioRequest=page.waitForRequest(request=>new URL(request.url()).pathname.endsWith('/audio/duo/quizrace.mp3'),{timeout:8000});
+      const recordings=() => page.evaluate(() =>
+        performance.getEntriesByType('resource').map(entry=>new URL(entry.name).pathname).filter(path=>/\/audio\/(duo|narrator)\/.+\.mp3$/.test(path)));
+      // Symbol Dash has no recording yet: the earlier ones name the question race, so Listen reads the current words.
+      assert.match(await page.locator('.narrator-script').textContent(),/Welcome to Symbol Dash!/,'Transcript is the current script');
+      assert.match(await page.locator('#game-preview [data-narrator-status]').textContent(),/Device read-aloud/);
+      await page.locator('#game-preview [data-action="narrator-toggle"]').click();
+      await page.waitForTimeout(400);
+      assert.deepEqual(await recordings(),[],'The withdrawn race recordings never play');
+      await page.screenshot({path:'browser-screenshots/preview-quizrace.png'});
+      await page.locator('[data-action="close-preview"]').click();
+      await page.locator('.game-tile[data-mode="cards"]').click();
+      assert.match(await page.locator('.narrator-script').textContent(),/Max:.*Poppy:|Poppy:.*Max:/s,'Transcript shows the two-host exchange');
+      assert.deepEqual(await recordings(),[],'Audio should never download before the user taps Listen');
+      const audioRequest=page.waitForRequest(request=>new URL(request.url()).pathname.endsWith('/audio/duo/cards.mp3'),{timeout:8000});
       await page.locator('#game-preview [data-action="narrator-toggle"]').click();
       await audioRequest;
-      console.log('PASS: narrator is opt-in and static Quiz Race recording starts downloading on Listen');
-      await page.screenshot({path:'browser-screenshots/preview-quizrace.png'});
+      console.log('PASS: narrator is opt-in, a recording starts downloading on Listen, and Symbol Dash plays no withdrawn recording');
       await page.locator('[data-action="close-preview"]').click();
       assert.equal(await page.locator('.game-tile[data-mode="quizrace"]').isVisible(),true);
       await page.locator('.game-tile[data-mode="quizrace"]').click();
-      // The landing page only starts parties; this one would open on Quiz Race.
+      // The landing page only starts parties; this one would open on Symbol Dash.
       assert.equal(await page.locator('#game-preview [data-action="party"]').getAttribute('data-mode'),'quizrace','Host a party starts on the chosen game');
       assert.equal(await page.locator('#game-preview [data-action="host"]').count(),0,'No direct game setup from the landing page');
       await page.locator('[data-action="close-preview"]').click();
@@ -275,7 +286,7 @@ try {
       assert.match((await page.locator('#category-list').innerText()).toLowerCase(),/sports/);
       await page.locator('[data-action="home-tab"][data-tab="games"]').first().click();
       assert.equal(await page.locator('[data-home-panel="games"]').isVisible(),true,'Game tab did not return');
-      console.log('PASS: page navigation, Quiz Race preview, setup dialogue and topic browser');
+      console.log('PASS: page navigation, Symbol Dash preview, setup dialogue and topic browser');
     }
     if(width===390){
       await page.locator('[data-action="mode-page"][data-direction="1"]').click();

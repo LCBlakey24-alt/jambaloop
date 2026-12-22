@@ -253,19 +253,19 @@ test('Board Race (individual): one person and two bots; the bots roll their own 
   assert.ok(botPieces.every(team => team.position > 0), 'each bot moved its own piece');
 });
 
-test('Quiz Race and Symbol Dash: one person and two bots race to the finish', { timeout: 180_000 }, async t => {
-  for (const raceStyle of ['quiz', 'symbols']) {
+test('Symbol Dash: one person and two bots race to the finish, at the smallest grid and the largest', { timeout: 180_000 }, async t => {
+  for (const raceDifficulty of ['easy', 'expert']) {
     const server = await startServer(t, { ...fast, RACE_LENGTH_SCALE: '0.12' });
-    const room = await lobby(t, server, { mode: 'quizrace', category: 'mixed', format: 'choice', count: 10, seconds: 0, raceStyle, raceLength: 'short' });
+    const room = await lobby(t, server, { mode: 'quizrace', category: 'mixed', format: 'choice', count: 10, seconds: 0, raceDifficulty, raceLength: 'short' });
     await add(server, room, 'hard'); await add(server, room, 'medium');
     assert.equal((await start(server, room)).status, 204);
     const done = await until(async () => {
       const state = await server.ok(room.path, room.host);
       return state.phase === 'finished' && state;
-    }, raceStyle + ' race to finish', 120_000);
+    }, raceDifficulty + ' race to finish', 120_000);
     const racers = done.race.racers;
     const bots = racers.filter(racer => ['Bolt', 'Widget'].includes(racer.name));
-    assert.ok(bots.every(racer => racer.distance > 0), raceStyle + ': both bots moved by answering');
+    assert.ok(bots.every(racer => racer.distance > 0), raceDifficulty + ': both bots moved by matching symbols');
     const recap = await server.ok(room.path + '/recap', room.host);
     assert.deepEqual(recap.night.results.at(-1).outcome, { kind: 'unscored', practice: true });
   }

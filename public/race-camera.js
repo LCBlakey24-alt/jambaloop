@@ -27,6 +27,19 @@ export function raceCameraDistance(points, x, z, tanH, tanV) {
   return distance;
 }
 
+// Which points of the lap lie under a bridge, seen from the broadcast angle. The road is sampled evenly
+// round the lap; a point is never hidden by the stretch of road it belongs to.
+export function raceHiddenSamples(road, halfWidth) {
+  const decks = road.map((deck, index) => ({ deck, index })).filter(({ deck }) => deck.y > .5);
+  return road.map((point, index) => decks.some(({ deck, index: other }) => {
+    const apart = Math.abs(index - other);
+    if (Math.min(apart, road.length - apart) < road.length * .08) return false;
+    // Follow the sight line up from a kart to the height of the deck.
+    const rise = (deck.y - point.y - .35) / RACE_CAMERA_UP;
+    return rise > 0 && Math.hypot(point.x - deck.x, point.z + rise * RACE_CAMERA_BACK - deck.z) < halfWidth;
+  }));
+}
+
 export function raceCameraShot(points, overview, prior, now, tanH, tanV, reducedMotion) {
   const staticOverview = reducedMotion || !points.length;
   let x = overview.x;

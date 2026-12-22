@@ -73,6 +73,9 @@ test('switching game mid-introduction takes the caption down and nothing from it
     pause() { this.paused = true; } removeAttribute() {} load() {}
   };
   const { toggleNarration, endOutlivedNarration, narrationPlaying } = await import('../public/narrator.js');
+  const { setSubtitles } = await import('../public/device.js');
+  setSubtitles(true);
+  t.after(() => setSubtitles(false));
   const { playableTake } = await import('../public/outdated-recordings.js');
   const timings = playableTake('bluff');
   assert.ok(timings?.length >= 3, 'Spot the Bluff has a recorded introduction');

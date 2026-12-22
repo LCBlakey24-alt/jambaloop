@@ -2,7 +2,7 @@
 // remote, one phone joins, they play a short Classic Quiz to the end and then a few turns of Bank; then (phase 2) a
 // More or Less match, a Grid Gambit board with bot turns and a So Close round on the TV's live board. Checks the robot face
 // and "Computer" label on the TV and the phone, the captain's control on a 320px phone, and that the add control
-// is reachable by D-pad on a 1280x720 TV. Starts its own server (COMPUTER_PORT, default 33410) with bot think
+// is reachable by D-pad on a 1280x720 TV. Starts its own server (COMPUTER_PORT, default 31410) with bot think
 // times shortened by COMPUTER_TIME_SCALE so the run is quick; the order of events is the real one.
 // The record is docs/COMPUTER_PLAYERS_BUILD_2026-12-13.md.
 import assert from 'node:assert/strict';
@@ -10,7 +10,8 @@ import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
-const port = Number(process.env.COMPUTER_PORT || 33410);
+// Below 32768: above that, Linux may already have given the port to somebody's outgoing connection.
+const port = Number(process.env.COMPUTER_PORT || 31410);
 const site = `http://127.0.0.1:${port}`;
 const output = process.env.COMPUTER_SCREENSHOTS || 'browser-screenshots';
 const tvAgent = 'Mozilla/5.0 (Linux; Android 9; AFTSSS Build/PS7633) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 JambaloopTV/1.2';

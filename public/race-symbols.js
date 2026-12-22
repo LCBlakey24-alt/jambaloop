@@ -14,17 +14,20 @@ export const raceSymbols = Object.freeze([
   { id: 'hexagon', name: 'hexagon', colour: '#8f6bff', path: '<path d="M27 10h46l23 40-23 40H27L4 50z"/>' },
   { id: 'arrow', name: 'arrow', colour: '#6fe3ff', path: '<path d="M50 6 92 50H66v44H34V50H8z"/>' },
   { id: 'ring', name: 'ring', colour: '#f4f1ea', path: '<path fill-rule="evenodd" d="M50 10a40 40 0 1 0 0 80 40 40 0 0 0 0-80zm0 22a18 18 0 1 1 0 36 18 18 0 0 1 0-36z"/>' },
+  // Eight more on 22 December 2026, so a sixteen-symbol grid can be all shapes. Each outline is unlike the others.
+  { id: 'house', name: 'house', colour: '#ff8f7a', path: '<path d="M50 8 92 46H80v44H58V62H42v28H20V46H8z"/>' },
+  { id: 'crown', name: 'crown', colour: '#ffc21f', path: '<path d="M10 82V28l22 20 18-34 18 34 22-20v54z"/>' },
+  { id: 'cloud', name: 'cloud', colour: '#bfe4ff', path: '<path d="M26 80a20 20 0 0 1-3-40 27 27 0 0 1 52-4 22 22 0 0 1 0 44z"/>' },
+  { id: 'drop', name: 'raindrop', colour: '#3fc3ff', path: '<path d="M50 6c18 26 30 40 30 56a30 30 0 0 1-60 0c0-16 12-30 30-56z"/>' },
+  { id: 'fish', name: 'fish', colour: '#ffa8c9', path: '<path d="M6 50c14-22 40-30 62-8l24-20v56L68 58C46 80 20 72 6 50z"/>' },
+  { id: 'flag', name: 'flag', colour: '#62e08a', path: '<path d="M20 6h10v6h56L70 33l16 21H30v40H20z"/>' },
+  { id: 'hourglass', name: 'hourglass', colour: '#e58bff', path: '<path d="M18 8h64v12L58 50l24 30v12H18V80l24-30-24-30z"/>' },
+  { id: 'mushroom', name: 'mushroom', colour: '#ffb27d', path: '<path d="M8 54a42 40 0 0 1 84 0H66v26a16 14 0 0 1-32 0V54z"/>' },
 ]);
 const byId = new Map(raceSymbols.map(symbol => [symbol.id, symbol]));
 export const raceSymbol = id => byId.get(id);
 
-/** How many squares are on the grid for a difficulty, at a fraction of the race run (mixed grows as you go). */
-export function symbolGridSize(difficulty, progress = 0) {
-  if (difficulty === 'easy') return 6;
-  if (difficulty === 'medium') return 9;
-  if (difficulty === 'hard') return 12;
-  return progress < .34 ? 6 : progress < .67 ? 9 : 12;
-}
+export { symbolGridSize } from './play-controls.js';
 
 /** The drawing of one symbol, in its own colour. */
 export function symbolMarkup(id, label = false) {

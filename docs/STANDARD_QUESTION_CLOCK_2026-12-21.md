@@ -5,7 +5,7 @@ New question-based rooms default to **20 seconds per question**. This is a defau
 ## Covered
 
 - Shared quiz questions: Classic, Spin the Wheel, Board Race, Dice Rally, Knockout, Team Showdown and the So Close/Way Off estimates.
-- Independent Quiz Race questions: 20 seconds; the accuracy/speed boost still measures the fraction of time used. Symbol Dash remains 4 seconds.
+- Racing is not covered. It became Symbol Dash only on [22 December](SYMBOL_DASH_ONLY_2026-12-22.md), with its own default of 4 seconds a symbol.
 - Other answer phases: Grid Gambit questions (an expired question reveals with no points), More or Less choices, Rare Find answers, Tumble Tray Classic and Pot answers, Spotlight Wheel advice and contestant answer, Brain Ladder puzzles, and Top Answers poll/prediction.
 - Existing Classic Turnbuckle bell: 20 seconds Standard, 30 seconds Relaxed. It does not change the length of the card-pick or Signature decision. The separate Move Match draft has no questions.
 

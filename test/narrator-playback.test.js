@@ -46,11 +46,12 @@ test('a failed recorded take starts the device voice only once', async () => {
   }
 });
 
-test('guest presenters use an appropriate available device voice', async () => {
+test('the device reads every host as the same British male presenter', async () => {
   const utterances = [];
   const voices = [
-    { name: 'Daniel', lang: 'en-GB' },
-    { name: 'Sonia', lang: 'en-GB' },
+    { name: 'Rishi', lang: 'en-IN' },
+    { name: 'Google UK English Female', lang: 'en-GB' },
+    { name: 'Google UK English Male', lang: 'en-GB' },
   ];
   globalThis.document = {
     querySelector() { return null; },
@@ -61,11 +62,22 @@ test('guest presenters use an appropriate available device voice', async () => {
   globalThis.speechSynthesis = { getVoices: () => voices, speak: item => utterances.push(item), cancel() {} };
   globalThis.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
 
-  const { playScript, stopNarration } = await import('../public/narrator.js');
+  const { playScript, presenterVoice, stopNarration } = await import('../public/narrator.js');
   try {
-    playScript('unrecorded-guest', [['vesper', 'Welcome to Blood Moon.']]);
-    assert.equal(utterances[0].voice.name, 'Daniel');
-    assert.equal(utterances[0].pitch, 0.88);
+    for (const host of ['max', 'poppy', 'vesper', 'vince']) playScript('unrecorded-' + host, [[host, 'Welcome to the show.']]);
+    assert.equal(utterances.length, 4);
+    for (const line of utterances) assert.deepEqual([line.voice.name, line.pitch, line.rate], ['Google UK English Male', 1, 1.04]);
+
+    // Named voices, Android's own spelling of the language, and devices with no voice known to be male.
+    const picks = names => { voices.splice(0, voices.length, ...names.map(([name, lang = 'en-GB']) => ({ name, lang }))); return presenterVoice()?.name; };
+    assert.equal(picks([['Serena'], ['Daniel']]), 'Daniel');
+    assert.equal(picks([['Microsoft Sonia Online (Natural)'], ['Microsoft Ryan Online (Natural)']]), 'Microsoft Ryan Online (Natural)');
+    assert.equal(picks([['English United States', 'en_US'], ['English United Kingdom', 'en_GB']]), 'English United Kingdom');
+    assert.equal(picks([['Kate'], ['English (UK)']]), 'English (UK)');
+    assert.equal(picks([['Samantha', 'en-US']]), undefined, 'the device picks its own voice for British English');
+    picks([['Kate']]);
+    playScript('unrecorded-kate', [['poppy', 'Welcome to the show.']]);
+    assert.deepEqual([utterances.at(-1).voice.name, utterances.at(-1).pitch], ['Kate', 0.85]);
   } finally {
     stopNarration();
     delete globalThis.SpeechSynthesisUtterance;

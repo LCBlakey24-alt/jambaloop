@@ -472,7 +472,7 @@ describe('quiz games with their own engines, on a real server', { concurrency: t
     for (const stream of here) stream.close();
   });
 
-  test('Quiz Race: the race runs on the server with every screen gone, a returning phone has its own question, and old taps are refused', async () => {
+  test('Symbol Dash: the race runs on the server with every screen gone, a returning phone has its own symbol, and old taps are refused', async () => {
     const g = await server.room({ mode: 'quizrace', category: 'mixed', count: 5, seconds: 0, raceLength: 'short' }, ['Ada', 'Bo', 'Cy']);
     const [ada, bo] = g.keys;
     assert.equal((await g.state()).phase, 'race-countdown');
@@ -507,7 +507,7 @@ describe('quiz games with their own engines, on a real server', { concurrency: t
     assert.equal((await g.state(late)).phase, 'waiting');
   });
 
-  test('Quiz Race league: the captain pauses and resumes with the TV away, and a double tap starts one next race', async () => {
+  test('Symbol Dash league: the captain pauses and resumes with the TV away, and a double tap starts one next race', async () => {
     const g = await server.room({ mode: 'quizrace', category: 'mixed', count: 5, seconds: 0, raceLength: 'short', raceLeague: true }, ['Ada', 'Bo']);
     const [captain, bo] = g.keys;
     const racing = await until(async () => { const now = await g.state(captain); return now.phase === 'race' && now.race.own.question && now; }, 'the first race to start');

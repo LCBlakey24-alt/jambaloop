@@ -36,6 +36,8 @@ try {
   const open = async (key, isHost, viewport) => {
     const ctx = await browser.newContext({viewport, reducedMotion:'reduce', isMobile:!isHost, hasTouch:!isHost});
     await ctx.addInitScript(session => sessionStorage.setItem('quizmas-session', JSON.stringify(session)), {code,key,host:isHost});
+    // The hosts' words are only on screen with subtitles on; these checks read them there.
+    if (isHost) await ctx.addInitScript(() => localStorage.setItem('jambaloop-subtitles','1'));
     const page = await ctx.newPage(), calls = [];
     sources.set(page, calls);
     page.on('pageerror', e => errors.push(e.message));

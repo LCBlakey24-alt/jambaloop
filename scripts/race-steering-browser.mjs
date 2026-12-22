@@ -1,5 +1,5 @@
 // Exercise both ways of steering a real race. Only the phone orientation sensor
-// is simulated. Timed quiz and symbol answering have separate browser checks.
+// is simulated. Tapping symbols against the clock has separate browser checks.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
@@ -20,9 +20,9 @@ const request = async (route, key, data, expected) => {
   if(response.status===200||response.status===201)return response.json();
 };
 
-async function play(style){
+async function play(raceDifficulty){
   const {code, host} = await request('', null, {mode:'quizrace', category:'mixed', format:'choice', count:5,
-    seconds:0, raceLength:'long', raceStyle:style, raceQuestionSeconds:0},201);
+    seconds:0, raceLength:'long', raceDifficulty, raceQuestionSeconds:0},201);
   const base = '/'+code;
   const driver = await request(base+'/join', null, {name:'Mae'},201);
   const other = await request(base+'/join', null, {name:'Kit'},201);
@@ -98,8 +98,8 @@ async function play(style){
         return [Math.round(width),Math.round(height),left>=0&&top>=0&&bottom<=innerHeight+1&&right<=innerWidth+1&&b.contains(document.elementFromPoint(left+width/2,top+height/2))];
       }));
       assert.equal(sizes.length,3);
-      assert.ok(sizes.every(([w,h,visible])=>w>=44&&h>=44&&visible),style+' '+width+'x'+height+' '+JSON.stringify(sizes));
-      if (style==='symbols') {
+      assert.ok(sizes.every(([w,h,visible])=>w>=44&&h>=44&&visible),raceDifficulty+' '+width+'x'+height+' '+JSON.stringify(sizes));
+      {
         const tiles=page.locator('.race-symbol-tile');
         await tiles.first().waitFor();
         const usable=await tiles.evaluateAll(nodes=>nodes.every(node=>{
@@ -108,9 +108,9 @@ async function play(style){
         }));
         assert.ok(usable,'Check symbol hit areas at '+width+'x'+height);
       }
-      await page.screenshot({path:'browser-screenshots/race-steer-'+style+'-'+width+'.png',mask:[page.locator('.game-top')],maskColor:'#12142a'});
+      await page.screenshot({path:'browser-screenshots/race-steer-'+raceDifficulty+'-'+width+'.png',mask:[page.locator('.game-top')],maskColor:'#12142a'});
     }
-    console.log('PASS: '+style+' steering, opt-in, tilt calibration, refusal, tap and small screens');
+    console.log('PASS: '+raceDifficulty+' steering, opt-in, tilt calibration, refusal, tap and small screens');
   } finally {
     presence.abort();
     await phone.close();
@@ -118,6 +118,6 @@ async function play(style){
 }
 try{
   await mkdir('browser-screenshots',{recursive:true});
-  for(const style of ['quiz','symbols'])await play(style);
+  for(const raceDifficulty of ['medium','expert'])await play(raceDifficulty);
   assert.deepEqual(errors,[]);
 }finally{await browser.close();}

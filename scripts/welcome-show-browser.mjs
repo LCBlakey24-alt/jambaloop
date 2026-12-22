@@ -10,7 +10,10 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 const errors=[];
 const watch=p=>{p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errors.push(m.text());});};
 const api=await browser.newContext();
-const hostRoom=async()=>{const tv=await (await browser.newContext({viewport:{width:1280,height:720},reducedMotion:'reduce'})).newPage();watch(tv);
+const hostRoom=async()=>{const context=await browser.newContext({viewport:{width:1280,height:720},reducedMotion:'reduce'});
+  // The hosts' words are only on screen with subtitles on; this script reads them there.
+  await context.addInitScript(()=>localStorage.setItem('jambaloop-subtitles','1'));
+  const tv=await context.newPage();watch(tv);
   await tv.goto(site,{waitUntil:'domcontentloaded'});await tv.locator('[data-action="party"]').first().click();await tv.locator('[data-gather-tv]').waitFor({timeout:15000});
   return {tv,code:JSON.parse(await tv.evaluate(()=>sessionStorage.getItem('quizmas-session'))).code};};
 const phoneFor=async(code,key)=>{const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});

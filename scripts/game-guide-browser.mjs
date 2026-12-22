@@ -153,6 +153,8 @@ try {
     context.on('request', request => { if (unavailableBankMedia.test(new URL(request.url()).pathname)) bankMediaRequests.push(request.url()); });
     await context.addInitScript(({code,key,host}) => sessionStorage.setItem('quizmas-session', JSON.stringify({code,key,host})), {code:bankRoom.code,key,host:hostRole});
   }
+  // The hosts' words are only on screen with subtitles on; the Bank guide is read from them.
+  await bankTvContext.addInitScript(() => localStorage.setItem('jambaloop-subtitles', '1'));
   const bankTv = await bankTvContext.newPage(); watch(bankTv);
   const bankPhone = await bankPhoneContext.newPage(); watch(bankPhone);
   await bankTv.goto(site + '/?tv', {waitUntil:'domcontentloaded'});

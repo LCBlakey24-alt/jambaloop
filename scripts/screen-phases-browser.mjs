@@ -79,8 +79,8 @@ for (const mode of games) {
   let s = await state();
   const started = await api('/' + code + '/advance', { key: host, body: { game: s.game, phase: s.phase, index: s.index, lobbyVersion: s.lobbyVersion } });
   if (started.status !== 204) { problems.push({ name: mode, error: 'start ' + JSON.stringify(started.body) }); continue; }
-  // Wheel, Dice and Board Race roll before each question (Board Race picks a path at its fork); Quiz Race counts
-  // down and then runs its own race phase, where each player answers their own questions.
+  // Wheel, Dice and Board Race roll before each question (Board Race picks a path at its fork); Symbol Dash counts
+  // down and then runs its own race phase, where each player matches their own symbols.
   const question = mode === 'quizrace' ? 'race' : 'question';
   const roll = async s => {
     const body = { game: s.game, index: s.index };

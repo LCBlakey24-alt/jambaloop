@@ -19,7 +19,10 @@ const staysClear=async(page,pattern,ms,why)=>{
   while(Date.now()<end){const text=await captionText(page);assert.doesNotMatch(text,pattern,why+' (caption: '+text+')');await page.waitForTimeout(200);}
 };
 try{
-  const tv=await (await browser.newContext({viewport:{width:1280,height:720}})).newPage(); watch(tv);
+  // The hosts' words are only on screen with subtitles on; these checks read them there.
+  const tvContext=await browser.newContext({viewport:{width:1280,height:720}});
+  await tvContext.addInitScript(()=>localStorage.setItem('jambaloop-subtitles','1'));
+  const tv=await tvContext.newPage(); watch(tv);
   await tv.goto(site,{waitUntil:'domcontentloaded'});
   await tv.locator('[data-action="party"]').first().click();
   await tv.locator('[data-gather-tv]').waitFor({timeout:15000});
@@ -100,6 +103,7 @@ try{
     for(const name of ['Ada','Bo']) await api.request.post(site+'/api/rooms/'+room+'/join',{data:{name}});
     const context=await browser.newContext({viewport:{width,height}});
     await context.addInitScript(({room,key})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code:room,key,host:true})),{room,key});
+    await context.addInitScript(()=>localStorage.setItem('jambaloop-subtitles','1'));
     const screen=await context.newPage(); watch(screen);
     await screen.goto(site,{waitUntil:'domcontentloaded'});
     await screen.locator('.game.host-screen').waitFor({timeout:15000});

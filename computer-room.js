@@ -19,6 +19,9 @@ import { publicStrike, submitStrike } from './strike-room.js';
 import { publicOffer, submitOffer } from './offer-room.js';
 import { publicSlam, slamStepFor, submitSlam } from './slam-room.js';
 import { liveMainEvent, mainEventStep, publicMainEvent, submitMainEvent } from './main-event-room.js';
+import { cardClashStep, liveCardClash, publicCardClash, submitCardClash } from './card-clash-room.js';
+import { chooseAttack, choosePick, rngFrom as cardClashRng } from './card-clash-strategy.js';
+import { PICKABLE } from './public/card-clash-roster.js';
 import { TRAY } from './public/over-the-edge/pusher.js';
 import { ROSTER } from './public/slam-deck-roster.js';
 import {
@@ -33,6 +36,8 @@ export const humanEntries = room => [...room.players].filter(([key]) => !isCompu
 export const humanCount = room => humanEntries(room).length;
 const seedRoom = room => { if (!Number.isSafeInteger(room.computerSeed)) room.computerSeed = randomInt(0, 2 ** 32); };
 const scale = () => timeScale();
+// Card Clash: Easy plays at random, Medium goes for its strongest moves, Hard also learns from its own blocked attacks.
+const CARD_CLASH_STRATEGY = Object.freeze({ easy: 'random', medium: 'best', hard: 'learner' });
 const wrestlingPause = random => Math.round((6000 + random() * 2000) * scale());
 const beforeWrestlingDeadline = (at, deadline, now) =>
   Number.isFinite(deadline) && deadline > 0 ? Math.max(now, Math.min(at, deadline - 300 * scale())) : at;
@@ -196,6 +201,18 @@ function wantFor(room, key, player, now) {
     if (room.phase === 'edge-drop' && party.dropper === key) {
       return { kind: 'edge', ref: `edge:${room.game}:drop:${party.dropIndex}`, due: () => now + turnDelay(level, random, scale()) };
     }
+  }
+  // Turnbuckle Tussle · Card Clash: its card pick, and its attack on its turn (or its lock-in for a round). Like the
+  // Main Event it waits for the TV's show beat, then a person-like pause, never past the clock.
+  if (liveCardClash(room) && room.phase === 'card-clash') {
+    const step = cardClashStep(room);
+    if (step?.actorIds?.includes(player.id) && ['pick', 'turn', 'round'].includes(step.phase)) {
+      return { kind: 'turn', ref: `card-clash:${room.game}:${step.turnId}`, due: () => {
+        const delay = step.phase === 'pick' ? turnDelay(level, random, scale()) : wrestlingPause(random);
+        return beforeWrestlingDeadline(Math.max(now, step.showUntil ?? now) + delay, step.deadline, now);
+      } };
+    }
+    return undefined;
   }
   // Turnbuckle Tussle · Main Event: its pick or spin, its move on its turn, and its reaction when it is the target.
   // The bot waits for the TV's show beat like a person watching, then takes the usual turn pause, never past the clock.
@@ -408,6 +425,25 @@ function actTurn(room, key, player, level, random, hooks) {
     // One action id per decision: a retry of the same step is recognised, a new step never collides.
     body.actionId = ['computer', move.type, view.turnNumber, move.type === 'claim' ? 'r' + body.round : move.type === 'vote' ? move.stage + move.offerNumber : view.revision].join('-');
     return submitOffer(room, key, body, hooks.publish);
+  }
+  if (room.mode === 'slamdeck' && liveCardClash(room)) {
+    // The bot reads only its own phone's view: its own card's ratings and what its own attacks have shown.
+    const view = publicCardClash(room, key);
+    const me = view?.me;
+    if (!me) return;
+    const rng = cardClashRng(random);
+    const body = { game: room.game, gameId: view.gameId, turnId: view.turnId };
+    if (me.canPick) {
+      const pick = choosePick(view, rng, { pickable: PICKABLE });
+      const result = submitCardClash(room, key, { ...body, actionId: 'computer-pick-' + view.gameId, ...(pick.random ? { type: 'random' } : { type: 'pick', cardId: pick.cardId }) }, hooks.publish);
+      // A card someone took a moment ago: take Random instead.
+      if (result[0] !== 204) return submitCardClash(room, key, { ...body, actionId: 'computer-random-' + view.gameId, type: 'random' }, hooks.publish);
+      return result;
+    }
+    if (!me.canAct && !me.canLock) return;
+    const choice = chooseAttack(CARD_CLASH_STRATEGY[level] ?? 'best', view, rng);
+    if (!choice) return;
+    return submitCardClash(room, key, { ...body, actionId: 'computer-' + view.turnId, type: 'attack', ...choice }, hooks.publish);
   }
   if (room.mode === 'slamdeck' && liveMainEvent(room)) {
     const view = publicMainEvent(room, key);

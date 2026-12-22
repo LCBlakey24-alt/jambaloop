@@ -219,6 +219,7 @@ on:
       - 'public/race-driver.js'
       - 'public/race-world.js'
       - 'public/race-3d.js'
+      - 'public/race-camera.js'
       - 'public/race-course.js'
       - 'public/quiz-race*'
       - 'scripts/tv-immersive-browser.mjs'

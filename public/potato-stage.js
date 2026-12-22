@@ -77,11 +77,10 @@ export function potatoCircleView(party, escape, avatarView) {
 export function potatoSymbolsView(party, escape) {
   const { target, tiles } = party.symbols;
   const frozen = party.frozenFor > 0;
-  const shape = target.startsWith('shape:');
   return `<div class="potato-question potato-find"${frozen ? ' data-frozen' : ''}>
     <h2 class="potato-find-target" aria-label="Find the ${escape(tileName(target))}"><span aria-hidden="true">Find the ${escape(tileLabel(target))}</span>${tileMarkup(target)}</h2>
     <div class="potato-find-board">
-      <div class="potato-find-grid" data-size="${tiles.length}" data-shape="${shape}">${tiles.map((tile, index) =>
+      <div class="potato-find-grid" data-size="${tiles.length}">${tiles.map((tile, index) =>
         `<button type="button" class="potato-tile" data-action="potato-answer" data-option="${index}" aria-label="${escape(tileName(tile))}"${frozen ? ' disabled' : ''}>${tileMarkup(tile)}</button>`).join('')}</div>
       ${frozen ? '<p class="potato-find-frozen" role="status"><strong>Wrong symbol!</strong> You still have the potato.</p>' : ''}
     </div></div>`;

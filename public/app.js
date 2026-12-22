@@ -1568,7 +1568,7 @@ const leaderboard = players => `<ol class="ranking">${players.map(player => `<li
 
 function fullLeaderboard(players, title) {
   if (players.length <= 12) return leaderboard(players);
-  return leaderboard(players.slice(0, 10)) + `<details class="review-details"><summary>${title} · ${players.length} players</summary>${leaderboard(players)}</details>`;
+  return leaderboard(players.slice(0, 10)) + `<details class="review-details full-standings"><summary>${title} · ${players.length} players</summary>${leaderboard(players)}</details>`;
 }
 
 function standings(players) {

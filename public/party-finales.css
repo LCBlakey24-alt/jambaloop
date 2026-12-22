@@ -170,3 +170,51 @@ html.mobile-deck #app:has(.player-only[data-phase="finished"]) {
     font-size: 13px;
   }
 }
+
+/* Big rooms on the TV (22 December 2026). Nobody can scroll the TV, but nine finals listed everyone in a box that had
+   to be scrolled, with nothing to say so: with 24 players Top Answers showed 6 of them and Punchline Party 10. The rows
+   now use more columns and less padding as the room grows, at the same reading size, so all 30 players fit.
+   (Quizzes keep their top ten, with a "Full standings" button; see the end.) scripts/crowded-finals-browser.mjs checks every game. */
+.game.host-screen[data-phase="finished"] :is(.debate-final-board,.samepage-final-board,.fork-individual-results,.brain-final-leaders,.rare-final-leaders,.top-final-scores,.spotlight-final-ranking):has(> :nth-child(9)) {
+  width:100%; max-width:none; max-height:none; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(5px,.9dvh,10px) clamp(8px,.9vw,16px);
+}
+.game.host-screen[data-phase="finished"] :is(.debate-final-board,.samepage-final-board,.fork-individual-results,.brain-final-leaders,.rare-final-leaders,.top-final-scores,.spotlight-final-ranking):has(> :nth-child(13)) {
+  grid-template-columns:repeat(4,minmax(0,1fr)); font-size:clamp(16px,2.25dvh,24px); line-height:1.25;
+}
+.game.host-screen[data-phase="finished"] :is(.debate-final-board,.samepage-final-board,.fork-individual-results,.brain-final-leaders,.rare-final-leaders,.top-final-scores,.spotlight-final-ranking):has(> :nth-child(21)) { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.game.host-screen[data-phase="finished"] :is(.debate-final-board,.samepage-final-board,.fork-individual-results,.brain-final-leaders,.rare-final-leaders,.top-final-scores,.spotlight-final-ranking):has(> :nth-child(13)) > :is(li,div) { padding:.16em .55em; gap:.4em; min-height:0; }
+/* The line under the winner, Brain Ladder's side panel (it repeats the top four) and its ELIMINATED tags make room. */
+.game.host-screen[data-phase="finished"] :is(.samepage-finale,.brain-finale,.rare-finale,.top-finale,.spotlight-final):has(> ol > :nth-child(9)) > p,
+.game.host-screen[data-phase="finished"] .brain-stage:has(.brain-final-leaders > :nth-child(9)) > .brain-rail,
+.game.host-screen[data-phase="finished"] .brain-final-leaders:has(> :nth-child(13)) [data-out] { display:none; }
+.game.host-screen[data-phase="finished"] .brain-stage:has(.brain-final-leaders > :nth-child(9)) { grid-template-columns:minmax(0,1fr); }
+/* Punchline Party, Fill the Blank and Sketch Sprint list the room down one side: that side widens. */
+.game.host-screen[data-phase="finished"] .party-panel.results:has(> .ranking > :nth-child(11)) { grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr); }
+.game.host-screen[data-phase="finished"] .sketch-finished:has(.ranking > :nth-child(7)) { grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr); }
+.game.host-screen[data-phase="finished"] .party-panel.results > .ranking:has(> :nth-child(11)),
+.game.host-screen[data-phase="finished"] .sketch-end > .ranking:has(> :nth-child(7)) { grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(3px,.5dvh,6px) clamp(8px,.8vw,14px); align-content:start; }
+.game.host-screen[data-phase="finished"] .sketch-end > .ranking:has(> :nth-child(15)) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.game.host-screen[data-phase="finished"] :is(.party-panel.results,.sketch-end) > .ranking:has(> :nth-child(13)) > li { padding:.1em .5em; margin:0; min-height:0; font-size:clamp(16px,2.25dvh,24px); line-height:1.25; }
+.game.host-screen[data-phase="finished"] :is(.party-panel.results,.sketch-end) > .ranking:has(> :nth-child(13)) .player-avatar { width:1.4em; height:1.4em; flex:none; }
+/* Quizzes list up to twelve players in full, but only ten rows fitted at 720p. */
+.game.host-screen[data-phase="finished"] .results:not(.party-panel) > .ranking:has(> :nth-child(11)) { gap:clamp(3px,.5dvh,6px); }
+.game.host-screen[data-phase="finished"] .results:not(.party-panel) > .ranking:has(> :nth-child(11)) > li { padding-block:clamp(2px,.45dvh,6px); margin:0; min-height:0; }
+.game.host-screen[data-phase="finished"] .results:not(.party-panel) > .ranking:has(> :nth-child(11)) .player-avatar { width:1.5em; height:1.5em; flex:none; }
+
+/* "Full standings" on a quiz's TV final opened a box in the left column with four names showing, beside the same names
+   in the top ten. Opened, it now takes the top ten's place and shows everybody at once. */
+@media (min-width:900px) {
+  body.playing .game.host-screen[data-phase="finished"] .results:has(> .full-standings[open]) { grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr); }
+  body.playing .game.host-screen:is([data-mode="knockout"],[data-mode="wayoff"])[data-phase="finished"] .results:has(> .full-standings[open]) { grid-template-columns:minmax(0,.55fr) minmax(0,1.45fr); }
+  body.playing .game.host-screen[data-phase="finished"] .results:has(> .full-standings[open]) > :is(.ranking,p) { display:none; }
+  body.playing .game.host-screen[data-phase="finished"] .results > .full-standings[open] {
+    grid-column:2; grid-row:1 / span 12; align-self:start; margin:0; max-height:none; min-height:0; overflow:visible;
+  }
+  body.playing .game.host-screen[data-phase="finished"] .results > .full-standings[open] > .ranking {
+    max-height:none; overflow:visible; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(3px,.5dvh,6px) clamp(6px,.6vw,12px); margin:.4em 0 0;
+  }
+  body.playing .game.host-screen[data-phase="finished"] .results > .full-standings[open] > .ranking > li > span { display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  body.playing .game.host-screen[data-phase="finished"] .results > .full-standings[open] > .ranking > li > strong { flex:none; white-space:nowrap; }
+  body.playing .game.host-screen[data-phase="finished"] .results > .full-standings[open] > .ranking > li { padding:.1em .4em; margin:0; min-height:0; font-size:clamp(16px,2.25dvh,24px); line-height:1.25; }
+  body.playing .game.host-screen[data-phase="finished"] .results > .full-standings[open] > .ranking .player-avatar { width:1.4em; height:1.4em; vertical-align:middle; }
+}

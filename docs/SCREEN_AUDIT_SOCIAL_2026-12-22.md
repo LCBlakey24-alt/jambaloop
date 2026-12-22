@@ -39,6 +39,24 @@ Pictures are in [screen-audit-2026-12-22/social](screen-audit-2026-12-22/social/
 | Fill the Blank and Punchline Party: votes are in | The round's top answer looked the same as the rest. It is now outlined, including ties | Low | [before](screen-audit-2026-12-22/social/fill-blank-reveal-before.webp), [after](screen-audit-2026-12-22/social/fill-blank-reveal-after.webp) | `93b9171` |
 | Bloodmoon: small line above the heading (short phones) | 10px text, under the 11px phone minimum | Low | Measured; no picture saved | `8a5a822` |
 
+### Added when the branch was reviewed: bigger rooms
+
+The audit above never opened a room with more than six players. Doing that showed that many finals quietly left people
+out: the TV cannot be scrolled, but the list of players could only be read by scrolling it.
+
+| Game and screen | Problem | Severity | Evidence |
+| --- | --- | --- | --- |
+| Top Answers, Rare Find, Brain Ladder, Same Page, Sketch Sprint, Punchline Party, Fill the Blank, Floor Time: final results (TV) | With 24 players only 6 to 15 were on the screen. Same Page already hid 6 of 12 | High | Ten players: [before](screen-audit-2026-12-22/social/crowded-top-answers-before.webp), [after](screen-audit-2026-12-22/social/crowded-top-answers-after.webp) |
+| Spotlight Wheel: final results (TV) | Its layout for big rooms starts at 13 players; with 10, four were hidden | High | Measured |
+| Every quiz: final results at 720p (TV) | Up to twelve players are listed in full, but only ten rows fitted | High | Measured |
+| Every quiz: "Full standings" (TV) | Opening it showed four names, beside the same names in the top ten. It now takes the top ten's place and shows everybody | Medium | [after](screen-audit-2026-12-22/social/crowded-full-standings-after.webp) |
+| Punchline Party, Fill the Blank, Sketch Sprint: every light button (TV) | White icons on pale buttons, 1.2:1 to 1.7:1. They are now dark, like the words | Medium | [before](screen-audit-2026-12-22/social/open-sketch-results.webp) |
+| Brain Ladder, Spotlight Wheel: final results | Equal points shown as 1, 2, 3 under a "shared" heading | Medium | Measured |
+
+`scripts/crowded-finals-browser.mjs` now plays fifteen games to the end with 10 or 12 players and with a full room of
+30, at 720p and 1080p. It fails if any player is cut off or missing, if a row is under the TV reading size, if a button
+cannot be reached or if an icon cannot be seen. It runs with the hosted browser checks.
+
 No rules, scores, timers or content changed. The scores behind the standings are the same; only the place numbers and
 layout differ.
 
@@ -53,7 +71,6 @@ matter of taste.
 
 | Game and screen | Problem | Severity | Why it was left |
 | --- | --- | --- | --- |
-| Sketch Sprint: results and drawing (TV) | Some button icons ("Choose another game", "Build a playlist", "View recap", "Pause timer") are pale on a pale button and almost vanish. The words are readable. [Picture](screen-audit-2026-12-22/social/open-sketch-results.webp) | Medium | Ran out of time. The faint-text check does not look at icons. A good first follow-up |
 | Shade: reveal (TV) | A player's initial can sit on the winning square and hide part of its ring. [Picture](screen-audit-2026-12-22/social/open-shade-reveal.webp) | Medium | Needs a design choice: move the initials or show the ring on top |
 | Punchline Party: writing (captain's small phone) | "Open voting" sits above the prompt, before the captain has written anything, and pushes "Lock in reply" off the first view at 320×568. [Picture](screen-audit-2026-12-22/social/open-punchline-captain-phone.webp) | Medium | The button was placed there on purpose; moving it changes the captain's flow |
 | Sketch Sprint: results (TV) | The scoring line runs together: "Gwendolyn +75 Bartholomew earned +50" | Low | Ran out of time |
@@ -65,8 +82,9 @@ matter of taste.
 ## Not checked
 
 - **After Hours versions**, including whether the 18+ label is on every screen during play.
-- **Rooms of 12 or more**, for all ten games. The Fork and Floor Time results have layouts for bigger rooms, but no
-  bigger room was opened to confirm them.
+- **Rooms of 12 or more, before the final results.** The finals are now checked with up to 30 players; the rounds
+  themselves were not opened at that size. The finals of Spin the Wheel, Dice Rally, The Board, Spot the Bluff, Hot
+  Potato, Bloodmoon, the race and the card games are not in the new check either: they need players to take turns.
 - **Rematch, switching games, a player joining late and refreshing mid-game.**
 - **How-to and guide screens**, captions and the written fallback when a film cannot play.
 - **Game Night playlist editor, recap, crown and score breaks.** Only the standings strip on results was seen.

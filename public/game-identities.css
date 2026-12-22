@@ -96,6 +96,10 @@ body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) 
 body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) :is(input, textarea, select) {
   background:#ffffff; color:var(--id-ink); border:2px solid color-mix(in srgb,var(--id-ink) 35%,transparent); }
 body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) .button.primary { color:#ffffff !important; background:var(--id-accent) !important; }
+/* Every icon file is black and buttons flip it to white, which vanished on these three games' light buttons (1.2:1 to
+   1.7:1). The icon now matches its words: dark on a light button, white on the coloured one. */
+body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) :is(.button.outline,.icon-button) img[src*="/icons/"] { filter:none; }
+body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) .button.primary img[src*="/icons/"] { filter:invert(1); }
 body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) :is(.game-top, .game-top :where(:not(.after-hours-tag))) { color:var(--id-ink); }
 /* Pills and chips that were dark-on-dark: paper versions. */
 body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) :is(.game-top .status, .game-top .phase-caption, .players > li) {

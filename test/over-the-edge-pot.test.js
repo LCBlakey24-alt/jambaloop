@@ -49,10 +49,10 @@ function table(size, {teams = 0, seed = 'pot-seed', count = 6, difficulty = 'eas
   return {room, party, publish, submit, drop, answer, go, expire, away, stop, turn, column};
 }
 
-test('Pot mode starts on a drop; the length maps to whole rounds of one turn each; the pot timer is its own 20-second clock', () => {
+test('Pot mode starts on a drop; the length maps to whole rounds of one turn each; the pot timer is its own 30-second clock', () => {
   const field = phaseTimerField('edge', 'edge-pot');
   assert.equal(field.id, 'pot');
-  assert.equal(field.seconds, 20);
+  assert.equal(field.seconds, 30);
   assert.equal(field.optional, false);
   for (const [players, count, rounds] of [[2, 6, 3], [6, 10, 2], [12, 10, 1], [1, 15, 15], [4, 15, 4]]) {
     const t = table(players, {count});
@@ -232,7 +232,7 @@ test('the pot timer: the room clock, refusing an early Next while the answerer i
   t.column();
   const {key, pot} = t.turn([3, 3, 3]);
   assert.equal(room.phase, 'edge-pot');
-  assert.ok(room.ends > Date.now() + 15_000 && room.ends <= Date.now() + 20_000);
+  assert.ok(room.ends > Date.now() + 25_000 && room.ends <= Date.now() + 30_000);
   assert.match(edgeAdvanceRefusal(room), /pot timer/);
   const discs = party.tray.discs.length;
   t.expire();

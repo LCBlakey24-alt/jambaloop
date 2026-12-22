@@ -1,9 +1,16 @@
 // Settings describe actual game phases. Zero always means no deadline.
-export const STANDARD_QUESTION_SECONDS = 20;
+// Every question gives people at least 30 seconds, and that is also what a new game starts with (owner, 22 December
+// 2026; it was 20). Off is still offered. Racing is Symbol Dash, which times a symbol and not a question.
+export const STANDARD_QUESTION_SECONDS = 30;
+/** A question time chosen before the 30-second minimum (15 or 20, in a playlist, a saved setup or a room) is lifted to it. */
+export const questionTime = seconds => seconds > 0 ? Math.max(seconds, STANDARD_QUESTION_SECONDS) : seconds;
 export const defaultRaceAnswerSeconds = style => style === 'symbols' ? 4 : STANDARD_QUESTION_SECONDS;
 const commonQuestions = new Set(['classic', 'dice', 'wheel', 'knockout', 'showdown', 'board', 'soclose', 'wayoff']);
 export const defaultCommonAnswerSeconds = mode => commonQuestions.has(mode) ? STANDARD_QUESTION_SECONDS : 0;
-export const answerDurations = Object.freeze([15, 20, 30, 45, 60, 90, 120]);
+export const answerDurations = Object.freeze([30, 45, 60, 90, 120]);
+/** Times that used to be offered: still accepted, then lifted to the minimum. */
+export const oldAnswerDurations = Object.freeze([15, 20]);
+export const symbolDurations = Object.freeze([4, 8, 12, 15, 20, ...answerDurations]);
 export const turnDurations = Object.freeze([15, 20, 30, 45, 60, 90, 120, 150, 180]);
 export const questionDifficulties = Object.freeze([
   ['mixed', 'Mixed · levels 1–6'], ['easy', 'Easy · levels 1–2'],
@@ -23,21 +30,24 @@ export const gradedModes = Object.freeze(['classic','dice','wheel','showdown','s
 export const bandLabel = value => questionDifficulties.find(([id]) => id === value)?.[1] ?? questionDifficulties[0][1];
 export const timeLabel = seconds => seconds ? `${seconds} seconds` : 'No timer';
 const field = (id, label, phases, seconds = 0, optional = true) => Object.freeze({id,label,phases:Object.freeze(phases),seconds,optional});
+/** A stage where people answer a question: never shorter than the question minimum. */
+const question = (id, label, phases, optional = true) => Object.freeze({...field(id, label, phases, STANDARD_QUESTION_SECONDS, optional), question: true});
+export const durationsFor = field => field.question ? turnDurations.filter(seconds => seconds >= STANDARD_QUESTION_SECONDS) : turnDurations;
 const writing = () => field('write','Answer / writing timer',['party-write']);
 const voting = () => field('vote','Voting timer',['party-vote']);
 export const phaseTimerFields = Object.freeze({
   punchline:[writing(),voting()], cards:[writing(),voting()], samepage:[writing()],
   bluff:[writing(),field('discussion','Discussion timer',['bluff-discuss']),voting()],
   tracks:[field('choose','Team card choice timer',['party-build'])],
-  topanswers:[field('poll','Favourite-choice timer',['top-poll'],STANDARD_QUESTION_SECONDS),field('guess','Prediction timer',['top-guess'],STANDARD_QUESTION_SECONDS)],
-  rare:[field('write','Answer timer',['rare-write'],STANDARD_QUESTION_SECONDS)],
-  moreless:[field('answer','Answer timer',['moreless-vote'],STANDARD_QUESTION_SECONDS)],
-  gridgambit:[field('answer','Answer timer',['grid-question'],STANDARD_QUESTION_SECONDS)],
+  topanswers:[question('poll','Favourite-choice timer',['top-poll']),question('guess','Prediction timer',['top-guess'])],
+  rare:[question('write','Answer timer',['rare-write'])],
+  moreless:[question('answer','Answer timer',['moreless-vote'])],
+  gridgambit:[question('answer','Answer timer',['grid-question'])],
   // Tumble Tray's drop timer is always on by default so an idle dropper cannot hold the game (13 December 2026).
   // Tumble Tray's Pot mode question has its own clock, on by default, so one answerer cannot hold the room (15 December 2026).
-  edge:[field('answer','Answer timer',['edge-question'],STANDARD_QUESTION_SECONDS),field('drop','Drop timer',['edge-drop'],20,false),field('pot','Pot question timer',['edge-pot'],STANDARD_QUESTION_SECONDS,false)],
-  spotlight:[field('advice','Expert advice timer',['spotlight-expert'],STANDARD_QUESTION_SECONDS),field('answer','Contestant answer timer',['spotlight-answer'],STANDARD_QUESTION_SECONDS)],
-  brain:[field('answer','Puzzle answer timer',['brain-question'],STANDARD_QUESTION_SECONDS)],
+  edge:[question('answer','Answer timer',['edge-question']),field('drop','Drop timer',['edge-drop'],20,false),question('pot','Pot question timer',['edge-pot'],false)],
+  spotlight:[question('advice','Expert advice timer',['spotlight-expert']),question('answer','Contestant answer timer',['spotlight-answer'])],
+  brain:[question('answer','Puzzle answer timer',['brain-question'])],
   shade:[field('clue','Time for each clue and guesses',['shade-clue','shade-clue2','shade-clue3'])],
   catchup:[field('turn','Time per leg',['catch-leg'],60,false)],
   dontlook:[field('turn','Time per guessing turn',['look-turn'],60,false)],
@@ -48,14 +58,18 @@ export const phaseTimerFields = Object.freeze({
 });
 export const timerFieldsFor = mode => phaseTimerFields[mode] ?? [];
 export const phaseTimerField = (mode, phase) => timerFieldsFor(mode).find(field => field.phases.includes(phase));
-export const phaseSeconds = (room, id, fallback) => room.phaseTimers?.[id] ?? fallback ?? timerFieldsFor(room.mode).find(field => field.id === id)?.seconds ?? 0;
+export const phaseSeconds = (room, id, fallback) => {
+  const field = timerFieldsFor(room.mode).find(field => field.id === id);
+  const seconds = room.phaseTimers?.[id] ?? fallback ?? field?.seconds ?? 0;
+  return field?.question ? questionTime(seconds) : seconds;
+};
 export function validatePhaseTimers(mode, value) {
   if (value === undefined) return {};
   if (!value || typeof value !== 'object' || Array.isArray(value)) return;
   const fields = timerFieldsFor(mode);
   if (Object.keys(value).some(id => !fields.some(field => field.id === id)) ||
     Object.values(value).some(seconds => seconds !== 0 && !turnDurations.includes(seconds))) return;
-  return {...value};
+  return Object.fromEntries(Object.entries(value).map(([id, seconds]) => [id, fields.find(field => field.id === id).question ? questionTime(seconds) : seconds]));
 }
 // Tumble Tray has two styles and each uses one question clock: the everyone-answers timer in the classic style,
 // the pot question timer in Pot mode. The lobby lists only the one this room will use (16 December 2026).
@@ -68,9 +82,9 @@ export const timerSummary = state => timerFieldsFor(state.mode).filter(field => 
 // and replays made before then still load. A question race that was already under way in a restored room finishes
 // as it began (quiz-race.js still runs it); the next game in that room is Symbol Dash.
 export const offeredRaceStyle = 'symbols';
-// What a question race was given when nobody chose a time: today's standard, and the 12 seconds used before it
-// (still the old Brisk pace). Any other time was the host's own choice, and so is Off (0).
-const questionDefaults = new Set([STANDARD_QUESTION_SECONDS, 12]);
+// What a question race was given when nobody chose a time: 20 seconds in its last days, and the 12 seconds used
+// before that (and the old Brisk pace). Any other time was the host's own choice, and so is Off (0).
+const questionDefaults = new Set([20, 12]);
 
 /** These settings as a new game plays them. Anything but an old question race (or one with no style) is returned untouched. */
 export function offeredRaceSettings(settings) {

@@ -255,7 +255,7 @@ describe('shared-question quiz games on a real server', { concurrency: true }, (
   }));
 
   test('the TV drops mid-question: the clock runs out on the server, the captain moves on once, and the TV returns to the same screen', async () => {
-    const g = await server.room({ ...games.classic, seconds: 15 }, names);
+    const g = await server.room({ ...games.classic, seconds: 30 }, names);
     const [captain, bo] = g.keys;
     const tvStream = g.live(g.host);
     const phone = g.live(captain);
@@ -265,7 +265,7 @@ describe('shared-question quiz games on a real server', { concurrency: true }, (
     tvStream.close();
     await until(() => phone.last()?.tvAway === true, 'the captain\'s phone to learn the TV has gone');
     // Nobody asks the server anything. The reveal arrives on the phone when the clock runs out.
-    const revealed = await until(() => phone.lines.find(line => line.phase === 'reveal'), 'the clock to run out with no TV', 18000);
+    const revealed = await until(() => phone.lines.find(line => line.phase === 'reveal'), 'the clock to run out with no TV', 33000);
     assert.ok(revealed.now >= at.ends, 'not before the deadline');
     assert.deepEqual([revealed.index, revealed.answered], [0, 1]);
     assert.equal((await g.answer(g.keys[2], 0, at)).status, 409, 'an answer after the bell');

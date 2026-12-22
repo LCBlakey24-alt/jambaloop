@@ -1,4 +1,4 @@
-import {STANDARD_QUESTION_SECONDS,turnDurations,timerFieldsFor,phaseSeconds,gradedModes} from './play-controls.js';
+import {STANDARD_QUESTION_SECONDS,durationsFor,timerFieldsFor,phaseSeconds,gradedModes} from './play-controls.js';
 import {readQuestionHistory} from './question-history.js';
 
 const options=(values,current)=>values.map(value=>`<option value="${value}"${value===current?' selected':''}>${value} seconds</option>`).join('');
@@ -8,7 +8,7 @@ export function updatePlayControls(form,mode,seed,event) {
     slot.dataset.mode=mode;
     slot.innerHTML=timerFieldsFor(mode).map(field=>{
       const seconds=phaseSeconds(seed?.mode===mode?seed:{mode},field.id,field.seconds);
-      return `<div class="form-row" data-phase-field="${field.id}"><label>${field.label}<select name="phase-${field.id}-enabled"><option value="off"${seconds===0?' selected':''}>Off · no timer</option><option value="on"${seconds?' selected':''}>On</option></select></label><label data-duration>Duration<select name="phase-${field.id}-seconds">${options(turnDurations,seconds||field.seconds||60)}</select></label></div>`;
+      return `<div class="form-row" data-phase-field="${field.id}"><label>${field.label}<select name="phase-${field.id}-enabled"><option value="off"${seconds===0?' selected':''}>Off · no timer</option><option value="on"${seconds?' selected':''}>On</option></select></label><label data-duration>Duration<select name="phase-${field.id}-seconds">${options(durationsFor(field),seconds||field.seconds||60)}</select></label></div>`;
     }).join('');
     if(slot.innerHTML)slot.insertAdjacentHTML('beforeend','<small>With a timer off, players can take their time. The normal end-stage controls still work. A timer closes that stage using its normal missed-answer or abstention rules.</small>');
   }

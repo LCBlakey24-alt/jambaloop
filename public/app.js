@@ -1,7 +1,7 @@
 import { captureLiveControls, restoreLiveControls } from './live-control-state.js';
 import {captainMayMove, tvStepNote, tvStepWithFallback} from './captain-controls.js';
 import {awaySeatsView, captainCoverView, captainEndGameView, captainNoticeView, endGameView, endedEarlyView, roomToolsView} from './captain-cover-view.js';
-import {STANDARD_QUESTION_SECONDS,defaultCommonAnswerSeconds,defaultRaceAnswerSeconds,answerDurations,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor,offeredRaceSettings,offeredRaceStyle,raceCallsAllowed,symbolGridChoices} from './play-controls.js';
+import {STANDARD_QUESTION_SECONDS,defaultCommonAnswerSeconds,defaultRaceAnswerSeconds,answerDurations,symbolDurations,questionTime,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor,offeredRaceSettings,offeredRaceStyle,raceCallsAllowed,symbolGridChoices} from './play-controls.js';
 import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
 import { showdownCall } from './showdown.js';
 import { dangerPassButton, twistCanPass, twistHud, twistLive, twistPhoneOutcome, twistQuestionBanner, twistTurnPanel } from './quiz-twists-view.js';
@@ -740,7 +740,7 @@ function openDialog(mode, value, gameMode, quizId) {
     const openingStyle = useSavedRules ? setupState.playStyle : fresh.playStyle;
     const raceSetup = configured && setupState.mode === 'quizrace' ? offeredRaceSettings(setupState) : {};
     const offerSetup = configured && setupState.mode === 'offer' && setupState.offerRules ? setupState.offerRules : DEFAULT_OFFER_RULES;
-    const seconds = configured && setupState.mode===selectedMode ? setupState.seconds : defaultCommonAnswerSeconds(selectedMode);
+    const seconds = configured && setupState.mode===selectedMode ? questionTime(setupState.seconds) : defaultCommonAnswerSeconds(selectedMode);
     const scoring = configured && setupState.scoring ? setupState.scoring : defaultScoring(seconds);
     const interval = configured ? setupState.scoreInterval ?? defaultScoreInterval : defaultScoreInterval;
     const intervalLabels = { 0: 'Final scores only', 1: 'Every question', 3: 'Every 3 questions', 5: 'Every 5 questions' };
@@ -779,7 +779,7 @@ function openDialog(mode, value, gameMode, quizId) {
     <fieldset id="race-setup" class="race-setup"><legend>Symbol Dash</legend><div class="form-row">
       <label>Symbols on the phone<select name="raceDifficulty">${selected(symbolGridChoices,raceSetup.raceDifficulty ?? 'mixed')}</select></label>
       <label>Symbol timer<select name="raceTimerEnabled">${selected([['on','On'],['off','Off · race continues']],raceSetup.raceQuestionSeconds===0?'off':'on')}</select></label>
-      <label>Time per symbol<select name="raceQuestionSeconds">${selected([...new Set([4,8,12,...answerDurations])].map(n=>[n,n+' seconds']),raceSetup.raceQuestionSeconds || defaultRaceAnswerSeconds(offeredRaceStyle))}</select></label>
+      <label>Time per symbol<select name="raceQuestionSeconds">${selected(symbolDurations.map(n=>[n,n+' seconds']),raceSetup.raceQuestionSeconds || defaultRaceAnswerSeconds(offeredRaceStyle))}</select></label>
       <label>Race length<select name="raceLength">${selected([['short','Short · ~1 min'],['medium','Medium · ~2 min'],['long','Long · ~3 min']],raceSetup.raceLength ?? 'medium')}</select></label>
       <label>Track theme<select name="raceTrack">${selected([['neon','Neon Circuit'],['desert','Desert Run'],['snow','Snow Circuit'],['jungle','Jungle Trail'],['space','Space Route']],raceSetup.raceTrack ?? 'neon')}</select></label>
       <label>Races<select name="raceLeague">${selected([['off','Single race'],['on','League · 3 races, points for every place']],raceSetup.raceLeague ? 'on' : 'off')}</select></label></div>
@@ -1122,7 +1122,7 @@ function openDialog(mode, value, gameMode, quizId) {
       const preset = event.target.closest('[data-preset]');
       if (!preset) return;
       const quick = preset.dataset.preset === 'quick';
-      form.elements.seconds.value = quick ? '15' : '0';
+      form.elements.seconds.value = quick ? String(STANDARD_QUESTION_SECONDS) : '0';
       if (quick) { form.elements.count.selectedIndex = 0; boardCapEdited = true; }
       update();
     });

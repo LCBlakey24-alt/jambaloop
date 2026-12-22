@@ -162,7 +162,10 @@
   body.playing .immersive[data-mode="bluff"] .bluff-show-cards[data-size="four"] .bluff-card p {font-size:clamp(18px,2.7dvh,36px);}
   body.playing .immersive[data-mode="bluff"] .bluff-show-cards:is([data-size="six"],[data-size="eight"]) .bluff-card p {font-size:clamp(17px,2.4dvh,31px);}
   body.playing .immersive[data-mode="bluff"] .bluff-show-cards[data-size="many"] .bluff-card p {font-size:clamp(16px,2.2dvh,28px);}
-  .host-screen .bluff-show-cards[data-size="many"] .bluff-card header strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+  /* A name too long for its column ("Persephone Wyndham-Hayes" at 720p) dropped under its initial onto a line of its
+     own, so one card's reply started lower than its neighbours'. The name keeps to one line beside the initial. */
+  .host-screen .bluff-show-cards:not([data-size="few"]) .bluff-card header {flex-wrap:nowrap;}
+  .host-screen .bluff-show-cards:not([data-size="few"]) .bluff-card header strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
   .host-screen .bluff-show-truth {flex:none;white-space:nowrap;}
   /* 6 December 2026: in four or more columns the MOST SUSPECTED and THE BLUFF tags squeezed the player's name to
      "Pla…" on a 720p TV, and on 1080p wrapped onto a second header line that pushed the replies off the screen.
@@ -184,6 +187,8 @@
   /* The vote: the wall of who has voted is shorter, so the count beneath it is not sliced by the button row. */
   body.playing .host-screen .bluff-game[data-bluff-phase="party-vote"] .answer-wall {margin-block:2px;gap:4px;}
   body.playing .host-screen .bluff-game[data-bluff-phase="party-vote"] .answer-wall ul.face-wall {height:clamp(60px,9.5dvh,120px);}
+  /* In that shorter wall the initial sat behind the name strip, sliced in half; it sits above it, as Punchline Party's does. */
+  body.playing .host-screen .bluff-game[data-bluff-phase="party-vote"] .answer-wall ul.face-wall > li > .avatar-initial:not([data-room-avatar]) {box-sizing:border-box;padding-bottom:clamp(24px,4dvh,44px);font-size:clamp(20px,4dvh,44px);}
   .host-screen .bluff-show-unmask {padding-block:8px;margin-top:6px;}
   .host-screen .bluff-show-unmask strong {font-size:clamp(26px,3.4vw,52px);}
   .host-screen .bluff-show-unmask .face {width:clamp(56px,6.4vw,92px);height:clamp(56px,6.4vw,92px);font-size:clamp(26px,3.2vw,44px);}

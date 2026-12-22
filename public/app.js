@@ -43,7 +43,6 @@ import { launcherTile, launcherPreview, launcherCopy, homeLauncherModes, launche
 import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carousel.js';
 import { playSting, stingFor } from './show-sting.js';
 import { canReadAloud, endOutlivedNarration, hasRecordedIntro, isWelcomeNarration, narrationPlaying, playScript, playWelcome, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration } from './narrator.js';
-import { replayTimeline, replayRacers } from './race-replay.js';
 import { skipQuips, welcomeBack } from './duo-intros.js';
 import { openWelcome } from './welcome-show.js';
 import { bindSiteGuide, siteGuideView } from './site-guide.js';
@@ -273,9 +272,10 @@ function loadRaceReplay(s) {
   // Never play the last race's recording while this one loads.
   if (raceReplayKey !== key) { raceReplayData = undefined; raceReplayKey = undefined; }
   raceReplayLoading = key;
-  api('/' + s.code + '/race-replay').then(data => {
+  // The replay helpers (and the stunt poses they use) load only with a recording, never on the home screens.
+  Promise.all([api('/' + s.code + '/race-replay'), import('./race-replay.js')]).then(([data, { replayTimeline, replayRacers }]) => {
     if (raceReplayLoading !== key) return;
-    raceReplayData = { data, timeline: replayTimeline(data) };
+    raceReplayData = { data, timeline: replayTimeline(data), racers: replayRacers };
     raceReplayKey = key;
   }).catch(() => {
     // Try again a little later (up to four times); meanwhile the track shows the final positions.
@@ -432,7 +432,7 @@ function updateQuizRaceVisuals() {
     }
     if(loaded){
       const {at,slow}=loaded.timeline.at(play);
-      const racers=replayRacers(loaded.data,at);
+      const racers=loaded.racers(loaded.data,at);
       const reducedReplay=matchMedia('(prefers-reduced-motion: reduce)').matches;
       raceTrackView?.update(racers,loaded.data.length,0,reducedReplay,at);
       const set=(selector,text)=>{const item=app.querySelector(selector);if(item&&item.textContent!==String(text))item.textContent=String(text);};

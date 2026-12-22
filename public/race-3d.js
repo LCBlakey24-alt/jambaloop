@@ -953,7 +953,7 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
     return {
       calls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
       geometries: renderer.info.memory.geometries, textures: textures.size, textureBytes: Math.round(textureBytes),
-      programs: renderer.info.programs?.length ?? 0, scale: renderer.getPixelRatio(),
+      programs: renderer.info.programs?.length ?? 0, scale: renderer.getPixelRatio(), detail: quality.detail, shown,
       buffer: [renderer.domElement.width, renderer.domElement.height], karts: cars.size, kartsInFrame: inFrame, breakdown,
     };
   }
@@ -977,7 +977,7 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
     update(players, trackLength, msAhead = 0, _reduced = false, sim) {
       if (lost || !container?.isConnected) return false;
       // Until the 3D circuit is ready the flat track keeps drawing (false), and this is the moment to warm up with.
-      if (!shown) { pending = [players, trackLength, msAhead, sim]; if (!warming) warmUp(); return false; }
+      if (!shown) { pending = [players, trackLength, msAhead, sim]; if (!warming) warmUp().catch(() => { /* the flat track keeps drawing */ }); return false; }
       // Pausing the server clock also pauses full-speed drawing. A slow refresh
       // lets newly loaded track props appear while the host is holding the race.
       const now = performance.now();

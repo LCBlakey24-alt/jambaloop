@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { modes } from '../public/game-config.js';
 import { explainer, demoView } from '../public/learning.js';
-import { awaitingRecording, filmModeIds, hasFilm, musicFor, titleStingFor } from '../public/game-media.js';
+import { awaitingRecording, filmModeIds, hasFilm, hasNarratedGuide, musicFor, titleStingFor } from '../public/game-media.js';
 import {duoRecordings} from '../public/duo-recordings.js';
-import {outdatedFilms} from '../public/outdated-recordings.js';
+import {outdatedFilms, playableTake} from '../public/outdated-recordings.js';
+import {launcherPreview} from '../public/home-launcher.js';
+import {guideForRoom, hasRecordedGuide} from '../public/guide-show.js';
 import {filmPlayer} from '../public/game-film.js';
 
 test('every setup has written rules and only published films advertise playable media', () => {
@@ -76,4 +78,36 @@ test('Bloodmoon explains private hunches, the optional faction challenge and its
   assert.match(practice(1), /abstain/i);
   assert.match(practice(2), /a tie banishes nobody/i);
   assert.doesNotMatch(practice(2), /data-action="demo-answer"/);
+});
+
+test('six superseded explainers keep their media off and offer current rules in both preview entry points', () => {
+  const withdrawn = {
+    quizrace: [/In Quiz Race, streaks of 3 and 5/, /Symbol Dash, they are 10 and 15/, /Nudge a nearby rival/],
+    gridgambit: [/Only you answer for points/, /play along privately for fun/],
+    bluff: [/up to 150/, /100 for escaping/],
+    shade: [/up to 9 a round/],
+    potato: [/one, three or five potatoes/, /fewer turns/, /Fewest catches wins/],
+    debate: [/more than twelve speaks once each/],
+  };
+  for (const [mode, words] of Object.entries(withdrawn)) {
+    assert.equal(hasFilm(mode), false, mode);
+    assert.equal(filmPlayer(mode, mode), '', mode);
+    assert.ok(duoRecordings['guide-' + mode]?.length, mode + ' retains its original recording');
+    assert.equal(playableTake('guide-' + mode), undefined, mode);
+    assert.equal(hasNarratedGuide(mode), false, mode);
+    const guide = guideForRoom({mode, playerCount:6, connected:6});
+    assert.equal(hasRecordedGuide(guide.recordingKey, guide.script), false, mode);
+    const setup = explainer(mode, true);
+    const preview = launcherPreview(mode);
+    assert.doesNotMatch(setup, /<video/);
+    assert.match(setup, /Quick written rules/);
+    assert.doesNotMatch(preview, /data-action="preview-film"/);
+    for (const word of words) {
+      assert.match(setup, word, mode);
+      assert.match(preview, word, mode);
+    }
+  }
+  const crowd = guideForRoom({mode:'debate', playerCount:13, connected:13});
+  assert.match(crowd.script.map(([,text])=>text).join(' '), /one scoring turn/);
+  assert.equal(hasNarratedGuide('debate', false, 13, 13), false);
 });

@@ -205,7 +205,8 @@ async function tapStep(room, pages) {
     if (label === 'react') {
       const controls = await page.locator('.me-react button').evaluateAll(buttons => buttons.map(button => {
         const {top,bottom,left,right,height} = button.getBoundingClientRect();
-        return top >= 0 && bottom <= innerHeight && left >= 0 && right <= innerWidth && height >= 44;
+        // A 44px button reads 43.99999 while the panel is still easing in, so allow for that rounding and no more.
+        return top >= 0 && bottom <= innerHeight && left >= 0 && right <= innerWidth && height >= 43.99;
       }));
       assert.deepEqual(controls, [true,true,true,true,true], 'all timed reactions fit before Playwright can scroll');
     }

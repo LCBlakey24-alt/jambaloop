@@ -125,6 +125,16 @@
 
 /* ------------------------------------------------ Quiz Race 3D circuit --- */
 .race-track-wrap > .race-3d-canvas { position:absolute; inset:0; width:100%; height:100%; display:block; z-index:1; border-radius:inherit; }
+/* The 3D canvas is built and drawn once behind the flat track, then fades in over it (22 December 2026).
+   The flat track is hidden only after the fade, so the TV never shows an empty frame. */
+.race-track-wrap > .race-3d-canvas { opacity:0; pointer-events:none; }
+.race-track-wrap[data-race3d="ready"] > .race-3d-canvas { opacity:1; }
+/* Only at that first reveal: a later re-render of the race screen swaps straight in. */
+.race-track-wrap[data-race3d-fade] > .race-3d-canvas { transition:opacity .45s ease-out; }
+.race-track-wrap[data-race3d-fade] .quiz-race-scene { transition:visibility 0s linear .45s; }
+@media (prefers-reduced-motion: reduce) {
+  .race-track-wrap[data-race3d-fade] > .race-3d-canvas, .race-track-wrap[data-race3d-fade] .quiz-race-scene { transition:none; }
+}
 .race-track-wrap[data-race3d="ready"] .quiz-race-scene { visibility:hidden; }
 .race-track-wrap[data-race3d="ready"]::before { display:none; }
 .race-track-wrap[data-race3d="ready"] .quiz-race-standings { position:relative; z-index:2; }

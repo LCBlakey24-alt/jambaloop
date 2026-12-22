@@ -17,6 +17,7 @@ import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {writeFile} from 'node:fs/promises';
+import {loadavg} from 'node:os';
 import {chromium} from 'playwright';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
 
@@ -158,7 +159,8 @@ try {
     const firstReady = opening.findIndex(f => f.ready);
     const firstDrawn = opening.findIndex(f => f.drew3d);
     const blank = opening.filter((f, i) => i >= firstReady && firstReady >= 0 && !f.flatVisible && i < (firstDrawn < 0 ? Infinity : firstDrawn));
-    const row = {size, throttle, reduced, opening: {...summarise(opening),
+    const stalls = frames.filter(f => f.ms > 500).map(f => f.phase + ':' + Math.round(f.ms));
+    const row = {size, throttle, reduced, load: loadavg().map(v => +v.toFixed(1)), stalls, opening: {...summarise(opening),
         blankFrames: blank.length, blankMs: Math.round(blank.reduce((sum, f) => sum + f.ms, 0)),
         firstDrawMs: firstDrawn >= 0 ? Math.round(opening[firstDrawn].t - opening[0].t) : null},
       race: summarise(frames.filter(f => f.phase === 'race')), replay: summarise(frames.filter(f => f.phase === 'replay')), stats,

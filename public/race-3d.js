@@ -617,7 +617,8 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
   let nextCrowdUpdate=0;
   function placeCrowd(time) {
     // Only their vertical translation changes. Keep the race camera at its native refresh rate.
-    if(time<nextCrowdUpdate)return;
+    // The lowest detail step keeps the spectators still: no crowd upload each frame.
+    if(time<nextCrowdUpdate||quality.detail==='low')return;
     nextCrowdUpdate=time+1000/12;
     for(let i=0;i<people.length;i++){
       const person=people[i];
@@ -886,8 +887,7 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
 
   function frame(players, trackLength, msAhead, sim, now) {
     place(players, trackLength, msAhead, sim, now);
-    // The lowest detail step keeps the spectators still: no crowd upload each frame.
-    if (!reducedMotion && quality.detail !== 'low') placeCrowd(now);
+    if (!reducedMotion) placeCrowd(now);
     renderer.render(scene, camera);
   }
 
@@ -910,7 +910,14 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
     frame(...pending, performance.now());
     shown = true;
     lastDraw = -Infinity; // the warm-up frame says nothing about the race's frame rate
-    if (container?.isConnected) container.dataset.race3d = 'ready';
+    if (container?.isConnected) {
+      const revealed = container;
+      revealed.dataset.race3dFade = '';
+      // A style read first, so the canvas starts the fade from transparent.
+      void getComputedStyle(canvas).opacity;
+      revealed.dataset.race3d = 'ready';
+      setTimeout(() => delete revealed.dataset.race3dFade, 700);
+    }
   }
 
   const onLost = event => { event.preventDefault(); lost = true; if (container) delete container.dataset.race3d; };

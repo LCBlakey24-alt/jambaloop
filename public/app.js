@@ -446,8 +446,9 @@ function updateQuizRaceVisuals() {
         if(row.style.order!==String(r.position))row.style.order=r.position;
         crowdRow(row,r.position);
         const percent=Math.min(100,Math.round(100*r.distance/loaded.data.length));
-        const text=row.querySelector('.race-rank-percent');if(text)text.textContent=percent+'%';
-        const meter=row.querySelector('.race-mini-track i');if(meter)meter.style.width=percent+'%';});
+        // Write only what changed: an unchanged write still costs the TV a style and layout pass every frame.
+        const text=row.querySelector('.race-rank-percent');if(text&&text.textContent!==percent+'%')text.textContent=percent+'%';
+        const meter=row.querySelector('.race-mini-track i');if(meter&&meter.style.width!==percent+'%')meter.style.width=percent+'%';});
     }
     raceAnimationFrame=requestAnimationFrame(updateQuizRaceVisuals);
     return;
@@ -479,13 +480,15 @@ function updateQuizRaceVisuals() {
   }
   // Standings rows exist on the broadcast only; phones spend their frame budget on driving.
   const rows=session.host ? app.querySelectorAll('[data-race-rank]') : [];
-  rows.forEach(row=>{const r=snapshot.racers.find(racer=>racer.id===row.dataset.raceRank);if(!r)return;
-    const rank=row.querySelector('.race-position');if(rank)rank.textContent=r.position;
+  const byId=rows.length?new Map(snapshot.racers.map(racer=>[racer.id,racer])):undefined;
+  rows.forEach(row=>{const r=byId.get(row.dataset.raceRank);if(!r)return;
+    // Write only what changed: an unchanged write still costs the TV a style and layout pass every frame.
+    const rank=row.querySelector('.race-position');if(rank&&rank.textContent!==String(r.position))rank.textContent=r.position;
     if(row.style.order!==String(r.position))row.style.order=r.position;
     crowdRow(row,r.position);
     const percent=Math.min(100,Math.round(100*r.distance/snapshot.length));
-    const text=row.querySelector('.race-rank-percent');if(text)text.textContent=percent+'%';
-    const meter=row.querySelector('.race-mini-track i');if(meter)meter.style.width=percent+'%';
+    const text=row.querySelector('.race-rank-percent');if(text&&text.textContent!==percent+'%')text.textContent=percent+'%';
+    const meter=row.querySelector('.race-mini-track i');if(meter&&meter.style.width!==percent+'%')meter.style.width=percent+'%';
     // Shield up, turbo just earned, tucked in a slipstream.
     const status=row.querySelector('.race-rank-status'),badges=(r.shield?' 🛡':'')+(r.turbo?' 🚀':'')+(r.slip?' ≋':'');
     if(status&&status.textContent!==badges)status.textContent=badges;

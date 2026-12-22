@@ -5,8 +5,8 @@ export function debateView(state,{host,canControl,escape,icons}){
  const {party:p,phase}=state;
  if(!p)return '';
  if(phase==='finished')return `<section class="game-panel debate-stage"><h1>Final verdict</h1>${partyFinale(state,{host,escape,winner:true})}
-   ${host?`<ol>${state.players.map(player=>`<li>${escape(player.name)} · ${player.score} pts</li>`).join('')}</ol>`:''}
-   ${canControl?replayButtons(state,icons):''}</section>`;
+   ${host?`<ol class="debate-final-board">${state.players.map(player=>`<li><b>#${state.players.findIndex(other=>other.score===player.score)+1}</b><span>${escape(player.name)}</span><strong>${player.score} ${player.score===1?'pt':'pts'}</strong></li>`).join('')}</ol>`:''}
+   ${canControl?`<div class="actions debate-final-actions">${replayButtons(state,icons)}</div>`:''}</section>`;
 
  const {premise,choices}=p.scenario ?? {premise:p.topic[0],choices:p.topic.slice(1,3)};
  const pitch=phase==='debate-first'||phase==='debate-second';

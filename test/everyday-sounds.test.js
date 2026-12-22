@@ -7,7 +7,10 @@ const names = owed => owed.map(([name]) => name);
 /** Just enough of an element for closest(): the selectors it, or something around it, matches. */
 const press = (...matches) => ({ closest: list => list.split(',').map(part => part.trim()).some(part => matches.includes(part)) || null });
 
-test('every everyday effect is a recording we ship', () => {
+test('every everyday effect is a recording we ship, fetched when Sound comes on', () => {
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  const preload = app.match(/function startSound\(\) \{[\s\S]*?preloadSfx\(sound, \[([^\]]*)\]/)[1];
+  for (const name of everydaySfx) assert.ok(preload.includes(`'${name}'`), name + ' is ready before it is needed');
   for (const name of everydaySfx) assert.ok(existsSync(new URL(`../public/audio/sfx/${name}.mp3`, import.meta.url)), name);
 });
 

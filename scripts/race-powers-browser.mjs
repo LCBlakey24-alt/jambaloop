@@ -2,6 +2,7 @@
 // only land when a rival is alongside. The TV's commentator calls the hit.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {soundOn} from './sound-on.mjs';
 const site=process.env.SITE||'http://127.0.0.1:32000';
 // This suite exercises the real-time controls and commentary on the fallback circuit.
 // The separate Symbol Dash and driver-camera suites check both WebGL renderers.
@@ -32,7 +33,7 @@ try{
       if([...document.querySelectorAll('.race-rank-status')].some(node=>node.textContent.includes('🛡')))window.racePowerCalls.shield=true;
     }).observe(document.body,{subtree:true,childList:true,characterData:true});
   });
-  await tv.locator('[data-action="sound"]').waitFor({timeout:15000});await tv.locator('[data-action="sound"]').click();
+  await soundOn(tv);
   const phone=await open(players[0].key,false,{viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
   const s=await snap(host);
   await api.request.post(site+'/api/rooms/'+code+'/advance',{headers:{'x-game-key':host},data:{game:s.game,phase:s.phase,index:s.index,lobbyVersion:s.lobbyVersion}});

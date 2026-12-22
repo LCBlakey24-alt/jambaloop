@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
+import {soundOn} from './sound-on.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
@@ -11,7 +12,7 @@ const streams=new AbortController();
 try{
   const api=await browser.newContext();
   const quiz={title:'Reactions',questions:Array.from({length:3},(_,i)=>({type:'boolean',prompt:'Reaction question '+(i+1),correct:0}))};
-  const run=async soundOn=>{
+  const run=async loudRoom=>{
     const {code,host}=await (await api.request.post(site+'/api/rooms',{data:{mode:'classic',category:'mixed',count:3,seconds:0,customQuiz:quiz}})).json();
     const players=[];for(const name of ['Ada','Bo','Cy'])players.push(await (await api.request.post(site+'/api/rooms/'+code+'/join',{data:{name}})).json());
     await keepTestSeatsOnline(site,code,players,streams.signal);
@@ -22,8 +23,10 @@ try{
     // The hosts' words are only on screen with subtitles on; these checks read them there.
     await ctx.addInitScript(()=>localStorage.setItem('jambaloop-subtitles','1'));
     const tv=await ctx.newPage();tv.on('pageerror',e=>errors.push(e.message));
+    // Sound is on unless it was turned off, so the quiet room turns it off.
+    if(!loudRoom)await ctx.addInitScript(()=>sessionStorage.setItem('jambaloop-sound','0'));
     await tv.goto(site,{waitUntil:'domcontentloaded'});await tv.locator('[data-action="sound"]').waitFor({timeout:15000});
-    if(soundOn)await tv.locator('[data-action="sound"]').click();
+    if(loudRoom)await soundOn(tv);
     await advance();await tv.locator('.game[data-phase="question"]').waitFor();
     for(const p of players){const s=await snap();await api.request.post(site+'/api/rooms/'+code+'/answer',{headers:{'x-game-key':p.key},data:{game:s.game,index:s.index,option:1}});}
     await advance();await tv.locator('.answers .answer.correct.is-flare').waitFor({timeout:8000});

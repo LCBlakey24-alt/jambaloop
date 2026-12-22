@@ -60,6 +60,8 @@ try{
     const context=await browser.newContext({viewport,...(!isHost?{isMobile:true,hasTouch:true}:{})});
     await context.addInitScript(({code,key,host})=>{
       sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host}));
+      // This TV starts with Sound off, to check that the reveal is silent until it is turned on.
+      sessionStorage.setItem('jambaloop-sound','0');
       window.rulerObservations={cards:[],samples:[],clicks:[]};
       // Observe the actual short triangle click emitted by production sound
       // code. Other melodies, speech and music do not match this oscillator.
@@ -136,7 +138,7 @@ try{
   await tv.page.waitForFunction(()=>Number(document.querySelector('[data-estimate-ruler]')?.dataset.rulerLabelCount)>=5);
   assert.equal(await tv.page.locator('[data-actual-value]').count(),0);
   assert.equal(await tv.page.locator('.so-close-round-winner').count(),0);
-  assert.equal(await tv.page.evaluate(()=>rulerObservations.clicks.length),0,'TV defaults to muted clicks');
+  assert.equal(await tv.page.evaluate(()=>rulerObservations.clicks.length),0,'A TV with Sound off clicks silently');
   await assertFit(tv.page,'individual reveal','[data-action="estimate-reveal-skip"]');
   await tv.page.screenshot({path:'browser-screenshots/so-close-ruler-guesses-1280x720.png'});
   // The existing sound button deliberately rerenders the room. The ruler and

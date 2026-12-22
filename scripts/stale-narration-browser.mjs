@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
+import {soundOn} from './sound-on.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
@@ -82,7 +83,7 @@ try{
   console.log('PASS: switching game in the lobby ends the old introduction');
 
   // 4. Sound on: a host reaction playing when the game is ended stops with it.
-  await tv.locator('[data-action="sound"]').first().click();
+  await soundOn(tv);
   await pick('bluff');
   await tv.locator('.duo-caption').waitFor({timeout:10000});
   await advance();

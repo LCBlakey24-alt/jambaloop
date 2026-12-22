@@ -599,7 +599,9 @@ html.mobile-deck .phone-home-install { width: 100%; }
   html.mobile-deck .game.player-only .game-top .captain-pass-open { width:44px; height:44px; min-width:44px; min-height:44px; padding:0; flex:0 0 44px; justify-content:center; font-size:1.05rem; }
   html.mobile-deck .game.player-only .game-top .captain-pass-open > span:not([aria-hidden]) { display:none; }
 }
-/* On the smallest phones the captain's star, the clock and two buttons leave no room for a name: it was cut to "Cla…". */
-@media (max-width:350px) {
-  html.mobile-deck .game.player-only:not([data-phase="lobby"], [data-phase="finished"]) .game-top:has(.captain-pass-open) .screen-identity { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+/* On a captain's phone the star, the clock and two buttons leave no room for the game's name while a question is
+   running: it was cut to "Cla…" or wrapped to three lines, which pushed Next off the bottom. */
+@media (max-width:440px) {
+  html.mobile-deck .game.player-only .game-top:has(.captain-pass-open):has(.player-timer) .screen-identity { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  html.mobile-deck .game.player-only .game-top:has(.captain-pass-open):has(.player-timer) { justify-content:flex-end; }
 }

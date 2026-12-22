@@ -54,7 +54,6 @@ import { relicAllowedVariants } from './relic-riot-voice.js';
 import { musicFor, titleStingFor } from './game-media.js';
 import { playChiptune, playCue, playTick, playRulerTick, playTowerImpact } from './sound-cues.js';
 import { duckMusic, muteMusicForFilm, playMusic, playSfx, preloadSfx, stopMusic } from './sfx.js';
-import { clockTick, everydaySfx, everydaySounds, pressSound } from './everyday-sounds.js';
 import { bindPickerSwipe, gatherPhone, gatherTv, movePicker, pickerPhone, pickerTv, stepMode } from './lobby-picker.js';
 import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
 import { replyDraftKey, typingProgress, updateTypingProgress, withoutReplyCounts } from './typing-progress.js';
@@ -2000,7 +1999,8 @@ function render(s) {
       : locked ? question.type === 'estimate' ? 'Another guess was closer.' : 'Incorrect.' : 'Question closed.';
     const response = host && !revealed
       ? `<progress id="response-progress" class="response-progress" value="${s.answered}" max="${Math.max(1, responseTarget(s))}" aria-label="Players who answered"></progress>` : '';
-    const promptHelp = !revealed && (!host || special && (s.index === 0 || question.type === 'order')) ? `<p class="question-guide">${host && special ? 'On your phone: ' : ''}${isEstimateShow(s.mode) ? 'Swipe the number wheel or enter a number, then lock in your guess.' : answerGuide(question.type)[1]}</p>` : '';
+    // Lettered buttons need no explaining on a phone: the line under them already says to tap one.
+    const promptHelp = !revealed && special && (!host || s.index === 0 || question.type === 'order') ? `<p class="question-guide">${host && special ? 'On your phone: ' : ''}${isEstimateShow(s.mode) ? 'Swipe the number wheel or enter a number, then lock in your guess.' : answerGuide(question.type)[1]}</p>` : '';
     const passedReveal = revealed && Boolean(s.twist?.passed);
     const playerFeedback = !host && (revealed || locked || sending || eliminated || passed)
       ? `<div class="player-answer-feedback" role="status" data-feedback="${revealed ? won ? 'correct' : passedReveal ? 'passed' : 'incorrect' : eliminated ? 'spectating' : locked ? 'locked' : passed ? 'passed' : 'sending'}">
@@ -2416,7 +2416,7 @@ function updateTimer() {
   timer.closest('.tv-clock, .potato-stage-clock')?.style.setProperty('--clock-fill', `${fraction * 100}%`);
   clockTension(timer.closest('.game'), { fraction, remaining, paused: Boolean(state.pausedAt), live: state.phase === 'question' });
   // A tick each second through the last ten on the TV, sharper in the last five, in every game with a clock.
-  const tick = session?.host && soundEnabled ? clockTick(state, remaining) : undefined;
+  const tick = session?.host && soundEnabled ? everyday()?.clockTick(state, remaining) : undefined;
   if (tick) {
     const beat = `${state.game}/${state.index}/${state.phase}/${secondsLeft}`;
     if (beat !== lastQuestionTick) { lastQuestionTick = beat; playTick(sound, tick === 'urgent'); }
@@ -2803,9 +2803,12 @@ function readQuestion(next) {
   promptReader.update(enabled && publicPrompt ? publicPrompt(next) : undefined, { enabled, expires: next?.ends });
 }
 
+/** The everyday sounds (everyday-sounds.js), fetched with Sound: phones, which stay silent, never load them. */
+const everyday = () => onDemand.module('everyday-sounds');
 /** Everything that begins with Sound: the effects are fetched and the room's music starts. */
 function startSound() {
-  preloadSfx(sound, [...everydaySfx, 'fanfare', 'cheer', 'bell', 'wheel', 'sizzle', 'dice-shake', 'dice-throw-1', 'dice-throw-2', 'card-slide']);
+  onDemand.prefetch('everyday-sounds');
+  preloadSfx(sound, ['ui-click', 'ui-tap', 'ui-switch', 'sketch-ding', 'lockin', 'reveal', 'correct', 'wrong', 'whoosh', 'drumroll', 'card-place-1', 'bank-coins', 'fanfare', 'cheer', 'bell', 'wheel', 'sizzle', 'dice-shake', 'dice-throw-1', 'dice-throw-2', 'card-slide']);
   if (!state) return playMusic('lobby');
   roomMusic(state);
   updateRacingSound(undefined, state);
@@ -2865,7 +2868,7 @@ function paintHomeSound() {
 let lastTap = 0;
 document.addEventListener('click', event => {
   if (!soundEnabled || !soundScreen()) return;
-  const owed = pressSound(event.target);
+  const owed = everyday()?.pressSound(event.target);
   if (owed) playSfx(sound, owed[0], { volume: owed[1] });
 }, true);
 document.addEventListener('keydown', event => {
@@ -2899,7 +2902,7 @@ function soundMoments(before, next) {
   // Each game's own effects: card events, reveals and counts the TV already shows.
   for (const [name, volume, at] of gameSfxFor(before, next)) playSfx(sound, name, { volume, at });
   // And the everyday ones: joining, readying up, answers going in, results.
-  for (const [name, volume, at] of everydaySounds(before, next)) playSfx(sound, name, { volume, at });
+  for (const [name, volume, at] of everyday()?.everydaySounds(before, next) ?? []) playSfx(sound, name, { volume, at });
   if (!moved) return;
   if (before.phase === 'lobby' && gameSfx[next.mode]) preloadSfx(sound, gameSfx[next.mode]);
   // The first question arrives under the title sting, so no whoosh there.

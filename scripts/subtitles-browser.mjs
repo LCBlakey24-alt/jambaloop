@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
+import {soundOn} from './sound-on.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
@@ -56,7 +57,7 @@ try{
   console.log('PASS: a recorded host line plays without words until Subtitles is pressed');
 
   // 2. The lobby toolbar has room for it: one row, clear of the title, with Sound on (its fullest).
-  await tv.locator('[data-action="sound"]').click();
+  await soundOn(tv);
   await tv.locator('[data-action="read-aloud"]').waitFor();
   for(const [width,height] of [[1024,600],[1280,720],[1920,1080]]){
     await tv.setViewportSize({width,height});

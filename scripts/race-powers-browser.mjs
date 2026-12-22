@@ -1,4 +1,4 @@
-// Quiz Race power-ups on a phone: a boost armed for the next answer, and nudges that
+// Symbol Dash power-ups on a phone: a boost armed for the next symbol, and shoves that
 // only land when a rival is alongside. The TV's commentator calls the hit.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -10,7 +10,7 @@ const errors=[];
 const presence=new AbortController();
 try{
   const api=await browser.newContext();
-  const {code,host}=await (await api.request.post(site+'/api/rooms',{data:{mode:'quizrace',category:'mixed',count:5,seconds:0,format:'choice',raceLength:'long'}})).json();
+  const {code,host}=await (await api.request.post(site+'/api/rooms',{data:{mode:'quizrace',category:'mixed',count:5,seconds:0,format:'choice',raceLength:'long',raceQuestionSeconds:0}})).json();
   const players=[];for(const name of ['Ada','Bo'])players.push(await (await api.request.post(site+'/api/rooms/'+code+'/join',{data:{name}})).json());
   const snap=async key=>(await api.request.get(site+'/api/rooms/'+code,{headers:{'x-game-key':key}})).json();
   const open=async(key,isHost,options)=>{const ctx=await browser.newContext(options);await ctx.addInitScript(({code,key,isHost})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:isHost})),{code,key,isHost});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(site,{waitUntil:'domcontentloaded'});return p;};
@@ -39,7 +39,7 @@ try{
   const ram=phone.locator('.race-power.is-ram'); const boost=phone.locator('.race-power.is-boost');
   await ram.waitFor({timeout:20000});
   await phone.waitForFunction(()=>!document.querySelector('.race-power.is-ram')?.disabled,null,{timeout:15000});
-  assert.match(await ram.innerText(),/Bo is alongside · 3 left/,'side by side off the line: Bo is alongside');
+  assert.match(await ram.innerText(),/3 left · hit Bo/,'side by side off the line: Bo is alongside');
   await phone.screenshot({path:'browser-screenshots/race-powers-phone.png'});
   // Race commentary intentionally leaves five seconds after a call before a hit
   // can be announced. The opening line must also have left the narration channel.
@@ -48,20 +48,34 @@ try{
   await ram.click();
   await phone.waitForFunction(()=>/2 left/.test(document.querySelector('.race-power.is-ram')?.innerText??''),null,{timeout:8000});
   assert.equal((await snap(players[0].key)).race.own.rams,2);
-  assert.equal((await snap(players[1].key)).race.own.rammedBy,'Ada','Bo is told who nudged them');
+  assert.equal((await snap(players[1].key)).race.own.rammedBy,'Ada','Bo is told who shoved them');
   await tv.waitForFunction(()=>window.racePowerCalls.ram,null,{timeout:12000});
-  console.log('PASS: Ada nudges Bo from her phone; Bo is slowed and told; Vince is on commentary');
-  // The boost is armed for the next question, and stays armed until that question is answered.
+  console.log('PASS: Ada shoves Bo from her phone; Bo is slowed and told; Vince is on commentary');
+  // Every tap redraws the phone. The notes under the powers must be there in every frame, not only after the next update.
+  await phone.evaluate(()=>{
+    window.blankNotes=0;window.noteFrames=0;
+    const look=()=>{const notes=[...document.querySelectorAll('.race-power [data-power-note]')];if(notes.length){window.noteFrames++;if(notes.some(note=>!note.textContent))window.blankNotes++;}window.noteWatch=requestAnimationFrame(look);};
+    look();
+  });
+  for(let tap=0;tap<4;tap++){
+    const id=await phone.locator('.race-question').getAttribute('data-question-id');
+    await phone.locator('.race-symbol-tile:enabled').first().click();
+    await phone.waitForFunction(id=>document.querySelector('.race-question')&&document.querySelector('.race-question').dataset.questionId!==id,id,{timeout:8000});
+  }
+  const notes=await phone.evaluate(()=>{cancelAnimationFrame(window.noteWatch);return {blank:window.blankNotes,frames:window.noteFrames};});
+  assert.ok(notes.frames>10);assert.equal(notes.blank,0,'the power notes never blink after a tap: '+JSON.stringify(notes));
+  console.log('PASS: the notes under the powers stay put while the player taps');
+  // The boost is armed for the next symbol, and stays armed until that symbol is tapped.
   await boost.click();
   await phone.waitForFunction(()=>document.querySelector('.race-power.is-boost')?.disabled&&/ARMED/.test(document.querySelector('.race-power.is-boost').innerText),null,{timeout:8000});
   const armed=await snap(players[0].key);
   assert.equal(armed.race.own.armed,true);
   assert.equal(armed.race.own.boosts,1,'one of the two boosts is spent');
   assert.equal((await snap(host)).race.racers.find(r=>r.name==='Ada').armed,true,'the TV knows, so the kart can glow');
-  console.log('PASS: the boost arms for the next answer');
+  console.log('PASS: the boost arms for the next symbol');
   // Shield: once per race, and it counts down on the button.
   const shield=phone.locator('.race-power.is-shield');
-  assert.match(await shield.innerText(),/Blocks nudges for 6s/);
+  assert.match(await shield.innerText(),/Blocks for 6s/);
   await shield.click();
   await phone.waitForFunction(()=>/Up · \d+s/.test(document.querySelector('.race-power.is-shield')?.innerText??''),null,{timeout:8000});
   assert.equal((await snap(players[0].key)).race.own.shields,0);

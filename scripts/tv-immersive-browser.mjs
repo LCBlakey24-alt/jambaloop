@@ -1,6 +1,6 @@
 // Immersive TV: the game owns the screen once play starts. Checks hidden
 // chrome (summoned by mouse or keyboard), large question type, full-height 3D
-// stages, the 3D Quiz Race circuit and its SVG fallback without WebGL.
+// stages, the 3D Symbol Dash circuit and its SVG fallback without WebGL.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
@@ -79,7 +79,7 @@ try{
       .catch(()=>assert.fail('the flat race scene is hidden once the 3D circuit is showing'));
     await tv.screenshot({path:'browser-screenshots/tv-race-3d-1920x1080.png'});
     await tv.context().close();
-    console.log('PASS: 3D Quiz Race circuit on the TV');
+    console.log('PASS: 3D Symbol Dash circuit on the TV');
   }
 }finally{ await browser.close(); }
 

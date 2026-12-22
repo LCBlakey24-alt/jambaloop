@@ -18,7 +18,7 @@ const modeName = id => modes.find(([key]) => key === id)?.[1] ?? id;
 const room = (mode, overrides = {}) => ({
   code: '123456', game: 1, mode, total: questionCounts(mode, 'choice', 'mixed')[0], seconds: 20, connected: 6, playerCount: 6,
   readyCount: 0, isCaptain: true, playStyle: defaultPlayStyle(mode), teamCount: 2, boardLength: 24,
-  format: ['soclose', 'wayoff'].includes(mode) ? 'estimate' : 'choice', raceStyle: mode === 'quizrace' ? 'quiz' : undefined,
+  format: ['soclose', 'wayoff'].includes(mode) ? 'estimate' : 'choice', raceStyle: mode === 'quizrace' ? 'symbols' : undefined,
   raceLength: 'medium', raceTrack: 'neon', raceDifficulty: 'mixed', players: [], teamPreview: [], player: { name: 'Ada', ready: false },
   captainName: 'Ada', joinUrl: 'https://example.test/?join=123456', qr: '', ...overrides,
 });
@@ -77,11 +77,10 @@ test('team wording only where the game has teams, sides or a team option', () =>
 test('the facts date shows only in games that ask factual questions', () => {
   const facts = /Facts checked to \d{1,2} [A-Z][a-z]+ \d{4}/;
   for (const view of [tv, phone]) {
-    for (const mode of ['dontlook', 'brain', 'bloodmoon', 'shade', 'samepage', 'sketch', 'punchline', 'cards', 'bluff', 'tracks', 'topanswers', 'debate']) {
+    for (const mode of ['dontlook', 'brain', 'bloodmoon', 'shade', 'samepage', 'sketch', 'punchline', 'cards', 'bluff', 'tracks', 'topanswers', 'debate', 'quizrace']) {
       assert.doesNotMatch(view(mode), facts, `${mode} has no facts to check`);
     }
-    assert.doesNotMatch(view('quizrace', { raceStyle: 'symbols' }), facts, 'Symbol Dash only matches symbols');
-    for (const mode of ['classic', 'wheel', 'board', 'dice', 'knockout', 'showdown', 'quizrace', 'soclose', 'wayoff', 'catchup', 'potato', 'spotlight', 'rare']) {
+    for (const mode of ['classic', 'wheel', 'board', 'dice', 'knockout', 'showdown', 'soclose', 'wayoff', 'catchup', 'potato', 'spotlight', 'rare']) {
       assert.match(view(mode), facts, `${mode} asks factual questions`);
     }
     assert.doesNotMatch(view('classic', { quizTitle: 'Our quiz' }), facts, 'a room’s own quiz is not ours to date');
@@ -97,7 +96,7 @@ test('Start and Continue name the right thing for every game', () => {
     const expected = ['board', 'quizrace'].includes(mode) ? 'Start race' : partyModes.includes(mode) ? 'Start game' : 'Start quiz';
     assert.equal(start(mode), expected, mode);
   }
-  assert.equal(start('quizrace'), 'Start race', 'Quiz Race is a race');
+  assert.equal(start('quizrace'), 'Start race', 'Symbol Dash is a race');
   const scoreBreak = mode => scoreBreakView({ ...room(mode), scoreBreak: { number: 3, starts: 0, entries: [] } },
     { host: false, canControl: true, escape, icons: () => '' });
   assert.match(scoreBreak('board'), /data-action="advance">Continue race/);
@@ -110,18 +109,18 @@ test('Start and Continue name the right thing for every game', () => {
 test('practice is offered only where it fits: no quiz-style practice in games it does not match', () => {
   // Bloodmoon, Fork in the Tracks and Floor Time have their own walk-through of the current rules (written on
   // the continuation branch after PR #145), so they keep "Try a practice round" below.
-  const none = ['dontlook', 'shade', 'catchup', 'samepage', 'sketch', 'spotlight', 'soclose', 'wayoff', 'moreless'];
+  const none = ['dontlook', 'shade', 'catchup', 'samepage', 'sketch', 'spotlight', 'soclose', 'wayoff', 'moreless',
+    'quizrace']; // Symbol Dash has no questions to practise.
   for (const mode of none) {
     assert.doesNotMatch(tv(mode), /data-action="practice"|Practice answers|Try a practice round/, `${mode} has no practice button`);
     assert.equal(practicePlan(room(mode)), undefined, mode);
   }
-  assert.doesNotMatch(tv('quizrace', { raceStyle: 'symbols' }), /data-action="practice"/, 'Symbol Dash has no questions to practise');
   // A real walk-through of the game itself.
   for (const mode of ['board', 'wheel', 'dice', 'bluff', 'punchline', 'cards', 'rare', 'topanswers', 'brain', 'potato', 'bloodmoon', 'tracks', 'debate']) {
     assert.match(tv(mode), /data-action="practice">Try a practice round</, mode);
   }
   // Question games without a walk-through practise their answers.
-  for (const mode of ['classic', 'knockout', 'showdown', 'quizrace']) assert.match(tv(mode), /data-action="practice">Practice answers</, mode);
+  for (const mode of ['classic', 'knockout', 'showdown']) assert.match(tv(mode), /data-action="practice">Practice answers</, mode);
   // Fork in the Tracks' old walk-through (a vote between two tracks) no longer describes the game.
   assert.doesNotMatch(read('public/learning.js'), /\btracks: \[\s*\['Choose a track'/);
 });
@@ -147,8 +146,7 @@ test('the practice dialog shows only the answer types this room uses', () => {
   }
   // Multiple choice only: never the four types the owner found in Bloodmoon.
   assert.doesNotMatch(render({ types: ['choice'] }), /True or false|Closest number|Put in order/);
-  // Quiz Race asks multiple choice only; Knockout adds its closest-number decider; a saved quiz uses its own types.
-  assert.deepEqual(practicePlan(room('quizrace', { format: 'choice' })).types, ['choice']);
+  // Knockout adds its closest-number decider; a saved quiz uses its own types.
   assert.deepEqual(practicePlan(room('knockout', { format: 'mixed' })).types, ['choice', 'boolean', 'estimate']);
   assert.deepEqual(practicePlan(room('knockout', { format: 'order' })).types, ['choice', 'estimate']);
   assert.deepEqual(practicePlan(room('classic', { format: 'choice', quizTypes: ['order', 'choice'] })).types, ['choice', 'order']);

@@ -9,15 +9,13 @@ import {duoIntros, sharedIntros, spoken} from '../public/duo-intros.js';
 import {launcherPreview} from '../public/home-launcher.js';
 import {playableTake} from '../public/outdated-recordings.js';
 
-test('the Quiz Race cast and transcript skip the outdated driver count and keep the send-off', () => {
-  assert.deepEqual(duoIntros.quizrace.map(([host]) => host), ['max','poppy','vince']);
-  const timings = playableTake('quizrace');
-  assert.equal(timings.length, duoIntros.quizrace.length);
-  assert.equal(timings.at(-1)[0], 6.11);
-  assert.ok(Math.abs(timings.at(-1)[1] - 14.36) < .04);
+test('Symbol Dash is introduced by one presenter from the current script, and no recording of the question race plays', () => {
+  assert.deepEqual(duoIntros.quizrace.map(([host]) => host), ['max','max','max']);
+  assert.ok(duoRecordings.quizrace?.length, 'original introduction remains archived');
+  assert.equal(playableTake('quizrace'), undefined, 'the introduction that names the question race cannot play');
   const preview = launcherPreview('quizrace');
-  assert.match(preview, /Max:.*Start your engines.*Poppy:.*Vince:.*away we go/s);
-  assert.doesNotMatch(preview, /up to twelve drivers/i);
+  assert.match(preview, /Welcome to Symbol Dash!.*First across the line wins!/s);
+  assert.doesNotMatch(preview, /up to twelve drivers|quiz race|right answer/i);
   assert.ok(duoRecordings['guide-quizrace']?.length, 'original guide remains archived');
   assert.equal(playableTake('guide-quizrace'), undefined, 'outdated Symbol Dash guide cannot play');
 });
@@ -72,12 +70,20 @@ test('the TV selects the right source on room entry and cancels shared-seat spee
     stopNarration();
     for (const key of ['Audio','document','window','speechSynthesis','SpeechSynthesisUtterance']) delete globalThis[key];
   });
-  toggleNarration('quizrace', 30);
+  toggleNarration('classic', 30);
   toggleNarration('relicriot', 12);
   stopNarration();
   toggleNarration('relicriot', 13);
-  assert.deepEqual(audio, ['/audio/duo/quizrace.mp3', '/audio/duo/relicriot.mp3']);
+  assert.deepEqual(audio, ['/audio/duo/classic.mp3', '/audio/duo/relicriot.mp3']);
   assert.match(lines[0], /Twelve crews/);
+  stopNarration();
+  // Symbol Dash has no recording of its own yet, so the device voice reads the current words.
+  lines.length = 0;
+  toggleNarration('quizrace', 4);
+  assert.deepEqual(audio, ['/audio/duo/classic.mp3', '/audio/duo/relicriot.mp3']);
+  assert.match(lines[0], /Symbol Dash/);
+  stopNarration();
+  toggleNarration('relicriot', 13);
   assert.equal(narrationPlaying(), 'relicriot');
   assert.ok(endOutlivedNarration({intro:{mode:'relicriot'}, next:{phase:'lobby', mode:'bank'}}));
   assert.equal(narrationPlaying(), undefined);

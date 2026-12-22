@@ -2,7 +2,7 @@
 //  1. on the host's finale the "Game night standings" label wrapped to three lines on a laptop (1366x768, 1440x900)
 //     and ran over the bottom edge of its panel;
 //  2. a phone that joined while the results were showing still said "The current game is underway";
-//  3. a phone that joined during a Quiz Race threw on every update ("could not draw a room update"): the race track
+//  3. a phone that joined during a Symbol Dash race threw on every update ("could not draw a room update"): the race track
 //     was mounted from view code a waiting phone never fetches.
 //   CHROME_BIN=... SITE=http://127.0.0.1:PORT node scripts/finale-shell-browser.mjs
 import assert from 'node:assert/strict';
@@ -115,7 +115,7 @@ for (const mode of ['classic', 'knockout', 'wheel', 'dice']) {
   await phone.close();
 }
 
-// 3. A phone that joins during a Quiz Race waits quietly while the race goes on.
+// 3. A phone that joins during a Symbol Dash race waits quietly while the race goes on.
 {
   const game = await room('quizrace');
   await game.until(s => ['race-countdown', 'race'].includes(s.phase));
@@ -130,11 +130,11 @@ for (const mode of ['classic', 'knockout', 'wheel', 'dice']) {
   const found = [];
   if (phone.errors.length) found.push('errors: ' + [...new Set(phone.errors)].join(' | ').slice(0, 400));
   if (!(await phone.page.locator('.waiting-panel').count())) found.push('the waiting screen went away');
-  if (found.length) { problems.push({ label: 'late joiner during a Quiz Race', found }); await phone.page.screenshot({ path: 'browser-screenshots/finale-shell-late-race.png' }); }
+  if (found.length) { problems.push({ label: 'late joiner during a Symbol Dash race', found }); await phone.page.screenshot({ path: 'browser-screenshots/finale-shell-late-race.png' }); }
   await phone.close();
 }
 
 await browser.close();
 for (const problem of problems) console.log('PROBLEM', problem.label + '\n   ' + problem.found.join('\n   '));
 assert.equal(problems.length, 0, 'the finale and the late joiner’s waiting screen are right');
-console.log('PASS: the standings label is one line on every host screen; a late joiner reads the right message and waits through a Quiz Race without errors');
+console.log('PASS: the standings label is one line on every host screen; a late joiner reads the right message and waits through a Symbol Dash race without errors');

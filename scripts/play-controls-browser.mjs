@@ -113,17 +113,22 @@ try{
  assert.match(await form.locator('#scoring-note').textContent(),/Untimed practice/);
  await save(form);assert.equal((await potato.state()).potatoSeconds,0);
 
- for(const raceStyle of ['quiz','symbols']){
-  const race=await roomFor({...queuedSettings('quizrace','club'),raceStyle,raceQuestionSeconds:0,raceDifficulty:'easy'});
+ // The smallest grid and the largest, untimed, on the smallest phone.
+ for(const [raceDifficulty,tiles] of [['easy',6],['expert',16]]){
+  const race=await roomFor({...queuedSettings('quizrace','club'),raceQuestionSeconds:0,raceDifficulty});
   await race.advance();
   await race.phone.locator('[data-action="race-pass"]').waitFor({timeout:15000});
   const view=await api(race.path,race.seats[0].key);
   assert.equal(view.race.own.question.deadline,0);
+  assert.equal(view.race.own.question.symbols.tiles.length,tiles);
   await fit(race.phone,'[data-action="race-pass"]');
   await race.phone.locator('[data-action="race-pass"]').click();
+  // The tap has to reach the race: the pass is counted and a new symbol arrives.
+  await race.phone.waitForFunction(id=>Number(document.querySelector('.race-question')?.dataset.questionId)>id,view.race.own.question.id,{timeout:8000});
+  assert.equal((await api(race.path,race.seats[0].key)).race.own.passed,1);
   await race.tv.close();await race.phone.close();await race.other.close();
  }
 
  assert.deepEqual(errors,[]);
- console.log('PASS: TV and 320px phone timer settings, 90-second retention, strict topic supply, timed expiry/pause, untimed estimation and Catch Up, source-preserving Rare Find bands, Potato practice, and untimed Quiz Race/Symbol Dash Pass.');
+ console.log('PASS: TV and 320px phone timer settings, 90-second retention, strict topic supply, timed expiry/pause, untimed estimation and Catch Up, source-preserving Rare Find bands, Potato practice, and untimed Symbol Dash Pass.');
 }finally{await browser.close();}

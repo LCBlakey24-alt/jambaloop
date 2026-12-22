@@ -1,4 +1,4 @@
-// Guest commentators: Baz and Clive call Knockout; Vince calls Quiz Race.
+// Guest commentators: Baz and Clive call Knockout; Vince calls Symbol Dash.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 const site=process.env.SITE||'http://127.0.0.1:32000';
@@ -30,7 +30,7 @@ try{
   await ko.tv.waitForFunction(()=>document.querySelector('.duo-caption')?.dataset.host==='clive',null,{timeout:10000});
   console.log('PASS: Baz and Clive call a Knockout round');
 
-  // Quiz Race: Vince calls the start.
+  // Symbol Dash: Vince calls the start.
   const race=await room({mode:'quizrace',category:'mixed',count:5,seconds:0,format:'choice',raceLength:'short'});
   await race.advance();
   await race.tv.waitForFunction(()=>document.querySelector('.duo-caption')?.dataset.host==='vince',null,{timeout:15000});

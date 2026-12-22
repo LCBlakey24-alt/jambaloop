@@ -1,5 +1,7 @@
 # Codex build prompt — Jambaloop Quiz Race
 
+> **Historical.** Racing became Symbol Dash only on 22 December 2026: see [the record](SYMBOL_DASH_ONLY_2026-12-22.md). New races ask no questions.
+
 **Repository:** \`LCBlakey24-alt/jambaloop\`
 
 You are continuing development of an existing browser-based, phone-controlled multiplayer party-games platform. Add **Quiz Race**, a continuous, question-driven race, as a self-contained new game mode. Do not replace or destabilise existing modes.

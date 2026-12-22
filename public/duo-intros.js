@@ -165,9 +165,9 @@ export const duoIntros = {
     ['max', '[dramatic] Do not be holding it when time runs out!'],
   ],
   quizrace: [
-    ['max', '[excited] Start your engines! It\'s Quiz Race!'],
-    ['poppy', '[cheerfully] Let\'s go up to the commentary box. Vince, over to you!'],
-    ['vince', '[fast, excited] Thanks, Poppy! Right answers put your foot down. Wrong answers and passes hit the brakes! [shouting] It\'s lights out... and away we go!'],
+    ['max', '[excited] Start your engines! It\'s Symbol Dash!'],
+    ['max', '[cheerfully] Your phone names a symbol. Find it, tap it, and your kart picks up speed.'],
+    ['max', '[fast, excited] Tap the wrong one and you slow down! [shouting] First across the line wins!'],
   ],
   showdown: showdownIntro,
   samepage: [

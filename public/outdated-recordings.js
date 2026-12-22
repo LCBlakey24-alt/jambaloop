@@ -35,14 +35,17 @@ import { duoRecordings } from './duo-recordings.js';
  * voice credits are out until 26 December.
  */
 // Guide review, 22 December 2026: these films and their matching narrated guides still teach earlier rules.
-// Quiz Race combines styles but says only the quiz streak thresholds (Symbol Dash needs 10/15);
+// The race guide combines two kinds of race but gives only the question race's streaks (Symbol Dash needs 10/15);
 // Grid Gambit omits the non-scoring play-along; Spot the Bluff and Shade omit their large-room scoring caps;
 // Hot Potato describes unrestricted random passes/a single catch; Floor Time says everyone speaks twice
 // even above 12 players. Keep originals for review. Until re-recorded, serve current written rules instead.
-// The short game introductions don't repeat these outdated claims and remain available.
+// The short game introductions don't repeat these outdated claims and remain available, except the race's.
+// Racing became Symbol Dash only later the same day (docs/SYMBOL_DASH_ONLY_2026-12-22.md): both recorded
+// introductions (public/audio/duo/quizrace.mp3 and public/audio/narrator/quizrace.mp3) name the question race and
+// talk about right answers, so neither plays and the device voice reads the current script.
 export const outdatedTakes = Object.freeze(new Set([
   'guide-wheel', 'guide-dice', 'dice', 'guide-marble', 'slamdeck', 'guide-slamdeck',
-  'guide-quizrace', 'guide-gridgambit', 'guide-bluff', 'guide-shade', 'guide-potato', 'guide-debate',
+  'quizrace', 'guide-quizrace', 'guide-gridgambit', 'guide-bluff', 'guide-shade', 'guide-potato', 'guide-debate',
 ]));
 export const outdatedFilms = Object.freeze(new Set([
   'relicriot', 'wheel', 'dice', 'marble', 'slamdeck',
@@ -95,6 +98,22 @@ export const withdrawnFilmCaptions = Object.freeze({
       ['max', '[excited] Let them roll!', 'go'],
     ],
     timings: [[0, 3.63], [3.63, 7.19], [7.19, 12.37], [12.37, 17.48], [17.48, 23.11], [23.11, 27.48], [27.48, 30.67], [30.67, 32.3]],
+  }),
+  // Racing as it was recorded in public/audio/duo/guide-quizrace.mp3 and cut into the film: two kinds of race.
+  quizrace: Object.freeze({
+    words: [
+      ["max", "[excited] This is Quiz Race! Brains on the starting grid.", "title"],
+      ["poppy", "[cheerfully] And up in the commentary box, here is Vince to tell you how it works.", "handover", "Vince"],
+      ["vince", "[excited] Cheers, Poppy! Right then. Every player gets a kart, and everyone races at the same time.", "race"],
+      ["vince", "In quiz play, answer your own questions on your phone. In symbol play, match the target instead. Get it right to speed up.", "answer"],
+      ["vince", "[excited] The faster you answer, the bigger the boost. A wrong answer slams the brakes on.", "speed"],
+      ["vince", "[fast] Tap Boost before your next question. Get it right and that answer is worth double speed. Get it wrong and the boost is gone.", "boost"],
+      ["vince", "[playfully] You get three nudges a race. Tap Nudge when a rival is alongside to slow them down. Nobody there? It is wasted. And one Shield blocks a nudge.", "boost"],
+      ["vince", "[excited] Three right in a row earns another boost. Five in a row, and your kart is on fire!", "speed"],
+      ["vince", "[excited] There is a sprint at the end, so nobody is safe until the chequered flag. First across wins!", "win"],
+      ["vince", "[shouting] Lights out, and away we go!", "go"],
+    ],
+    timings: [[0,3.19],[3.19,7.26],[7.26,12.81],[12.81,21.33],[21.89,27],[27,34.86],[34.86,44.41],[44.41,50.26],[50.26,56.19],[56.19,59.08]],
   }),
 });
 

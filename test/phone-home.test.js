@@ -52,7 +52,7 @@ test('the phone home offers Resume for this phone\'s last room and the QR scan w
     assert.match(legacy, /rotate-ccw/);
     assert.doesNotMatch(legacy, /\/covers\//);
   }
-  assert.match(view, /<small>Quiz Race · Room 482913<\/small>/);
+  assert.match(view, /<small>Symbol Dash · Room 482913<\/small>/);
   assert.match(view, /id="home-player-name"[^>]*value="Ada &#60;3"/, 'the last name used on this phone is filled in');
   assert.doesNotMatch(view, /data-action="recent-rooms"/, 'one room: no list of rooms');
   assert.match(await home({ rooms }), /data-action="recent-rooms">Other rooms<\/button>/);

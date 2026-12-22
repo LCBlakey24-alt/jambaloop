@@ -164,22 +164,23 @@ html.mobile-deck .game[data-mode="quizrace"] {margin:6px auto 24px}
 .race-symbol-target .race-symbol{width:52px;height:52px;flex:none}
 .race-symbol-target strong{font-size:clamp(18px,5vw,26px);text-transform:uppercase}
 .race-symbol-target em{margin-left:auto;font-style:normal;color:#ffbd43;font-variant-numeric:tabular-nums}
-.race-symbol-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
-.race-symbol-grid[data-size="12"]{grid-template-columns:repeat(4,minmax(0,1fr))}
-.race-symbol-grid.is-empty{min-height:150px;border-radius:14px;background:#1b274166}
-.race-symbol-tile.race-answer{aspect-ratio:1;min-height:0;padding:14%;display:block;border-radius:16px;touch-action:manipulation}
+/* One board, one size (22 December 2026). The board keeps its height from the first grid to the last, and between
+   grids, so nothing below it moves after a tap; fewer symbols simply get bigger squares. Columns by count:
+   6 = 3 × 2, 9 = 3 × 3, 12 = 4 × 3, 16 = 4 × 4. --symbol-board is set for each phone shape further down. */
+.race-symbol-grid{display:grid;gap:6px;width:min(100%,420px);height:var(--symbol-board,clamp(194px,36dvh,340px));margin:8px auto;
+  grid-template-columns:repeat(var(--symbol-columns,3),minmax(0,1fr));grid-template-rows:repeat(var(--symbol-rows,3),minmax(0,1fr))}
+.race-symbol-grid[data-size="6"]{--symbol-rows:2}
+.race-symbol-grid[data-size="12"]{--symbol-columns:4}
+.race-symbol-grid[data-size="16"]{--symbol-columns:4;--symbol-rows:4}
+.race-symbol-grid.is-empty{border-radius:14px;background:#1b274166}
+.race-symbol-tile.race-answer{display:grid;place-items:center;min-width:0;min-height:0;padding:clamp(4px,1.2dvh,12px);border-radius:14px;overflow:hidden;touch-action:manipulation}
+.race-symbol-tile.race-answer .race-symbol{min-height:0;max-height:100%}
 .race-symbol-tile.race-answer:active{transform:scale(.94);background:#3d4f78}
 .race-phone.is-symbols .race-phone-foot{margin-top:10px;padding:10px 14px}
-@media (max-height:700px){.race-symbol-grid{gap:7px;margin:8px 0}.race-symbol-target{min-height:50px}.race-symbol-target .race-symbol{width:40px;height:40px}}
-/* Keep the whole phone screen in view: the grid is sized from the screen height, and the speed panel steps aside for it. */
+@media (max-height:700px){.race-symbol-target{min-height:50px}.race-symbol-target .race-symbol{width:40px;height:40px}}
+/* The speed panel steps aside for the board. */
 .race-phone.is-symbols .race-phone-foot{display:none}
-.race-symbol-grid{max-width:46dvh;margin-inline:auto}
-.race-symbol-grid[data-size="6"]{max-width:50dvh}
-.race-symbol-grid[data-size="12"]{max-width:60dvh}
-/* The waiting board between grids is the same shape as the grid, so nothing below it jumps after a tap. */
-.race-symbol-grid.is-empty{min-height:0;aspect-ratio:1}
-.race-symbol-grid.is-empty[data-size="6"]{aspect-ratio:3/2}
-.race-symbol-grid.is-empty[data-size="12"]{aspect-ratio:4/3}
+
 .race-symbol-tile.race-answer:disabled{opacity:1}
 
 /* The action replay on the TV (28 November 2026): a broadcast-style replay strip above the track. */
@@ -264,11 +265,6 @@ body.playing .host-screen[data-mode="quizrace"] .race-results[data-crowd]>div{pa
   .game.player-only[data-mode="quizrace"] .race-phone .race-symbol-target span { font-size:12px; letter-spacing:0; }
   .game.player-only[data-mode="quizrace"] .race-phone .race-symbol-target strong { font-size:16px; }
   .game.player-only[data-mode="quizrace"] .race-phone .race-symbol-target .race-symbol { width:27px; height:27px; }
-  .game.player-only[data-mode="quizrace"] .race-phone .race-symbol-grid {
-    margin:4px auto; gap:4px; max-width:clamp(140px,100dvh - 430px,230px);
-  }
-  .game.player-only[data-mode="quizrace"] .race-phone .race-symbol-grid[data-size="6"] { max-width:clamp(168px,100dvh - 378px,244px); }
-  .game.player-only[data-mode="quizrace"] .race-phone .race-symbol-grid[data-size="12"] { max-width:clamp(188px,135dvh - 584px,280px); }
   .game.player-only[data-mode="quizrace"] .race-phone .race-power { padding:3px 1px; font-size:14px; min-height:44px; }
   .game.player-only[data-mode="quizrace"] .race-phone .race-power small { font-size:11px; }
   .game.player-only[data-mode="quizrace"] .race-phone .race-phone-foot { display:none; }
@@ -288,38 +284,91 @@ body.playing .host-screen[data-mode="quizrace"] .race-results[data-crowd]>div{pa
   .race-phone:has(.race-driver-view) > .race-power-alert { font-size:12px; }
 }
 
-/* Prioritise all answer targets while the live Symbol Dash board is on screen.
-   Keep a fixed footprint from 6 to 12 answers, including the wait between deals. */
-@media (orientation:portrait) and (max-height:820px),
-       (orientation:landscape) and (max-height:460px) {
-  .game.player-only[data-mode="quizrace"] .race-phone.is-symbols:has(.race-symbol-round) {
-    --symbol-tap-size:clamp(44px,10dvh,56px);
+/* The live board on a phone (22 December 2026). Portrait: one column that is exactly as tall as the screen. Everything
+   around the board has a fixed height at any width, the board takes what is left up to square tiles, and any more goes
+   to the view of the road. A message lies over the foot of that view, so it never pushes a button down. */
+.race-phone[data-slowed] .race-symbol-target{border-color:#ff7b72}
+.race-phone[data-slowed] .race-power-alert{color:#ffb0a9}
+@media (orientation:portrait) and (max-width:760px), (orientation:landscape) and (min-width:540px) and (max-height:540px) {
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"]:has(> .race-phone.is-symbols .race-symbol-round) { display:flex; flex-direction:column; height:100%; min-height:0; margin-block:0; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > * { min-width:0; margin-block:0 !important; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-phone-head { grid-area:head; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-team-label { grid-area:team; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-phone-progress { grid-area:progress; display:block; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-driver-view { grid-area:road; height:auto; min-height:0; max-height:none; aspect-ratio:auto; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-powers { grid-area:powers; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-phone-foot { display:none; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-pass { grid-area:skip; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > [data-action="clock"] { grid-area:pause; }
+  .race-phone.is-symbols .race-power b { white-space:nowrap; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-symbol-round { grid-area:board; min-height:0; display:grid; gap:clamp(4px,.8dvh,8px); grid-template-rows:var(--symbol-target) minmax(0,1fr); }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) .race-symbol-target { height:auto; min-height:0; padding-block:2px; line-height:1.1; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) .race-symbol-target :is(span,em) { letter-spacing:.04em; font-size:13px; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) .race-symbol-grid { height:auto; min-height:0; margin-block:0; gap:clamp(4px,.8dvh,8px); }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > :is(.race-pass,[data-action="clock"]) { min-height:44px !important; height:44px; padding:6px 12px !important; font-size:14px !important; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) .race-power small { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; min-height:2.3em; max-height:2.3em; line-height:1.15; overflow-wrap:anywhere; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-power-alert {
+    grid-area:road; z-index:3; align-self:end; justify-self:center; max-width:calc(100% - 100px); min-height:0; margin:0 0 3px !important; padding:3px 8px; border-radius:8px;
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere;
+    background:rgb(16 18 38 / .92); font-size:13px; line-height:1.15; pointer-events:none;
   }
-  .game.player-only[data-mode="quizrace"] .race-phone.is-symbols:has(.race-symbol-round) > .race-phone-progress {
-    height:4px; margin:2px 0;
-  }
-  .game.player-only[data-mode="quizrace"] .race-phone.is-symbols .race-symbol-grid:is([data-size],.is-empty) {
-    grid-template-columns:repeat(4,minmax(44px,1fr));
-    grid-template-rows:repeat(3,var(--symbol-tap-size));
-    width:min(100%,256px); max-width:none; min-height:0; aspect-ratio:auto;
-    gap:4px; margin:4px auto;
-  }
-  .game.player-only[data-mode="quizrace"] .race-phone.is-symbols .race-symbol-tile.race-answer {
-    aspect-ratio:auto; min-height:44px; padding:5px; border-radius:10px;
-  }
-  .game.player-only[data-mode="quizrace"] .race-phone.is-symbols .race-symbol-tile.race-answer svg { max-height:42px; margin:auto; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-power-alert:empty { display:none; }
 }
-@media (orientation:portrait) and (max-height:740px) {
-  body.playing .game.player-only[data-mode="quizrace"] .race-phone.is-symbols:has(.race-symbol-round) > .race-driver-view {
-    height:clamp(46px,11dvh,74px); min-height:46px; max-height:74px; aspect-ratio:auto;
+@media (orientation:portrait) and (max-width:760px) {
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) {
+    --symbol-target:64px; --race-road:clamp(46px,11dvh,110px);
+    flex:1 1 0; min-height:0; display:grid; gap:clamp(4px,.9dvh,12px) 8px; grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:auto auto minmax(var(--race-road),1fr) minmax(0,calc(var(--symbol-target) + 8px + min(100vw - 44px,420px))) auto auto;
+    grid-template-areas:"head head" "progress progress" "road road" "board board" "powers powers" "skip pause";
   }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round):has(> .race-team-label) {
+    grid-template-rows:auto auto auto minmax(var(--race-road),1fr) minmax(0,calc(var(--symbol-target) + 8px + min(100vw - 44px,420px))) auto auto;
+    grid-template-areas:"head head" "team team" "progress progress" "road road" "board board" "powers powers" "skip pause";
+  }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round):not(:has(> [data-action="clock"])) > .race-pass, html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round):not(:has(> .race-pass)) > [data-action="clock"] { grid-column:1 / -1; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round):has(> .race-pass) > [data-action="clock"] { width:auto !important; }
+  .race-phone.is-symbols .race-power { padding:6px 3px; }
+}
+@media (orientation:portrait) and (max-width:760px) and (max-height:700px) { html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) { --symbol-target:50px; } }
+@media (orientation:portrait) and (max-width:760px) and (max-height:600px) { html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) { --symbol-target:38px; } }
+/* A small phone with its browser bars showing: sixteen squares still get 44 px down to a 480 px screen. */
+@media (orientation:portrait) and (max-width:760px) and (max-height:560px) {
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"]:has(> .race-phone.is-symbols .race-symbol-round) { padding-block:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-bottom)); gap:4px; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"]:has(> .race-phone.is-symbols .race-symbol-round) > .game-top { min-height:46px; margin-bottom:0; padding-block:0; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) { --symbol-target:34px; --race-road:46px; padding-block:4px; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-phone-head { min-height:26px; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-phone-head strong { font-size:18px; line-height:1.1; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-phone-head .race-phone-speed { padding-block:2px; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-phone-head .eyebrow { display:none; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) .race-power small { -webkit-line-clamp:1; min-height:1.15em; max-height:1.15em; }
+}
+/* Landscape: the board fills the right-hand column, and the road view fills what is left on the other side.
+   Sixteen squares go six across on a very short screen. */
+@media (orientation:landscape) and (min-width:540px) and (max-height:540px) {
+  .race-phone.is-symbols .race-symbol-grid { --symbol-board:clamp(140px,100dvh - 194px,300px); width:100%; margin:4px 0 0; gap:4px; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"]:has(> .race-phone.is-symbols .race-symbol-round) { padding-block:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom)); }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) {
+    --symbol-target:40px; flex:1 1 0; margin-block:0; min-height:0; gap:4px 13px;
+    grid-template-rows:auto auto minmax(46px,1fr) auto 44px;
+    grid-template-areas:"head board" "progress board" "road board" "powers board" "pause skip"; align-content:stretch; align-items:stretch;
+  }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round):has(> .race-team-label) {
+    grid-template-rows:auto auto auto minmax(46px,1fr) auto 44px;
+    grid-template-areas:"head board" "team board" "progress board" "road board" "powers board" "pause skip";
+  }
+  /* Nothing under the board, or nothing under the powers: the column above has that space too. */
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round):not(:has(> .race-pass)) > .race-symbol-round { grid-row-end:-1; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round):not(:has(> [data-action="clock"])) > .race-powers { grid-row-end:-1; align-self:end; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > [data-action="clock"] { justify-self:start; }
 }
 @media (orientation:landscape) and (min-width:540px) and (max-height:380px) {
-  .game.player-only[data-mode="quizrace"] .race-phone.is-symbols .race-symbol-grid:is([data-size],.is-empty) {
-    grid-template-columns:repeat(6,minmax(44px,1fr));
-    grid-template-rows:repeat(2,var(--symbol-tap-size));
-    width:min(100%,308px);
-  }
+  .race-phone.is-symbols .race-symbol-grid:is([data-size="9"],[data-size="12"],[data-size="16"]) { --symbol-columns:6; }
+  .race-phone.is-symbols .race-symbol-grid:is([data-size="9"],[data-size="12"]) { --symbol-rows:2; }
+  .race-phone.is-symbols .race-symbol-grid[data-size="16"] { --symbol-rows:3; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"]:has(> .race-phone.is-symbols .race-symbol-round) { padding-block:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-bottom)); gap:4px; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"]:has(> .race-phone.is-symbols .race-symbol-round) > .game-top { min-height:46px; margin-bottom:0; padding-block:0; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) { --symbol-target:34px; padding-block:4px; row-gap:3px; }
+  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) .race-power small { -webkit-line-clamp:1; min-height:1.15em; max-height:1.15em; }
 }
 
 /* Also marks a hit when motion is reduced or WebGL is unavailable. */

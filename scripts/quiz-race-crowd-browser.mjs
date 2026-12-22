@@ -1,7 +1,7 @@
-// Quiz Race with a big group (19 December 2026): thirty karts on the TV and a 320px phone.
+// Symbol Dash with a big group (19 December 2026): thirty karts on the TV and a 320px phone.
 // Counts WebGL draw calls per frame on the 3D circuit (Fire TV user agent, SwiftShader) for
 // a field of SIZES (default "12,30"), checks that every name in the standings stays on screen
-// and readable at 720p and 1080p, and that the phone answers without sideways scrolling.
+// and readable at 720p and 1080p, and that the phone's sixteen symbols fit without sideways scrolling.
 // SwiftShader frame times are diagnostic only, not device performance numbers.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
@@ -19,7 +19,7 @@ try {
   for (const size of sizes) {
     const streams = new AbortController();
     const api = await browser.newContext();
-    const created = await api.request.post(site+'/api/rooms',{data:{mode:'quizrace',category:'mixed',count:5,seconds:0,format:'choice',raceLength:'long'}});
+    const created = await api.request.post(site+'/api/rooms',{data:{mode:'quizrace',category:'mixed',count:5,seconds:0,format:'choice',raceLength:'long',raceDifficulty:'expert',raceQuestionSeconds:0}});
     assert.equal(created.status(),201);
     const {code,host} = await created.json();
     const url = site+'/api/rooms/'+code;
@@ -78,11 +78,11 @@ try {
     await tv.waitForFunction(()=>document.querySelector('.game')?.dataset.phase==='race',null,{timeout:30000});
     await phone.locator('.race-phone').first().waitFor({timeout:20000});
     await phone.waitForTimeout(2500); // past the opening splash
-    // A timed question can change to its feedback card between waiting for
-    // the first button and measuring the fourth. Sample one live question atomically.
+    // The next grid can replace this one between waiting for the first symbol
+    // and measuring the last. Sample one live grid atomically.
     const readButtons = requireAnswers => {
       const buttons = [...document.querySelectorAll('.race-answer')];
-      if (requireAnswers && buttons.length !== 4) return false;
+      if (requireAnswers && buttons.length !== 16) return false;
       return {overflowX:document.documentElement.scrollWidth>innerWidth+1,
         answers:buttons.filter(button => {
           const box = button.getBoundingClientRect();
@@ -142,7 +142,7 @@ try {
       assert.ok(shot.canvasHeight >= shot.height*.33,'the circuit keeps at least a third of the screen');
     }
     assert.equal(phoneLayout.overflowX,false,'no sideways scroll on a 320px phone');
-    if (!process.env.FINISH) assert.equal(phoneLayout.answers,4,'all four answers fit across a 320px phone');
+    if (!process.env.FINISH) assert.equal(phoneLayout.answers,16,'all sixteen symbols fit across a 320px phone');
     // FINISH=1 (with the server started with a short RACE_LENGTH_SCALE): the TV results list every racer on one screen.
     if (process.env.FINISH) {
       await tv.setViewportSize({width:1280,height:720});
@@ -175,7 +175,7 @@ try {
     streams.abort();
     await Promise.all([api.close(),tvContext.close(),phoneContext.close()]);
   }
-  console.log('PASS Quiz Race crowd:',results.map(r=>`${r.size} karts ${r.drawCallsMedian} draw calls (max ${r.drawCallsMax})`).join(', '));
+  console.log('PASS Symbol Dash crowd:',results.map(r=>`${r.size} karts ${r.drawCallsMedian} draw calls (max ${r.drawCallsMax})`).join(', '));
 } finally {
   await browser.close();
 }

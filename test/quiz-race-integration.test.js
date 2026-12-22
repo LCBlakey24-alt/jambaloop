@@ -17,14 +17,14 @@ before(async () => {
   assert.ok(origin,'Server did not provide listening address: '+line);
 });
 after(()=>server?.kill());
-const config={mode:'quizrace',format:'choice',category:'general',count:5,seconds:0,raceLength:'short',raceDifficulty:'medium',raceTrack:'neon'};
+const config={mode:'quizrace',format:'choice',category:'mixed',count:5,seconds:0,raceQuestionSeconds:0,raceLength:'short',raceDifficulty:'medium',raceTrack:'neon'};
 async function request(path,body, key, status=200){
   const res=await fetch(origin+'/api/rooms'+path,{method:body===undefined?'GET':'POST',headers:{'content-type':'application/json',...(key?{'x-game-key':key}:{})},body:body===undefined?undefined:JSON.stringify(body)});
   assert.equal(res.status,status,await res.clone().text());
   return res.status===204?undefined:res.json();
 }
 
-test('Quiz Race integrates with rooms, private questions, pause and answer validation',async()=>{
+test('Symbol Dash integrates with rooms, private symbols, pause and answer validation',async()=>{
   const room=await request('',config,undefined,201);
   const path='/'+room.code;
   const alice=await request(path+'/join',{name:'Alex'},undefined,201);
@@ -46,10 +46,11 @@ test('Quiz Race integrates with rooms, private questions, pause and answer valid
   assert.equal(host.phase,'race');
   assert.ok(a.race.own.question);
   assert.equal(b.race.own.question.id,1);
-  assert.ok(a.race.own.question.options.length>=4);
+  assert.equal(a.race.own.question.symbols.tiles.length,9);
   assert.ok(host.race.racers.some(x=>x.distance>0));
   assert.equal(host.race.own,undefined);
   assert.equal(JSON.stringify(host.race).includes(a.race.own.question.prompt),false);
+  assert.equal(JSON.stringify(host.race).includes('tiles'),false);
   assert.equal(b.race.own.question.correct,undefined);
   const q=a.race.own.question;
   await request(path+'/race-answer',{game:1,questionId:q.id,pass:true},alice.key,204);

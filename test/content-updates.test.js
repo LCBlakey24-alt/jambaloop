@@ -26,7 +26,7 @@ test('update labels distinguish factual-bank changes, creative editions and the 
 test('unchanged packs, custom quizzes and games without a changed bank do not inherit an update claim',()=>{
   for(const state of [
     {mode:'classic',quizTitle:'Our own quiz'},
-    {mode:'quizrace',raceStyle:'symbols'},
+    {mode:'quizrace'}, {mode:'quizrace',raceStyle:'symbols'},
     {mode:'rare',rareScoring:'panel'}, {mode:'rare'},
     {mode:'classic',difficulty:'family'}, {mode:'quizrace',difficulty:'challenge'},
     {mode:'classic',format:'boolean'}, {mode:'board',format:'boolean'},

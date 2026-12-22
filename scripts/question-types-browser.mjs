@@ -45,7 +45,7 @@ try{
   // Picking a game with fixed types hides the picker.
   await form.locator('.mode-options label').filter({has:setup.locator('input[name="mode"][value="quizrace"]')}).click();
   assert.equal(await form.locator('input[name="mode"][value="quizrace"]').isChecked(),true);
-  assert.equal(await form.locator('#format-field').isVisible(),false,'Quiz Race uses its own question rules');
+  assert.equal(await form.locator('#format-field').isVisible(),false,'Symbol Dash asks no questions');
   await form.locator('.mode-options label').filter({has:setup.locator('input[name="mode"][value="classic"]')}).click();
   assert.equal(await form.locator('input[name="mode"][value="classic"]').isChecked(),true);
   assert.equal(await form.locator('#format-field').isVisible(),true);

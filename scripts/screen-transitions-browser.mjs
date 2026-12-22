@@ -244,8 +244,8 @@ try {
   await closeScreens(bankTv, ...bankPhones);
   console.log('PASS: a new Bank card enters on TV and phone without keeping an old card');
 
-  // Quiz Race: independent phone questions enter, while the live TV canvas stays owned by the renderer.
-  const race = await room('quizrace', ['Ada', 'Bo'], {raceLength:'long'});
+  // Symbol Dash: each phone's next symbols enter by themselves, while the live TV canvas stays owned by the renderer.
+  const race = await room('quizrace', ['Ada', 'Bo'], {raceLength:'long', raceQuestionSeconds:0});
   await keepTestSeatsOnline(site, race.code, [race.players[1]], streams.signal);
   const raceTv = await screen(race, race.host, true);
   const racer = await screen(race, race.players[0].key, false);
@@ -274,7 +274,7 @@ try {
   await noCanvasMotion(racer);
   await racer.screenshot({path:'browser-screenshots/transitions-quizrace-next-question.png'});
   await closeScreens(raceTv, racer);
-  console.log('PASS: private race questions enter independently and the live TV canvas is preserved');
+  console.log('PASS: private race symbols enter independently and the live TV canvas is preserved');
   assert.deepEqual(errors, [], 'No browser runtime errors');
 } finally {
   streams.abort();

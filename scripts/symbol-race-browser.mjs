@@ -97,6 +97,8 @@ try{
   const size=await phone.evaluate(()=>({doc:document.documentElement.scrollWidth,view:innerWidth}));assert.ok(size.doc<=size.view+1,'no sideways scroll');
   // The grid and powers fit a small phone without the grid being pushed off screen.
   await phone.setViewportSize({width:360,height:640});
+  // The page takes a new screen height on its next frame. Measure that layout, not the moment before it.
+  await phone.waitForFunction(()=>document.documentElement.style.getPropertyValue('--phone-height')==='640px',null,{timeout:8000});
   await phone.locator('.race-symbol-grid [data-action="race-answer"]').first().waitFor({timeout:8000});
   const fit=await phone.evaluate(()=>{const g=document.querySelector('.race-symbol-grid').getBoundingClientRect();return {top:g.top,bottom:g.bottom,height:innerHeight};});
   await phone.screenshot({path:'browser-screenshots/symbol-race-phone-small.png'});

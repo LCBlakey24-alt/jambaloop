@@ -156,14 +156,14 @@ try {
   await send(tv,action(tv,'picker-play'),'configure');
   const configured = await snapshot();
   assert.equal(configured.mode,'gridgambit','the room was configured for the selected game');
-  assert.equal(phaseSeconds(configured,'answer'),20,'the gallery uses the standard question clock');
+  assert.equal(phaseSeconds(configured,'answer'),30,'the gallery uses the standard question clock');
   // This complete-board rehearsal exercises a disconnected driver's grace and manual
   // skip. The separate timed server test covers expiry instead of racing that grace.
   const captain = phones.get('Ada').page;
   await action(captain,'configure').tap();
   const options = captain.locator('#configure-form');
   await options.waitFor();
-  assert.equal(await options.locator('[name="phase-answer-seconds"]').inputValue(),'20');
+  assert.equal(await options.locator('[name="phase-answer-seconds"]').inputValue(),'30');
   await options.locator('[name="phase-answer-enabled"]').selectOption('off');
   await send(captain,options.getByRole('button',{name:'Save settings',exact:true}),'configure',true);
   await options.waitFor({state:'hidden'});

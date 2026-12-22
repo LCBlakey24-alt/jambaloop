@@ -2225,10 +2225,10 @@ function render(s) {
     gameViews.module('main-event-view')?.mainEventLobby(s, (path, command) => api('/' + houseSession.code + path, command, houseSession.key));
   }
   if (racing) {
-    // A tap redraws the phone between two room updates: fill in the power notes now, not with the next one.
-    if (!host) updateRacePowers(app, s);
     raceTrackView?.dispose();
     const svgTrack=mountQuizRaceTrack(app);
+    // A tap redraws the phone between two room updates: fill in the power notes now, not with the next one.
+    if (!host) updateRacePowers(app, s);
     const stageSelector=host ? '.race-track-wrap' : '.race-driver-view';
     const stage=app.querySelector(stageSelector);
     const course=s.race.course??s.raceLength;

@@ -297,6 +297,12 @@
   .game.host-screen[data-mode="edge"] .edge-tv .edge-board li { column-gap:.27em; line-height:1.1; }
   .game.host-screen[data-mode="edge"] .edge-tv .edge-board li small { white-space:nowrap; font-size:.75rem; line-height:1.08; }
   .game.host-screen[data-mode="edge"] .edge-tv .edge-board li .player-avatar { width:1.65em; height:1.65em; }
+  /* From five players, a row is the place, the name and the points. With a face and a drop count as well, two wrapped
+     names pushed sixth place out of the list, and nobody can scroll a TV. */
+  .game.host-screen[data-mode="edge"] .edge-tv .edge-board:has(li:nth-child(5)) li:not(.edge-team-row) { grid-template:auto / 1.4em minmax(0,1fr) auto; }
+  .game.host-screen[data-mode="edge"] .edge-tv .edge-board:has(li:nth-child(5)) li:not(.edge-team-row) > * { grid-row:auto; }
+  .game.host-screen[data-mode="edge"] .edge-tv .edge-board:has(li:nth-child(5)) li:not(.edge-team-row) > :is(.player-avatar,small) { display:none; }
+  .game.host-screen[data-mode="edge"] .edge-tv .edge-board:has(li:nth-child(7)):not(:has(li:nth-child(9))) .edge-name { -webkit-line-clamp:1; overflow-wrap:normal; }
   .game.host-screen[data-mode="edge"] .edge-tv .edge-board-note { line-height:1.16; }
   .game.host-screen[data-mode="edge"] .edge-tv .edge-strip { padding:7px; gap:5px; }
   .game.host-screen[data-mode="edge"] .edge-tv .edge-question { font-size:clamp(1.05rem,3.45dvh,1.25rem); }

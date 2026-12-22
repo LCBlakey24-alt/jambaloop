@@ -81,7 +81,7 @@ try {
       }).map(node => node.textContent.trim()), selector), [], name);
       for (const [width, height] of [shapes[0], shapes.at(-1)]) {
         await page.setViewportSize({width, height});
-        await page.waitForFunction(h => innerHeight === h, height);
+        await page.waitForFunction(h => innerHeight === h && getComputedStyle(document.documentElement).getPropertyValue('--phone-height').trim() === h+'px', height);
         await covered('.end-game-open, .game-top .room-safety-open, .game-top [data-action="leave"], .race-powers button', 'Everything can be tapped with the card up at '+width+'x'+height);
         await page.locator('[data-action="end-game-ask"]').tap();
         await page.locator('.end-game-confirm').waitFor();

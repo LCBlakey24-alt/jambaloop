@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { rollKeys } from './wheel-spinners.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 await mkdir('browser-screenshots', { recursive: true });
@@ -34,7 +35,7 @@ async function room(mode, names = ['Ada', 'Bo', 'Cy']) {
       const s = await state();
       if (wanted(s)) return s;
       const body = { game: s.game, index: s.index };
-      if (s.phase === 'ready') { await api('/' + code + '/roll', { key: host, body }); await pause(3400); }
+      if (s.phase === 'ready') { for (const key of await rollKeys(site, code, host, keys, s)) await api('/' + code + '/roll', { key, body }); await pause(3400); }
       else if (s.phase === 'rolling') await pause(1200);
       else {
         // Everyone answers (each a different option), so Knockout takes lives and the game reaches its end.

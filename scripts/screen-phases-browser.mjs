@@ -13,6 +13,7 @@ import { queuedSettings } from '../public/night-settings.js';
 import { keepTestSeatsOnline } from './keep-test-seats.mjs';
 import { hasProblem, inspectCovered, inspectScreen } from './screen-checks.mjs';
 import { allowed } from './screen-allowances.mjs';
+import { rollKeys } from './wheel-spinners.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const only = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
@@ -96,7 +97,8 @@ for (const mode of games) {
   const question = mode === 'quizrace' ? 'race' : 'question';
   const roll = async s => {
     const body = { game: s.game, index: s.index };
-    const rolled = await api('/' + code + '/roll', { key: host, body });
+    let rolled;
+    for (const key of await rollKeys(site, code, host, keys, s)) rolled = await api('/' + code + '/roll', { key, body });
     if (rolled.status === 409) { await api('/' + code + '/board-path', { key: host, body: { ...body, path: 'power' } }); await api('/' + code + '/roll', { key: host, body }); }
     await pause(3200);
   };

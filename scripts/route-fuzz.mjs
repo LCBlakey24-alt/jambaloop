@@ -135,7 +135,7 @@ async function playMode(mode) {
     const after = (await call(path, host, undefined, 'GET')).data;
     if (after?.phase === 'ready') await call(path + '/roll', host, stamps(after));
     else { const moved = await call(path + "/advance", host, {...stamps(after)}); if (moved.status >= 400 && stuck > 4) console.log("ADVANCE", mode, after.phase, moved.status, JSON.stringify(moved.data)); }
-    await delay(after?.phase === 'rolling' || after?.phase?.startsWith('race') ? 700 : 30);
+    await delay(after?.phase === 'rolling' && mode === 'wheel' ? 3000 : after?.phase === 'rolling' || after?.phase?.startsWith('race') ? 700 : 30);
     const end = (await call(path, host, undefined, 'GET')).data;
     const moved = end?.revision + ':' + end?.phase + ':' + end?.index;
     stuck = moved === before ? stuck + 1 : 0;

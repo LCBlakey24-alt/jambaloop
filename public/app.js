@@ -3178,6 +3178,9 @@ const refitQuestion = () => { cancelAnimationFrame(questionRefit); questionRefit
 }); };
 addEventListener('resize', refitQuestion);
 document.fonts?.addEventListener?.('loadingdone', refitQuestion);
+// Moving to a number field stops the wheel before the first digit: typing into a field the wheel is still
+// rewriting would put the new digits on the end of its number.
+document.addEventListener('focusin', event => { if (event.target.matches?.('[data-number]')) stopRulerCoast(); });
 document.addEventListener('input', event => {
   if (event.target.matches('#bluff-form textarea')) { partyReply = event.target.value; keepReplyDraft(state, partyReply); }
   if (event.target.id === 'topic-search') {

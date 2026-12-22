@@ -159,6 +159,11 @@ try{
   await flick();
   const released=await value(ada);
   await ada.waitForFunction(from=>Number(document.querySelector('.so-close-editor [data-number]').value)>from,released,{timeout:3000});
+  // Reaching the field without a tap (a keyboard or a remote) stops the wheel too, before anything is typed.
+  await number.focus();
+  const focused=await value(ada);
+  await ada.waitForTimeout(700);
+  assert.equal(await value(ada),focused,'Moving to the number field stops the coasting wheel');
   await number.fill('42');
   await ada.waitForTimeout(700);
   assert.equal(await value(ada),42,'A typed number stays exactly as typed while the wheel was coasting');

@@ -31,7 +31,7 @@ The rule lives in `so-close-scoring.js`. Points stay on the server until the res
 
 ## Also fixed: the wheel changed typed numbers
 
-After a flick, the number wheel coasts for about a second. Typing a number or tapping an arrow in that time did not stop it, so 42 could become 5,042 and be locked in. Any touch, typing or arrow now stops the wheel. This applied to every game with the number wheel.
+After a flick, the number wheel coasts for about a second. Typing a number or tapping an arrow in that time did not stop it, so 42 could become 5,042 and be locked in. Any touch, typing or arrow now stops the wheel, and so does moving to the number field with a keyboard or remote. This applied to every game with the number wheel.
 
 ## Sound
 

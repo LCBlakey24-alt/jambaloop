@@ -67,9 +67,23 @@ export async function inspectScreen(page, { kind = 'tv', extra = false } = {}) {
     // text is meant to be shortened and ends in an ellipsis, so it does not count.
     const cut = [...game.querySelectorAll('*')].filter(element => {
       if (element.scrollHeight <= element.clientHeight + 6 || element.clientHeight < 24) return false;
+      // A closed drawer still reports the size of what is inside it.
+      if (element.closest('details:not([open])') && !element.closest('summary')) return false;
       const style = getComputedStyle(element);
       // Nobody scrolls a TV, so a scrolling box that holds more than it shows has cut its contents off there too.
       if (!['hidden', 'clip', ...(kind === 'tv' ? ['auto', 'scroll'] : [])].includes(style.overflowY) || style.webkitLineClamp !== 'none' || style.position === 'fixed') return false;
+      // An overflow no bigger than the box's own bottom padding hides nothing when everything drawn still ends inside it.
+      const padding = parseFloat(style.paddingBottom) || 0;
+      if (element.scrollHeight - element.clientHeight <= padding) {
+        const edge = element.getBoundingClientRect().top + element.clientTop + element.clientHeight + 1;
+        const words = document.createRange();
+        const past = [...element.querySelectorAll('*')].some(child => {
+          if (!visible(child)) return false;
+          words.selectNodeContents(child);
+          return child.getBoundingClientRect().bottom > edge || [...words.getClientRects()].some(rect => rect.bottom > edge);
+        });
+        if (!past) return false;
+      }
       return visible(element) && shown(element) && onScreen(element.getBoundingClientRect()) && element.textContent.trim().length > 0;
     }).filter((element, index, all) => !all.some(other => other !== element && element.contains(other)))
       .map(element => ({ where: name(element), over: element.scrollHeight - element.clientHeight }));

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
@@ -70,4 +71,19 @@ test('a team player\'s finish shows the team result first', () => {
   assert.match(playerFinish({...state, teamWinners:[1]}), /Won/);
   assert.match(playerFinish({...state, teamWinners:[0, 1]}), /Joint/);
   assert.match(playerFinish({...state, mode:'board', teamWinners:[0]}), /Not this time/);
+});
+// Board Race's card read "YOUR TEAM / Not this time / your team", and called a solo racer a team.
+test('a losing Board Race finish names the winner, and a solo racer is not called a team', () => {
+  const state = {mode:'board', rank:2, playerCount:3, player:{score:4, team:1}, teams:[{id:0, name:'Ruby', score:1}, {id:1, name:'<b>Jo</b>', score:0}, {id:2, name:'Jade', score:0}]};
+  assert.match(playerFinish({...state, teamWinners:[0]}), /Not this time<\/strong><span>Team Ruby won</);
+  assert.match(playerFinish({...state, teamWinners:[0, 2]}), /2 teams shared it/);
+  const solo = playerFinish({...state, playStyle:'individual', player:{score:4, team:0}, teamWinners:[1]}, text => text.replaceAll('<', '&lt;'));
+  assert.match(solo, /YOUR RACE/);
+  assert.match(solo, /&lt;b>Jo&lt;\/b> won/);
+  assert.doesNotMatch(solo, /team/i);
+  assert.match(playerFinish({...state, playStyle:'individual', teamWinners:[1]}), /you won the race/);
+});
+test('the harness that photographs quiz results insists every game reaches them', () => {
+  const harness = readFileSync(new URL('../scripts/screen-phases-browser.mjs', import.meta.url), 'utf8');
+  assert.match(harness, /if \(s\.phase !== 'finished'\) problems\.push/);
 });

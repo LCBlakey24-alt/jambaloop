@@ -18,7 +18,7 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
   args:['--no-sandbox','--disable-dev-shm-usage']});
 await mkdir('browser-screenshots',{recursive:true});
 
-async function playToTheEnd(api,mode,count,signal) {
+async function playToTheEnd(api,mode,count,signal,teams) {
   let code;
   const call=async(suffix,key,body)=>{
     const response=await api.request.fetch(site+'/api/rooms'+(code?'/'+code:'')+suffix,{
@@ -27,7 +27,7 @@ async function playToTheEnd(api,mode,count,signal) {
     assert.ok(response.ok(),`${mode} ${suffix||'state'}: ${response.status()} ${text.slice(0,200)}`);
     return text?JSON.parse(text):null;
   };
-  const settings={...queuedSettings(mode,'club',count),mode,seconds:0,seenQuestions:[]};
+  const settings={...queuedSettings(mode,'club',count),mode,seconds:0,seenQuestions:[],...(teams?{playStyle:'teams'}:{})};
   settings.count=Math.min(...questionCounts(mode,settings.format,settings.category));
   const room=await call('',null,settings);
   code=room.code;
@@ -40,6 +40,16 @@ async function playToTheEnd(api,mode,count,signal) {
     if(stage===last) await new Promise(done=>setTimeout(done,150));
     last=stage;
     if(state.phase==='finished') return {code,host:room.host,players:state.players.map(player=>player.name)};
+    if(state.phase==='question') {
+      // Answers earn the honours strip, which takes room from the standings.
+      for(const [i,seat] of seats.entries()) {
+        const own=await call('',seat.key),question=own.question;
+        if(!question||own.selection!==undefined||own.player?.out) continue;
+        const option=question.type==='estimate'?Math.round(((question.min??0)+(question.max??100))/2)+i:question.type==='order'?question.options.map((_,index)=>index):i%question.options.length;
+        await api.request.post(site+'/api/rooms/'+code+'/answer',{headers:{'x-game-key':seat.key},data:{option,index:own.index,game:own.game,questionVersion:own.questionVersion??0}});
+      }
+      if((await call('',room.host)).phase!=='question') continue;
+    }
     if(state.phase==='party-judge') {
       // Fork in the Tracks waits for its driver, who is whichever seat may pull the lever.
       let pulled=false;
@@ -98,11 +108,11 @@ const readRows=wanted=>{
   return {shown:[...shown],cut,small:small.slice(0,4),buttons,lostIcons};
 };
 
-async function check(mode,count) {
+async function check(mode,count,teams=false) {
   const streams=new AbortController();
   const context=await browser.newContext({viewport:{width:1280,height:720},reducedMotion:'reduce'});
   try {
-    const game=await playToTheEnd(context,mode,count,streams.signal);
+    const game=await playToTheEnd(context,mode,count,streams.signal,teams);
     await context.addInitScript(session=>{
       sessionStorage.setItem('quizmas-session',JSON.stringify(session));
       sessionStorage.setItem('jambaloop-welcomed',session.code);
@@ -114,7 +124,7 @@ async function check(mode,count) {
     const quiz=topTen.includes(mode),expected=quiz&&count>12?game.players.slice(0,10):game.players;
     for(const [width,height] of [[1280,720],[1920,1080]]) {
       await tv.setViewportSize({width,height});
-      const where=`${mode}, ${count} players, ${width}x${height}`;
+      const where=`${mode}${teams?' in teams':''}, ${count} players, ${width}x${height}`;
       let seen;
       // Text sizes settle a frame or two after a resize, so give the layout a moment before judging it.
       for(let tries=0;tries<20;tries++) {
@@ -126,6 +136,10 @@ async function check(mode,count) {
       assert.deepEqual(seen.cut,[],where+': no player is cut off');
       assert.deepEqual(expected.filter(name=>!seen.shown.includes(name)),[],where+': every player is listed');
       assert.deepEqual(seen.small,[],where+': the rows can be read across a room');
+      // The left column holds the teams and both drawers: none may be below the panel's edge.
+      const below=await tv.evaluate(()=>{ const panel=document.querySelector('.results').getBoundingClientRect(); return [...document.querySelectorAll('.results > .team-scoreboard > li, .results > details > summary')].filter(item=>item.getBoundingClientRect().bottom>panel.bottom-1).map(item=>item.textContent.replace(/\s+/g,' ').trim().slice(0,40)); });
+      assert.deepEqual(below,[],where+': the teams and drawers are on the panel');
+      if(teams) assert.equal(await tv.locator('.results > .ranking > li .team-tag b').count(),expected.length,where+': every row says which team');
       assert.ok(seen.buttons.length>=2,where+': the next choices are offered');
       assert.deepEqual(seen.lostIcons,[],where+': every button icon can be seen');
       assert.deepEqual(seen.buttons.filter(button=>!button.reachable),[],where+': every button can be reached');
@@ -141,7 +155,7 @@ async function check(mode,count) {
       await drawer.click();
       assert.equal(await tv.locator('.results > .ranking').isVisible(),true,where+': closing it brings the top ten back');
     }
-    console.log(`PASS ${mode} with ${count}`);
+    console.log(`PASS ${mode}${teams?' in teams':''} with ${count}`);
   } finally {
     streams.abort();
     await context.close();
@@ -150,6 +164,7 @@ async function check(mode,count) {
 
 try {
   const jobs=modes.flatMap(mode=>(topTen.includes(mode)?[12,30]:[10,30]).map(count=>[mode,Math.min(count,maximumPlayers(mode))]));
+  if(modes.includes('classic')) jobs.push(['classic',12,true],['classic',30,true]);
   // A few games at a time: each is mostly waiting for the server.
   await Promise.all(Array.from({length:4},async()=>{ while(jobs.length) await check(...jobs.shift()); }));
   console.log('Crowded finals: every player and every button fits on the TV, and every icon can be seen');

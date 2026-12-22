@@ -29,7 +29,7 @@ export function partyFinale(state, { host, escape, variant = 'scores', winner = 
     // because the top individual score came from that team.
     return host
       ? '<div class="party-track-summary" role="note"><strong>All tracks explored</strong><span>Final player points are below. Every driver had their turn.</span></div>'
-      : playerFinish(state);
+      : playerFinish(state, escape);
   }
 
   // Brain Ladder's own results sort by score and then remaining lives.
@@ -40,5 +40,5 @@ export function partyFinale(state, { host, escape, variant = 'scores', winner = 
     : state;
 
   if (host) return winnerBanner(displayState, escape);
-  return (winner ? winnerBanner(displayState, escape) : '') + playerFinish(state);
+  return (winner ? winnerBanner(displayState, escape) : '') + playerFinish(state, escape);
 }

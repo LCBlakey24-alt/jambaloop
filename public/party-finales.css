@@ -202,10 +202,24 @@ html.mobile-deck #app:has(.player-only[data-phase="finished"]) {
 .game.host-screen[data-phase="finished"] .results > .bluff-show-stage > .bluff-show-finale > .bluff-show-standings:has(> :nth-child(11)) > li { padding:.1em .5em; margin:0; min-height:0; font-size:clamp(16px,2.25dvh,24px); line-height:1.25; }
 .game.host-screen[data-phase="finished"] .bluff-show-standings:has(> :nth-child(11)) > li > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .game.host-screen[data-phase="finished"] .bluff-show-standings:has(> :nth-child(11)) > li > strong { flex:none; }
-/* Quizzes list up to twelve players in full, but only ten rows fitted at 720p. */
-.game.host-screen[data-phase="finished"] .results:not(.party-panel) > .ranking:has(> :nth-child(11)) { gap:clamp(3px,.5dvh,6px); }
-.game.host-screen[data-phase="finished"] .results:not(.party-panel) > .ranking:has(> :nth-child(11)) > li { padding-block:clamp(2px,.45dvh,6px); margin:0; min-height:0; }
-.game.host-screen[data-phase="finished"] .results:not(.party-panel) > .ranking:has(> :nth-child(11)) .player-avatar { width:1.5em; height:1.5em; flex:none; }
+/* Quizzes list up to twelve players in full, but only nine rows fitted at 720p once the honours strip was showing. */
+.game.host-screen[data-phase="finished"] .results:not(.party-panel) > .ranking:has(> :nth-child(9)) { gap:clamp(3px,.5dvh,6px); }
+.game.host-screen[data-phase="finished"] .results:not(.party-panel) > .ranking:has(> :nth-child(9)) > li { padding-block:clamp(2px,.45dvh,6px); margin:0; min-height:0; }
+.game.host-screen[data-phase="finished"] .results:not(.party-panel) > .ranking:has(> :nth-child(9)) .player-avatar { width:1.5em; height:1.5em; flex:none; }
+
+/* The side each player was on, in team games. */
+.team-tag { display:inline-flex; align-items:center; gap:.3em; margin-left:.6em; font-size:.86em; font-weight:700; white-space:nowrap; vertical-align:baseline; }
+.team-tag i { color:var(--team); font-style:normal; text-shadow:0 0 2px #000a; }
+.team-tag b { font-weight:700; opacity:.85; }
+.full-standings .team-tag { margin:0 .35em 0 0; }
+.full-standings .team-tag b { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+/* Three or four teams stacked one above another pushed the last one, "Full standings" and the question review below the
+   panel at 720p. They sit two by two, like Board Race's. */
+@media (min-width:900px) {
+  body.playing .game.host-screen:not([data-mode="showdown"])[data-phase="finished"] .results > .team-scoreboard:has(> :nth-child(3)) { grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(5px,.9dvh,10px); margin:clamp(4px,.8dvh,10px) 0; }
+  body.playing .game.host-screen:not([data-mode="showdown"])[data-phase="finished"] .results > .team-scoreboard:has(> :nth-child(3)) > li { grid-template-columns:auto minmax(0,1fr) auto; gap:.5em; padding:clamp(5px,.9dvh,12px) 10px; min-height:0; }
+  body.playing .game.host-screen:not([data-mode="showdown"])[data-phase="finished"] .results > .team-scoreboard:has(> :nth-child(3)) .team-points small { display:none; }
+}
 
 /* "Full standings" on a quiz's TV final opened a box in the left column with four names showing, beside the same names
    in the top ten. Opened, it now takes the top ten's place and shows everybody at once. */

@@ -99,7 +99,7 @@ test('every step has a size, and text never goes under the TV floor', () => {
 test('the screen fits the card after each draw and when the window changes size', () => {
   assert.match(app, /if \(immersive && innerWidth > 760\) enforceTvLegibility\(app\.querySelector\('section\.game'\)\);\n[^\n]*\n  if \(immersive && innerWidth > 760\) fitHostQuestion\(app\);/, 'after the legibility pass, which can make text larger');
   const resized = app.slice(app.indexOf('const refitQuestion = () => {'));
-  assert.match(resized.slice(0, 700), /\[data-tv-legible\][\s\S]*enforceTvLegibility\(game\);\n  fitHostQuestion\(app\);/, 'sizes raised for the old screen are worked out again, then the card is fitted');
+  assert.match(resized.slice(0, 1000), /\[data-tv-legible\][\s\S]*enforceTvLegibility\(game\);\n  fitHostQuestion\(app\);/, 'sizes raised for the old screen are worked out again, then the card is fitted');
   assert.match(app, /addEventListener\('resize', refitQuestion\);\ndocument\.fonts\?\.addEventListener\?\.\('loadingdone', refitQuestion\);/, 'a font that arrives late changes what fits too');
 });
 

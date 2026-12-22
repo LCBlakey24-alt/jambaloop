@@ -32,7 +32,7 @@ export function winnerBanner(state, escape) {
     </div></div>`;
 }
 
-export function playerFinish(state) {
+export function playerFinish(state, escape = String) {
   const rank = state.rank;
   const count = state.playerCount;
   const points = state.player?.score ?? 0;
@@ -47,9 +47,14 @@ export function playerFinish(state) {
     // losing team there is not given a number the phone cannot work out.
     const unranked = ['board', 'knockout', 'quizrace'].includes(state.mode);
     const finish = won ? (state.teamWinners.length > 1 ? 'Joint' : 'Won') : unranked ? 'Not this time' : '#' + place;
-    const detail = won ? (state.teamWinners.length > 1 ? 'shared the win' : 'your team won') : unranked ? 'your team' : `of ${state.teams.length} teams`;
-    return `<div class="results-player-finish" role="note" aria-label="Your team's finish and your score">
-    <div><small>YOUR TEAM</small><strong>${finish}</strong><span>${detail}</span></div>
+    // Solo Board Race gives each player a piece of their own, held as a team of one.
+    const solo = state.playStyle === 'individual';
+    const first = state.teams.find(other => other.id === state.teamWinners[0]);
+    const winner = state.teamWinners.length > 1 ? `${state.teamWinners.length} ${solo ? 'players' : 'teams'} shared it`
+      : first?.name ? `${solo ? '' : 'Team '}${escape(first.name)} won` : '';
+    const detail = won ? (state.teamWinners.length > 1 ? 'shared the win' : solo ? 'you won the race' : 'your team won') : unranked ? winner : `of ${state.teams.length} teams`;
+    return `<div class="results-player-finish" role="note" aria-label="${solo ? 'Your finish' : "Your team's finish"} and your score">
+    <div><small>${solo ? 'YOUR RACE' : 'YOUR TEAM'}</small><strong>${finish}</strong><span>${detail}</span></div>
     <div><small>YOUR SCORE</small><strong>${points.toLocaleString('en-GB')}</strong><span>points</span></div>
   </div>`;
   }

@@ -1,3 +1,4 @@
+import { createMarbleSound } from './room-audio.js';
 import { marbleRaceCapacity, marbles, minimumMarblePicks } from './layout.js';
 import { mountFlatCourse } from './flat-course.js';
 import { courseLabel, courseShort, mountCoursePicker } from './course-picker.js';
@@ -19,6 +20,29 @@ const saved = restoreRoomSession();
 let session = invited && saved?.code !== invited ? rememberedPlayer(invited) : saved;
 prepareMarbleScreen({roomCode:invited, isHost:() => Boolean(session?.host)});
 let current;
+let marbleAudioContext;
+let soundOptIn = false;
+let soundConnected = false;
+const marbleAudio = createMarbleSound();
+const soundButton = $('marble-sound');
+const soundAvailable = () => Boolean(session?.host && (window.AudioContext || window.webkitAudioContext));
+function updateMarbleSound(before, next) {
+  soundButton.hidden = !soundAvailable();
+  soundButton.setAttribute('aria-pressed', String(soundOptIn));
+  text(soundButton, soundOptIn ? 'Sound on' : 'Sound off');
+  marbleAudio.update(soundAvailable() && soundOptIn && soundConnected && !document.hidden ? marbleAudioContext : null, before, next);
+}
+soundButton.addEventListener('click', async () => {
+  if (!soundAvailable()) return;
+  soundOptIn = !soundOptIn;
+  if (!soundOptIn) { updateMarbleSound(null, current); return; }
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    marbleAudioContext ??= new Audio();
+    await marbleAudioContext.resume();
+  } catch { soundOptIn = false; }
+  updateMarbleSound(null, current);
+});
 let ordinary;
 let pickPage = 0;
 let rankPage = 0;
@@ -99,6 +123,7 @@ $('room-safety').addEventListener('click', () => {
 });
 
 function normalLobby() {
+  marbleAudio.stop();
   if (goHome) return;
   goHome = true;
   closeRoomSafety();
@@ -413,6 +438,8 @@ function render(next) {
   // A phone that comes back to find its marble freed is told once, and can pick again.
   const freedWhileAway = !session.host && current && current.heat === next.heat && current.phase === 'lobby' && next.phase === 'lobby'
     && current.own !== null && next.own === null;
+  updateMarbleSound(soundConnected === 'restored' ? null : current, next);
+  if (soundConnected === 'restored') soundConnected = true;
   current = next;
   if (freedWhileAway) { refused = 'Your marble was freed while your phone was away. Pick again to race.'; text($('notice'), refused); }
   const lobby = next.phase === 'lobby';
@@ -551,6 +578,8 @@ function render(next) {
 }
 
 function endSession() {
+  marbleAudio.stop();
+  soundOptIn = soundConnected = false;
   closeRoomSafety();
   $('room-safety').hidden = true;
   keepStream?.abort();
@@ -574,6 +603,7 @@ async function sync() {
     if (version !== epoch || session !== updateSession) return;
     ordinary = undefined;
     if (current?.phase === 'racing' && current.heat === data.heat && current.clockVersion === data.clockVersion && data.phase === 'racing' && data.elapsed < current.elapsed) return;
+    if (!soundConnected) soundConnected = 'restored';
     render(data);
     if (updateSession.host) {
       keeper.ask().then(available => {
@@ -583,6 +613,8 @@ async function sync() {
     if ($('notice').dataset.connection === 'lost') clearNotice();
   } catch (error) {
     if (version !== epoch || session !== updateSession) return;
+    soundConnected = false;
+    marbleAudio.stop();
     if ((error.status === 404 || error.restoring) && keeper.restore(updateSession, result => {
       if (result === 'confirmation-required') {
         showRoomRecoveryNotice(document.querySelector('main'), {
@@ -708,11 +740,11 @@ $('world').addEventListener('marble-context-lost', () => {
 });
 reduced.addEventListener('change', () => { if (current) render(current); });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { clearTimeout(pollTimer); cancelAnimationFrame(frame); }
+  if (document.hidden) { soundConnected = false; marbleAudio.stop(); clearTimeout(pollTimer); cancelAnimationFrame(frame); }
   else { sync(); paint(); }
 });
 window.addEventListener('online', sync);
-window.addEventListener('pagehide', () => { ++epoch; keepStream?.abort(); clearTimeout(pollTimer); clearScene(); });
+window.addEventListener('pagehide', () => { soundConnected = false; marbleAudio.stop(); ++epoch; keepStream?.abort(); clearTimeout(pollTimer); clearScene(); });
 window.addEventListener('pageshow', event => { if (event.persisted) sync(); });
 text($('host-info'), 'Race with 1–' + marbleRaceCapacity + ' players. House marbles can fill a small grid.');
 if (invited) {

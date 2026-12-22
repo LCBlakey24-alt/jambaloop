@@ -200,7 +200,7 @@ const games = {
     players: 4,
     async act(c) {
       const answers = ['A very long folding umbrella with a carved duck handle', 'Umbrella', 'umbrella', 'An extraordinarily unlikely collection of teaspoons'];
-      if (c.s.phase === 'party-write') return c.submit(p => !p.party.answered, (p, i) => ({ action: 'write', text: answers[i] }));
+      if (c.s.phase === 'party-write') return c.submit(p => !p.party.answered, (p, i) => ({ action: 'write', text: answers[i % answers.length] }));
       return c.advance();
     },
   },

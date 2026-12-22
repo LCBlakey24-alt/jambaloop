@@ -59,3 +59,21 @@ test('new Brain Ladder answers satisfy their written constraints, including inde
       Array.from({length:24},(_,variant)=>`brain-v1-${level}-${variant}`),'old IDs and positions remain stable');
   }
 });
+
+test('a puzzle never calls numbers square when they are not, or relies on shape characters a TV may draw as empty boxes',()=>{
+  // The owner, 22 December 2026: "square question is wrong". 3, 6, 11, 18 was introduced as a "square-number pattern".
+  for(const puzzle of Object.values(brainPuzzleBank).flat(2)){
+    assert.doesNotMatch(puzzle.prompt,/square[- ]number/i,puzzle.prompt);
+    assert.doesNotMatch(puzzle.prompt,/[\u2190-\u21ff\u2300-\u23ff\u25a0-\u27bf\u2b00-\u2bff]/u,puzzle.prompt);
+  }
+});
+
+test('the growing-jumps puzzle continues its own pattern and its explanation adds up',()=>{
+  const growing=Object.values(brainPuzzleBank).flat(2).filter(puzzle=>/^What number comes next\? /.test(puzzle.prompt)&&/2 bigger/.test(puzzle.explanation));
+  assert.ok(growing.length>=20);
+  for(const puzzle of growing){
+    const shown=puzzle.prompt.match(/\d+/g).map(Number), next=Number(puzzle.answer), jumps=[...shown,next].slice(1).map((value,i)=>value-shown[i]);
+    assert.ok(jumps.every((jump,i)=>!i||jump-jumps[i-1]===2),puzzle.prompt);
+    assert.deepEqual([...puzzle.explanation.matchAll(/\+(\d+)/g)].map(match=>Number(match[1])),jumps,puzzle.explanation);
+  }
+});

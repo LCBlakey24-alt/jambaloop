@@ -13,14 +13,20 @@ const quantitative=puzzles.filter(puzzle=>puzzle.options.every(option=>Number.is
 const rankOf=puzzle=>[...puzzle.options].sort((a,b)=>value(a)-value(b)).indexOf(puzzle.answer);
 const histogram=rows=>rows.reduce((counts,puzzle)=>{counts[rankOf(puzzle)]++;return counts;},[0,0,0,0]);
 
-test('distractor repair preserves all 360 existing puzzles, solutions, levels and history identities',()=>{
-  const unchanged=puzzles.map(({id,level,variant,family,prompt,answer,explanation,historyId})=>
-    ({id,level,variant,family,prompt,answer,explanation,historyId}));
-  // Captured from the assembled bank before changing distractors. Saved device
-  // histories and real puzzle solutions must survive this release intact.
+test('distractor repair and rewording preserve all 360 existing puzzles, solutions, levels and choices',()=>{
+  const digest=rows=>createHash('sha256').update(JSON.stringify(rows)).digest('hex');
+  // Reworded on 22 December 2026: "square-number pattern" described numbers that were not square, and □ △ ○ can look
+  // alike on a TV. Only the words of these 60 changed. A device may meet one of them again once, as a new question.
+  const reworded=puzzle=>/^brain-v1-[67]-/.test(puzzle.id)||puzzle.family==='symbol-chain';
   assert.equal(puzzles.length,360);
-  assert.equal(createHash('sha256').update(JSON.stringify(unchanged)).digest('hex'),
-    '12e8ec9c2fe71085e4dcc1d04dba626eed2d1ae34f6a1f95fe7e8f286c7489c6');
+  assert.equal(puzzles.filter(reworded).length,60);
+  // Both digests were taken from the bank before the rewording. Saved device
+  // histories of the other 300 and every real puzzle solution must survive intact.
+  assert.equal(digest(puzzles.map(({id,level,variant,family,answer,options})=>({id,level,variant,family,answer,options}))),
+    '71e6f7b13fad29e002aba1c48d0c4654ff6181533677e1401e3b85d49e88aa9d');
+  assert.equal(digest(puzzles.filter(puzzle=>!reworded(puzzle)).map(({id,level,variant,family,prompt,answer,explanation,historyId})=>
+    ({id,level,variant,family,prompt,answer,explanation,historyId}))),
+    'a053f77fc31a80e0d367361e767a484d09fde77b03b84fe8ea4c9954e1068fc6');
 });
 
 test('each unrestricted numeric/clock family balances all four answer ranks instead of exposing a second-smallest key',()=>{

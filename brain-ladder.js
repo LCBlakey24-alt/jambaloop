@@ -48,14 +48,14 @@ function makePuzzle(level,v) {
   if (level===6) {
     const hidden=3+v,mult=3+v%5,add=8+v%9,total=hidden*mult+add;
     return numberPuzzle(level,v,
-      `Find the hidden number: (□ × ${mult}) + ${add} = ${total}.`,
+      `Find the hidden number: (? × ${mult}) + ${add} = ${total}.`,
       hidden,`Subtract ${add} from ${total} then divide by ${mult}.`);
   }
   if (level===7) {
     const n=1+v,extra=2+v%7;
     return numberPuzzle(level,v,
-      `What is next in this square-number pattern? ${[0,1,2,3].map(i=>(n+i)**2+extra).join(', ')}, ?`,
-      (n+4)**2+extra,`The terms are consecutive perfect squares plus ${extra}.`,n+4);
+      `What number comes next? ${[0,1,2,3].map(i=>(n+i)**2+extra).join(', ')}, ?`,
+      (n+4)**2+extra,`Each jump is 2 bigger than the last: +${2*n+1}, +${2*n+3}, +${2*n+5}. Next is +${2*n+7}.`,n+4);
   }
   if (level===8) {
     const position=13+v,index=(position-1)%colours.length;

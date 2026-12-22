@@ -3,7 +3,7 @@ import { extraEstimateQuestions, extraOrderQuestions } from './question-expansio
 
 export const estimates = {
   general: [
-    ['How many squares are on a standard chessboard?', 64, 'squares', 0, 150],
+    ['How many small squares are on a standard chessboard?', 64, 'squares', 0, 150],
     ['How many tiles are in a standard English-language Scrabble set?', 100, 'tiles', 0, 220],
     ['How many minutes are in a day?', 1440, 'minutes', 0, 2000],
     ['How many millimetres are in one inch, rounded to the nearest millimetre?', 25, 'mm', 0, 100],

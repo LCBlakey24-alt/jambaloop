@@ -93,7 +93,7 @@ export function symbolGridSize(difficulty, progress = 0) {
 export const symbolGridSummary = difficulty => difficulty === 'mixed' ? `${symbolGridSize(difficulty, 0)} to ${symbolGridSize(difficulty, 1)} symbols` : `${symbolGridSize(difficulty)} symbols`;
 /** The setup choices for how many symbols are on the phone at once. */
 export const symbolGridChoices = Object.freeze([
-  ['mixed', 'Mixed · grows from 6 to 16'], ['easy', 'Easy · 6 symbols'], ['medium', 'Medium · 9 symbols'],
+  ['mixed', 'Mixed · 6 to 16'], ['easy', 'Easy · 6 symbols'], ['medium', 'Medium · 9 symbols'],
   ['hard', 'Hard · 12 symbols'], ['expert', 'Expert · 16 symbols'],
 ]);
 

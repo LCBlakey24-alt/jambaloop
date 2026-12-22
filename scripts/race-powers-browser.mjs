@@ -49,6 +49,20 @@ try{
   assert.equal((await snap(players[1].key)).race.own.rammedBy,'Ada','Bo is told who shoved them');
   await tv.waitForFunction(()=>window.racePowerCalls.ram,null,{timeout:12000});
   console.log('PASS: Ada shoves Bo from her phone; Bo is slowed and told; Vince is on commentary');
+  // Every tap redraws the phone. The notes under the powers must be there in every frame, not only after the next update.
+  await phone.evaluate(()=>{
+    window.blankNotes=0;window.noteFrames=0;
+    const look=()=>{const notes=[...document.querySelectorAll('.race-power [data-power-note]')];if(notes.length){window.noteFrames++;if(notes.some(note=>!note.textContent))window.blankNotes++;}window.noteWatch=requestAnimationFrame(look);};
+    look();
+  });
+  for(let tap=0;tap<4;tap++){
+    const id=await phone.locator('.race-question').getAttribute('data-question-id');
+    await phone.locator('.race-symbol-tile:enabled').first().click();
+    await phone.waitForFunction(id=>document.querySelector('.race-question')&&document.querySelector('.race-question').dataset.questionId!==id,id,{timeout:8000});
+  }
+  const notes=await phone.evaluate(()=>{cancelAnimationFrame(window.noteWatch);return {blank:window.blankNotes,frames:window.noteFrames};});
+  assert.ok(notes.frames>10);assert.equal(notes.blank,0,'the power notes never blink after a tap: '+JSON.stringify(notes));
+  console.log('PASS: the notes under the powers stay put while the player taps');
   // The boost is armed for the next symbol, and stays armed until that symbol is tapped.
   await boost.click();
   await phone.waitForFunction(()=>document.querySelector('.race-power.is-boost')?.disabled&&/ARMED/.test(document.querySelector('.race-power.is-boost').innerText),null,{timeout:8000});

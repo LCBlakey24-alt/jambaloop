@@ -4,7 +4,7 @@ import {triviaFactId} from './related-trivia-facts.js';
 import {randomInt} from 'node:crypto';
 import {raceSymbols, symbolGridSize} from './public/race-symbols.js';
 import {raceShoveSide} from './public/race-course.js';
-import {activeRaceStunts} from './public/race-stunts.js';
+import {activeRaceStunts} from './public/race-replay.js';
 export const raceLengths = Object.freeze({ short: 70, medium: 120, long: 190 });
 // A league is three races, one on each circuit, with points for every placing.
 export const leagueCircuits = Object.freeze(['short', 'medium', 'long']);

@@ -91,6 +91,16 @@ body.playing .fork-game { display:grid; grid-template-rows:auto auto minmax(0,1f
 .fork-individual-results span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .fork-individual-results strong {white-space:nowrap;color:#9df1bc;}
 .fork-final {min-height:0;overflow:auto;}
+/* The TV's final results read top to bottom: the summary, who won, every player's points, then the choices.
+   They had wrapped into a loose row, with Change settings stranded on a line of its own and a points list that
+   scrolled inside 150px once the room passed eight players. Equal points share a place (#2, #2, #2, #5). */
+.host-screen .fork-final {flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:clamp(10px,2.2dvh,24px);overflow:hidden;padding-top:clamp(4px,1.6dvh,20px);}
+.host-screen .fork-final h2 {font-size:clamp(24px,4.4dvh,50px);color:#ffd389;}
+.host-screen .fork-final .fork-individual-results {width:min(100%,1040px);max-height:none;overflow:visible;gap:clamp(5px,1dvh,10px);font-size:clamp(16px,2.3dvh,26px);}
+.host-screen .fork-final .fork-individual-results:has(> div:nth-child(9)) {grid-template-columns:repeat(3,minmax(0,1fr));}
+.host-screen .fork-final .fork-individual-results > div {padding:.35em .7em;}
+.host-screen .fork-final .fork-individual-results > div:first-child {border-color:#ffd389;background:#2a2a24;}
+.host-screen .fork-final .actions {flex-wrap:wrap;justify-content:center;gap:clamp(8px,1.2vw,16px);}
 .fork-judge-label {border-color:#54ddc18c;color:#b4f8eb;}
 @media(max-width:760px) {
  body.playing .fork-game {gap:7px;padding:9px;}

@@ -288,6 +288,19 @@ let raceAnimationFrame = 0;
 let raceSnapshotLocal = 0;
 let sound;
 let soundEnabled = false;
+let raceSound, raceSoundModule;
+
+// Keep the extra module off the launcher and off phone controllers. A resolved
+// import may arrive after mute, a disconnect, or a game change: use current state.
+function updateRacingSound(before, next) {
+  const context = session?.host && soundEnabled && !document.hidden && !reconnecting ? sound : null;
+  if (raceSound) return raceSound.update(context, before, next);
+  if (!context || next?.mode !== 'quizrace' || !next.race || !['race-countdown', 'race'].includes(next.phase)) return;
+  raceSoundModule ??= import('./race-audio.js').then(({ createRaceSound }) => {
+    raceSound = createRaceSound();
+    updateRacingSound(undefined, state);
+  }).catch(() => {}); // The race remains playable if the optional audio cannot load.
+}
 // The lobby introduction the TV is playing for the game just chosen ({ code, game, mode }); see narrationOutlived.
 let lobbyIntro;
 let draftKey;
@@ -459,7 +472,9 @@ function updateQuizRaceVisuals() {
     else render(state);
     return;
   }
-  const elapsed=snapshot.paused ? 0 : Math.min(320,Math.max(0, Date.now()-raceSnapshotLocal));
+  // The server gives every kart base speed on the grid, but distance starts
+  // advancing only after the countdown. Do not extrapolate before that point.
+  const elapsed=snapshot.paused || state.phase !== 'race' || snapshot.time < 3000 ? 0 : Math.min(320,Math.max(0, Date.now()-raceSnapshotLocal));
   const sim=snapshot.time+(snapshot.paused?0:Math.max(0,Date.now()-raceSnapshotLocal));
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   raceTrackView?.update(snapshot.racers,snapshot.length,reduced?0:elapsed,reduced,sim);
@@ -496,6 +511,7 @@ function updateQuizRaceVisuals() {
 }
 
 function renderHome() {
+  raceSound?.stop();
   stopNarration();
   loadLiveArt();
   boardDisplay?.dispose();
@@ -2233,8 +2249,25 @@ function render(s) {
       });
     }
     race3d?.attach(stage);
-    // The 3D circuit draws when ready; otherwise the SVG track does.
-    raceTrackView={update:(...args)=>race3d?.update(...args)||svgTrack.update(...args),dispose:()=>svgTrack.dispose()};
+    // The TV holds its branded loading view until the first real 3D frame.
+    // A failed import or a lost GPU can still show the playable SVG fallback.
+    if (host && stage) stage.dataset.raceVisual=stage.dataset.race3d==='ready'?'ready':race3dFailed===raceKey || race3d?.ready===false?'fallback':'loading';
+    raceTrackView={update:(...args)=>{
+      if(!host) return race3d?.update(...args)||svgTrack.update(...args);
+      if(!stage) return;
+      try {
+        if(race3d?.update(...args)) {
+          if(stage.dataset.raceVisual!=='ready')stage.dataset.raceVisual='ready';
+          return;
+        }
+      } catch {
+        disposeRace3d(); race3dFailed=raceKey;
+      }
+      if(race3dFailed===raceKey || race3d?.ready===false){
+        if(stage.dataset.raceVisual!=='fallback')stage.dataset.raceVisual='fallback';
+        svgTrack.update(...args);
+      }
+    },dispose:()=>svgTrack.dispose()};
     raceSnapshotLocal=Date.now();
     if(!raceAnimationFrame) raceAnimationFrame=requestAnimationFrame(updateQuizRaceVisuals);
   }
@@ -2412,6 +2445,7 @@ function setConnectionStatus(value) {
   if (value) handset?.disarm();
   if (value) promptReader.cancel();
   reconnecting = value;
+  if (value) raceSound?.stop();
   const strip = document.querySelector('#reconnect-status');
   if (strip) {
     strip.hidden = !value;
@@ -2443,6 +2477,7 @@ function receive(next, current) {
   }
   offset = next.now - Date.now();
   setConnectionStatus(false);
+  updateRacingSound(state, next);
   // A line that belongs to a screen the room has left ends with it, caption and all, before anything new is said.
   if (current.host) endOutlivedNarration({ intro: lobbyIntro, before: state, next });
   if (soundEnabled && current.host && state) {
@@ -2694,7 +2729,7 @@ function raceCommentary(before, next) {
   // Power-ups: a new ram or boost anywhere on the track gets a call.
   const fresh = kind => next.race.racers.some(racer => racer.power === kind && before.race?.racers?.find(old => old.id === racer.id)?.power !== kind);
   if (fresh('rammed')) { if (soundEnabled) playSfx(sound, 'wrong', { volume: 0.4 }); return call('ram', 5000); }
-  if (fresh('boost')) { if (soundEnabled) playSfx(sound, 'whoosh', { volume: 0.5 }); return call('boost', 5000); }
+  if (fresh('boost')) { if (!raceSound && soundEnabled) playSfx(sound, 'whoosh', { volume: 0.5 }); return call('boost', 5000); }
   if (fresh('blocked')) return call('blocked', 5000);
   if (fresh('miss')) return call('miss', 6000);
   // Five right in a row: flames on the TV, and Vince notices.
@@ -4113,7 +4148,9 @@ document.addEventListener('click', async event => {
         playSfx(sound, 'ui-switch', { volume: 0.5 });
         preloadSfx(sound, ['whoosh', 'lockin', 'drumroll', 'reveal', 'correct', 'fanfare', 'cheer', 'bell', 'wheel', 'sizzle', 'ui-tap', 'dice-shake', 'dice-throw-1', 'dice-throw-2', 'card-place-1', 'card-slide']);
         roomMusic(state);
+        updateRacingSound(undefined, state);
       } else {
+        raceSound?.stop();
         stopMusic();
         stopGameCommentary();
       }
@@ -4479,9 +4516,9 @@ window.addEventListener('pageshow', event => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') reconnectNow();
-  else promptReader.cancel();
+  else { raceSound?.stop(); promptReader.cancel(); }
 });
-window.addEventListener('pagehide', () => promptReader.cancel());
+window.addEventListener('pagehide', () => { raceSound?.stop(); promptReader.cancel(); });
 setInterval(() => {
   if (!session) return;
   if (stream && Date.now() - lastUpdate > 26000) stream.abort();

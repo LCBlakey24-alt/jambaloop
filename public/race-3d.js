@@ -5,6 +5,7 @@ import * as THREE from '/vendor/three.module.js';
 import { raceRenderScale } from './race-render-scale.js';
 import { circuits } from './race-course.js';
 import { courseCurve, kartPlacement, ROAD_HALF, themes } from './race-world.js';
+import { raceCameraShot, RACE_CAMERA_UP, RACE_CAMERA_BACK } from './race-camera.js';
 export { courseCurve };
 
 // A small repeatable random stream, so the crowd and scenery are the same on every TV and every frame.
@@ -685,17 +686,14 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
   let container;
   let observer;
   let lost = false;
-  // The whole lap, with room for the crowd: the widest the camera ever pulls back.
-  const COURSE_HALF_WIDTH = Math.max(Math.abs(bounds.minX), Math.abs(bounds.maxX)) + 1.6;
-  const COURSE_HALF_DEPTH = Math.max(Math.abs(bounds.minZ), Math.abs(bounds.maxZ)) + 5.4;
   const courseLength = curve.getLength();
-  // Looking down at about 40 degrees from behind the start-side of the course.
-  const viewDirection = new THREE.Vector3(0, 0.64, 0.77).normalize();
-  const desiredTarget = new THREE.Vector3();
-  const desiredPosition = new THREE.Vector3();
-  const cameraTarget = new THREE.Vector3();
-  const cameraPosition = new THREE.Vector3();
-  let cameraReady = false;
+  const overview = {
+    x: (bounds.minX + bounds.maxX) / 2,
+    z: (bounds.minZ + bounds.maxZ) / 2 + 2.6,
+    points: [bounds.minX - 3, bounds.maxX + 3].flatMap(x =>
+      [bounds.minZ - 4, bounds.maxZ + 4].map(z => ({ x, y: 2, z, radius: 2 }))),
+  };
+  let shot;
   let lastSim, lastAhead, lastDraw = -Infinity;
 
   function resize() {
@@ -710,17 +708,13 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
     lastDraw = -Infinity;
   }
 
-  function frame(players, trackLength, msAhead, sim) {
+  function frame(players, trackLength, msAhead, sim, now) {
     const count = players.length;
-    let leader;
-    let packMin = Infinity;
-    let packMax = -Infinity;
-    let packNear = -Infinity;
-    let packFar = Infinity;
-    players.forEach((racer, index) => {
+    const points = [];
+    players.forEach(racer => {
       let car = cars.get(racer.id);
       if (!car) { car = makeCar(racer, count > 12); cars.set(racer.id, car); scene.add(car); }
-      const { u, lane, progress, scale } = kartPlacement(racer, count, trackLength, courseLength, msAhead, players);
+      const { u, lane, scale } = kartPlacement(racer, count, trackLength, courseLength, msAhead, players);
       car.scale.setScalar(scale);
       const p = curve.getPointAt(u);
       const t = curve.getTangentAt(u);
@@ -765,50 +759,21 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
         for (const wheel of wheels) wheel.rotation.z = -u * 260;
         for (const wheel of car.userData.modelWheels ?? []) wheel.rotation.x = u * 260;
       }
-      if (!leader || progress > leader.progress) leader = { progress, p };
-      // A big field (more than twelve karts) frames the leading twelve, so a long tail does not pull the camera back to the whole lap.
-      if (count > 12 && (racer.position ?? index + 1) > 12) return;
-      packMin = Math.min(packMin, car.position.x);
-      packMax = Math.max(packMax, car.position.x);
-      packNear = Math.max(packNear, car.position.z);
-      packFar = Math.min(packFar, car.position.z);
+      // Include every racer, even in a 30-seat room. Radius covers the body,
+      // raised marker and boost tail without traversing model geometry.
+      points.push({ x: car.position.x, y: car.position.y + .35 * scale, z: car.position.z, radius: 1.9 * scale });
     });
     for (const [id, car] of cars) {
       if (players.some(racer => racer.id === id)) continue;
       scene.remove(car); disposeCar(car); cars.delete(id);
     }
-    // Countdown: sweep from the start grid up to the overview; then a gentle
-    // drift that leans towards the leader without losing the course.
-    // Broadcast camera: frame the whole pack with a margin and pan along the
-    // course at a low, dramatic angle; reduced motion keeps a static overview.
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const tanH = tanV * camera.aspect;
-    // Whole course: the overview distance, used for reduced motion and as a cap.
-    const overviewDistance = Math.max(COURSE_HALF_WIDTH / tanH, COURSE_HALF_DEPTH / tanV);
-    let centre = (bounds.minX + bounds.maxX) / 2;
-    // The overview looks a little in front of the lap, so the start straight sits above the standings strip.
-    let depth = (bounds.minZ + bounds.maxZ) / 2 + 2.6;
-    let distance = overviewDistance;
-    if (!reducedMotion && Number.isFinite(packMin)) {
-      // Fit the pack across (horizontal FOV) and into the screen (vertical FOV).
-      // Tighter than before so the cars read as cars from the sofa.
-      const across = (packMax - packMin) / 2 + 3.4;
-      const into = (packNear - packFar) / 2 * .85 + 2.4;
-      distance = THREE.MathUtils.clamp(Math.max(across / tanH, into / tanV), 5.2 / tanH, overviewDistance);
-      centre = (packMin + packMax) / 2;
-      depth = THREE.MathUtils.clamp((packNear + packFar) / 2, bounds.minZ + 2, bounds.maxZ - 2);
-    }
-    desiredTarget.set(centre, 0, depth);
-    desiredPosition.copy(desiredTarget).addScaledVector(viewDirection, distance);
-    if (reducedMotion || !cameraReady) { cameraTarget.copy(desiredTarget); cameraPosition.copy(desiredPosition); cameraReady = true; }
-    else {
-      cameraTarget.lerp(desiredTarget, 0.05);
-      cameraPosition.lerp(desiredPosition, 0.05);
-    }
-    const drift = reducedMotion ? 0 : Math.sin(performance.now() / 5200) * 0.35;
-    camera.position.set(cameraPosition.x + drift, cameraPosition.y, cameraPosition.z);
-    camera.lookAt(cameraTarget);
-    if (!reducedMotion) placeCrowd(performance.now());
+    shot = raceCameraShot(points, overview, shot, now, tanV * camera.aspect, tanV, reducedMotion);
+    camera.position.set(shot.x, RACE_CAMERA_UP * shot.distance, shot.z + RACE_CAMERA_BACK * shot.distance);
+    camera.lookAt(shot.x, 0, shot.z);
+    const far = Math.max(190, shot.distance + courseLength);
+    if (far > camera.far) { camera.far = far; camera.updateProjectionMatrix(); }
+    if (!reducedMotion) placeCrowd(now);
     renderer.render(scene, camera);
   }
 
@@ -844,11 +809,11 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
         if (scale !== undefined) renderer.setPixelRatio(scale);
       }
       lastSim = sim; lastAhead = msAhead; lastDraw = now;
-      frame(players, trackLength, msAhead, sim);
+      frame(players, trackLength, msAhead, sim, now);
       return true;
     },
     /** Cut straight to the next shot instead of gliding there (used when an action replay starts or ends). */
-    snapCamera() { cameraReady = false; lastDraw = -Infinity; },
+    snapCamera() { shot = undefined; lastDraw = -Infinity; },
     dispose() {
       tornDown = true;
       observer?.disconnect();

@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, headless: true });
 const site = process.env.SITE || 'http://127.0.0.1:3000';
 try {
-  for (const viewport of [{width:320,height:480}, {width:320,height:568}, {width:640,height:300}, {width:844,height:390}]) {
+  for (const viewport of [{width:320,height:480}, {width:320,height:568}, {width:360,height:640}, {width:390,height:844}, {width:640,height:300}, {width:844,height:390}]) {
     const page = await browser.newPage({viewport, isMobile:true, hasTouch:true, deviceScaleFactor:1});
     await page.goto(site);
     for (const seconds of [20, 0]) {
@@ -16,8 +16,8 @@ try {
         document.body.classList.add('playing');
         const driver = {id:'driver', name:'Driver', position:1, color:'#2255ee', speed:1, distance:0};
         const data = [];
-        for (const size of [6, 9, 12, 0]) {
-          const race = { style:'symbols', difficulty:'hard', length:100, racers:[driver], track:'neon', questionSeconds:seconds,
+        for (const size of [6, 9, 12, 16, 0]) {
+          const race = { style:'symbols', difficulty:'mixed', length:100, racers:[driver], track:'neon', questionSeconds:seconds,
             own:{position:1, distance:0, question:size?{id:size, symbols:{target:symbol,tiles:Array(size).fill(symbol)}}:null} };
           const content = quizRaceView({race, mode:'quizrace', phase:'race', player:driver, playerCount:4, isCaptain:true}, {host:false, canControl:true, icons:()=>'', sending:false});
           app.innerHTML = '<div class="game player-only" data-mode="quizrace">' + content + '</div>';

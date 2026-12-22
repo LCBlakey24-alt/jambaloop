@@ -1,4 +1,4 @@
-// A Quiz Race league played through on a TV and a phone: three races on three circuits,
+// A Symbol Dash league played through on a TV and a phone: three races on three circuits,
 // the table between races, and a champion on points. The isolated server holds its
 // race clock at each input so a slow GPU cannot use up a player’s twelve seconds.
 import assert from 'node:assert/strict';
@@ -30,7 +30,7 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 const errors=[];
 try{
   const api=await browser.newContext();
-  const {code,host}=await (await api.request.post(site+'/api/rooms',{data:{mode:'quizrace',category:'mixed',count:5,seconds:0,format:'choice',raceLength:'long',raceTrack:'desert',raceLeague:true}})).json();
+  const {code,host}=await (await api.request.post(site+'/api/rooms',{data:{mode:'quizrace',category:'mixed',count:5,seconds:0,format:'choice',raceLength:'long',raceTrack:'desert',raceLeague:true,raceQuestionSeconds:0}})).json();
   const players=[];for(const name of ['Ada','Bo','Cy'])players.push(await (await api.request.post(site+'/api/rooms/'+code+'/join',{data:{name}})).json());
   const snap=async key=>(await api.request.get(site+'/api/rooms/'+code,{headers:{'x-game-key':key}})).json();
   const open=async(key,isHost,options)=>{const ctx=await browser.newContext(options);await ctx.addInitScript(({code,key,isHost})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:isHost})),{code,key,isHost});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(site,{waitUntil:'domcontentloaded'});return p;};

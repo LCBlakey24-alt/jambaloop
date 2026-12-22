@@ -1,4 +1,6 @@
 # Jambaloop — Quiz Race
+
+> **Historical.** Racing became Symbol Dash only on 22 December 2026: see [the record](SYMBOL_DASH_ONLY_2026-12-22.md). New races ask no questions.
 **Game design document • Draft v1.0 • 22 November 2026**
 
 **Status:** Approved *concept* and proposed implementation specification, not implemented. Proposed numeric values, visuals and extra features require playtesting. **Issue:** [#4 — Quiz Race](https://github.com/LCBlakey24-alt/jambaloop/issues/4).

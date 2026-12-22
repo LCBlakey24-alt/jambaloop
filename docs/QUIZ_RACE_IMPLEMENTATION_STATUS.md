@@ -1,5 +1,7 @@
 # Quiz Race — implementation status (feature branch)
 
+> **Historical.** Racing became Symbol Dash only on 22 December 2026: see [the record](SYMBOL_DASH_ONLY_2026-12-22.md). New races ask no questions.
+
 This branch implements a playable first version of **Quiz Race**, the twelfth Jambaloop mode. It is intentionally separate from draft PR #2 (multiplayer security/reconnect) and draft PR #3 (homepage redesign). It is **not merged, deployed, or certified for public launch**.
 
 ## Features implemented

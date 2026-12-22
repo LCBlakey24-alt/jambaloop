@@ -1,7 +1,7 @@
 // Live phone screens never draw controls on top of each other, and the player's own move and the captain's
 // controls are on screen or a scroll of #app away (fix: live layout, 28 November 2026). Captain and ordinary
 // player phones at 390x844 and 360x740 for Classic, Board Race, So Close, Way Off, Same Page with eight
-// players, Quiz Race, Knockout and Bloodmoon: every visible button and line of text is measured, and any two
+// players, Symbol Dash, Knockout and Bloodmoon: every visible button and line of text is measured, and any two
 // that are not nested and overlap by more than 4px fail. A four-answer question still fits one 390x844 screen,
 // and So Close's "Lock in my guess" is on screen without scrolling. SIZES=844x390,360x640 and ONLY=board,... narrow a run.
 import { chromium } from 'playwright';

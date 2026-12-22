@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { touchRaceAnswer } from './race-touch-test.mjs';
-import { verifiedNewsNovember29 } from '../verified-news-2026-11-29.js';
+import { raceSymbols } from '../public/race-symbols.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const browser = await chromium.launch({
@@ -33,13 +33,10 @@ async function checkLayout(page, width, height, fixture) {
     || getComputedStyle(document.documentElement).getPropertyValue('--phone-height').trim() === Math.round(visualViewport?.height ?? innerHeight) + 'px');
   await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
   const layout = await page.evaluate(fixture => {
-    // Clamp the layout probe to the real long answer labels that originally hid
-    // the captain button. Apply and measure in one task between server frames.
+    // The longest symbol name and the longest message, which could push the captain's
+    // button off the screen. Apply and measure in one task between server frames.
     if (fixture) {
-      document.querySelector('.race-question h2').textContent = fixture.prompt;
-      document.querySelectorAll('.race-answer').forEach((button,index) => {
-        button.replaceChildren(button.querySelector('span'), document.createTextNode(fixture.options[index]));
-      });
+      document.querySelector('.race-symbol-target strong').textContent = fixture.symbol;
       document.querySelector('[data-race-alert]').textContent = fixture.alert;
     }
     const rect = element => {
@@ -56,9 +53,9 @@ async function checkLayout(page, width, height, fixture) {
     return { driver: rect(driver), controls: controls.map(rect), roomControls, width: innerWidth, height: innerHeight,
       scroll: document.documentElement.scrollWidth, canvas: driver.querySelector('canvas')?.clientWidth };
   }, fixture);
-  const suffix = fixture ? '-long-question' : '';
+  const suffix = fixture ? '-long-message' : '';
   await page.screenshot({ path: 'browser-screenshots/race-driver-' + width + 'x' + height + suffix + '.png' });
-  assert.equal(layout.controls.length, 9, 'Four answers, pass, three powers and captain pause');
+  assert.equal(layout.controls.length, 21, 'Sixteen symbols, pass, three powers and captain pause');
   assert.ok(layout.driver.height > 0 && layout.canvas > 0, 'A real driver viewport occupies space');
   assert.ok(layout.scroll <= width + 1);
   assert.equal(layout.roomControls.length, 2, 'Safety and Home remain available during the race');
@@ -75,7 +72,7 @@ async function checkLayout(page, width, height, fixture) {
 
 try {
   const room = await request('', null, { mode: 'quizrace', category: 'mixed', format: 'choice', count: 5,
-    seconds: 0, raceLength: 'long', raceStyle: 'quiz' });
+    seconds: 0, raceLength: 'long', raceDifficulty: 'expert', raceQuestionSeconds: 0 });
   const path = '/' + room.code;
   const racer = await request(path + '/join', null, { name: 'Alia' });
   const ben = await request(path + '/join', null, { name: 'Ben' });
@@ -91,12 +88,11 @@ try {
   await request(path + '/advance', room.host, { game: lobby.game, phase: lobby.phase, index: lobby.index, lobbyVersion: lobby.lobbyVersion });
   await page.locator(ready).waitFor({ timeout: 25000 });
   const initial = await request(path, racer.key);
-  // Software rendering can finish warming up near the end of a live question.
-  // Start native touches on an active question with time left for dispatch.
+  // The symbol timer is off, so software rendering cannot run a symbol out before the touch lands.
   const chooseAnswer = async id => {
     const { race } = await request(path, racer.key);
     const question = race.own.question;
-    return question?.id === id && question.deadline - race.time > 4000 ? { index: 0 } : null;
+    return question?.id === id ? { index: 0 } : null;
   };
   const first = await touchRaceAnswer(page, chooseAnswer);
   const after = await request(path, racer.key);
@@ -134,12 +130,9 @@ try {
     console.log('PASS: live driver viewport ' + width + 'x' + height + ', camera ' +
       Math.round(layout.driver.width) + 'x' + Math.round(layout.driver.height));
   }
-  const juice = verifiedNewsNovember29.find(row => row.id === 'news-juice-agency-2023');
-  assert.ok(juice, 'Real long-answer race question must be available');
-  const wrapped = {prompt:juice.prompt, options:[juice.distractors[1],juice.distractors[2],juice.answer,juice.distractors[0]]};
-  await checkLayout(page,360,640,{...wrapped,alert:''});
-  await checkLayout(page,360,640,{...wrapped,alert:'🛡 Your shield stopped The Longest Racing Name!'});
-  console.log('PASS: long real question, agency names and power notification leave all nine controls reachable');
+  const longest = raceSymbols.map(symbol => symbol.name).sort((a, b) => b.length - a.length)[0];
+  for (const [width, height] of [[320,568],[360,640],[640,320]]) await checkLayout(page,width,height,{symbol:longest,alert:'🛡 Your shield stopped The Longest Racing Name!'});
+  console.log('PASS: the longest symbol name and power message leave all twenty-one controls reachable');
   assert.deepEqual(errors, []);
 
 } finally {

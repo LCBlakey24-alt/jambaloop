@@ -1,4 +1,4 @@
-// A stale Quiz Race phone tap must keep the server error visible after UI refresh.
+// A stale Symbol Dash phone tap must keep the server error visible after UI refresh.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
@@ -13,7 +13,7 @@ await mkdir('browser-screenshots', { recursive: true });
 try {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const created = await ctx.request.post(site + '/api/rooms', {
-    data: { mode: 'quizrace', category: 'mixed', format: 'choice', count: 5, seconds: 0 },
+    data: { mode: 'quizrace', category: 'mixed', format: 'choice', count: 5, seconds: 0, raceDifficulty: 'easy', raceQuestionSeconds: 0 },
   });
   assert.equal(created.status(), 201);
   const {code, host} = await created.json();
@@ -37,14 +37,14 @@ try {
   assert.equal(started.status(), 204, await started.text());
   await page.locator('[data-action="race-answer"]').first().waitFor({timeout:15000});
   await page.waitForFunction(() => document.querySelector('link[data-live-art="action"]')?.sheet);
-  const pads = await page.locator('.race-options .race-answer').evaluateAll(buttons => buttons.map(button => {
+  const pads = await page.locator('.race-symbol-grid .race-answer').evaluateAll(buttons => buttons.map(button => {
     const { x, y, width, height } = button.getBoundingClientRect();
     return { x, y, width, height };
   }));
-  assert.equal(pads.length, 4);
-  assert.equal(pads[0].y, pads[1].y, 'The first two thumb targets share a row on a portrait phone');
-  assert.equal(pads[2].y, pads[3].y);
-  assert.ok(pads[2].y > pads[0].y && pads[1].x > pads[0].x);
+  assert.equal(pads.length, 6);
+  assert.ok(pads[0].y === pads[1].y && pads[1].y === pads[2].y, 'The first three thumb targets share a row on a portrait phone');
+  assert.equal(pads[3].y, pads[5].y);
+  assert.ok(pads[3].y > pads[0].y && pads[1].x > pads[0].x);
   assert.ok(pads.every(pad => pad.width >= 44 && pad.height >= 44));
   // A delayed activation from an old, still-attached question must never
   // consume a response against the newer question in the shared game state.
@@ -86,10 +86,10 @@ try {
 
   await page.unroute(endpoint);
   await page.locator('[data-action="race-answer"]').first().click();
-  await page.waitForFunction(() => {
-    const text = document.querySelector('.race-phone-intro h2')?.textContent ?? '';
-    return /Correct!|Not quite/.test(text);
-  }, {timeout:10000});
+  // The first symbol is right or wrong by chance: either way the race counts it once.
+  await page.waitForFunction(id => Number(document.querySelector('.race-question')?.dataset.questionId) > id, 1, {timeout:10000});
+  const counted = await (await ctx.request.get(site + '/api/rooms/' + code, {headers:{'x-game-key':keys[0]}})).json();
+  assert.equal(counted.race.own.correct + counted.race.own.wrong, 1);
   assert.equal((await page.locator('#game-error').innerText()).trim(),'',
     'Previous error should clear after a valid answer');
 

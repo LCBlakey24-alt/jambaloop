@@ -67,7 +67,16 @@ html #app .game.player-only[data-mode="punchline"] :is(.party-vote-button, .punc
   body.playing .host-screen:is([data-mode="punchline"], [data-mode="cards"])[data-phase="party-write"] .answer-wall ul.face-wall > li > .avatar-initial:not([data-room-avatar]) {
     box-sizing: border-box; padding-bottom: 28px; font-size: clamp(22px, 4.4dvh, 48px); }
 }
+/* 22 December 2026: two rows of faces (16 players or more) left "Open voting" half off a 1080p TV. */
+@media (min-width: 900px) and (min-height: 801px) {
+  body.playing .host-screen[data-mode="punchline"][data-phase="party-write"] .answer-wall:has(li:nth-child(16)) ul.face-wall { height: clamp(130px, 19dvh, 270px); }
+}
 @media (forced-colors: active) {
   .game[data-mode="punchline"] .punchline-spotlight,
   .game[data-mode="punchline"] .punchline-favourites { border-color: CanvasText; background: Canvas; color: CanvasText; box-shadow: none; }
 }
+
+/* The captain's phone while writing: heading and "Open voting" on one line. */
+.punchline-captain-write { display:flex; align-items:center; gap:10px; margin-block:6px 8px; }
+.punchline-captain-write > h1 { flex:1 1 0; min-width:0; margin:0; }
+.punchline-captain-write > .button { flex:none; margin:0; }

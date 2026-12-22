@@ -33,7 +33,7 @@ export function wheelView(state, { handset = false } = {}) {
 }
 
 const safeName = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const pawnMarks = ['◆', '▲', '●', '■', '▬', '◯', '⬟', '▼'];
+export const pawnMarks = ['◆', '▲', '●', '■', '▬', '◯', '⬟', '▼'];
 const pipCells = [[], [5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]];
 
 function dieBadge(value) {

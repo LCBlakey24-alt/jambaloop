@@ -9,7 +9,8 @@
 //    720p TV (the same share of a 1080p screen is 24px);
 //  - short buttons: a phone button under 44px tall;
 //  - cut off: a box that hides its overflow holds more than fits, so words or cards are sliced off;
-//  - no focus ring: the TV control that takes keyboard or remote focus shows no outline, shadow or colour change.
+//  - no focus ring: the TV control that takes keyboard or remote focus shows no outline, shadow or colour change;
+//  - faint text (22 December 2026): words under 3:1 contrast against the flat colour painted behind them.
 export async function inspectScreen(page, { kind = 'tv', extra = false } = {}) {
   const report = await page.evaluate(({ kind, extra }) => {
     const root = document.scrollingElement;
@@ -66,13 +67,61 @@ export async function inspectScreen(page, { kind = 'tv', extra = false } = {}) {
     // text is meant to be shortened and ends in an ellipsis, so it does not count.
     const cut = [...game.querySelectorAll('*')].filter(element => {
       if (element.scrollHeight <= element.clientHeight + 6 || element.clientHeight < 24) return false;
+      // A closed drawer still reports the size of what is inside it.
+      if (element.closest('details:not([open])') && !element.closest('summary')) return false;
       const style = getComputedStyle(element);
       // Nobody scrolls a TV, so a scrolling box that holds more than it shows has cut its contents off there too.
       if (!['hidden', 'clip', ...(kind === 'tv' ? ['auto', 'scroll'] : [])].includes(style.overflowY) || style.webkitLineClamp !== 'none' || style.position === 'fixed') return false;
+      // An overflow no bigger than the box's own bottom padding hides nothing when everything drawn still ends inside it.
+      const padding = parseFloat(style.paddingBottom) || 0;
+      if (element.scrollHeight - element.clientHeight <= padding) {
+        const edge = element.getBoundingClientRect().top + element.clientTop + element.clientHeight + 1;
+        const words = document.createRange();
+        const past = [...element.querySelectorAll('*')].some(child => {
+          if (!visible(child)) return false;
+          words.selectNodeContents(child);
+          return child.getBoundingClientRect().bottom > edge || [...words.getClientRects()].some(rect => rect.bottom > edge);
+        });
+        if (!past) return false;
+      }
       return visible(element) && shown(element) && onScreen(element.getBoundingClientRect()) && element.textContent.trim().length > 0;
     }).filter((element, index, all) => !all.some(other => other !== element && element.contains(other)))
       .map(element => ({ where: name(element), over: element.scrollHeight - element.clientHeight }));
-    return { ...base, floor, small: [...small.values()], short, cut };
+    // Faint text: words whose colour is too close to the flat colour behind them (under 3:1), such as dark ink
+    // left on a dark chip. Only a plain painted background can be judged: where a picture or gradient sits behind
+    // the words, the check stays quiet rather than guess.
+    const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const rgba = colour => { paint.clearRect(0, 0, 1, 1); paint.fillStyle = '#000'; paint.fillStyle = colour; paint.fillRect(0, 0, 1, 1); const [r, g, b, a] = paint.getImageData(0, 0, 1, 1).data; return a ? [r * 255 / a, g * 255 / a, b * 255 / a, a / 255] : [0, 0, 0, 0]; };
+    const lum = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+    const faint = new Map();
+    const textWalker = document.createTreeWalker(game, NodeFilter.SHOW_TEXT);
+    for (let node = textWalker.nextNode(); node; node = textWalker.nextNode()) {
+      const text = node.textContent.trim();
+      if (text.length < 2) continue;
+      const element = node.parentElement;
+      if (!element || !visible(element) || !shown(element) || !onScreen(element.getBoundingClientRect())) continue;
+      const style = getComputedStyle(element);
+      if (parseFloat(style.fontSize) === 0 || style.webkitTextFillColor === 'rgba(0, 0, 0, 0)' || style.textShadow !== 'none' && /\d+px \d+px [1-9]/.test(style.textShadow)) continue;
+      let back = null;
+      for (let at = element; at; at = at.parentElement) {
+        const own = getComputedStyle(at);
+        if (own.backgroundImage !== 'none' || own.backdropFilter !== 'none' && own.backdropFilter) break;
+        const fill = rgba(own.backgroundColor);
+        if (fill[3] >= .95) { back = fill; break; }
+        if (fill[3] > .05) break;
+      }
+      if (!back) continue;
+      const fore = rgba(style.color);
+      if (fore[3] < .05) continue;
+      const mixed = fore.slice(0, 3).map((v, i) => v * fore[3] + back[i] * (1 - fore[3]));
+      const [hi, lo] = [lum(mixed), lum(back)].sort((a, b) => b - a);
+      const ratio = (hi + .05) / (lo + .05);
+      if (ratio >= 3) continue;
+      const key = (typeof element.className === 'string' && element.className ? element.tagName.toLowerCase() + '.' + element.className.trim().split(/\s+/).join('.') : element.tagName.toLowerCase())
+        + ' in ' + (element.parentElement?.className && typeof element.parentElement.className === 'string' ? '.' + element.parentElement.className.trim().split(/\s+/)[0] : element.parentElement?.tagName.toLowerCase());
+      if (!faint.has(key)) faint.set(key, { where: key, ratio: Math.round(ratio * 100) / 100, text: text.replace(/\s+/g, ' ').slice(0, 40) });
+    }
+    return { ...base, floor, small: [...small.values()], short, cut, faint: [...faint.values()] };
   }, { kind, extra });
   return report;
 }

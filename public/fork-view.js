@@ -118,8 +118,8 @@ export function forkView(state, {host,canControl=host,escape,icons,replayButtons
         : 'It is a tie at the top!')
       : 'The trolley showdown is complete!'}</h2>
       <div class="fork-individual-results" aria-label="Individual player points">${(state.players??[]).map((player,index)=>
-        `<div><span>#${index+1} ${face(player)}${escape(player.name)}</span><strong>${Math.round(player.score/100)} points</strong></div>`).join('')}</div>
-      ${host?replayButtons(state,icons):captain?`<div class="actions">${replayButtons(state,icons)}</div>`:'<p>Stay here for a rematch or return to the homepage.</p>'}</div>`:'';
+        `<div><span>#${state.players.findIndex(other=>other.score===player.score)+1} ${face(player)}${escape(player.name)}</span><strong>${Math.round(player.score/100)} ${Math.round(player.score/100)===1?'point':'points'}</strong></div>`).join('')}</div>
+      ${host?`<div class="actions">${replayButtons(state,icons)}</div>`:captain?`<div class="actions">${replayButtons(state,icons)}</div>`:'<p>Stay here for a rematch or return to the homepage.</p>'}</div>`:'';
   const intro = `<div class="fork-intro"><div><div class="eyebrow">${building && !host ? '' : 'FORK IN THE TRACKS · '}${party.afterDark ? '<b class="fork-after-dark">AFTER HOURS 18+</b> · ' : ''}ROUND ${state.index+1} OF ${state.total} ${building||placed?'· PLACEMENT '+(step+1)+'/3':''}</div>
       <h1>${building && !host ? party.driverTurn ? 'In the driver’s cab' : escape(party.stage?.title ?? title) : title}</h1>${host || !building ? `<p>${scene}</p>` : ''}${prompt?`<strong class="fork-your-role">${prompt}</strong>`:''}</div>
       <span class="fork-judge-label">${party.driverTurn?'YOU ARE THE DRIVER':'TROLLEY DRIVER: '+face(party.driver)+escape(party.driver.name)}</span></div>`;

@@ -138,11 +138,12 @@ button.blood-seat:focus-visible { border-color: var(--moon); outline: none; }
 .blood-home .blood-face { left: auto; right: -12%; bottom: -6%; transform: none; }
 .game.host-screen[data-mode="bloodmoon"] .blood-home .blood-face .player-avatar { width: .46em; height: .46em; font-size: .2em; border: 2px solid #1b1230; }
 .blood-home .blood-face { font-size: inherit; line-height: 0; }
-.blood-village li strong { font-size: clamp(.95rem, 2.3dvh, 1.5rem); color: #fff; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: .5em; }
+/* Two lines: one line cut a longer name to about twelve letters even with five people playing. */
+.blood-village li strong { font-size: clamp(.95rem, 2.3dvh, 1.5rem); line-height: 1.1; color: #fff; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; text-wrap: balance; margin-top: .5em; }
 .blood-village li[data-out] .blood-home { color: #7d7391; }
 .blood-village li[data-out] strong { color: #a99fbd; text-decoration: line-through; }
 .blood-village li[data-away] { opacity: .55; }
-.blood-village[data-size="medium"] li { width: clamp(4.4rem, 9vw, 8rem); }
+.blood-village[data-size="medium"] li { width: clamp(4.4rem, 10.6vw, 9.4rem); }
 .blood-village[data-size="medium"] .blood-home { font-size: clamp(2.5rem, 7.4dvh, 4.8rem); }
 .blood-village[data-size="large"] li { width: clamp(3.8rem, 7.4vw, 6.6rem); }
 .blood-village[data-size="large"] .blood-home { font-size: clamp(2rem, 5.8dvh, 3.8rem); }
@@ -337,6 +338,8 @@ button.blood-seat:focus-visible { outline: 3px solid var(--moon); outline-offset
   white-space: normal;
   overflow-wrap: anywhere;
   overflow: visible;
+  display: block;
+  -webkit-line-clamp: none;
 }
 .game.host-screen[data-mode="bloodmoon"] .blood-village[data-size="large"][data-long-names] .blood-tag {
   grid-column: 2;
@@ -449,7 +452,7 @@ button.blood-seat:focus-visible { outline: 3px solid var(--moon); outline-offset
 }
 @media (max-height:660px) {
   .game.player-only[data-mode="bloodmoon"] .blood-game[data-blood="night"] {gap:6px;padding:7px}
-  .game.player-only[data-mode="bloodmoon"] .blood-head .blood-kicker {font-size:10px;letter-spacing:.07em}
+  .game.player-only[data-mode="bloodmoon"] .blood-head .blood-kicker {font-size:11px;letter-spacing:.05em}
   .game.player-only[data-mode="bloodmoon"] .blood-game .blood-head h1 {font-size:20px}
   .game.player-only[data-mode="bloodmoon"] .blood-game .blood-head p {font-size:13px}
   .game.player-only[data-mode="bloodmoon"] .blood-game .blood-seats.blood-night-seats {gap:4px}

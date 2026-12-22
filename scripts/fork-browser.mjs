@@ -133,7 +133,12 @@ try {
         await log.locator('summary').click();
       }
       await pickerPhone.page.locator('.fork-card-pick').first().click();
-      const chosen=await snap(players[picker]);
+      // The tap has to reach the server: reading it back in the same instant failed one busy run in three.
+      let chosen=await snap(players[picker]);
+      for(const until=Date.now()+5000;!chosen.party.voted&&Date.now()<until;) {
+        await pickerPhone.page.waitForTimeout(50);
+        chosen=await snap(players[picker]);
+      }
       assert.equal(chosen.party.voted,true,'Phone card must be submitted');
       for(let i=0;i<players.length;i++){
         if(i===driver||i===picker)continue;

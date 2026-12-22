@@ -101,6 +101,8 @@ body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) 
 body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) :is(.game-top .status, .game-top .phase-caption, .players > li) {
   background:var(--id-surface2) !important; color:var(--id-ink) !important; border:1px solid color-mix(in srgb,var(--id-ink) 30%,transparent) !important; }
 body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) .players > li .player-avatar { background:var(--id-accent); color:#fff; }
+/* The phone's round clock kept the site's dark pill but took the show's dark accent as its colour (2.3:1 to 2.9:1). */
+body .game.player-only:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) .round-pace .timer { background:var(--id-accent); color:#fff; }
 
 /* Comic Strip: halftone dots, thick ink outlines and a hard drop shadow. */
 body .game[data-mode="punchline"] { background:radial-gradient(circle, #0000001a 1.5px, transparent 1.7px) 0 0 / 14px 14px, linear-gradient(135deg, var(--id-bg1), var(--id-bg2)); }

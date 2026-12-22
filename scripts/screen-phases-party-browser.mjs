@@ -417,6 +417,7 @@ async function capture(page, name, kind, phase) {
   for (const item of report.small) record(name, 'small', `${item.size}px (floor ${report.floor}px) ${item.where}: ${item.text}`);
   for (const item of report.short) record(name, 'short', `${item.height}px tall ${item.where}`);
   for (const item of report.cut) record(name, 'cut', `${item.over}px hidden in ${item.where}`);
+  for (const item of report.faint ?? []) record(name, 'faint', `${item.ratio}:1 ${item.where}: ${item.text}`);
   await page.screenshot({ path: `${out}/${name}.png` });
 }
 

@@ -218,6 +218,11 @@ body.playing .game.host-screen[data-phase="finished"] .game-panel.night-panel {
 }
 .host-screen .night-standings [data-night-first] :is(b,strong) {color:#ffe285}
 .host-screen .night-standings [data-night-first] small {color:#ded5ff}
+/* The paper-coloured shows (Punchline Party, Fill the Blank, Sketch Sprint) set every panel's text to their dark ink,
+   which left the leader's name dark on this dark chip. The leader's chip keeps its own light text everywhere. */
+body .game.host-screen[data-mode] .game-panel.night-panel .night-standings li[data-night-first] > span {color:#fff}
+body .game.host-screen[data-mode] .game-panel.night-panel .night-standings li[data-night-first] > small {color:#ded5ff}
+body .game.host-screen[data-mode] .game-panel.night-panel .night-standings li[data-night-first] > :is(b,strong) {color:#ffe285}
 .host-screen .night-panel[data-night-champions] .night-main h2 {
   white-space:nowrap;max-width:clamp(180px,24vw,460px);overflow:hidden;text-overflow:ellipsis;
 }

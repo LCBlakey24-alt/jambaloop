@@ -73,7 +73,7 @@ test('mood tags guide the voice but never reach the caption', () => {
 
 test('subtitles show the exact line, and nothing is generated at runtime', () => {
   const narrator = readFileSync(new URL('../public/narrator.js', import.meta.url), 'utf8');
-  assert.match(narrator, /showCaption\(host, text, \{ heard:/);
+  assert.match(narrator, /showCaption\(host, text, \{ device: true, heard:/);
   assert.doesNotMatch(narrator, /elevenlabs\.io|xi-api-key/i, 'no API calls from the browser');
 });
 

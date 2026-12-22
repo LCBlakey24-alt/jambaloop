@@ -19,6 +19,16 @@ The setting only hides words that are being spoken. The line is written on scree
 
 The last case matters because some TV browsers accept a line and never say it.
 
+## One presenter when the device speaks
+
+Owner direction: "One consistent male British game-show presenter voice, not the previous inconsistent duo."
+
+- When a line has no recording, the device reads it as one British male presenter. It used to switch between a low and a high voice for Max and Poppy.
+- The same voice reads introductions, guides, questions and the Main Event ring announcer.
+- If the device has no voice known to be male, it uses its British voice at a lower pitch, the same for every line.
+- The words carry no host name when the device speaks. The Edge introduction no longer calls anybody Max.
+- Existing recordings still play with Max and Poppy. Replacing them needs new recordings, which spend ElevenLabs credits, so that waits for the owner's approval.
+
 ## What is not a subtitle
 
 Game text stays: questions, rules, results, and Main Event's ring announcer panel.
@@ -36,4 +46,4 @@ The TV lobby bar has one more button. The empty round-tracker space beside the t
 ## Not done
 
 - A physical Fire TV has not been tried.
-- The device voice still speaks as two hosts. The single male British presenter is separate work.
+- How good the voice sounds depends on the device. It hasn't been heard on a real TV.

@@ -62,14 +62,7 @@ function browserSpeech(mode, token) {
     finished(mode, token, 'Voice playback is unavailable on this device. Read the introduction below.');
     return;
   }
-  const utterance = new SpeechSynthesisUtterance(narration[mode]);
-  utterance.lang = 'en-GB';
-  utterance.rate = 1.06;
-  utterance.pitch = 1.0;
-  utterance.volume = 0.82;
-  const voices = speechSynthesis.getVoices();
-  utterance.voice = voices.find(voice => voice.lang.toLowerCase() === 'en-gb' && voice.localService) ||
-    voices.find(voice => voice.lang.toLowerCase() === 'en-gb') || null;
+  const utterance = presenterSpeech(narration[mode]);
   utterance.onend = () => finished(mode, token);
   utterance.onerror = () => finished(mode, token, 'Speech could not start. You can still read the introduction below.');
   currentSpeech = utterance;
@@ -79,15 +72,15 @@ function browserSpeech(mode, token) {
 }
 
 /* ------------------------------------------------------- double act -- */
-// Two hosts take turns. Recorded clips play where they exist; otherwise the device's British voices read the
-// lines. The words are written on screen when subtitles are on, and always when no voice can say them.
+// Two hosts take turns in the recordings. Without a recording the device reads every line as one presenter.
+// The words are written on screen when subtitles are on, and always when no voice can say them.
 let caption;
 let line;
 
-function showCaption(host, text, { heard = true } = {}) {
+function showCaption(host, text, { heard = true, device = false } = {}) {
   if (typeof document === 'undefined') return;
   duckMusic(true);
-  line = { host, text, heard };
+  line = { host, text, heard, device };
   drawCaption();
 }
 /** The device voice starts, or fails, after its line was put up. */
@@ -100,16 +93,19 @@ function heardLine(host, text, heard) {
 function drawCaption() {
   if (!line) return;
   if (line.heard && !subtitlesOn()) { watchControls(false); caption?.remove(); return; }
-  const { host, text } = line;
+  const { host, text, device } = line;
   caption ??= Object.assign(document.createElement('div'), { className: 'duo-caption' });
   caption.setAttribute('role', 'status');
   caption.dataset.host = host;
   caption.innerHTML = '';
-  const name = document.createElement('b');
-  name.textContent = hosts[host].name;
   const words = document.createElement('span');
   words.textContent = text;
-  caption.append(name, words);
+  if (!device) {
+    const name = document.createElement('b');
+    name.textContent = hosts[host].name;
+    caption.append(name);
+  }
+  caption.append(words);
   if (!caption.isConnected) document.body.append(caption);
   placeCaption();
   watchControls(true);
@@ -175,19 +171,28 @@ function watchControls(on) {
   window.addEventListener('resize', placeSoon);
 }
 
-const lowerVoices = new Set(['max', 'baz', 'clive', 'vince', 'vesper']);
 // How long a recorded take may make no progress before it is treated as lost.
 const TAKE_STALL_MS = 8000;
 // How long the device voice may take to start a line before its words are shown instead.
 const SILENT_MS = 1500;
 
-function hostVoice(host) {
-  const voices = 'speechSynthesis' in window ? speechSynthesis.getVoices().filter(voice => /^en-GB/i.test(voice.lang)) : [];
-  const male = /male|daniel|george|arthur|ryan|oliver|thomas|brian/i;
-  const female = /female|serena|kate|martha|libby|sonia|hazel|susan|amy|emma|lily/i;
-  const lowerVoice = lowerVoices.has(host);
-  const pick = lowerVoice ? voices.find(voice => male.test(voice.name) && !/female/i.test(voice.name)) : voices.find(voice => female.test(voice.name));
-  return pick ?? voices[lowerVoice ? 0 : Math.min(1, voices.length - 1)] ?? null;
+// The device speaks as one British male presenter, whoever the script names (owner direction, 22 December 2026:
+// "one consistent male British game-show presenter voice"). Android writes its languages with an underscore.
+const maleVoice = /\bmale\b|daniel|george|arthur|ryan|oliver|thomas|brian|noah|ethan|elliot|alfie/i;
+const femaleVoice = /\bfemale\b|serena|kate|martha|libby|sonia|hazel|susan|amy|emma|lily|stephanie|maisie|olivia|bella|abbi|hollie|\bmia\b/i;
+export function presenterVoice() {
+  const voices = 'speechSynthesis' in window ? speechSynthesis.getVoices().filter(voice => /^en[-_]GB/i.test(voice.lang)) : [];
+  return voices.find(voice => maleVoice.test(voice.name)) ?? voices.find(voice => !femaleVoice.test(voice.name)) ?? voices[0] ?? null;
+}
+function presenterSpeech(text) {
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'en-GB';
+  utterance.voice = presenterVoice();
+  // A device without a voice known to be male still gets the lower one, and keeps it for every line.
+  utterance.pitch = utterance.voice && maleVoice.test(utterance.voice.name) ? 1 : 0.85;
+  utterance.rate = 1.04;
+  utterance.volume = 0.86;
+  return utterance;
 }
 
 function playDuo(mode, token, { lines = duoIntros[mode], onLine, onDone, recordedOnly = false } = {}) {
@@ -247,7 +252,7 @@ function playDuo(mode, token, { lines = duoIntros[mode], onLine, onDone, recorde
   else speakLines(mode, token, lines, { onLine, onDone });
 }
 
-/** Not recorded yet: the device's British voices read the lines in turn. */
+/** Not recorded yet: the device reads the lines as one presenter. */
 function speakLines(mode, token, lines, { onLine, onDone }) {
   let index = 0;
   const next = () => {
@@ -258,15 +263,9 @@ function speakLines(mode, token, lines, { onLine, onDone }) {
     onLine?.(index, lines[index]);
     index += 1;
     // A device with no voices installed accepts the line and says nothing, so its words are shown.
-    showCaption(host, text, { heard: canReadAloud() && speechSynthesis.getVoices().length > 0 });
+    showCaption(host, text, { device: true, heard: canReadAloud() && speechSynthesis.getVoices().length > 0 });
     if (!('speechSynthesis' in window)) { setTimeout(next, 450 + text.length * 55); return; }
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'en-GB';
-    utterance.voice = hostVoice(host);
-    // Two hosts, two sounds, even when a device has only one British voice.
-    utterance.pitch = lowerVoices.has(host) ? 0.88 : 1.18;
-    utterance.rate = 1.04;
-    utterance.volume = 0.86;
+    const utterance = presenterSpeech(text);
     // No voice on this device: the caption still stays up for reading time.
     const readingTime = 700 + text.length * 50;
     // Each line moves on exactly once. Some TV browsers accept speech and then report neither its end nor
@@ -284,7 +283,7 @@ function speakLines(mode, token, lines, { onLine, onDone }) {
     currentSpeech = utterance;
     try { speechSynthesis.speak(utterance); } catch { heardLine(host, text, false); move(readingTime); }
   };
-  presentation(mode, true, castNames(lines) + ', read aloud by this device');
+  presentation(mode, true, 'Read aloud by this device');
   next();
 }
 
@@ -338,12 +337,8 @@ export function readAloud(text, clips, { allowed = () => true, onStart, delay = 
     function device() {
       if (reading !== job) return;
       if (!canReadAloud() || !allowed()) { stopReading(); return; }
-      const utterance = new SpeechSynthesisUtterance(part.text);
+      const utterance = presenterSpeech(part.text);
       job.speech = utterance;
-      utterance.lang = 'en-GB';
-      utterance.voice = hostVoice(part.speaker ?? 'poppy');
-      utterance.rate = 1.04;
-      utterance.volume = 0.9;
       utterance.onstart = () => { if (reading === job) begin(); };
       utterance.onend = utterance.onerror = () => {
         if (reading !== job || job.speech !== utterance) return;

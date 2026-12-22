@@ -92,20 +92,20 @@ test('with subtitles off, words still appear when no voice can say them', async 
   await t.test('no voices installed', t => {
     const { words } = screen(t);
     playScript('try', script);
-    assert.match(words()[0], /Max: Welcome to the show\./);
+    assert.deepEqual(words(), ['Welcome to the show.'], 'one presenter speaks, so no host is named');
   });
   await t.test('the voice never starts', t => {
     const { words } = screen(t, { voices: british });
     playScript('try', script);
     assert.deepEqual(words(), []);
     t.mock.timers.tick(1600);
-    assert.match(words()[0], /Max: Welcome to the show\./);
+    assert.deepEqual(words(), ['Welcome to the show.'], 'one presenter speaks, so no host is named');
   });
   await t.test('the voice fails', t => {
     const { lines, words } = screen(t, { voices: british });
     playScript('try', script);
     lines[0].onerror();
-    assert.match(words()[0], /Max: Welcome to the show\./, 'it stays up for reading time');
+    assert.deepEqual(words(), ['Welcome to the show.'], 'it stays up for reading time');
     t.mock.timers.tick(1000);
     assert.equal(words().length, 1);
   });

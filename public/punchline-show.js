@@ -1,3 +1,5 @@
+import {answerPages, ballotNote} from './party-views.js';
+
 // Every identity and vote count rendered here has already been released by
 // the server. The presentation never hides a secret carried in the payload.
 const button = (show, action, label, {primary = false, disabled = false} = {}) =>
@@ -73,8 +75,8 @@ export function punchlineRoundView(state, {host, canControl, escape, vote, next}
     </div>`;
   } else {
     content = `${!voting ? favouritesView(party, escape) : ''}
-      ${voting && entries.length > 6 ? `<p class="party-ballot-note">All ${entries.length} entries are included. Scroll to see every choice before voting.</p>` : ''}
-      <div class="bluff-replies party-vote-list punchline-gallery" role="list" aria-label="${voting ? 'Choose an entry to vote for' : 'Voting results'}">
+      ${ballotNote(entries.length, {host, voting})}
+      <div class="bluff-replies party-vote-list punchline-gallery"${host ? answerPages(state) : ''} role="list" aria-label="${voting ? 'Choose an entry to vote for' : 'Voting results'}">
         ${entries.map((entry, i) => entryCard(entry, i, {escape, vote, voting, votePoints: party.votePoints, favourite: party.favourites?.includes(entry.id) ?? false, joint: party.favourites?.length > 1 && party.favourites.includes(entry.id)})).join('')}
       </div>${!entries.length ? '<p>No entries were submitted this round.</p>' : ''}`;
     // The captain presents the TV while retaining the complete phone ballot.

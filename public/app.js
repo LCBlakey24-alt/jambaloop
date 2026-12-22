@@ -59,7 +59,7 @@ import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
 import { replyDraftKey, typingProgress, updateTypingProgress, withoutReplyCounts } from './typing-progress.js';
 import { boardLengths, boardRoute, boardDuration, durationLabel, suggestedTurnCap, boardRequiresChoice, boardPathChoices } from './board-route.js';
 import {teamPlayModes} from './team-play.js';
-import { avatarView, partyView } from './party-views.js';
+import { avatarView, partyView, showAnswerPage } from './party-views.js';
 import { identityVariables } from './game-identities.js';
 import { loadLiveArt } from './live-art.js';
 import { bumpCount, clockTension, lockRail, reactionFor, stageReveal, stageable, updateLockRail } from './show-moments.js';
@@ -2205,6 +2205,7 @@ function render(s) {
   // Catch Up: a frozen side's buttons come back by themselves when the freeze ends.
   if (s.mode === 'catchup' && s.party?.frozenFor > 0) setTimeout(() => app.querySelectorAll('.catch-button[disabled]').forEach(button => { button.disabled = false; }), s.party.frozenFor + 60);
   if(s.mode==='sketch')paintSketchBoard(s.party);
+  if (host) showAnswerPage(app, {measure:true});
   // Tumble Tray: the TV's tray (3D, or flat for reduced motion) lives across renders and replays each stored drop.
   if (s.mode === 'edge' || gameViews.module('over-the-edge-view')) syncEdgeStage(app, s, { host, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
   // The welcome plays when the TV or the captain presses "Start the party".
@@ -3170,11 +3171,14 @@ let questionRefit = 0;
 const refitQuestion = () => { cancelAnimationFrame(questionRefit); questionRefit = requestAnimationFrame(() => {
   const game = app.querySelector('section.game.immersive');
   if (!game || innerWidth <= 760) return;
+  // Answers waiting for their page are sized with the rest, or they would come up too small.
+  for (const card of game.querySelectorAll('[data-answer-pages] > [hidden]')) card.hidden = false;
   // Text raised to the old screen's reading floor goes back to its own size first, then to the new floor.
   for (const element of game.querySelectorAll('[data-tv-legible]')) { element.style.fontSize = ''; delete element.dataset.tvLegible; }
   enforceTvLegibility(game);
   fitHostQuestion(app);
   fitSlamReveal(game.querySelector('.sd-stage'));
+  showAnswerPage(app, {measure:true});
 }); };
 addEventListener('resize', refitQuestion);
 document.fonts?.addEventListener?.('loadingdone', refitQuestion);
@@ -4532,5 +4536,6 @@ setInterval(() => {
   updateTimer();
   updateCeremony();
   updateSoCloseReveal();
+  showAnswerPage(app);
   if (state?.phase === 'score-break') updateScoreBreak(app, Date.now() + offset);
 }, 150);

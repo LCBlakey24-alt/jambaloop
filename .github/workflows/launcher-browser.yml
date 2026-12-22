@@ -241,6 +241,7 @@ on:
       - 'scripts/so-close-short-phone-browser.mjs'
       - 'scripts/estimate-crowd-fit-browser.mjs'
       - 'scripts/crowded-finals-browser.mjs'
+      - 'scripts/tv-answer-pages-browser.mjs'
       - 'scripts/question-types-browser.mjs'
       - 'scripts/question-level-browser.mjs'
       - 'public/question-level.js'
@@ -362,7 +363,7 @@ jobs:
           # The four new games have their own group so that the Cards and Quiz groups stay inside the time limit.
           # Their computer-player games stay in Cards, which has the room.
           - group: Phone input and recap
-            suites: handset-input race-steering symbol-dash-compact over-the-edge-tv-fit estimate-crowd-fit crowded-finals game-night-poster motion-lab
+            suites: handset-input race-steering symbol-dash-compact over-the-edge-tv-fit estimate-crowd-fit crowded-finals tv-answer-pages game-night-poster motion-lab
           - group: New games
             suites: controller-fit the-offer over-the-edge strike-night strike-stage2 slam-deck
           - group: Party

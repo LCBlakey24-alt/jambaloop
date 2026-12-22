@@ -10,7 +10,7 @@ import {keepTestSeatsOnline} from './keep-test-seats.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 // The finals that list everybody. Quizzes show a top ten with a "Full standings" button, checked separately below.
-const everybody=['debate','samepage','tracks','brain','rare','topanswers','sketch','punchline','cards','spotlight'];
+const everybody=['debate','samepage','tracks','brain','rare','topanswers','sketch','punchline','cards','spotlight','bluff'];
 const topTen=['classic','knockout','soclose','wayoff','showdown'];
 const modes=process.env.FINAL_MODES?.split(',')??[...everybody,...topTen];
 const names=['Bartholomew','Gwendolyn','Persephone','Maximilian','Ada','Jo','Christopher','Alexandria'];
@@ -34,8 +34,11 @@ async function playToTheEnd(api,mode,count,signal) {
   const seats=[];
   for(let i=0;i<count;i++) seats.push(await call('/join',null,{name:names[i%names.length]+' '+(i+1)}));
   await keepTestSeatsOnline(site,code,seats,signal);
-  for(let step=0;step<400;step++) {
-    const state=await call('',room.host);
+  for(let step=0,last='';step<400;step++) {
+    const state=await call('',room.host),stage=[state.phase,state.index,state.party?.stage].join();
+    // Spot the Bluff counts its votes on a timer that cannot be skipped.
+    if(stage===last) await new Promise(done=>setTimeout(done,150));
+    last=stage;
     if(state.phase==='finished') return {code,host:room.host,players:state.players.map(player=>player.name)};
     if(state.phase==='party-judge') {
       // Fork in the Tracks waits for its driver, who is whichever seat may pull the lever.
@@ -65,6 +68,8 @@ const readRows=wanted=>{
     let top=0,bottom=innerHeight,left=0,right=innerWidth;
     for(let parent=row.parentElement;parent&&parent!==document.documentElement;parent=parent.parentElement) {
       const style=getComputedStyle(parent),edge=parent.getBoundingClientRect();
+      // A wrapper laid out as if it were not there has no edges to cut with.
+      if(style.display==='contents') continue;
       if(style.overflowY!=='visible'){top=Math.max(top,edge.top);bottom=Math.min(bottom,edge.bottom);}
       if(style.overflowX!=='visible'){left=Math.max(left,edge.left);right=Math.min(right,edge.right);}
     }

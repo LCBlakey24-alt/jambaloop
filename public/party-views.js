@@ -4,6 +4,70 @@ import { partyFinale } from './party-finale.js';
 import { socialModes, modes } from './game-config.js';
 import { gameViews, holdingView } from './view-loader.js';
 
+// A big room writes more answers than one TV screen can hold, and nobody on a sofa can scroll. The TV turns through
+// them a page at a time and says which are showing. Phones keep the whole list.
+const pageTurn = {key: '', first: 0, pages: 1, until: 0};
+/** Marks a TV answer grid for paging. The same round and stage keep their page while votes redraw the screen. */
+export const answerPages = state => ` data-answer-pages="${state.game}-${state.index}-${state.phase}-${state.party?.stage ?? ''}"`;
+/** An empty line that showAnswerPage fills in only when there is more than one page. */
+export const pageNote = () => '<p class="party-ballot-note" data-answer-page-note hidden></p>';
+/** The line above the answers. The TV's is rewritten by showAnswerPage once it knows what fits. */
+export const ballotNote = (count, {host, voting}) => host
+  ? voting && count > 6 ? `<p class="party-ballot-note" data-answer-page-note>All ${count} entries are included.</p>` : pageNote()
+  : voting && count > 6 ? `<p class="party-ballot-note">All ${count} entries are included. Scroll to see every choice before voting.</p>` : '';
+/** Which cards share a page: whole rows only, as many as the height holds. `boxes` are {top, bottom} in order.
+ * Layout positions, not the painted ones: cards are still sliding in when they are first measured. */
+export function pageStarts(boxes, height) {
+  const starts = [0];
+  let top = boxes[0]?.top ?? 0;
+  for (let i = 1; i < boxes.length; i++) {
+    if (boxes[i].top <= boxes[i - 1].top + 2) continue;
+    let bottom = boxes[i].bottom;
+    for (let j = i + 1; j < boxes.length && boxes[j].top <= boxes[i].top + 2; j++) bottom = Math.max(bottom, boxes[j].bottom);
+    if (bottom - top > height + 1) { starts.push(i); top = boxes[i].top; }
+  }
+  return starts;
+}
+/**
+ * Shows the TV's current page of answers. Call with `measure` after a render or a resize, before the screen paints;
+ * the clock calls it without, and it does nothing until the page has had its time.
+ */
+export function showAnswerPage(root, {measure = false, now = Date.now()} = {}) {
+  if (!measure && (pageTurn.pages < 2 || now < pageTurn.until)) return;
+  const grid = root.querySelector('.host-screen [data-answer-pages]');
+  if (!grid) { pageTurn.pages = 1; pageTurn.key = ''; return; }
+  const cards = [...grid.children];
+  for (const card of cards) card.hidden = false;
+  // The cards' shadows need a few pixels of their own at the bottom.
+  const measured = () => pageStarts(cards.map(card => ({top: card.offsetTop, bottom: card.offsetTop + card.offsetHeight + 4})),
+    grid.clientHeight - parseFloat(getComputedStyle(grid).paddingTop));
+  const note = root.querySelector('[data-answer-page-note]');
+  let starts = measured();
+  // Showing the line above takes room from the cards, so they are measured again beneath it.
+  if (note && starts.length > 1 && !note.textContent) {
+    note.textContent = 'Showing';
+    note.hidden = false;
+    starts = measured();
+  }
+  const same = pageTurn.key === grid.dataset.answerPages;
+  const turn = same && now >= pageTurn.until;
+  // Remembered by answer, not by page number: when a timer bar comes or goes and the pages change size, the TV stays
+  // with the answers people were reading.
+  let page = same ? starts.filter(start => start <= pageTurn.first).length - 1 : 0;
+  if (turn) page = (page + 1) % starts.length;
+  const from = starts[page], to = starts[page + 1] ?? cards.length;
+  Object.assign(pageTurn, {key: grid.dataset.answerPages, first: from, pages: starts.length});
+  // About a second an answer, between seven and fourteen seconds a page.
+  if (!same || turn) pageTurn.until = now + Math.min(14000, Math.max(7000, (to - from) * 1000));
+  if (starts.length < 2) return;
+  cards.forEach((card, i) => { card.hidden = i < from || i >= to; });
+  // The new page fades in; a redraw of the same page does not.
+  grid.toggleAttribute('data-turned', turn);
+  if (note) {
+    note.textContent = `Showing ${from + 1}–${to} of ${cards.length} · page ${page + 1} of ${starts.length}`;
+  }
+}
+
 // Each game's own view arrives only when that game is on screen (public/view-loader.js). The screen asks
 // `gameViews.need(mode)` before drawing, so by the time these run their module is here.
 const lazy = (key, name) => (...args) => gameViews.module(key)[name](...args);
@@ -212,8 +276,8 @@ function socialView(state, { host, canControl, escape, reply, icons }) {
     const leader = votes && votes[0] !== votes[1] ? (votes[0] > votes[1] ? 'Track A' : 'Track B') : '';
     body = `<h1>${voting ? tracks ? 'Which track?' : 'Vote for your favourite' : tracks ? leader ? leader + ' wins the vote' : 'The vote is tied' : 'The votes are in'}</h1>
       ${party.votePoints === 200 ? '<p class="party-final-bonus">Final round · Each vote is worth 200 points</p>' : ''}${prompt}
-      ${!tracks && voting && party.ballot.length > 6 ? `<p class="party-ballot-note">All ${party.ballot.length} entries are included. Scroll to see every choice before voting.</p>` : ''}
-      <div class="bluff-replies party-vote-list ${tracks ? 'tracks-grid' : ''}" role="list" aria-label="${voting ? 'Choose an entry to vote for' : 'Voting results'}">
+      ${!tracks ? ballotNote(party.ballot.length, {host, voting}) : ''}
+      <div class="bluff-replies party-vote-list ${tracks ? 'tracks-grid' : ''}"${host && !tracks ? answerPages(state) : ''} role="list" aria-label="${voting ? 'Choose an entry to vote for' : 'Voting results'}">
       ${tracks ? party.tracks.map((track, i) => `<article class="bluff-card party-vote-card" role="listitem"><small>Track ${'AB'[i]}</small><p>${escape(track)}</p>
         ${voting ? vote(i, 'Vote Track ' + 'AB'[i]) : `<strong>${votes[i]} ${votes[i] === 1 ? 'vote' : 'votes'}</strong>`}</article>`).join('')
         : party.ballot.map((entry, i) => `<article class="bluff-card party-vote-card${!voting && entry.votes > 0 && entry.votes === Math.max(...party.ballot.map(other => other.votes ?? 0)) ? ' party-top-entry' : ''}" role="listitem"><small>${voting ? 'Entry ' + (i + 1) : escape(entry.name)}</small>

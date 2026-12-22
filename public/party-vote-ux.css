@@ -137,3 +137,20 @@
   outline: 3px solid var(--id-accent, var(--game-accent)); outline-offset: -3px;
   background: color-mix(in srgb, var(--id-accent, var(--game-accent)) 12%, var(--id-surface, #fff)) !important;
 }
+
+/* 22 December 2026: more answers than the TV can hold turn over in pages (showAnswerPage in party-views.js). The grid
+   takes the height that is left, so the count of votes and the host's button stay on screen. */
+[data-answer-pages] > [hidden] { display: none !important; }
+@media (min-width: 761px) and (min-height: 560px) {
+  body.playing .host-screen[data-mode="cards"]:is([data-phase="party-vote"], [data-phase="party-reveal"]) .party-panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  body.playing .host-screen[data-mode="cards"]:is([data-phase="party-vote"], [data-phase="party-reveal"]) .party-panel > :not([data-answer-pages]) { flex: none; }
+  body.playing .host-screen .game-panel [data-answer-pages] { flex: 1 1 0; min-height: 0; overflow: hidden; align-content: start; }
+  /* Wider cards need fewer lines, so two or three rows fit where six narrow columns managed one. */
+  body.playing .host-screen .party-panel [data-answer-pages]:has(> :nth-child(13)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  body.playing .host-screen .party-panel [data-answer-pages]:has(> :nth-child(13)) > .party-vote-card { padding: 6px 8px; }
+  body.playing .host-screen .game-panel p[data-answer-page-note] { margin: 2px 0; line-height: 1.2; font-size: clamp(16px, 2.2dvh, 24px); font-weight: 700; font-variant-numeric: tabular-nums; }
+}
+@media (min-width: 761px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  .host-screen [data-answer-pages][data-turned] > :not([hidden]) { animation: answer-page .35s ease-out both; }
+  @keyframes answer-page { from { opacity: 0; } }
+}

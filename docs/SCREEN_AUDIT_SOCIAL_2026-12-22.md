@@ -57,6 +57,32 @@ out: the TV cannot be scrolled, but the list of players could only be read by sc
 30, at 720p and 1080p. It fails if any player is cut off or missing, if a row is under the TV reading size, if a button
 cannot be reached or if an icon cannot be seen. It runs with the hosted browser checks.
 
+### Added the same evening: thirty players, round by round
+
+The finals were checked with big rooms, but the rounds before them were not. Playing them with 30 people showed that the
+TV hid most of what people had written, and told a room on a sofa to "scroll to see every choice".
+
+| Game and screen | Problem | Severity | Evidence |
+| --- | --- | --- | --- |
+| Spot the Bluff: discussion, vote, count and unmasking (TV) | Up to three quarters of the replies were below the screen (833 px hidden at 720p during the vote) | High | [before](screen-audit-2026-12-22/social/pages-bluff-before.webp), [after](screen-audit-2026-12-22/social/pages-bluff-after.webp) |
+| Punchline Party and Fill the Blank: vote and results (TV) | The same. In Fill the Blank, "Reveal votes" and "Next round" were off the screen too | High | [before](screen-audit-2026-12-22/social/pages-cards-before.webp), [after](screen-audit-2026-12-22/social/pages-cards-after.webp) |
+| Same Page: the matches (TV) | Fifteen matches, or a match of fifteen people, ran off the bottom | Medium | Measured |
+| Spot the Bluff: final results (TV) | With 30 players, half the standings and both Replay buttons were off the screen. "Sharpest eye" listed everyone who tied | High | Measured |
+| Spot the Bluff and Punchline Party: writing (TV) | Two rows of faces pushed the last button to the edge | Low | Measured |
+
+**How it works now.** When the answers do not all fit, the TV shows a page of whole answers at full reading size, says
+"Showing 1–8 of 30 · page 1 of 4", and turns the page by itself after about a second an answer (7 to 14 seconds). A vote
+coming in does not turn it, and if the space changes it stays with the answers people were reading. In Spot the Bluff's
+results the replies that drew votes come first, and the unmasked bluffer leads. Before the unmasking nothing about the
+order hints at who it is. Phones keep the whole list, as before. Rooms whose answers fit on one screen see no change.
+
+In rooms of nine or more, Spot the Bluff's vote shows a count of votes instead of the wall of who has voted, which had
+taken the replies' space.
+
+`scripts/tv-answer-pages-browser.mjs` reads every page in all four games with 12 and 30 players at 720p and 1080p. It
+fails if an answer is missing, repeated, cut off or too small, or if the next button cannot be reached. It runs with the
+hosted browser checks. Spot the Bluff has also joined the crowded finals check.
+
 No rules, scores, timers or content changed. The scores behind the standings are the same; only the place numbers and
 layout differ.
 
@@ -82,16 +108,17 @@ matter of taste.
 ## Not checked
 
 - **After Hours versions**, including whether the 18+ label is on every screen during play.
-- **Rooms of 12 or more, before the final results.** The finals are now checked with up to 30 players; the rounds
-  themselves were not opened at that size. The finals of Spin the Wheel, Dice Rally, The Board, Spot the Bluff, Hot
-  Potato, Bloodmoon, the race and the card games are not in the new check either: they need players to take turns.
+- **Rooms of 12 or more, before the final results**, in Spotlight Wheel, Brain Ladder, Top Answers, Rare Find, Floor Time
+  and Bloodmoon. Spot the Bluff, Punchline Party, Fill the Blank, Same Page and Fork in the Tracks have now been played
+  through with 30. The finals of Spin the Wheel, Dice Rally, The Board, Bloodmoon and the race are not checked at that
+  size either: they need players to take turns.
 - **Rematch, switching games, a player joining late and refreshing mid-game.**
 - **How-to and guide screens**, captions and the written fallback when a film cannot play.
 - **Game Night playlist editor, recap, crown and score breaks.** Only the standings strip on results was seen.
 - **Phone home, joining and reconnecting.**
 - **A full walk with the remote.** Only the home screen and the first focused control on each game screen were tested.
 - **Opening title cards and moving transitions**, which need motion switched on.
-- **1080p by eye.** Those screens were measured, not looked at.
+- **1080p by eye**, apart from the thirty-player pages above. Those screens were measured, not looked at.
 
 The TV home, game shelf, game details, quiz topics and three kinds of lobby passed the reading-size check at both TV
 sizes, but were not reviewed by eye.

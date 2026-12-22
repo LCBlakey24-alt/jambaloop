@@ -1,4 +1,4 @@
-import {STANDARD_QUESTION_SECONDS,durationsFor,timerFieldsFor,phaseSeconds,gradedModes} from './play-controls.js';
+import {STANDARD_QUESTION_SECONDS,defaultPotatoSeconds,durationsFor,timerFieldsFor,phaseSeconds,gradedModes} from './play-controls.js';
 import {readQuestionHistory} from './question-history.js';
 
 const options=(values,current)=>values.map(value=>`<option value="${value}"${value===current?' selected':''}>${value} seconds</option>`).join('');
@@ -29,7 +29,7 @@ export function updatePlayControls(form,mode,seed,event) {
   form.elements.sketchDifficulty.disabled=mode!=='sketch';
   if(event?.target?.name==='mode')band.value=['soclose','wayoff'].includes(mode)?'easy':'mixed';
   const potato=form.elements.potatoTimerEnabled;
-  if(event?.target===potato)form.elements.potatoSeconds.value=potato.value==='off'?'0':String(Number(form.elements.potatoSeconds.value)||120);
+  if(event?.target===potato)form.elements.potatoSeconds.value=potato.value==='off'?'0':String(Number(form.elements.potatoSeconds.value)||defaultPotatoSeconds);
   potato.value=form.elements.potatoSeconds.value==='0'?'off':'on';
   form.elements.potatoSeconds.closest('label').hidden=potato.value==='off';
   const race=form.elements.raceTimerEnabled;

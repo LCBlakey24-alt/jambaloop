@@ -1,4 +1,4 @@
-import {phaseTimerField,phaseSeconds} from './public/play-controls.js';
+import {defaultPotatoSeconds,phaseTimerField,phaseSeconds} from './public/play-controls.js';
 import {advanceGridGambit, expireGridQuestion, publicGridGambit, startGridGambit, submitGridGambit} from './grid-gambit.js';
 import {startMoreLess,advanceMoreLess,voteMoreLess,publicMoreLess,moreLessReady} from './more-less.js';
 import { clockExpired, stopDeadline, watchDeadline } from './room-clock.js';
@@ -309,7 +309,7 @@ function startPotato(room, publish) {
   party.last = undefined;
   potatoQuestion(room);
   room.opened = Date.now();
-  room.ends = room.potatoSeconds === 0 ? 0 : room.opened + (room.potatoSeconds ?? 120) * 1000;
+  room.ends = room.potatoSeconds === 0 ? 0 : room.opened + (room.potatoSeconds ?? defaultPotatoSeconds) * 1000;
   room.phase = 'party-potato';
   watchDeadline(room, () => expireParty(room, publish));
   publish(room);

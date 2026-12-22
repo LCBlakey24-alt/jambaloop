@@ -91,6 +91,7 @@ test('a Hot Potato clock that is not whole minutes reads in seconds', () => {
   assert.match(lobbySummary({ mode: 'potato', total: 3, potatoSeconds: 90 }), /3 potatoes · 90 seconds each/);
   assert.match(lobbySummary({ mode: 'potato', total: 1, potatoSeconds: 120 }), /One shared 2-minute countdown/);
   assert.match(lobbySummary({ mode: 'potato', total: 3, potatoSeconds: 60 }), /3 potatoes · 1 minute each/);
+  assert.match(lobbySummary({ mode: 'potato', total: 1, potatoSeconds: 300 }), /One shared 5-minute countdown/);
 });
 
 test('the setup dialog gives each game its own note and never mislabels a team game as individual-only', () => {

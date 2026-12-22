@@ -1,5 +1,5 @@
 import {hasNarratedGuide} from './public/game-media.js';
-import {defaultCommonAnswerSeconds,defaultRaceAnswerSeconds,answerDurations,oldAnswerDurations,symbolDurations,questionTime,gradedModes,questionDifficulties,validatePhaseTimers,phaseTimerField,offeredRaceSettings,offeredRaceStyle} from './public/play-controls.js';
+import {defaultCommonAnswerSeconds,defaultRaceAnswerSeconds,answerDurations,oldAnswerDurations,symbolDurations,questionTime,gradedModes,questionDifficulties,validatePhaseTimers,phaseTimerField,offeredRaceSettings,offeredRaceStyle,potatoDurations,defaultPotatoSeconds} from './public/play-controls.js';
 import {settingsOptions} from './settings-options.js';
 import {publicInfo} from './public-info.js';
 import {textSafetyIssue, customQuizSafetyIssue, ensureContentSafety, publicContentSafety, contentSafetyDetails, submitContentReport, resolveContentReport} from './content-safety.js';
@@ -203,8 +203,8 @@ function readSettings(body = {}) {
   // Older controllers send the hidden quiz count for Hot Potato. Match length
   // has its own field so a legacy count of five still creates one potato.
   const potatoRounds = body?.potatoRounds ?? 1;
-  const potatoSeconds = body?.potatoSeconds ?? 120;
-  if (mode === 'potato' && (![1, 3, 5].includes(potatoRounds) || ![0, 60, 90, 120, 180].includes(potatoSeconds))) return;
+  const potatoSeconds = body?.potatoSeconds ?? defaultPotatoSeconds;
+  if (mode === 'potato' && (![1, 3, 5].includes(potatoRounds) || ![0, ...potatoDurations].includes(potatoSeconds))) return;
   const moreLessStyle = body?.moreLessStyle ?? 'points';
   if (mode === 'moreless' && !['points','elimination'].includes(moreLessStyle)) return;
   const moreLessDifficulty = body?.moreLessDifficulty === undefined ? defaultMoreLessDifficulty : body.moreLessDifficulty;

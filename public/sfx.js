@@ -26,14 +26,21 @@ export async function playSfx(context, name, { volume = 0.55, at = 0 } = {}) {
   const source = context.createBufferSource();
   const gain = context.createGain();
   source.buffer = buffer;
-  gain.gain.value = volume;
+  gain.gain.value = Math.min(1, volume * effectLift);
   source.connect(gain).connect(context.destination);
   source.start(context.currentTime + at);
 }
 
 let music;
 let musicName;
-const musicLevel = { lobby: 0.22, finale: 0.5, decider: 0.4 };
+// Loud enough to hear across a room of people (owner, 22 December 2026: "it's too quiet"). In play it was 0.12.
+const musicLevel = { lobby: 0.5, finale: 0.7, decider: 0.65 };
+const themeLevel = 0.58; // the game on show in the lobby
+const playingLevel = 0.9; // of that, once the game is under way
+const speechLevel = 0.1; // while the hosts are talking: still well under the voice
+const effectLift = 1.3; // effects rise with the music, so a correct answer still cuts through
+// These four tracks were recorded about 4 dB quieter than the rest.
+const quietTracks = new Set(['game-offer', 'game-slamdeck', 'game-edge', 'game-strike']);
 
 /** Start (or keep) a music bed; looping tracks repeat until stopped. */
 let musicQuiet = false;
@@ -46,11 +53,13 @@ export function muteMusicForFilm(playing) {
   filmPlaying = playing;
   if (music) music.muted = playing;
 }
-const levelNow = () => (musicLevel[musicName] ?? 0.24) * (musicQuiet ? 0.5 : 1);
-export function playMusic(name, { loop = true, quiet = false, fallback } = {}) {
+const levelNow = () => (musicDucked ? speechLevel : (musicLevel[musicName] ?? themeLevel) * (musicQuiet ? playingLevel : 1))
+  * (quietTracks.has(musicName) ? 1.6 : 1);
+/** `then` names the track that follows one that does not loop, so the room never falls silent. */
+export function playMusic(name, { loop = true, quiet = false, fallback, then } = {}) {
   if (musicName === name && music && !music.paused) {
     // Same tune, different moment: glide between browsing and in-game volume.
-    if (musicQuiet !== quiet) { musicQuiet = quiet; music.volume = musicDucked ? 0.05 : levelNow(); }
+    if (musicQuiet !== quiet) { musicQuiet = quiet; music.volume = levelNow(); }
     return;
   }
   stopMusic();
@@ -60,9 +69,10 @@ export function playMusic(name, { loop = true, quiet = false, fallback } = {}) {
   musicQuiet = quiet;
   track.loop = loop;
   track.muted = filmPlaying;
-  track.volume = musicDucked ? 0.05 : levelNow();
+  track.volume = levelNow();
   // A game without its own theme yet falls back to the house music.
   if (fallback) track.addEventListener('error', () => { if (music === track) { music = undefined; musicName = undefined; playMusic(fallback, { loop, quiet }); } }, { once: true });
+  if (then) track.addEventListener('ended', () => { if (music === track) playMusic(then, { quiet: true }); }, { once: true });
   track.play()?.catch(() => { if (music === track) musicName = undefined; });
 }
 
@@ -81,5 +91,5 @@ export function stopMusic() {
 /** Dip the music while Max and Poppy are talking. */
 export function duckMusic(down) {
   musicDucked = down;
-  if (music) music.volume = down ? 0.05 : levelNow();
+  if (music) music.volume = levelNow();
 }

@@ -32,7 +32,7 @@ playthrough script (`scripts/potato-bluff-pacing-browser.mjs`) is in the Hot Pot
 
 | #40 bullet | Before | Evidence | Now |
 | --- | --- | --- | --- |
-| 1/3/5-potato presets with a 60/120/180-second clock | **Done** (also 90 seconds and untimed practice) | `server.js` settings check; lobby form in `public/app.js`; `test/legacy-party-recovery.test.js` "settings … accept only supported match lengths and clocks"; `scripts/potato-match-browser.mjs` | Unchanged |
+| 1/3/5-potato presets with a 60/120/180-second clock (five minutes is the standard since 22 December 2026) | **Done** (also 90 seconds and untimed practice) | `server.js` settings check; lobby form in `public/app.js`; `test/legacy-party-recovery.test.js` "settings … accept only supported match lengths and clocks"; `scripts/potato-match-browser.mjs` | Unchanged |
 | Cumulative catches | **Done** | `expireParty` adds one catch to the holder; `test/potato-match.test.js` "five potatoes …" | Unchanged |
 | Least-caught winner or tie, never a lone loser as the result | **Done** | `rankings`/`finishRanks` in `server.js` (`byCatches`, shared places); browser run shows "Shared victory!", "You share first place!" and shared stars | Unchanged; final screen now also says who was caught last |
 | Fair holder rotation | **Partly** | Starts and passes go to the least-used connected seat (`nextHolder`). Playthrough: the player caught at the end of a potato could be handed the next one straight away | **Built:** the caught player is passed over for the next start when anyone else is equally due |

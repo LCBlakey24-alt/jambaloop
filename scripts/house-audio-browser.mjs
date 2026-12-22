@@ -43,17 +43,60 @@ try {
       const go=await req(base+'/advance',{game:s.game,phase:s.phase,index:s.index,lobbyVersion:s.lobbyVersion},host);
       assert.equal(go.status(),204,await go.text());
       try {
-        await tv.waitForFunction(expected=>window.roomAudio.some(a=>new URL(a.src).pathname.endsWith(expected)&&a.currentTime>0&&!a.paused&&a.volume<=0.17),`/game-${mode}.mp3`,{timeout:12000});
+        await tv.waitForFunction(expected=>window.roomAudio.some(a=>new URL(a.src).pathname.endsWith(expected)&&a.currentTime>0&&!a.paused&&a.volume>=0.4),`/game-${mode}.mp3`,{timeout:12000});
       } catch(error) {
         console.error(mode, await tv.evaluate(()=>({phase:document.querySelector('.game')?.dataset.phase,
           audio:window.roomAudio.map(a=>({url:a.src,t:a.currentTime,paused:a.paused,volume:a.volume,error:a.error?.message}))
         })));
         throw error;
       }
+      if (mode === 'strike') {
+        // Sound lasts for the visit. This browser wants a press on a refreshed page before it plays anything, and any
+        // press will do: nobody has to find the Sound button again.
+        await tv.reload({waitUntil:'domcontentloaded'});
+        await tv.locator('[data-action="sound"]').waitFor();
+        await tv.waitForTimeout(500);
+        await tv.keyboard.press('ArrowDown');
+        await tv.waitForFunction(()=>window.roomAudio.some(a=>new URL(a.src).pathname.endsWith('/game-strike.mp3')&&a.currentTime>0&&!a.paused&&a.volume>=0.4),null,{timeout:12000});
+        await tv.waitForFunction(()=>document.querySelector('[data-action="sound"]')?.getAttribute('aria-pressed')==='true');
+        console.log('PASS a refreshed TV keeps its music');
+      }
       await sound.focus();
       await tv.keyboard.press('Enter');
       await tv.waitForFunction(()=>window.roomAudio.every(a=>a.paused),null,{timeout:8000});
-      console.log('PASS',mode,'sound opt-in, dedicated bed in room, quiet in game, sound off stops the track');
+      console.log('PASS',mode,'sound opt-in, dedicated bed in room, clearly audible in game, sound off stops the track');
     } finally {streams.abort();await tvctx.close();}
   }
+  // Marble Race is a page of its own: Sound carries over from the lobby, and the race has music.
+  const context=await browser.newContext({viewport:{width:1280,height:720},reducedMotion:'reduce'});
+  try {
+    const send=(url,data,key)=>context.request.fetch(site+'/api/rooms'+url,{method:'POST',data,...(key?{headers:{'x-game-key':key}}:{})});
+    const read=async(code,key)=>(await context.request.fetch(site+'/api/rooms/'+code+'/marble',{headers:{'x-game-key':key}})).json();
+    await context.addInitScript(()=>{const native=window.Audio;window.roomAudio=[];
+      window.Audio=function(...args){const sound=new native(...args);window.roomAudio.push(sound);return sound;};window.Audio.prototype=native.prototype;});
+    const tv=await context.newPage();
+    await tv.goto(site+'/marble-preview/room.html',{waitUntil:'domcontentloaded'});
+    await tv.locator('#host-room').click();
+    await tv.locator('#room:not([hidden]) #qr').waitFor();
+    const session=await tv.evaluate(()=>JSON.parse(sessionStorage.getItem('quizmas-session')));
+    await tv.evaluate(()=>sessionStorage.setItem('jambaloop-sound','1'));
+    await tv.reload({waitUntil:'domcontentloaded'});
+    await tv.locator('#room:not([hidden]) #qr').waitFor();
+    await tv.keyboard.press('ArrowDown');
+    await tv.waitForFunction(()=>document.querySelector('#marble-sound')?.getAttribute('aria-pressed')==='true',null,{timeout:12000});
+    const racer=await (await send('/'+session.code+'/join',{name:'Alex'})).json();
+    const {heat}=await read(session.code,session.key);
+    assert.ok((await send('/'+session.code+'/marble/pick',{heat,id:0},racer.key)).ok());
+    await tv.waitForFunction(()=>!document.querySelector('#start').disabled);
+    await tv.locator('#start').click();
+    await tv.waitForFunction(()=>window.roomAudio.some(a=>new URL(a.src).pathname.endsWith('/game-quizrace.mp3')&&a.currentTime>0&&!a.paused&&a.volume>=0.4),null,{timeout:15000});
+    await tv.locator('#marble-sound').click();
+    await tv.waitForFunction(()=>window.roomAudio.every(a=>a.paused),null,{timeout:8000});
+    await tv.reload({waitUntil:'domcontentloaded'});
+    await tv.locator('#marble-sound').waitFor();
+    await tv.keyboard.press('ArrowDown');
+    await tv.waitForTimeout(1000);
+    assert.equal(await tv.locator('#marble-sound').getAttribute('aria-pressed'),'false','Sound off is remembered too');
+    console.log('PASS Marble Race: Sound carries over, the race has music, Sound off stays off');
+  } finally {await context.close();}
 } finally {await browser.close();}

@@ -39,6 +39,7 @@ export function createRaceSound() {
     if (!bus) {
       ctx = context;
       bus = ctx.createGain();
+      bus.gain.value = 2.5; // heard over the music
       bus.connect(ctx.destination);
     }
     const now = ctx.currentTime;

@@ -11,6 +11,11 @@ export const answerDurations = Object.freeze([30, 45, 60, 90, 120]);
 /** Times that used to be offered: still accepted, then lifted to the minimum. */
 export const oldAnswerDurations = Object.freeze([15, 20]);
 export const symbolDurations = Object.freeze([4, 8, 12, 15, 20, ...answerDurations]);
+/** Hot Potato: seconds on the shared clock. Five minutes unless the host picks another time (owner, 22 December 2026; it was two). */
+export const potatoDurations = Object.freeze([60, 90, 120, 180, 300]);
+export const defaultPotatoSeconds = 300;
+/** A longer clock in words: 90 seconds, 1 minute, 5 minutes. */
+export const clockWords = seconds => seconds % 60 ? `${seconds} seconds` : seconds === 60 ? '1 minute' : `${seconds / 60} minutes`;
 export const turnDurations = Object.freeze([15, 20, 30, 45, 60, 90, 120, 150, 180]);
 export const questionDifficulties = Object.freeze([
   ['mixed', 'Mixed · levels 1–6'], ['easy', 'Easy · levels 1–2'],

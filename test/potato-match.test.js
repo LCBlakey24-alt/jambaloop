@@ -5,6 +5,8 @@ import { stopDeadline } from '../room-clock.js';
 import { momentCalls } from '../public/duo-scripts.js';
 import { duoRecordings } from '../public/duo-recordings.js';
 import { encodeRoom, decodeRoom } from '../room-handover.js';
+import { clockWords, defaultPotatoSeconds, potatoDurations } from '../public/play-controls.js';
+import { nightSettingsSummary } from '../public/night-settings.js';
 
 const quiet = () => {};
 function potatoRoom(t, count, duration) {
@@ -16,6 +18,17 @@ function potatoRoom(t, count, duration) {
   startParty(room,quiet);
   return room;
 }
+// Owner, 22 December 2026: "Hot potato needs 5 minutes."
+test('a potato lasts five minutes unless the host picks another time', t => {
+  assert.equal(defaultPotatoSeconds, 300);
+  const room = potatoRoom(t, 1, undefined);
+  assert.equal(room.ends - room.opened, 300000);
+  assert.deepEqual(potatoDurations.map(clockWords), ['1 minute', '90 seconds', '2 minutes', '3 minutes', '5 minutes']);
+  const summary = potatoSeconds => nightSettingsSummary({ mode: 'potato', settings: { potatoSeconds } });
+  assert.match(summary(undefined), /1 potato.*5 minutes each/);
+  assert.match(summary(90), /90 seconds each/);
+  assert.match(summary(0), /Untimed practice/);
+});
 const expire = room => { room.ends = Date.now()-1; expireParty(room,quiet); };
 
 test('five potatoes draw starts fairly, count a single catch at each deadline and preserve ties', t=>{

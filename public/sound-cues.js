@@ -19,11 +19,14 @@ function swoosh(context, start) {
   filter.Q.value = .8;
   const level = context.createGain();
   level.gain.setValueAtTime(.001, start);
-  level.gain.exponentialRampToValueAtTime(.075, start + .085);
+  level.gain.exponentialRampToValueAtTime(.075 * lift, start + .085);
   level.gain.exponentialRampToValueAtTime(.001, start + .23);
   noise.connect(filter).connect(level).connect(context.destination);
   noise.start(start);
 }
+
+// How far every cue is raised so it is still heard over the music (louder since 22 December 2026).
+const lift = 1.7;
 
 export function playCue(context, mode, cue) {
   if (context?.state !== 'running') return;
@@ -47,7 +50,7 @@ export function playCue(context, mode, cue) {
     oscillator.type = wave;
     oscillator.frequency.value = frequency;
     gain.gain.setValueAtTime(.001, offset);
-    gain.gain.exponentialRampToValueAtTime(.095, offset + .019);
+    gain.gain.exponentialRampToValueAtTime(.095 * lift, offset + .019);
     gain.gain.exponentialRampToValueAtTime(.001, offset + .21);
     oscillator.connect(gain).connect(context.destination);
     oscillator.start(offset);
@@ -64,7 +67,7 @@ export function playTick(context, urgent = false) {
   oscillator.type = 'square';
   oscillator.frequency.value = urgent ? 2100 : 1500;
   gain.gain.setValueAtTime(.0001, start);
-  gain.gain.exponentialRampToValueAtTime(urgent ? .06 : .035, start + .004);
+  gain.gain.exponentialRampToValueAtTime((urgent ? .06 : .035) * lift, start + .004);
   gain.gain.exponentialRampToValueAtTime(.0001, start + .04);
   oscillator.connect(gain).connect(context.destination);
   oscillator.start(start);
@@ -81,7 +84,7 @@ export function playRulerTick(context, landing = false) {
   oscillator.frequency.setValueAtTime(landing ? 1050 : 1450, start);
   oscillator.frequency.exponentialRampToValueAtTime(650, start + .025);
   gain.gain.setValueAtTime(.0001, start);
-  gain.gain.exponentialRampToValueAtTime(landing ? .028 : .018, start + .003);
+  gain.gain.exponentialRampToValueAtTime((landing ? .028 : .018) * lift, start + .003);
   gain.gain.exponentialRampToValueAtTime(.0001, start + .032);
   oscillator.connect(gain).connect(context.destination);
   oscillator.start(start);
@@ -99,7 +102,7 @@ export function playTowerImpact(context, hit) {
     tone.type = 'triangle';
     tone.frequency.setValueAtTime(pitch, start);
     tone.frequency.exponentialRampToValueAtTime(pitch * .72, start + .065);
-    volume.gain.setValueAtTime(amount, start);
+    volume.gain.setValueAtTime(amount * lift, start);
     volume.gain.exponentialRampToValueAtTime(.001, start + .078);
     tone.connect(volume).connect(context.destination);
     tone.start(start);
@@ -119,8 +122,8 @@ export function playChiptune(context, kind) {
     oscillator.type = type;
     oscillator.frequency.setValueAtTime(frequency, at);
     if (slideTo) oscillator.frequency.exponentialRampToValueAtTime(slideTo, at + length);
-    gain.gain.setValueAtTime(level, at);
-    gain.gain.setValueAtTime(level, at + length * .8);
+    gain.gain.setValueAtTime(level * lift, at);
+    gain.gain.setValueAtTime(level * lift, at + length * .8);
     gain.gain.exponentialRampToValueAtTime(.001, at + length);
     oscillator.connect(gain).connect(context.destination);
     oscillator.start(at);
@@ -134,7 +137,7 @@ export function playChiptune(context, kind) {
     const noise = context.createBufferSource();
     noise.buffer = buffer;
     const gain = context.createGain();
-    gain.gain.setValueAtTime(.09, at);
+    gain.gain.setValueAtTime(.09 * lift, at);
     gain.gain.exponentialRampToValueAtTime(.001, at + length);
     noise.connect(gain).connect(context.destination);
     noise.start(at);

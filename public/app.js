@@ -1,7 +1,7 @@
 import { captureLiveControls, restoreLiveControls } from './live-control-state.js';
 import {captainMayMove, tvStepNote, tvStepWithFallback} from './captain-controls.js';
 import {awaySeatsView, captainCoverView, captainEndGameView, captainNoticeView, endGameView, endedEarlyView, roomToolsView} from './captain-cover-view.js';
-import {STANDARD_QUESTION_SECONDS,defaultCommonAnswerSeconds,defaultRaceAnswerSeconds,answerDurations,symbolDurations,questionTime,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor,offeredRaceSettings,offeredRaceStyle,raceCallsAllowed,symbolGridChoices} from './play-controls.js';
+import {STANDARD_QUESTION_SECONDS,defaultCommonAnswerSeconds,defaultRaceAnswerSeconds,answerDurations,symbolDurations,questionTime,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor,offeredRaceSettings,offeredRaceStyle,raceCallsAllowed,symbolGridChoices,potatoDurations,defaultPotatoSeconds,clockWords} from './play-controls.js';
 import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
 import { showdownCall } from './showdown.js';
 import { dangerPassButton, twistCanPass, twistHud, twistLive, twistPhoneOutcome, twistQuestionBanner, twistTurnPanel } from './quiz-twists-view.js';
@@ -66,7 +66,7 @@ import { bumpCount, clockTension, lockRail, reactionFor, stageReveal, stageable,
 import { savedQuizzes } from './custom-quiz.js';
 import { answerGuide, helpTypes, closestStep, RULER_PITCH, createDraft, formatNumber, orderedItems, setEstimatePrecision, specialAnswer, numberWheelRows, estimateRoundStake } from './answer-controls.js';
 import { demoView, explainer, practicePlan, practiceView, samples } from './learning.js';
-import { hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPageLoad, rememberScreen, screenReport, setSubtitles, subtitlesButton, subtitlesOn } from './device.js';
+import {rememberSound, soundWanted, wakeSound, hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPageLoad, rememberScreen, screenReport, setSubtitles, subtitlesButton, subtitlesOn } from './device.js';
 import { markAppReady } from './launch-signal.js';
 import { enableRemote } from './tv-remote.js';
 import { isComingSoon, cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
@@ -788,7 +788,7 @@ function openDialog(mode, value, gameMode, quizId) {
       <label>Potatoes per game<select name="potatoRounds">${selected([[1,'One potato'],[3,'Three potatoes'],[5,'Five potatoes']], configured && setupState.mode==='potato' ? setupState.total : 1)}</select></label>
       <p class="big-group-tip" data-group-tip="potato" role="note" hidden><span>With 8 or more, a 5-potato match spreads the catches out</span><button type="button" class="button outline small" data-use-five="potatoRounds">Use 5 potatoes</button></p>
       <label>Potato timer<select name="potatoTimerEnabled">${selected([['on','On'],['off','Off · untimed practice']],configured && setupState.potatoSeconds===0?'off':'on')}</select></label>
-      <label>Time per potato<select name="potatoSeconds">${selected([[0,'Off · untimed practice'],[60,'1 minute'],[90,'90 seconds'],[120,'2 minutes'],[180,'3 minutes']], configured && setupState.mode==='potato' ? setupState.potatoSeconds??120 : 120)}</select></label>
+      <label>Time per potato<select name="potatoSeconds">${selected([[0,'Off · untimed practice'],...potatoDurations.map(n=>[n,clockWords(n)])], configured && setupState.mode==='potato' ? setupState.potatoSeconds??defaultPotatoSeconds : defaultPotatoSeconds)}</select></label>
     </fieldset>
     <fieldset id="bank-setup" hidden><legend>Bank card game</legend><div class="form-row">
       <label>Winning target<select name="bankTarget">${selected([[20,'20 points'],[30,'30 points'],[40,'40 points']], configured && setupState.mode === 'bank' ? setupState.bankTarget ?? 20 : 20)}</select></label>
@@ -2522,6 +2522,7 @@ function receive(next, current) {
   if (next.mode === 'debate' && next.phase.startsWith('debate-') && next.party?.historyId !== state?.party?.historyId)
     rememberQuestion(next.party?.historyId);
   state = next;
+  if (current.host) restoreSound();
   prefetchGameViews(next);
   readQuestion(next);
   // Store only opaque question IDs, never answer keys or other players' data.
@@ -2780,9 +2781,31 @@ function readQuestion(next) {
   promptReader.update(enabled && publicPrompt ? publicPrompt(next) : undefined, { enabled, expires: next?.ends });
 }
 
-/** The waiting room has the house music; after that, the game in view has its own. */
+/** Everything that begins with Sound: the effects are fetched and the room's music starts. */
+function startSound() {
+  preloadSfx(sound, ['whoosh', 'lockin', 'drumroll', 'reveal', 'correct', 'fanfare', 'cheer', 'bell', 'wheel', 'sizzle', 'ui-tap', 'dice-shake', 'dice-throw-1', 'dice-throw-2', 'card-place-1', 'card-slide']);
+  roomMusic(state);
+  updateRacingSound(undefined, state);
+}
+
+/** A TV that had Sound on before this page opened (a refresh, an update, back from Marble Race) has it again. */
+let soundRestored = false;
+function restoreSound() {
+  if (soundRestored) return;
+  soundRestored = true;
+  if (!window.AudioContext || !soundWanted()) return;
+  sound ??= new AudioContext();
+  wakeSound(sound, () => {
+    if (soundEnabled || !session?.host || !state || !soundWanted()) return;
+    soundEnabled = true;
+    startSound();
+    render(state);
+  });
+}
+
+/** The waiting room and the results have the house music; the game in view has its own. */
 function roomMusic(s) {
-  if (s.phase === 'finished') return;
+  if (s.phase === 'finished') return playMusic('lobby', { quiet: true });
   if (s.phase !== 'lobby') return playMusic(musicFor(s.mode), { quiet: true, fallback: 'lobby' });
   if (s.gathering) return playMusic('lobby');
   playMusic(musicFor(s.picker?.mode ?? s.mode), { fallback: 'lobby' });
@@ -2796,7 +2819,7 @@ function soundMoments(before, next) {
   // and carries on quietly underneath the whole game.
   if (next.phase === 'lobby') roomMusic(next);
   else if (next.phase === 'finished' && before.phase !== 'finished') {
-    playMusic('finale', { loop: false });
+    playMusic('finale', { loop: false, then: 'lobby' });
     playSfx(sound, 'fanfare', { volume: 0.5 });
     playSfx(sound, 'cheer', { volume: 0.45, at: 0.6 });
   } else if (next.decider && next.phase === 'question') playMusic('decider');
@@ -4170,14 +4193,13 @@ document.addEventListener('click', async event => {
       render(state);
     } else if (action === 'sound') {
       soundEnabled = !soundEnabled;
+      rememberSound(soundEnabled);
       if (soundEnabled) {
         sound ??= new AudioContext();
         await sound.resume();
         playCue(sound, state.mode, 'preview');
         playSfx(sound, 'ui-switch', { volume: 0.5 });
-        preloadSfx(sound, ['whoosh', 'lockin', 'drumroll', 'reveal', 'correct', 'fanfare', 'cheer', 'bell', 'wheel', 'sizzle', 'ui-tap', 'dice-shake', 'dice-throw-1', 'dice-throw-2', 'card-place-1', 'card-slide']);
-        roomMusic(state);
-        updateRacingSound(undefined, state);
+        startSound();
       } else {
         raceSound?.stop();
         stopMusic();

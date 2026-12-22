@@ -106,6 +106,9 @@ try {
   assert.equal(requests.filter(path=>/\.(mp3|m4a)$/.test(path)).length,0,'picture switch never starts another soundtrack');
   console.log('PASS healthy film, manual switch, exact audio/VTT clock, pause, seek, caption toggle, retry and once-only close');
 
+  // The captions chosen above are remembered for the next film. Turn them off again for the recovery check below.
+  assert.equal(await tv.evaluate(()=>localStorage.getItem('jambaloop-subtitles')),'1');
+  await tv.evaluate(()=>localStorage.setItem('jambaloop-subtitles','0'));
   await tv.evaluate(()=>{window.failFilmPixels='black';});
   await openRoom(tv,'samepage');
   await tv.locator('.film-player.is-illustrated').waitFor({timeout:9000});

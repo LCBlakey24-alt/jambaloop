@@ -38,7 +38,10 @@ test('a recorded take that stops arriving ends instead of holding the voice chan
   };
   const { playScript, narrationPlaying, stopNarration } = await import('../public/narrator.js');
   const { duoIntros } = await import('../public/duo-scripts.js');
+  const { setSubtitles } = await import('../public/device.js');
   stop.narration = stopNarration;
+  setSubtitles(true);
+  t.after(() => setSubtitles(false));
 
   let ended = 0;
   playScript('classic', duoIntros.classic, { onDone: () => ended++ });

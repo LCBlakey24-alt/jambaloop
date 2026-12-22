@@ -3,6 +3,7 @@
 import {filmPlayer} from './game-film.js';
 import {attachFilmPicture} from './film-picture.js';
 import {assetUrl} from './asset-url.js';
+import {setSubtitles, subtitlesButton, subtitlesOn} from './device.js';
 
 export function siteGuideView(game) {
   // Game titles and rules are drawn from the same trusted launcher catalogue as the cover.
@@ -21,7 +22,7 @@ export function siteGuideView(game) {
         <li><strong>Pick a game.</strong> The captain can browse the shelf from their phone. Pick a game, check its rules and choose the settings for your group.</li>
         <li><strong>Follow your phone.</strong> It tells you when to answer, vote or take your turn. Watch the TV for reveals. At the end, keep the room open to play again.</li>`}
       </ol></details></div>
-    ${game ? '' : '<footer><button class="text-button" type="button" data-action="practice">Practice quiz answers</button><a href="/support">Help and support</a><button class="text-button" type="button" data-action="report-problem">Report a problem</button><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/licences">Licences</a></footer>'}
+    ${game ? '' : '<footer><button class="text-button" type="button" data-action="practice">Practice quiz answers</button>' + subtitlesButton('text-button') + '<a href="/support">Help and support</a><button class="text-button" type="button" data-action="report-problem">Report a problem</button><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/licences">Licences</a></footer>'}
   </section>`;
 }
 
@@ -93,12 +94,12 @@ function openTrailer(onSound, onClose) {
   modal.setAttribute('aria-labelledby', 'trailer-title');
   modal.innerHTML = `<video controls playsinline preload="none" aria-label="Jambaloop game night trailer"
       poster="${assetUrl('/videos/game-night-trailer.jpg')}">
-      <track kind="captions" srclang="en" label="English" src="${assetUrl('/videos/game-night-trailer.vtt')}" default>
+      <track kind="captions" srclang="en" label="English" src="${assetUrl('/videos/game-night-trailer.vtt')}">
     </video>
     <div class="site-trailer-bar">
       <h2 id="trailer-title">Game night trailer</h2>
       <button type="button" class="button primary guide-film-toggle">Play</button>
-      <button type="button" class="trailer-cc" aria-pressed="true" aria-label="English captions">CC</button>
+      <button type="button" class="trailer-cc" aria-pressed="${subtitlesOn()}" aria-label="English captions">CC</button>
       <button type="button" class="trailer-back">Back to guide</button>
     </div>
     <p role="status"></p>`;
@@ -144,6 +145,7 @@ function openTrailer(onSound, onClose) {
   listen(toggle, 'click', () => video.paused ? play() : video.pause());
   listen(captions, 'click', () => {
     track.track.mode = track.track.mode === 'showing' ? 'disabled' : 'showing';
+    setSubtitles(track.track.mode === 'showing');
   });
   listen(video.textTracks, 'change', () => captions.setAttribute('aria-pressed', String(track.track.mode === 'showing')));
   listen(track, 'error', () => {
@@ -156,7 +158,7 @@ function openTrailer(onSound, onClose) {
   modal.showModal();
   toggle.focus({preventScroll:true});
   video.src = assetUrl('/videos/game-night-trailer.mp4');
-  track.track.mode = 'showing';
+  track.track.mode = subtitlesOn() ? 'showing' : 'disabled';
   play();
   return close;
 }

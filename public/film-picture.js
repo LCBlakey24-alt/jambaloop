@@ -1,5 +1,6 @@
 import {filmPictures} from './film-picture-manifest.js';
 import { assetUrl } from './asset-url.js';
+import {onSubtitles, setSubtitles, subtitlesOn} from './device.js';
 
 const controllers = new WeakMap();
 
@@ -83,7 +84,7 @@ export function attachFilmPicture(player, {samplePixels} = {}) {
   const listen = (element, type, action) => element?.addEventListener(type, action, {signal:events.signal});
   const check = createPictureCheck();
   let active = true, illustrated = false, timer, canvas, unreadable = false;
-  let imageToken = 0, requested = '', loading, showCaptions = false;
+  let imageToken = 0, requested = '', loading, showCaptions = subtitlesOn();
   const captionElement = video.querySelector('track');
   const captionsTrack = () => captionElement?.track ?? video.textTracks[0];
   // The welcome MP4 also carries an in-band track marked default. Keep in-band
@@ -92,6 +93,14 @@ export function attachFilmPicture(player, {samplePixels} = {}) {
     if (track && captionElement && track !== captionElement.track && track.mode !== 'disabled') track.mode = 'disabled';
   };
   for (const track of video.textTracks) disableInBand(track);
+  if (showCaptions && captionsTrack()) captionsTrack().mode = 'showing';
+  const forgetSubtitles = onSubtitles(on => {
+    showCaptions = on;
+    captions.setAttribute('aria-pressed', String(on));
+    captions.setAttribute('aria-label', on ? 'Turn captions off' : 'Turn captions on');
+    if (illustrated) followCaption();
+    else if (captionsTrack()) captionsTrack().mode = on ? 'showing' : 'disabled';
+  });
   listen(video.textTracks, 'addtrack', event => disableInBand(event.track));
   const removal = new view.MutationObserver(() => {
     if (!player.isConnected) { video.pause(); destroy(); }
@@ -205,6 +214,7 @@ export function attachFilmPicture(player, {samplePixels} = {}) {
   function destroy() {
     if (!active) return;
     active = false;
+    forgetSubtitles();
     clearWatch();
     imageToken++;
     if (loading) { loading.onload = loading.onerror = null; loading.removeAttribute('src'); }
@@ -233,10 +243,7 @@ export function attachFilmPicture(player, {samplePixels} = {}) {
   listen(seek, 'input', () => { video.currentTime = Number(seek.value); update(); });
   listen(seek, 'blur', update);
   listen(captions, 'click', () => {
-    showCaptions = !showCaptions;
-    captions.setAttribute('aria-pressed', String(showCaptions));
-    captions.setAttribute('aria-label', showCaptions ? 'Turn captions off' : 'Turn captions on');
-    followCaption();
+    setSubtitles(!showCaptions);
   });
   for (const type of ['timeupdate','durationchange','loadedmetadata','volumechange','play','pause','seeked','ended']) listen(video, type, update);
   listen(video, 'playing', () => { resetWatch(); watch(); });

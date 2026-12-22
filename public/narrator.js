@@ -7,6 +7,7 @@ import { duoTake } from './duo-recordings.js';
 import { outdatedTakes, playableTake } from './outdated-recordings.js';
 import { duckMusic } from './sfx.js';
 import { assetUrl } from './asset-url.js';
+import { onSubtitles, subtitlesOn } from './device.js';
 
 let currentMode = null;
 let currentAudio = null;
@@ -78,28 +79,45 @@ function browserSpeech(mode, token) {
 }
 
 /* ------------------------------------------------------- double act -- */
-// Two hosts take turns, each line captioned on screen. Recorded clips play
-// where they exist; otherwise the device's British voices read the lines.
+// Two hosts take turns. Recorded clips play where they exist; otherwise the device's British voices read the
+// lines. The words are written on screen when subtitles are on, and always when no voice can say them.
 let caption;
+let line;
 
-function showCaption(host, text) {
+function showCaption(host, text, { heard = true } = {}) {
   if (typeof document === 'undefined') return;
   duckMusic(true);
+  line = { host, text, heard };
+  drawCaption();
+}
+/** The device voice starts, or fails, after its line was put up. */
+function heardLine(host, text, heard) {
+  if (line?.host !== host || line.text !== text || line.heard === heard) return;
+  line.heard = heard;
+  drawCaption();
+}
+
+function drawCaption() {
+  if (!line) return;
+  if (line.heard && !subtitlesOn()) { watchControls(false); caption?.remove(); return; }
+  const { host, text } = line;
   caption ??= Object.assign(document.createElement('div'), { className: 'duo-caption' });
   caption.setAttribute('role', 'status');
   caption.dataset.host = host;
   caption.innerHTML = '';
   const name = document.createElement('b');
   name.textContent = hosts[host].name;
-  const line = document.createElement('span');
-  line.textContent = text;
-  caption.append(name, line);
+  const words = document.createElement('span');
+  words.textContent = text;
+  caption.append(name, words);
   if (!caption.isConnected) document.body.append(caption);
   placeCaption();
   watchControls(true);
 }
 
-function hideCaption() { watchControls(false); caption?.remove(); duckMusic(false); }
+function hideCaption() { line = undefined; watchControls(false); caption?.remove(); duckMusic(false); }
+// Turning subtitles on part-way through a line shows that line at once.
+onSubtitles(() => drawCaption());
 
 // A caption never covers a control the host needs (13 December 2026: on a 1280 × 720 TV So Close's
 // Reveal answer sat half under it). It keeps to the bottom of the screen unless a visible control is
@@ -160,6 +178,8 @@ function watchControls(on) {
 const lowerVoices = new Set(['max', 'baz', 'clive', 'vince', 'vesper']);
 // How long a recorded take may make no progress before it is treated as lost.
 const TAKE_STALL_MS = 8000;
+// How long the device voice may take to start a line before its words are shown instead.
+const SILENT_MS = 1500;
 
 function hostVoice(host) {
   const voices = 'speechSynthesis' in window ? speechSynthesis.getVoices().filter(voice => /^en-GB/i.test(voice.lang)) : [];
@@ -175,7 +195,7 @@ function playDuo(mode, token, { lines = duoIntros[mode], onLine, onDone, recorde
   const done = () => { if (!live()) return; hideCaption(); finished(mode, token); onDone?.(); };
   // An outdated take (its words are no longer true) is treated as unrecorded: the device voice reads the script.
   const timings = playableTake(mode);
-  // Recorded: one take of the whole exchange; captions follow its line timings.
+  // Recorded: one take of the whole exchange; subtitles follow its line timings.
   if (timings && timings.length === lines.length) {
     const audio = new Audio(assetUrl(duoTake(mode)));
     currentAudio = audio;
@@ -237,7 +257,8 @@ function speakLines(mode, token, lines, { onLine, onDone }) {
     const text = spoken(raw);
     onLine?.(index, lines[index]);
     index += 1;
-    showCaption(host, text);
+    // A device with no voices installed accepts the line and says nothing, so its words are shown.
+    showCaption(host, text, { heard: canReadAloud() && speechSynthesis.getVoices().length > 0 });
     if (!('speechSynthesis' in window)) { setTimeout(next, 450 + text.length * 55); return; }
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'en-GB';
@@ -251,13 +272,17 @@ function speakLines(mode, token, lines, { onLine, onDone }) {
     // Each line moves on exactly once. Some TV browsers accept speech and then report neither its end nor
     // an error, so a generous guard moves on for them; a voice that does report is never hurried.
     let moved = false;
-    const move = delay => { if (moved) return; moved = true; clearTimeout(guard); setTimeout(next, delay); };
+    const move = delay => { if (moved) return; moved = true; clearTimeout(guard); clearTimeout(silent); setTimeout(next, delay); };
     const guard = setTimeout(() => move(0), readingTime * 2.5 + 5000);
     guard.unref?.();
+    // The same browsers never say the voice has started either: after a moment, show what it should be saying.
+    const silent = setTimeout(() => heardLine(host, text, false), SILENT_MS);
+    silent.unref?.();
+    utterance.onstart = () => { clearTimeout(silent); heardLine(host, text, true); };
     utterance.onend = () => move(160);
-    utterance.onerror = () => move(readingTime);
+    utterance.onerror = () => { if (!moved) heardLine(host, text, false); move(readingTime); };
     currentSpeech = utterance;
-    try { speechSynthesis.speak(utterance); } catch { move(readingTime); }
+    try { speechSynthesis.speak(utterance); } catch { heardLine(host, text, false); move(readingTime); }
   };
   presentation(mode, true, castNames(lines) + ', read aloud by this device');
   next();

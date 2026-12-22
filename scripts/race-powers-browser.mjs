@@ -20,6 +20,8 @@ try{
   const tv=await open(host,true,{viewport:{width:1280,height:720},reducedMotion:'reduce'});
   // Record public UI events before the race. Reading the current caption after
   // three other assertions loses short voice lines on faster hosted machines.
+  // The hosts' words are only on screen with subtitles on.
+  await tv.evaluate(()=>localStorage.setItem('jambaloop-subtitles','1'));
   await tv.evaluate(()=>{
     window.racePowerCalls={start:0,ram:false,shield:false};
     new MutationObserver(()=>{

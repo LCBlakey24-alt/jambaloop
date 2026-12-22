@@ -1,5 +1,6 @@
 import test from 'node:test';
 import {equal,ok} from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {marbleCue,createMarbleSound} from '../public/marble-preview/room-audio.js';
 
 function testSound(test, eq, ok) {
@@ -42,3 +43,15 @@ function testSound(test, eq, ok) {
 }
 
 testSound(test, equal, ok);
+
+// The handover rule for every TV sound: lazy, TV-only and opt-in. A static import put this module on every phone.
+test('the room page fetches the sound module only on the TV\'s Sound press', () => {
+  const client = readFileSync(new URL('../public/marble-preview/room-client.js', import.meta.url), 'utf8');
+  ok(!/^import[^;]*room-audio\.js/m.test(client), 'room-audio.js must not be a static import');
+  const press = client.slice(client.indexOf("soundButton.addEventListener('click'"));
+  const guard = press.indexOf('if (!soundAvailable()) return;'), off = press.indexOf('if (!soundOptIn) return;');
+  const resume = press.indexOf('marbleAudioContext.resume()'), load = press.indexOf("import('./room-audio.js')");
+  ok(guard > 0 && guard < off && off < resume && resume < load, 'host only, then opt-in, then resume inside the press, then load');
+  equal(client.split("import('./room-audio.js')").length - 1, 1, 'one place loads the module');
+  ok(!/marbleAudio\.(update|stop)\(/.test(client), 'every call tolerates the module not being loaded yet');
+});

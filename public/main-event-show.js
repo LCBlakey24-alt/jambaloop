@@ -6,6 +6,7 @@
 // Changes from the look test: the wrestler data comes from the cleared roster (public/main-event-roster.js, both
 // Showstoppers and Hall of Fame), card faces use the roster's illustrated portraits with a code-drawn fallback, and the flat renderer can take a new stage without being rebuilt.
 // Sound (TT.audio) is opt-in and TV only: a Web Audio bell and the device's own speech voice, never a recording.
+import {presenterVoice} from './narrator.js';
 import {CLEARED, SHOWSTOPPERS, HALL_OF_FAME, CLASSES as ROSTER_CLASSES, damageFor} from './main-event-roster.js';
 
 const TT = {};
@@ -1620,7 +1621,7 @@ let ctx = null, enabled = false, lastT = null, voice = null;
 function pickVoice() {
   if (!('speechSynthesis' in window)) return null;
   const voices = speechSynthesis.getVoices();
-  return voices.find(v => /en-GB/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang)) || null;
+  return presenterVoice() || voices.find(v => /^en/i.test(v.lang)) || null;
 }
 if (typeof window !== 'undefined' && 'speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { voice = pickVoice(); };
 

@@ -40,6 +40,9 @@ body:not(.playing) .nav .nav-categories { display: inline-block; }
 .host-screen .game-top { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.2fr) auto; }
 .host-screen .game-top:has(.round-track) { grid-template-columns: minmax(0,1fr) minmax(100px,1.2fr) auto; }
 .host-screen .game-top:not(:has(.round-track)) .game-controls { grid-column: 3; }
+/* The lobby has no round tracker: its column goes to the title, so the toolbar can grow without wrapping it. */
+.host-screen[data-phase="lobby"] .game-top:not(:has(.round-track)) { grid-template-columns: minmax(0,1fr) auto; }
+.host-screen[data-phase="lobby"] .game-top:not(:has(.round-track)) .game-controls { grid-column: auto; }
 .round-track { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .round-track i { flex: 1; height: 5px; border-radius: 6px; background: var(--edge); }
 .round-track .done { background: var(--pink); opacity: .6; }

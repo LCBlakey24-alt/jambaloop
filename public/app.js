@@ -66,7 +66,7 @@ import { bumpCount, clockTension, lockRail, reactionFor, stageReveal, stageable,
 import { savedQuizzes } from './custom-quiz.js';
 import { answerGuide, helpTypes, closestStep, RULER_PITCH, createDraft, formatNumber, orderedItems, setEstimatePrecision, specialAnswer, numberWheelRows, estimateRoundStake } from './answer-controls.js';
 import { demoView, explainer, practicePlan, practiceView, samples } from './learning.js';
-import { hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPageLoad, rememberScreen, screenReport } from './device.js';
+import { hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPageLoad, rememberScreen, screenReport, setSubtitles, subtitlesButton, subtitlesOn } from './device.js';
 import { markAppReady } from './launch-signal.js';
 import { enableRemote } from './tv-remote.js';
 import { isComingSoon, cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
@@ -2112,6 +2112,7 @@ function render(s) {
     ${host && s.phase !== 'lobby' ? `<button class="button outline small room-link" data-action="show-join" aria-label="Room ${s.code}">${icons('qr-code')} <span>Room ${s.code}</span></button>` : ''}
     ${host && s.mode !== 'bank' && !cardTableModes.includes(s.mode) && soundEnabled && (canReadAloud() || s.mode === 'debate') ? `<button class="button outline small" data-action="read-aloud" aria-pressed="${readQuestions}" title="${canReadAloud() ? 'Read the public question or debate choices on this TV' : 'Play recorded debate questions on this TV where available'}">${icons(readQuestions ? 'message-square-text' : 'message-square-off')} <span>Read questions ${readQuestions ? 'on' : 'off'}</span></button>` : ''}
     ${host && window.AudioContext ? `<button class="button outline small" data-action="sound" aria-pressed="${soundEnabled}" aria-label="Sound ${soundEnabled ? 'on' : 'off'}">${icons(soundEnabled ? 'volume-2' : 'volume-x')} <span>Sound ${soundEnabled ? 'on' : 'off'}</span></button>` : ''}
+    ${host && ['lobby', 'waiting'].includes(s.phase) ? subtitlesButton('button outline small', icons('captions', 'host-compact-icon')) : ''}
     ${host && document.fullscreenEnabled ? `<button class="button outline small" data-action="fullscreen" aria-label="Fullscreen">${icons('maximize', 'host-compact-icon')} <span>Fullscreen</span></button>` : ''}
     <button class="button outline small room-safety-open" data-action="room-safety" ${s.contentSafety?.openReports ? `data-open-reports="${s.contentSafety.openReports}"` : ''} aria-label="Room safety${s.contentSafety?.openReports ? ', ' + s.contentSafety.openReports + ' open reports' : ''}">${host ? icons('shield-check', 'host-compact-icon') : '<span class="phone-utility-icon" aria-hidden="true"></span>'}<span>${host ? 'Room safety' : s.isCaptain ? 'Safety' : 'Report'}${s.contentSafety?.openReports ? ' (' + s.contentSafety.openReports + ')' : ''}</span></button>
     <button class="button outline small" data-action="leave" aria-label="Home">${host ? icons('house', 'host-compact-icon') : '<span class="phone-utility-icon" aria-hidden="true"></span>'}<span>Home</span></button></div>${host ? '<p class="small-host-note" role="note"><strong>This phone is acting as the TV.</strong> For a group, host on a laptop plugged into your TV instead.</p>' : ''}</div>
@@ -2119,7 +2120,7 @@ function render(s) {
     ${host && !['lobby', 'finished'].includes(s.phase) ? '<p class="stage-presence" id="stage-presence"></p>' : ''}
     ${(host || s.isCaptain) && !['lobby', 'finished', 'waiting'].includes(s.phase) && s.night.queue.length ? `<p class="live-lineup">Up next <strong>${modeName(s.night.queue[0]) || 'Unavailable game'}</strong>
       ${canControl ? '<button class="button outline small" data-action="night">Edit playlist</button>' : ''}</p>` : ''}
-    ${host && roomToolsOpen && !['lobby', 'waiting'].includes(s.phase) ? roomToolsView(s, { escape, extra: endGameView(s, { escape, confirming: endConfirming(s) }) }) : ''}
+    ${host && roomToolsOpen && !['lobby', 'waiting'].includes(s.phase) ? roomToolsView(s, { escape, extra: `<div class="room-tools-row">${subtitlesButton()}</div>` + endGameView(s, { escape, confirming: endConfirming(s) }) }) : ''}
     ${s.phase === 'lobby' ? endedEarlyView(s, { escape, modeName }) + awaySeatsView(s, { escape }) : ''}
     ${!host && s.captainCover ? captainCoverView(s, { escape, confirming: coverConfirm?.session === session && coverConfirm.token === coverToken(s) }) : ''}${body}${!host && s.captainNotice && captainNoticeSeen !== captainNoticeKey(s) ? captainNoticeView(s, { escape }) : ''}${!host ? captainEndGameView(s, { escape, confirming: endConfirming(s) }) : ''}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || offerError || raceError || slamError(s))}</p></section>`;
   syncHandset(s, host);
@@ -3750,6 +3751,7 @@ document.addEventListener('click', async event => {
     } else stepCarousel(Number(button.dataset.direction));
     return;
   }
+  if (action === 'subtitles') return setSubtitles(!subtitlesOn());
   if (action === 'carousel-voice') {
     clearTimeout(carouselTimer);
     carouselVoice = !carouselVoice;

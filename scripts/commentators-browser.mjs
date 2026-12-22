@@ -12,6 +12,8 @@ try{
     const advance=async()=>{const s=await snap();await api.request.post(site+'/api/rooms/'+code+'/advance',{headers:{'x-game-key':host},data:{game:s.game,phase:s.phase,index:s.index,lobbyVersion:s.lobbyVersion}});};
     const ctx=await browser.newContext({viewport:{width:1280,height:720}});
     await ctx.addInitScript(({code,host})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key:host,host:true})),{code,host});
+    // The hosts' words are only on screen with subtitles on; these checks read them there.
+    await ctx.addInitScript(()=>localStorage.setItem('jambaloop-subtitles','1'));
     const tv=await ctx.newPage();tv.on('pageerror',e=>errors.push(e.message));
     await tv.goto(site,{waitUntil:'domcontentloaded'});await tv.locator('[data-action="sound"]').waitFor({timeout:15000});await tv.locator('[data-action="sound"]').click();
     return {code,host,players,snap,advance,tv};};

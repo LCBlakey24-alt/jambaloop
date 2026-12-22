@@ -132,6 +132,8 @@ async function checkSmallPhoneDetails() {
 
 async function checkQueuedVoiceCancellation() {
   const page = await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'});
+  // The hosts' words are only on screen with subtitles on; these checks read them there.
+  await page.addInitScript(()=>localStorage.setItem('jambaloop-subtitles','1'));
   const requests = [];
   page.on('request', request => {
     const path = new URL(request.url()).pathname;

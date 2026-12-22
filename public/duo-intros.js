@@ -235,7 +235,7 @@ export const duoIntros = {
     ['max', '[excited] Welcome to Tumble Tray!'],
     ['poppy', '[cheerfully] Answer a question right and you win a counter. Then drop it down a chute onto a moving shelf.'],
     ['max', '[playfully] The shelf shoves everything forward, and whatever falls off the front during your drop is yours.'],
-    ['poppy', '[laughs] And look out for the gold Lighthouse token. Fifteen points, Max. Try not to faint.'],
+    ['poppy', '[laughs] And look out for the gold Lighthouse token. Fifteen points for finding it. Try not to faint.'],
   ],
   shade: [
     ['poppy', '[excited] Welcome to Shade, the game of colourful language!'],

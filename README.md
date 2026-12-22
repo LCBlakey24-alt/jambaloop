@@ -215,8 +215,8 @@ Closest-number and put-in-order sessions offer five questions when you choose on
 
 **Double Act intros (Max & Poppy):** every game has a short, original two-host intro in `public/duo-scripts.js`, and all of them are **recorded**, along with the welcome, the welcome-back exchange and the skip quips (24 takes in `public/audio/duo/`).
 - **Voices:** ElevenLabs Dialogue (`eleven_v3`) with mood tags such as `[excited]`, `[whispers]` and `[laughs]`, so each exchange is one natural take. Max is "Mark Munroe" and Poppy is "Vicky Cowan"; both are original characters, not impersonations.
-- **Captions:** they follow each line's recorded timing (`public/duo-recordings.js`) and never show the mood tags.
-- **Fallback:** if audio can't play, the device's British voices or timed captions take over.
+- **Subtitles:** off until somebody turns them on. The **Subtitles** button is on the TV's lobby bar, under Room tools during play and in the home help. One choice covers host lines, how-to films and the trailer, and the screen remembers it ([record](docs/SUBTITLES_OFF_BY_DEFAULT_2026-12-22.md)). They follow each line's recorded timing (`public/duo-recordings.js`) and never show the mood tags.
+- **Fallback:** if a recording can't play, the device reads the line as one British male presenter. If no voice can be heard, the words are shown whatever the setting.
 - **Tools:** `scripts/generate-duo-voices.mjs` records (it skips existing takes and checks the month's characters first), and `scripts/check-duo-voices.mjs` transcribes every take and compares it with the script.
 
 **Host reactions (Sound on):** during quiz rounds Max or Poppy drops in one short recorded line on the TV: nobody right, everybody right, only one right, a three-in-a-row streak, no answers, a knockout, the halfway point and the final question. The rules live in `reactionFor()` (`public/show-moments.js`). Lines never name players, never overlap another line, and rotate through variants.

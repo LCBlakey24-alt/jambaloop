@@ -251,6 +251,7 @@ on:
       - 'scripts/welcome-show-browser.mjs'
       - 'scripts/host-reactions-browser.mjs'
       - 'scripts/stale-narration-browser.mjs'
+      - 'scripts/subtitles-browser.mjs'
       - 'public/welcome-show.js'
       - 'public/narrator.js'
       - 'public/prompt-reader.js'
@@ -382,7 +383,7 @@ jobs:
           - group: Living room
             suites: strike-budget house-audio race-scenery-budget race-start collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell
           - group: Controllers
-            suites: lobby-picker welcome-show host-reactions stale-narration phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
+            suites: lobby-picker welcome-show host-reactions stale-narration subtitles phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

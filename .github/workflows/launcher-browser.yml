@@ -8,6 +8,7 @@ on:
       - 'public/game-views.js'
       - 'public/host-viewport.css'
       - 'scripts/host-lobby-fit-browser.mjs'
+      - 'scripts/house-audio-browser.mjs'
       - 'scripts/symbol-dash-compact-browser.mjs'
       - 'scripts/host-question-fit-browser.mjs'
       - 'scripts/finale-shell-browser.mjs'
@@ -373,7 +374,7 @@ jobs:
             suites: main-event main-event-types
           # Keep the rendering budget and small phone checks out of the long controller run.
           - group: Living room
-            suites: strike-budget collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell
+            suites: strike-budget house-audio collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell
           - group: Controllers
             suites: lobby-picker welcome-show host-reactions stale-narration phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
     steps:

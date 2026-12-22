@@ -1,0 +1,99 @@
+# Screen audit: social games and shared screens (22 December 2026)
+
+Branch `claude/screen-audit-social`. **In branch only: not merged and not deployed.**
+
+Asked for by the owner: go through every screen, look for layout problems, text too small on a TV and things that are
+not needed there, and suggest ways to look more premium.
+
+**What this record can and cannot prove.** Everything was checked in desktop Chromium at TV and phone sizes. No real
+TV, Fire Stick, remote or phone was used. The audit was cut short by a usage limit, so it is **not** a complete pass
+over every screen. The gaps are listed under "Not checked".
+
+Pictures are in [screen-audit-2026-12-22/social](screen-audit-2026-12-22/social/).
+
+## How it was checked
+
+- Ten games were played start to finish with real rooms, long names and the longest prompts where the script can steer
+  to them: Punchline Party, Fill the Blank, Fork in the Tracks, Spot the Bluff, Bloodmoon, Same Page, Shade,
+  Don't Look!, Sketch Sprint and Floor Time. Rooms had four to six players.
+- Each new screen was measured automatically on TVs at 1280×720 and 1920×1080, phones at 320×568, 568×320, 844×390 and
+  390×844, and a 1024×768 tablet. The checks cover small text, cut-off or off-screen content, overlaps, short buttons,
+  sideways scrolling and visible focus.
+- A person-style look by eye covered 24 of the 720p TV screens and 13 small-phone screens, not all of them.
+- A new check was added for **faint text**: words with less than 3:1 contrast against a plain colour behind them. It
+  says nothing when a picture or gradient is behind the words. It found two of the faults below that the older checks
+  had missed.
+
+## Fixed
+
+| Game and screen | Problem | Severity | Evidence | Commit |
+| --- | --- | --- | --- | --- |
+| Punchline Party, Fill the Blank, Sketch Sprint: Game Night standings on the results (TV) | The leader's name and stars were dark ink on a dark chip, 1.05:1, so the winner's name could not be read | High | [before](screen-audit-2026-12-22/social/standings-leader-before.webp) | `8e8629c` |
+| Same three games: round clock (phone and tablet) | Dark red figures on a dark pill, 2.3:1 to 2.9:1 | Medium | Measured; no picture saved | `8e8629c` |
+| All games: Game Night standings on the results (TV) | With five names in the row, a short name's chip was squeezed until its stars spilled out | Medium | [before](screen-audit-2026-12-22/social/standings-chip-before.webp), [after](screen-audit-2026-12-22/social/standings-chip-after.webp) | `a266b77` |
+| Spot the Bluff: vote (TV) | Each player's initial was sliced in half behind the name strip | Medium | [before](screen-audit-2026-12-22/social/bluff-vote-wall-before.webp), [after](screen-audit-2026-12-22/social/bluff-vote-wall-after.webp) | `a266b77` |
+| Spot the Bluff: vote and unmasking (TV) | A long name dropped onto its own line, so one card's reply sat lower than the others. A very long name now ends in "…"; the vote wall below still shows it in full in a four-player room | Low | Same pair | `a266b77` |
+| Fork in the Tracks: final results (TV) | Loose, uneven layout; "Change settings" stranded alone; the points list scrolled inside a small box in bigger rooms; equal points shown as #2, #3, #4; "1 points" | High | [before](screen-audit-2026-12-22/social/fork-results-before.webp), [after](screen-audit-2026-12-22/social/fork-results-after.webp) | `990f37c` |
+| Floor Time: final verdict (TV) | Standings were a run of small plain text; three buttons stacked one above another; equal scores given different places | Medium | [before](screen-audit-2026-12-22/social/floor-time-results-before.webp), [after](screen-audit-2026-12-22/social/floor-time-results-after.webp) | `fa24841` |
+| Same Page: final results | Equal scores shown as #1 and #2 under a "shared victory" heading | Medium | [before](screen-audit-2026-12-22/social/same-page-results-before.webp), [after](screen-audit-2026-12-22/social/same-page-results-after.webp) | `fa24841` |
+| Fill the Blank and Punchline Party: votes are in | The round's top answer looked the same as the rest. It is now outlined, including ties | Low | [before](screen-audit-2026-12-22/social/fill-blank-reveal-before.webp), [after](screen-audit-2026-12-22/social/fill-blank-reveal-after.webp) | `93b9171` |
+| Bloodmoon: small line above the heading (short phones) | 10px text, under the 11px phone minimum | Low | Measured; no picture saved | `8a5a822` |
+
+No rules, scores, timers or content changed. The scores behind the standings are the same; only the place numbers and
+layout differ.
+
+**Check script corrected.** The TV home check expected play and voice buttons on every game. Turnbuckle Tussle is
+locked as "Coming Soon" and rightly has only "Full details", so the check now expects that for the locked game. Every
+other game keeps the full check (`6c4e42a`).
+
+## Found but not fixed
+
+These were seen in the pictures. They were left because the audit was cut short, or because the best answer is a
+matter of taste.
+
+| Game and screen | Problem | Severity | Why it was left |
+| --- | --- | --- | --- |
+| Sketch Sprint: results and drawing (TV) | Some button icons ("Choose another game", "Build a playlist", "View recap", "Pause timer") are pale on a pale button and almost vanish. The words are readable. [Picture](screen-audit-2026-12-22/social/open-sketch-results.webp) | Medium | Ran out of time. The faint-text check does not look at icons. A good first follow-up |
+| Shade: reveal (TV) | A player's initial can sit on the winning square and hide part of its ring. [Picture](screen-audit-2026-12-22/social/open-shade-reveal.webp) | Medium | Needs a design choice: move the initials or show the ring on top |
+| Punchline Party: writing (captain's small phone) | "Open voting" sits above the prompt, before the captain has written anything, and pushes "Lock in reply" off the first view at 320×568. [Picture](screen-audit-2026-12-22/social/open-punchline-captain-phone.webp) | Medium | The button was placed there on purpose; moving it changes the captain's flow |
+| Sketch Sprint: results (TV) | The scoring line runs together: "Gwendolyn +75 Bartholomew earned +50" | Low | Ran out of time |
+| Floor Time: vote (TV) | "0 ballots locked" does not say how many are expected | Low | Ran out of time |
+| Punchline Party, Spot the Bluff, Same Page: results (TV) | The winner is announced twice, in the heading and in the banner beneath. [Picture](screen-audit-2026-12-22/social/open-punchline-results.webp) | Low | Owner's choice; see idea 1 |
+| Bloodmoon and Don't Look!: player cards (TV) | Long names are cut to about 12 letters even in small rooms | Low | Needs a layout choice |
+| Fork in the Tracks: driver decides (TV, 720p) | One run reported that remote focus landed on a "TV focus" control that was off the screen. A second full run did not | Unknown | Could not be repeated; may be a timing fault in the check |
+
+## Not checked
+
+- **After Hours versions**, including whether the 18+ label is on every screen during play.
+- **Rooms of 12 or more**, for all ten games. The Fork and Floor Time results have layouts for bigger rooms, but no
+  bigger room was opened to confirm them.
+- **Rematch, switching games, a player joining late and refreshing mid-game.**
+- **How-to and guide screens**, captions and the written fallback when a film cannot play.
+- **Game Night playlist editor, recap, crown and score breaks.** Only the standings strip on results was seen.
+- **Phone home, joining and reconnecting.**
+- **A full walk with the remote.** Only the home screen and the first focused control on each game screen were tested.
+- **Opening title cards and moving transitions**, which need motion switched on.
+- **1080p by eye.** Those screens were measured, not looked at.
+
+The TV home, game shelf, game details, quiz topics and three kinds of lobby passed the reading-size check at both TV
+sizes, but were not reviewed by eye.
+
+## Ideas to make it look more premium
+
+**None of these is built. Each needs the owner's say.**
+
+1. **One proper winner moment.** Name the winner once, large, with the cup beside it, instead of a heading and a banner
+   that repeat each other. Keep each game's own look.
+   [Punchline Party now](screen-audit-2026-12-22/social/open-punchline-results.webp).
+2. **Fill the empty bottom half on small-room reveals.** With four players, Fill the Blank, Punchline Party, Spot the
+   Bluff and Same Page leave a large empty area. Bigger answer cards would use it and read better from the sofa.
+   [Fill the Blank now](screen-audit-2026-12-22/social/fill-blank-reveal-after.webp).
+3. **A slimmer timer bar.** When a timer is on, a long, mostly empty dark strip runs across the top of the TV in every
+   game. A small clock in the corner, in the game's own colours, would feel less like a web page.
+4. **Quieter host buttons during play.** Buttons such as "Open voting" are as bold as the content. They could sit back
+   until the remote is touched.
+5. **Room for full names.** Two-line names or smaller lettering on Bloodmoon's houses and the Don't Look! cards.
+6. **A calmer Game Night strip on results.** It competes with the winner. It could appear a few seconds later, or shrink
+   to the standings alone until someone picks up the remote.
+
+Ideas 1, 2 and 3 would make the most visible difference.

@@ -12,7 +12,7 @@ for (const spot of [-0.25,0,0.25]) for (const aim of [-0.15,0,0.15]) for (const 
   const start = performance.now();
   const weighted = await simulateWeightedThrow({launch,pins});
   elapsed.push(performance.now() - start);
-  results.push({spot,aim,power,old:legacy.pins.filter(p=>p.down).length,weighted:weighted.knocked,settled:weighted.settled});
+  results.push({spot,aim,power,old:legacy.pins.filter(p=>p.down).length,weighted:weighted.knocked,settled:weighted.settled||weighted.swept});
 }
 elapsed.sort((a,b)=>a-b);
 console.table(results);

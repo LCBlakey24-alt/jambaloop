@@ -249,6 +249,19 @@ Marble Race coverage and replay, followed by Brain Ladder private practice, rema
 
 **Acceptance focus:** gentle shots, overshoots, chain collisions, a previously leading puck being knocked off, tied distances, all pucks falling, deterministic settlement, skipped turns and rematches. Use a documented low-speed settlement threshold and bounded simulation duration; if the cap is reached, resolve and communicate that case consistently.
 
+### Curling — no name yet (creator's idea, 23 December 2026; "that could be later")
+
+**Status: idea recorded, not approved for building.** Two stops on the phone, no question bank.
+
+**Creator's controls:**
+
+1. **Where it stops.** A line travels up and down the rink. The player stops it where they want the rock to finish.
+2. **How much it curls.** The straight line from the player to that spot then bends, bowing to the left and to the right, while both ends stay where they are. The player stops it again: the bow is the path the rock takes.
+
+**Suggested details, still to be agreed with the creator:** where the line's left-to-right position comes from (always the middle of the rink, or a third stop); two teams or everyone for themselves; four rocks each in a short match; the usual curling score, where only the side nearest the middle scores, one for every rock closer than the other side's best; the TV shows the bow live so everyone groans together; rocks knock each other, which is what makes bending round a guard worth doing.
+
+**Reuse:** the Stop button, the server-run throw and the "watch the TV, it is already decided" replay all exist in Pinfall Party, and the rocks are the equal-sized pucks of Edge Slide above. Build one of the two first and share its collisions. Nothing about aiming may depend on the phone's speed: the phone sends the two stopped values, the server slides the rock.
+
 ### Shared implementation and queue
 
 After the existing game-finishing and content work, prototype **Edge Slide first**, then Bowling. This is an engineering recommendation: a track with equal-sized pucks offers a smaller first physics experiment than a bowling pin system. Both add a skill-based experience without needing a question bank.

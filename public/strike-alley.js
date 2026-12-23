@@ -320,6 +320,7 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
   let lastTime = 0;
   let drawnKey = '';
   let displayWidth, displayHeight;
+  let lastDrawn;
 
   function resize() {
     if (!container) return;
@@ -334,6 +335,8 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     drawnKey = '';
+    // A new size wipes the picture. Draw it again now, in the same moment, or the lane flashes black.
+    if (lastDrawn) draw(...lastDrawn);
     wake();
   }
 
@@ -356,6 +359,7 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
 
   function draw(play, view) {
     if (lost || !container?.isConnected) return false;
+    lastDrawn = [play, view];
     const time = performance.now();
     const dt = Math.min(0.1, (time - (lastTime || time)) / 1000);
     lastTime = time;

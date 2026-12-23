@@ -98,7 +98,9 @@ try {
   await select('bank');
   for (const p of [tv,phone]) assert.match(await p.locator('.picker-kind').textContent(),/30 players · 6 crews/);
   await fit(tv,tvSizes,'shelf-tv','.picker-join .qr, .picker-join .room-code, .picker-room button:not([hidden])');
-  await fit(phone,phoneSizes,'shelf-phone','[data-picker-phone] button:not([hidden]), [data-picker-phone] .picker-name');
+  // This server opens every game, so its wall holds twice as many tiles as a player ever sees. The tiles of the public
+  // wall are measured in lobby-picker-browser.mjs.
+  await fit(phone,phoneSizes,'shelf-phone','[data-picker-phone] button:not([hidden]):not(.picker-tile), [data-picker-phone] .picker-name');
   await select('strike');
   assert.match(await phone.locator('.picker-kind').textContent(),/Pin Storm/);
   await chooseGame(phone);

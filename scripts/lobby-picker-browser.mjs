@@ -110,6 +110,34 @@ try{
   await guest.screenshot({path:'browser-screenshots/picker-guest.png'});
   console.log('PASS: the captain taps a game on the wall; the TV and other phones follow');
 
+  // 2b. The wall as the public site shows it: only the open games, each a whole tile a thumb can hit with its name in
+  // full, and nothing to scroll, on every shape of phone. (This server opens the waiting games too, for their checks.)
+  const publicWall = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  await publicWall.addInitScript(({code,key})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:false})),{code,key:ada.key});
+  await publicWall.route(url => url.pathname === '/', async route => { const page = await route.fetch(); await route.fulfill({response:page, body:(await page.text()).replace('name="jambaloop-coming-soon" content="off"','name="jambaloop-coming-soon" content="on"')}); });
+  const pocket = await publicWall.newPage(); watch(pocket);
+  await pocket.goto(site,{waitUntil:'domcontentloaded'}); await pocket.locator('[data-picker-phone] .picker-tile').first().waitFor({timeout:15000});
+  const openIds = await pocket.evaluate(async () => { const {modes,isOpenGame} = await import('/game-config.js'); return modes.map(([id]) => id).filter(isOpenGame); });
+  assert.deepEqual((await pocket.locator('.picker-tile').evaluateAll(tiles => tiles.map(tile => tile.dataset.mode))).sort(), openIds.sort(), 'the public wall holds the open games and no others');
+  for (const [width, height] of [[390,844],[430,932],[360,640],[320,568],[844,390],[667,331],[568,320]]) {
+    await pocket.setViewportSize({width,height}); await pocket.waitForTimeout(300);
+    const wrong = await pocket.evaluate(() => {
+      const out = [], wall = document.querySelector('.picker-wall');
+      if (document.scrollingElement.scrollHeight > innerHeight + 1 || wall.scrollHeight > wall.clientHeight + 1) out.push('scrolls');
+      for (const button of document.querySelectorAll('.picker-tile, .picker-act button:not([hidden])')) {
+        const box = button.getBoundingClientRect(), name = button.querySelector('.tile-wordmark'), label = button.dataset.mode ?? button.textContent.trim();
+        if (box.width < 44 || box.height < 44) out.push(`${label} is ${Math.round(box.width)}x${Math.round(box.height)}`);
+        if (box.left < -1 || box.top < -1 || box.right > innerWidth + 1 || box.bottom > innerHeight + 1) out.push(label + ' leaves the screen');
+        if (!button.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))) out.push(label + ' is covered');
+        if (name && (parseFloat(getComputedStyle(name).fontSize) < 10.9 || name.scrollWidth > name.clientWidth + 1)) out.push(`${label}'s name is small or cut`);
+      }
+      return out;
+    });
+    assert.deepEqual(wrong, [], `the public wall at ${width}x${height}`);
+  }
+  await publicWall.close();
+  console.log('PASS: the public wall fits seven shapes of phone');
+
   // 3. Play chooses the game and closes the carousel; it can be reopened.
   await chooseGame(captain);
   await tv.locator('.ready-tv').waitFor({timeout:5000});

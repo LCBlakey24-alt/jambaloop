@@ -55,7 +55,7 @@ try{
   // A party game with grown-up prompts says so, and starts in After Hours.
   await browse('punchline');
   assert.match(await tv.locator('.picker-centre').innerText(),/Plays with After Hours 18\+ prompts/);
-  assert.match(await captain.locator('.picker-phone-info').innerText(),/Plays with After Hours 18\+ prompts/);
+  assert.match(await captain.locator('.picker-centre').innerText(),/Plays with After Hours 18\+ prompts/);
   await tv.screenshot({path:'browser-screenshots/after-hours-night-tv.png'});
   await captain.screenshot({path:'browser-screenshots/after-hours-night-captain.png'});
   await chooseGame(captain,async form=>assert.equal(await form.locator('[name="afterDark"]').isChecked(),true,'the settings page shows After Hours on'));

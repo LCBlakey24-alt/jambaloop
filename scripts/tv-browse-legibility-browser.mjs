@@ -14,12 +14,8 @@ import { chromium } from 'playwright';
 import { partySettings } from '../public/game-night.js';
 import { queuedSettings } from '../public/night-settings.js';
 import { homeLauncherModes } from '../public/home-launcher.js';
-<<<<<<< HEAD
 import { openMore, playWithSettings, settingsPage, showShelf } from './settings-helpers.mjs';
-=======
-import { openMore, playWithSettings, settingsPage } from './settings-helpers.mjs';
 import { voicesOn } from '../public/voices.js';
->>>>>>> claude/question-only
 
 const origin = new URL(process.env.SITE || 'http://127.0.0.1:32000');
 const site = origin.origin;
@@ -227,12 +223,8 @@ for (const [width, height] of sizes) {
   const onWall = await tv.page.locator('.picker-tile').evaluateAll(tiles => tiles.map(tile => tile.dataset.mode));
   assert.ok(onWall.length >= 16 && new Set(onWall).size === onWall.length, 'every playable game is on the wall once');
   await check(tv.page, 'lobby game shelf', width, height, { root: '#app', noScroll: true,
-<<<<<<< HEAD
     controls: ['.picker-join .eyebrow', '.picker-join .room-code', '.picker-join .qr', ...onWall.map(mode => `.picker-tile[data-mode="${mode}"]`), '[data-action="picker-play"]', '[data-action="after-hours-night"]', '.picker-room .players li', '.picker-name'] });
-=======
-    controls: ['.picker-join .eyebrow', '.picker-join .room-code', '.picker-join .qr', '[data-action="picker-step"][data-direction="1"]', '[data-action="picker-play"]', ...(voicesOn ? ['[data-action="welcome-play"]'] : []), '[data-action="after-hours-night"]', '.picker-room .players li', '.picker-name'] });
   if (!voicesOn) assert.equal(await tv.page.locator('[data-action="welcome-play"]').count(), 0, 'no welcome film is offered while the voices are off');
->>>>>>> claude/question-only
   // After Hours for the night: the switch asks for the adults' declaration, then reads "On · adults only".
   await tv.page.locator('[data-action="after-hours-night"]').click();
   const declaration = tv.page.locator('.safety-confirmation');
@@ -259,12 +251,9 @@ for (const [width, height] of sizes) {
   await openMore(tv.page);
   await check(tv.page, 'lobby More page', width, height, { root: '#app', noScroll: true,
     controls: ['.more-tv h1', '.more-tv > header [data-action="lobby-page"]', '.more-game .lobby-game strong', '.more-game .facts-checked', '.night-panel [data-action="night"]'] });
-<<<<<<< HEAD
-=======
   // On a laptop's own address the Joining panel also carries its Wi-Fi advice, so its last button is a scroll away.
   await tv.page.locator('.more-join [data-action="copy"]').scrollIntoViewIfNeeded();
   await check(tv.page, 'More page, joining', width, height, { root: '.more-join', noScroll: true, controls: ['.more-join .join-url', '.more-join [data-action="copy"]'] });
->>>>>>> claude/question-only
   await tv.context.close();
 
   // 3. The fullest lobbies: Board Race for twelve, and an After Hours party game with its 18+ label.

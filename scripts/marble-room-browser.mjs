@@ -347,14 +347,7 @@ try {
   const seats = await Promise.all(phones.map(page => page.evaluate(() => JSON.parse(sessionStorage.getItem('quizmas-session')))));
   const captain = phones[0];
   await captain.locator('[data-action="picker-open"]').click();
-  await captain.locator('[data-picker-phone] .carousel-card[aria-current="true"]').waitFor();
-  for (let step = 0; step < homeLauncherModes().length; step++) {
-    const centred = captain.locator('[data-picker-phone] .carousel-card[aria-current="true"]');
-    if (await centred.getAttribute('data-mode') === 'marble') break;
-    const previous = await centred.getAttribute('data-mode');
-    await captain.locator('[data-action="picker-step"][data-direction="1"]').click();
-    await captain.waitForFunction(mode => document.querySelector('[data-picker-phone] .carousel-card[aria-current="true"]')?.dataset.mode !== mode, previous);
-  }
+  await captain.locator('[data-picker-phone] .picker-tile[data-mode="marble"]').tap();
   await tv.locator('[data-picker-tv] .picker-tile[data-mode="marble"][aria-current="true"]').waitFor();
   assert.equal(await phones[1].locator('[data-action="picker-play"]').count(), 0, 'only the captain or TV can choose');
   assert.equal(await captain.locator('[data-action="picker-settings"]').innerText(), 'Race setup');

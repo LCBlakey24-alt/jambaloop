@@ -109,7 +109,7 @@ const checks = {
     const started = Date.now();
     await phone.locator('[data-action="party-start"]').tap();
     await p.tv.locator('[data-picker-tv] .picker-tile').first().waitFor({ timeout: 5000 });
-    await phone.locator('.picker-remote, [data-picker-phone], [data-action="picker-play"]').first().waitFor({ timeout: 5000 });
+    await phone.locator('[data-picker-phone], [data-action="picker-play"]').first().waitFor({ timeout: 5000 });
     assert.ok(Date.now() - started < 5000, 'the games are there at once, with nothing to skip');
     assert.equal((await p.state()).welcome, undefined, 'no welcome runs on the server either');
     // A page from before the change can still ask for the welcome: the room answers and nothing plays.

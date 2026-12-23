@@ -1,6 +1,6 @@
-// Lobby-first hosting: Host game night opens a carousel lobby on the TV, the
-// captain swipes games on their phone, the TV and other phones follow, and
-// Play chooses the game.
+// Lobby-first hosting: Host game night opens a wall of games on the TV, the
+// captain taps games on the same wall on their phone, the TV and other phones
+// follow, and "Choose this game" opens its settings.
 import assert from 'node:assert/strict';
 import {modeStyle} from '../public/mode-style.js';
 import {chromium} from 'playwright';
@@ -70,18 +70,30 @@ try{
   await tv.keyboard.press('ArrowLeft'); await turned('classic');
   console.log('PASS: the wall holds every playable game; the arrow keys walk it, not from inside a dialog; pressing a game opens its settings');
 
-  // 2. Captain taps through Wheel, Board and the shared Marble Race entry,
-  // then swipes once to Dice Rally: everyone follows.
+  // 2. The captain has the same wall under their thumb: a tap lights a game on every screen, and choosing it is a
+  // separate button, so a slip of the thumb never opens a game.
   const settle=async mode=>{for(let t=0;t<40&&(await snap(host)).picker.mode!==mode;t++)await captain.waitForTimeout(150);assert.equal((await snap(host)).picker.mode,mode);};
-  for(const mode of ['wheel','board','marble']){
-    await captain.locator('[data-action="picker-step"][data-direction="1"]').click();
+  const phoneTiles=captain.locator('[data-picker-phone] .picker-tile');
+  assert.deepEqual(await phoneTiles.evaluateAll(tiles=>tiles.map(t=>t.dataset.mode)),order,'the phone has the same games in the same order');
+  for(const box of await phoneTiles.evaluateAll(tiles=>tiles.map(t=>{const r=t.getBoundingClientRect(),n=t.querySelector('.tile-wordmark');return {mode:t.dataset.mode,on:r.width>=44&&r.height>=44&&r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,name:n.scrollWidth<=n.clientWidth+1};})))
+    assert.ok(box.on&&box.name,'a whole tile, thumb sized, with its whole name: '+JSON.stringify(box));
+  assert.equal(await guest.locator('[data-action="picker-tile"],[data-action="picker-play"]').count(),0,'other phones have nothing to press');
+  let browses = 0;
+  const countBrowse = request => { if (request.method() === 'POST' && request.url().endsWith('/browse')) browses++; };
+  captain.on('request', countBrowse);
+  for(const mode of ['wheel','board','marble','dice'].filter(mode=>order.includes(mode))){
+    browses = 0;
+    await captain.locator(`.picker-tile[data-mode="${mode}"]`).tap();
     await settle(mode);
+    assert.equal(browses, 1, 'one tap submits one browse');
+    assert.equal(await captain.locator('dialog[open]').count(),0,'a tap lights the game; it does not open it');
     for(const screen of [tv,captain,guest]) {
       const badge = screen.locator(`.game[data-mode="${mode}"] .screen-mode-icon`);
       assert.equal(await screen.locator(`.game[data-mode="${mode}"] .scene-backdrop`).getAttribute('data-motif'), modeStyle(mode).motif,
         'browsing updates the background on both the TV and phones');
+      await screen.locator(`.picker-tile[data-mode="${mode}"][aria-current="true"]`).waitFor({timeout:5000});
       // Marble Race once took the typeface off every name on the shelf while it was browsed (23 December 2026).
-      const faces = await screen.locator(':is(.carousel-card:not([aria-hidden="true"]), .picker-tile) .tile-wordmark').evaluateAll(names => names.map(name => {
+      const faces = await screen.locator('.picker-tile .tile-wordmark').evaluateAll(names => names.map(name => {
         const style = getComputedStyle(name), art = name.parentElement.getBoundingClientRect();
         return style.fontFamily.includes(style.getPropertyValue('--id-display').replace(/['"]/g, '').trim()) && parseFloat(style.fontSize) > 9 && art.width > 0;
       }));
@@ -90,49 +102,12 @@ try{
       assert.ok(art.includes('/covers/'+mode+'.svg'), 'room header follows the browsed poster on every screen');
     }
   }
-  // A thumb flick to the left on the captain's 3D shelf.
-  const shelfNode = captain.locator('.picker-carousel .carousel-track');
-  // Hover uses Playwright's visible/stable action checks before reading bounds;
-  // waiting an arbitrary number of milliseconds does not establish a hit target.
-  await shelfNode.hover();
-  const shelf=await shelfNode.boundingBox();
-  assert.ok(await shelfNode.evaluate((track, point) => track.contains(document.elementFromPoint(point.x, point.y)),
-    {x:shelf.x+shelf.width*.8, y:shelf.y+shelf.height/2}), 'the swipe starts on the visible shelf');
-  await captain.mouse.move(shelf.x+shelf.width*.8,shelf.y+shelf.height/2);await captain.mouse.down();
-  await captain.mouse.move(shelf.x+shelf.width*.2,shelf.y+shelf.height/2,{steps:6});await captain.mouse.up();
-  await captain.waitForFunction(()=>document.querySelector('.game')?.dataset.mode==='dice');
-  assert.equal(await captain.locator('.game').getAttribute('data-mode'),'dice','the phone wears the browsed game too');
-  await tv.waitForFunction(()=>document.querySelector('.picker-tile[aria-current="true"]')?.dataset.mode==='dice',null,{timeout:5000});
-  assert.equal((await snap(host)).picker.mode,'dice');
-  assert.equal(await tv.locator('.game').getAttribute('data-mode'),'dice','the TV wears the browsed game');
-  await guest.waitForFunction(()=>document.querySelector('[data-picker-name]')?.textContent==='Dice Rally'&&document.querySelector('.carousel-card[aria-current]')?.dataset.mode==='dice',null,{timeout:5000});
+  captain.off('request', countBrowse);
+  assert.match(await guest.locator('[data-picker-phone]').innerText(),/Ada is choosing the game/,'the other phones say who is choosing');
   await tv.screenshot({path:'browser-screenshots/picker-tv.png'});
   await captain.screenshot({path:'browser-screenshots/picker-captain.png'});
-  console.log('PASS: the TV and other phones follow the captain');
-
-  // A flick can finish beyond the shelf. Pointer capture must deliver its
-  // release once without pressing whatever lies under the release point.
-  await shelfNode.hover();
-  const edge = await shelfNode.boundingBox();
-  const release = { x: 1, y: edge.y + edge.height / 2 };
-  assert.ok(await shelfNode.evaluate((track, point) => !track.contains(document.elementFromPoint(point.x, point.y)), release),
-    'the regression releases beyond the shelf and all of its cards');
-  let browses = 0;
-  const countBrowse = request => { if (request.method() === 'POST' && request.url().endsWith('/browse')) browses++; };
-  captain.on('request', countBrowse);
-  await captain.mouse.move(edge.x + edge.width * .8, edge.y + edge.height / 2);
-  await captain.mouse.down();
-  await captain.mouse.move(release.x, release.y, {steps:6});
-  await captain.mouse.up();
-  await captain.waitForFunction(()=>document.querySelector('.game')?.dataset.mode==='knockout');
-  assert.equal(await captain.locator('.game').getAttribute('data-mode'), 'knockout', 'an off-shelf release still moves one game');
-  await settle('knockout');
-  assert.equal(browses, 1, 'the flick submits one browse and no accidental button click');
-  captain.off('request', countBrowse);
-  await tv.waitForFunction(() => document.querySelector('.game')?.dataset.mode === 'knockout');
-  await captain.locator('[data-action="picker-step"][data-direction="-1"]').click();
-  await settle('dice');
-  console.log('PASS: a pointer flick can finish outside the shelf without losing or duplicating the move');
+  await guest.screenshot({path:'browser-screenshots/picker-guest.png'});
+  console.log('PASS: the captain taps a game on the wall; the TV and other phones follow');
 
   // 3. Play chooses the game and closes the carousel; it can be reopened.
   await chooseGame(captain);
@@ -145,23 +120,9 @@ try{
   for(const page of [tv,captain,guest]){const s=await page.evaluate(()=>({doc:document.documentElement.scrollWidth,view:innerWidth}));assert.ok(s.doc<=s.view+1,'no sideways scroll '+JSON.stringify(s));}
   console.log('PASS: Play chooses the game; Browse all games reopens the carousel');
   // Don’t Look! previously sent a round count the server rejected. Reach its
-  // tile using actual captain taps and require the server to accept Play.
-  const previous = captain.locator('[data-action="picker-step"][data-direction="-1"]');
-  const currentTile = captain.locator('.carousel-card[aria-current]');
-  // The carousel has just reopened: wait for its shelf before stepping, and allow a full lap of every game
-  // (only the cards near the middle are drawn, so their count is not the number of games).
-  await currentTile.waitFor();
-  const gameCount = await captain.evaluate(async () => (await import('/home-launcher.js')).homeLauncherModes().length);
-  for (let step = 0; step < gameCount; step++) {
-    if (await currentTile.getAttribute('data-mode') === 'dontlook') break;
-    const before = await currentTile.getAttribute('data-mode');
-    const browsed = captain.waitForResponse(r => r.url().endsWith('/browse') && r.request().method() === 'POST');
-    await previous.tap();
-    assert.ok((await browsed).ok(), 'captain can navigate the shared carousel');
-    // The reply can arrive before the shelf redraws: read the new current card, not the old one.
-    await captain.waitForFunction(mode => document.querySelector('.carousel-card[aria-current]')?.dataset.mode !== mode, before, {timeout: 5000});
-  }
-  assert.equal(await currentTile.getAttribute('data-mode'), 'dontlook');
+  // tile with an actual captain tap and require the server to accept Play.
+  await captain.locator('.picker-tile[data-mode="dontlook"]').tap();
+  await settle('dontlook');
   const configured = captain.waitForResponse(r => r.url().endsWith('/configure') && r.request().method() === 'POST');
   await chooseGame(captain);
   const response = await configured;

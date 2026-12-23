@@ -166,8 +166,8 @@ try {
     const picker = await phone(size, { code: shelf.code, key: shelf.captain.key });
     await picker.goto(site, { waitUntil: 'domcontentloaded' });
     await picker.locator('.hand-lobby [data-action="picker-open"]').tap();
-    await picker.locator('[data-picker-phone] .carousel-card[aria-current="true"]').waitFor({ timeout: 10000 });
-    await check(picker, `picker-captain-${t}`, { fold: ['[data-picker-phone] [data-action="picker-step"]', '[data-picker-phone] [data-action="picker-play"]'] });
+    await picker.locator('[data-picker-phone] .picker-tile[aria-current="true"]').waitFor({ timeout: 10000 });
+    await check(picker, `picker-captain-${t}`, { fold: ['[data-picker-phone] .picker-tile[aria-current="true"]', '[data-picker-phone] [data-action="picker-play"]'] });
     await picker.context().close();
 
     // 5. A game with its own identity in the lobby.

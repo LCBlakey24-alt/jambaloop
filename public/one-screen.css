@@ -157,8 +157,19 @@ html.mobile-deck #app .one-screen .spotlight-nameplate strong { max-width:100%; 
   .one-screen .catch-buttons { grid-template-columns:repeat(2,minmax(0,1fr)); }
   html.mobile-deck #app .one-screen > .catch-game:has(> .catch-sides) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 14px; align-content:center; align-items:center; }
   .one-screen > .catch-game:has(> .catch-sides) > * { grid-column:1; } .one-screen > .catch-game > .catch-sides { grid-column:2; grid-row:1/4; } .one-screen > .catch-game:has(> .catch-sides) > :is(.catch-actions,.hand-after) { grid-column:1/-1; }
+  /* An answer sent: one line says so. */
+  .one-screen .player-answer-feedback:is([data-feedback="locked"],[data-feedback="sending"],[data-feedback="passed"]) small { display:none; }
+  html.mobile-deck .one-screen .player-answer-feedback { padding-block:6px !important; }
+  /* Spotlight Wheel: the answers to watch, two by two. */
+  html.mobile-deck #app .one-screen .spotlight-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  /* Your awards stand in for the top three, which "All results" still shows. */
+  .phone-results:has(.own-awards) > .hand-top { display:none; }
+  .phone-results > .own-awards { grid-column:2; margin:0; } .phone-results > .own-awards > h2 { display:none; }
+  html.mobile-deck #app .phone-results .hand-after > .hand-all { min-height:44px; margin:0; }
   /* The captain's Pause sits beside End leg. */
-  .one-screen:has(> .catch-game) > .round-pace { position:absolute; z-index:2; right:18px; bottom:18px; margin:0; padding:0; border:0; background:none; }
+  html.mobile-deck #app > .one-screen > .round-pace.phase-timer-bar { position:absolute; z-index:2; right:18px; bottom:18px; min-height:0; margin:0; padding:0; border:0; background:none; }
+  .one-screen > .round-pace.phase-timer-bar > span:first-child:not(.timer) { display:none; }
+  html.mobile-deck #app .one-screen:has(> .round-pace) .spotlight-footer { justify-content:flex-start; margin-bottom:0; }
   html.mobile-deck #app .one-screen:has(> .round-pace) > .catch-game > .catch-actions { margin-right:116px; }
   /* Spin the Wheel: the wheel on the left, what to do on the right. So Close and Way Off: the ruler beside the number box. */
   .one-screen .spotlight-stage:has(.spotlight-along-head) > .spotlight-wheel-side { display:none; }

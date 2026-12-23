@@ -49,7 +49,8 @@ async function check(page, name, { fold = [] } = {}) {
     return {
       sideways: document.scrollingElement.scrollWidth > innerWidth + 1,
       outside: controls.filter(el => { const r = el.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1; }).map(label),
-      small: controls.filter(el => !el.matches('input[type="checkbox"], input[type="radio"]') && el.getBoundingClientRect().height < 43.5)
+      // This server opens every game, twice as many as a player's wall holds: that wall is measured in lobby-picker-browser.mjs.
+      small: controls.filter(el => !el.matches('input[type="checkbox"], input[type="radio"], .picker-tile') && el.getBoundingClientRect().height < 43.5)
         .map(el => label(el) + ' ' + Math.round(el.getBoundingClientRect().height) + 'px'),
       // A control cut off by a panel that clips its overflow (the page itself may not scroll, but the
       // control still loses its edge, as the final standings' scores did at 320px).

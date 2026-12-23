@@ -114,6 +114,8 @@ try {
   ]) {
     const page = await open(options, path, storage);
     if (options.isMobile) await page.locator('[data-action="phone-browse"]').tap();
+    // The TV opens on its front page; every game is behind "See the games".
+    if (path === '/?tv') await page.locator('.tv-home [data-action="tv-browse"]').click();
     await page.locator('.game-tile').first().waitFor();
     const seen = [];
     for (let number = 1; ; number++) {
@@ -150,6 +152,7 @@ try {
   // 3. The shelf: every card as it comes to the centre, by the remote's right key.
   for (const [width, height] of [[1280, 720], [1920, 1080]]) {
     const page = await open({ viewport: { width, height }, reducedMotion: 'reduce' }, '/?tv');
+    await page.locator('.tv-home [data-action="tv-browse"]').click();
     const cards = page.locator('#game-carousel .carousel-card');
     await cards.first().waitFor();
     assert.equal(await cards.count(), count);

@@ -11,8 +11,8 @@ html.mobile-deck body.playing #app > .game.one-screen {
   overflow:hidden; scale:var(--fit,1); transform-origin:0 0;
 }
 html.mobile-deck body.playing #app > .game.one-screen[data-fit="scroll"] { overflow-y:auto; overscroll-behavior:contain; }
-/* A page drawn smaller still keeps its number box a thumb's height. */
-html.mobile-deck #app > .game.player-only.one-screen .so-close-editor > label > input { min-height:calc(45px / var(--fit,1)); }
+/* A page drawn smaller still keeps its number box and its Pass button a thumb's height. */
+html.mobile-deck #app > .game.player-only.one-screen :is(.so-close-editor > label > input,.danger-pass-button) { min-height:calc(45px / var(--fit,1)); }
 html.mobile-deck body.playing #app > .one-screen > * { flex:0 0 auto; }
 html.mobile-deck body.playing #app > .one-screen > .scene-backdrop { flex:none; }
 html.mobile-deck body.playing #app > .one-screen > .game-top { position:static; margin-bottom:0; }

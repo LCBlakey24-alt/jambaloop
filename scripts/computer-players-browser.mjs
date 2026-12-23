@@ -275,7 +275,7 @@ try {
   assert.ok(shotVote && shotReveal);
   console.log('PASS: More or Less with two bots: Ada taps her vote at 320px, the bots vote, the match finishes');
 
-  // 7. Grid Gambit: the TV says the computer player is choosing; Ada takes her own turns on her phone.
+  // 7. Grid Gambit: the TV says whose move it is, and that it is a computer player's; Ada takes her own turns on her phone.
   await configure({ mode: 'gridgambit', category: 'mixed', format: 'choice', count: 36, seconds: 0 });
   let botPick = false, botReveal = false, ownTurn = false;
   for (let step = 0; step < 600 && !(botPick && botReveal && ownTurn); step++) {
@@ -285,7 +285,7 @@ try {
     if (state.phase === 'grid-pick' && botTurn && !botPick) {
       const intro = tv.locator('.gg-board-intro');
       await intro.waitFor({ timeout: 5000 }).catch(() => {});
-      if (await intro.count() && /computer player is choosing/.test(await intro.innerText())) {
+      if (await intro.count() && await intro.locator('h1', { hasText: party.active.name + '’s move' }).isVisible()) {
         assert.ok(await tv.locator('.gg-board-intro .computer-tag').isVisible(), 'the TV labels the bot whose turn it is');
         await noSideScroll(tv, 'TV Grid Gambit bot turn');
         await tv.screenshot({ path: `${output}/computer-players-tv-grid-bot-turn.png`, animations: 'disabled' });

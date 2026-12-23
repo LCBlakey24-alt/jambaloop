@@ -2250,7 +2250,7 @@ function render(s) {
     // A game with a results page of its own (Catch Up's sides, an untimed Hot Potato practice): still one screen.
     finaleShown = `${s.code}/${s.game}/full`;
     body += '<button type="button" class="hand-all" data-action="phone-results">All results</button>';
-  } else if (s.phase === 'finished' && !host && onePageResults(s)) {
+  } else if (s.phase === 'finished' && !host && onePageResults(s) && !replayPlaying(s)) {
     finaleShown = `${s.code}/${s.game}/full`;
     const next = canControl && s.cup?.status !== 'active' && s.night.queue.length ? `<button class="button primary" data-action="night-next" ${queuedGameIssue(s.night.entries[0], playlistGroupSize(s)) ? 'disabled' : ''}>Next game: ${escape(modeName(nightEntryMode(s.night.entries[0])))}</button>` : '';
     body = phoneResults(s, { escape, avatarView, canControl, place: player => rankOf(s.players, player), awards: ownAwardShelf(s.ownAwards, icons), replay: replayButtons(s, icons), nextGame: next })

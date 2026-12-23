@@ -376,29 +376,36 @@ export function drifting(drift, {compact, width, end}) {
 }
 
 /** A shower of colour out of the pins: `go` starts it, `update` returns false once it has all landed. */
-export function celebration(colours, compact) {
-  const count = compact ? 70 : 190, roll = Math.random, GRAVITY = 5.2, LIFE = 2.1;
-  const position = new THREE.BufferAttribute(new Float32Array(count * 3), 3), colour = new THREE.BufferAttribute(new Float32Array(count * 3), 3), tint = new THREE.Color();
-  position.setUsage(THREE.DynamicDrawUsage);
-  for (let i = 0; i < count; i++) colour.setXYZ(i, ...tint.set(colours[i % colours.length]).toArray());
-  const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', position); geometry.setAttribute('color', colour);
-  const material = new THREE.PointsMaterial({map: softDot(), vertexColors: true, size: 0.085, transparent: true, depthWrite: false, toneMapped: false});
-  const points = new THREE.Points(geometry, material);
-  points.frustumCulled = false; points.visible = false;
-  let started = 0, paths = [], shown = 0;
+export function celebration(colours, compact, scale = 1) {
+  const count = compact ? 60 : 170, roll = Math.random, FALL = 4.4, DRAG = 1.7, LIFE = 2.6;
+  const material = new THREE.MeshBasicMaterial({side: THREE.DoubleSide, toneMapped: false, transparent: true, depthWrite: false});
+  const paper = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.05 * scale, 0.085 * scale), material, count), place = new THREE.Object3D(), tint = new THREE.Color();
+  paper.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  for (let i = 0; i < count; i++) paper.setColorAt(i, tint.set(colours[i % colours.length]));
+  paper.frustumCulled = false; paper.visible = false; paper.count = 0;
+  let started = 0, pieces = [];
   return {
-    points,
+    paper,
+    /** From the pins, up and out towards the bowler. */
     go(now, {x = 0, z, spread = 0.5, strength = 1}) {
-      started = now; shown = Math.round(count * Math.min(1, strength)); points.visible = true; geometry.setDrawRange(0, shown);
-      paths = Array.from({length: shown}, () => { const a = roll() * 6.28, out = (0.3 + roll()) * 1.25; return [x + (roll() - 0.5) * 2 * spread, 0.15 + roll() * 0.3, z + (roll() - 0.5) * 0.7, Math.cos(a) * out, 2.2 + roll() * 3.1 * strength, Math.sin(a) * out * 0.7 + 0.4, 0.75 + roll() * 0.25]; });
+      started = now; paper.visible = true; paper.count = Math.round(count * Math.min(1, strength));
+      const either = () => (roll() - 0.5) * 2;
+      pieces = Array.from({length: paper.count}, () => ({ x: x + either() * spread, y: 0.1 + roll() * 0.3, z: z + 0.2 + roll() * 0.5,
+        vx: either() * 2.1 * scale, vy: (1.6 + roll() * 3.6) * scale, vz: (0.1 + roll() * 1.9) * scale, turn: roll() * 6.28, spin: either() * 9, tip: either() * 7 }));
     },
     update(now) {
-      if (!points.visible) return false;
+      if (!paper.visible) return false;
       const t = (now - started) / 1000;
-      if (t > LIFE) { points.visible = false; return false; }
-      paths.forEach(([x, y, z, vx, vy, vz], i) => position.setXYZ(i, x + vx * t, Math.max(0.02, y + vy * t - GRAVITY / 2 * t * t), z + vz * t));
-      position.needsUpdate = true;
-      material.opacity = Math.min(1, (LIFE - t) / 0.7);
+      if (t > LIFE) { paper.visible = false; return false; }
+      // Paper slows as it flies, then flutters down.
+      const flown = (1 - Math.exp(-DRAG * t)) / DRAG, fall = FALL * scale;
+      pieces.forEach((piece, i) => {
+        place.position.set(piece.x + piece.vx * flown + Math.sin(piece.turn + t * 5) * 0.03, Math.max(0.02, piece.y + (piece.vy + fall / DRAG) * flown - fall / DRAG * t), piece.z + piece.vz * flown);
+        place.rotation.set(piece.turn + piece.tip * t, piece.turn, piece.spin * t);
+        place.updateMatrix(); paper.setMatrixAt(i, place.matrix);
+      });
+      paper.instanceMatrix.needsUpdate = true;
+      material.opacity = Math.min(1, (LIFE - t) / 0.6);
       return true;
     },
   };

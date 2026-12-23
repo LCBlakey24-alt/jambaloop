@@ -196,8 +196,8 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), alley, wake 
   for (const mesh of sceneryMeshes(name, {edge, end: LANE_END, half: MAIN_HALF})) scene.add(mesh);
   const air = look.drift ? drifting(look.drift, {compact, width: edge * 2 + 9, end: LANE_END}) : undefined;
   if (air) scene.add(air.points);
-  const party = celebration(look.burst, compact);
-  scene.add(party.points);
+  const party = celebration(look.burst, compact, wide ? 1.8 : 1);
+  scene.add(party.paper);
   const hood = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.5, 6, 12), new THREE.MeshStandardMaterial({color: look.accents[0], roughness: 0.3, metalness: 0.4}));
   hood.rotation.x = Math.PI / 2; hood.position.set(sideStart / 2, 0.32, 5.2); scene.add(hood);
   const rack = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 1.2), capMaterial);

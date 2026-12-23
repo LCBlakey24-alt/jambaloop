@@ -50,7 +50,8 @@ try{
   const ram=phone.locator('.race-power.is-ram'); const boost=phone.locator('.race-power.is-boost');
   await ram.waitFor({timeout:20000});
   await phone.waitForFunction(()=>!document.querySelector('.race-power.is-ram')?.disabled,null,{timeout:15000});
-  assert.match(await ram.innerText(),/3 left · hit Bo/,'side by side off the line: Bo is alongside');
+  assert.match(await ram.innerText(),/3 left/);
+  assert.match(await phone.locator('.dash-near-row[data-target]').innerText(),/Bo/,'side by side off the line: Bo is marked as the one a shove would hit');
   await phone.screenshot({path:'browser-screenshots/race-powers-phone.png'});
   // Race commentary intentionally leaves five seconds after a call before a hit
   // can be announced. The opening line must also have left the narration channel.

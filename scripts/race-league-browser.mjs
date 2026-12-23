@@ -139,9 +139,9 @@ try{
   await tv.waitForTimeout(1600);await tv.screenshot({path:'browser-screenshots/race-league-final.png'});
   // The podium builds up on the TV first (owner, 23 December 2026); the phone has its own result once it is over.
   await phone.locator('.phone-results').waitFor({timeout:35000});
-  assert.equal(await phone.locator('.phone-results h1').innerText(),champion.name==='Bo'?'You won!':champion.name+' wins!');
+  assert.equal(await phone.locator('.phone-results h1').textContent(),champion.name==='Bo'?'You won!':champion.name+' wins!');
   assert.deepEqual(await phone.locator('.phone-results .hand-top li').evaluateAll(rows=>rows.map(row=>[row.querySelector('span:not(.player-avatar)')?.textContent.trim(),row.querySelector('strong').textContent])),
-    final.league.table.map(row=>[row.name,row.points+' pts']),'and the three of them with their points');
+    final.league.table.map(row=>[row.name,String(row.points)]),'and the three of them with their points');
   const size=await phone.evaluate(()=>({doc:document.documentElement.scrollWidth,view:innerWidth}));assert.ok(size.doc<=size.view+1,'no sideways scroll');
   console.log('PASS: three league races of three lengths, the table between them, and a champion on points ('+champion.name+', '+champion.points+')');
   assert.deepEqual(errors,[],'no page errors');

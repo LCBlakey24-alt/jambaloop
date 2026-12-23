@@ -111,6 +111,7 @@ export const levelMovesEveryday2 = {
         'What legume is traditionally used to make dal makhani?',
         'Under its protected name, Stilton may only be made in which three counties?',
         'According to the British Nutrition Foundation, roughly how many UK adults meet the fibre recommendation?',
+        'Which word, modelled on “terroir”, describes how an oyster’s growing waters shape its flavour?',
       ],
       '6 to 3': [
         'Which classic French “mother sauce” is made from milk thickened with a roux of butter and flour?',

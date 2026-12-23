@@ -132,4 +132,46 @@ try {
     }
     console.log(`PASS: ${scenario} answers and their full text are visible and uncovered on short phones`);
   }
+  // Spotlight Wheel: everybody has a turn as contestant, the captain too, with a Pause button. Nothing sits on an answer.
+  {
+    const { code, host } = await call('', undefined, { mode: 'spotlight', category: 'mixed', count: 1, seconds: 0 });
+    const keys = [], pages = [];
+    for (const name of ['Bartholomew', 'Maya', 'Theo']) keys.push((await call('/' + code + '/join', undefined, { name })).key);
+    for (const key of keys.slice(0, 2)) {
+      const context = await browser.newContext({ viewport: { width: 568, height: 320 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+      await context.addInitScript(([code, key]) => { sessionStorage.setItem('quizmas-session', JSON.stringify({ code, key, host: false })); sessionStorage.setItem('jambaloop-welcomed', code); }, [code, key]);
+      const page = await context.newPage();
+      await page.goto(site + '/', { waitUntil: 'domcontentloaded' });
+      pages.push(page);
+    }
+    const seen = new Set();
+    for (let tries = 0; tries < 120 && !seen.has('captain spotlight-answer acting'); tries++) {
+      const state = await call('/' + code, host);
+      if (state.phase === 'finished') break;
+      if (['spotlight-expert', 'spotlight-answer'].includes(state.phase)) for (const [who, key, page] of [['captain', keys[0], pages[0]], ['player', keys[1], pages[1]]]) {
+        const { party } = await call('/' + code, key);
+        const acting = state.phase === 'spotlight-expert' ? party.expertTurn : party.contestantTurn, name = `${who} ${state.phase} ${acting ? 'acting' : 'watching'}`;
+        if (seen.has(name)) continue;
+        seen.add(name);
+        for (const [width, height] of [[568, 320], [667, 331], [320, 568]]) {
+          await page.setViewportSize({ width, height });
+          await page.locator(`.game[data-phase="${state.phase}"] .spotlight-question-stage`).waitFor({ timeout: 15000 });
+          await page.waitForTimeout(500);
+          const covered = await page.evaluate(() => {
+            const bar = document.querySelector('.round-pace')?.getBoundingClientRect();
+            const boxes = [...document.querySelectorAll('.spotlight-options > *, .spotlight-question-stage li, .game-top button, .spotlight-footer .button')].filter(part => part.getBoundingClientRect().width);
+            const outside = boxes.filter(part => { const box = part.getBoundingClientRect(); return box.bottom > innerHeight + 1 || box.right > innerWidth + 1; });
+            const under = !bar?.width ? [] : boxes.filter(part => { const box = part.getBoundingClientRect(); return Math.min(box.right, bar.right) - Math.max(box.left, bar.left) > 1 && Math.min(box.bottom, bar.bottom) - Math.max(box.top, bar.top) > 1; });
+            return [...outside, ...under].map(part => part.textContent.trim());
+          });
+          await page.screenshot({ path: `browser-screenshots/${name.replaceAll(' ', '-')}-${width}x${height}.png` });
+          assert.deepEqual(covered, [], `${name} ${width}x${height}: the time and Pause cover nothing`);
+        }
+      }
+      await call('/' + code + '/advance', host, { game: state.game, phase: state.phase, index: state.index, lobbyVersion: state.lobbyVersion }).catch(() => {});
+      await new Promise(done => setTimeout(done, 300));
+    }
+    assert.ok(seen.has('captain spotlight-answer acting'), 'the captain had a turn as contestant: ' + [...seen]);
+    console.log('PASS: Spotlight Wheel answers are clear of the time and the captain\'s Pause');
+  }
 } finally { await browser.close(); }

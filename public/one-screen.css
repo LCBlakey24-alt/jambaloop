@@ -162,6 +162,7 @@ html.mobile-deck #app .one-screen .spotlight-nameplate strong { max-width:100%; 
   html.mobile-deck .one-screen .player-answer-feedback { padding-block:6px !important; }
   /* Spotlight Wheel: the answers to watch, two by two. */
   html.mobile-deck #app .one-screen .spotlight-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  html.mobile-deck #app .one-screen .spotlight-playbill { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 14px; }
   /* Your awards stand in for the top three, which "All results" still shows. */
   .phone-results:has(.own-awards) > .hand-top { display:none; }
   .phone-results > .own-awards { grid-column:2; margin:0; } .phone-results > .own-awards > h2 { display:none; }
@@ -169,6 +170,13 @@ html.mobile-deck #app .one-screen .spotlight-nameplate strong { max-width:100%; 
   /* The captain's Pause sits beside End leg. */
   html.mobile-deck #app > .one-screen > .round-pace.phase-timer-bar { position:absolute; z-index:2; right:18px; bottom:18px; min-height:0; margin:0; padding:0; border:0; background:none; }
   .one-screen > .round-pace.phase-timer-bar > span:first-child:not(.timer) { display:none; }
+  /* Knockout: your hearts share the round's line. */
+  .one-screen[data-mode="knockout"] > .question-panel { position:relative; }
+  html.mobile-deck #app .one-screen[data-mode="knockout"] .life-info { position:absolute; z-index:1; top:8px; right:10px; margin:0; }
+  /* Nothing beside it at the bottom: the time, and the captain's Pause, sit in the top bar, clear of the answers. */
+  html.mobile-deck #app > .one-screen > .round-pace.phase-timer-bar:not(:has(.button)) { z-index:60; right:142px; top:14px; bottom:auto; }
+  html.mobile-deck #app > .one-screen[data-mode="spotlight"]:not(:has(.spotlight-footer .button)) > .round-pace.phase-timer-bar:has(.button) { z-index:60; right:236px; top:12px; bottom:auto; }
+  .one-screen .spotlight-expert-tip ~ .spotlight-role-note { display:none; }
   html.mobile-deck #app .one-screen:has(> .round-pace) .spotlight-footer { justify-content:flex-start; margin-bottom:0; }
   html.mobile-deck #app .one-screen:has(> .round-pace) > .catch-game > .catch-actions { margin-right:116px; }
   /* Spin the Wheel: the wheel on the left, what to do on the right. So Close and Way Off: the ruler beside the number box. */

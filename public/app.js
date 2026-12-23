@@ -67,7 +67,7 @@ import { demoView, explainer, practicePlan, practiceView, samples } from './lear
 import {rememberSound, soundWanted, wakeSound, hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPageLoad, rememberScreen, screenReport, setSubtitles, subtitlesButton, subtitlesOn } from './device.js';
 import { markAppReady } from './launch-signal.js';
 import { enableRemote } from './tv-remote.js';
-import { isComingSoon, isOpenGame, openFirst, flatViewsOnly, cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
+import { isComingSoon, isOpenGame, openFirst, flatViewsOnly, flatRace, cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
 import { boardView, diceView, lobbySteps, lobbyView, pawnMarks, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard } from './game-views.js';
 import { assetUrl } from './asset-url.js';
 
@@ -119,6 +119,7 @@ const slamDeckView = viewCall('slam-deck-view', 'slamDeckView');
 const mainEventView = viewCall('main-event-view', 'mainEventView');
 const quizRaceView = viewCall('quiz-race-view', 'quizRaceView');
 const mountQuizRaceTrack = viewCall('quiz-race-track', 'mountQuizRaceTrack');
+const mountDashLanes = viewCall('dash-lanes', 'mountDashLanes');
 const bindShade = viewCall('shade-view', 'bindShade');
 const shadeLens = viewCall('shade-view', 'shadeLens');
 // Round two: So Close and Way Off, Hot Potato, Knockout and the sketch pen.
@@ -487,7 +488,7 @@ function updateQuizRaceVisuals() {
   }
   // The replay has just ended on this screen's clock: show the results even if the server's update is a moment late.
   // Marked as over here exactly as the server's update will mark it, so that update does not render the results a second time.
-  if(session.host&&app.querySelector('.race-replay-panel')&&!replayPlaying(state)){
+  if(session.host&&app.querySelector('.race-replay-panel,.dash-replay')&&!replayPlaying(state)){
     if(state.raceReplay?.playing)receive({...state,raceReplay:{...state.raceReplay,playing:false},now:Date.now()+offset},session);
     else render(state);
     return;
@@ -525,7 +526,7 @@ function updateQuizRaceVisuals() {
     const status=row.querySelector('.race-rank-status'),badges=(r.shield?' 🛡':'')+(r.turbo?' 🚀':'')+(r.slip?' ≋':'');
     if(status&&status.textContent!==badges)status.textContent=badges;
   });
-  const headline=app.querySelector('.race-broadcast-head h1');
+  const headline=app.querySelector('.race-broadcast-head h1,.dash-call');
   if(headline&&snapshot.finalSprint&&!headline.dataset.sprint){headline.dataset.sprint='1';headline.textContent='Final sprint!';}
   raceAnimationFrame=requestAnimationFrame(updateQuizRaceVisuals);
 }
@@ -2538,7 +2539,14 @@ function render(s) {
     const houseSession = session;
     gameViews.module('main-event-view')?.mainEventLobby(s, (path, command) => api('/' + houseSession.code + path, command, houseSession.key));
   }
-  if (racing) {
+  if (racing && flatRace()) {
+    // Symbol Dash in two dimensions: nothing of the 3D track is loaded.
+    raceTrackView?.dispose();
+    if (!host) updateRacePowers(app, s);
+    raceTrackView = mountDashLanes(app);
+    raceSnapshotLocal = Date.now();
+    if (!raceAnimationFrame) raceAnimationFrame = requestAnimationFrame(updateQuizRaceVisuals);
+  } else if (racing) {
     raceTrackView?.dispose();
     const svgTrack=mountQuizRaceTrack(app);
     // A tap redraws the phone between two room updates: fill in the power notes now, not with the next one.

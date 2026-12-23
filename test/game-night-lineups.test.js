@@ -13,7 +13,7 @@ const optionFor = (html, id) => html.match(new RegExp('<option value="' + id + '
 test('lineups fill every possible slot with distinct eligible games for any supported room size', () => {
   for (let players = 1; players <= roomCapacity; players++) {
     const eligible = modes.filter(([id]) => {
-      const {playStyle, teamCount} = queuedSettings(id);
+      const {playStyle, teamCount} = queuedSettings(id, undefined, players);
       return players >= requiredPlayers(id, playStyle, teamCount, minimumPlayers(id))
         && players <= maximumPlayers(id, playStyle);
     }).map(([id]) => id);
@@ -33,7 +33,10 @@ test('lineups fill every possible slot with distinct eligible games for any supp
 test('the editor explains minimums, team requirements and real queue capacity before saving', () => {
   const pair = playlistEditor(['rare', 'quizrace'], escape, icons, 2);
   assert.match(optionFor(pair, 'rare'), /disabled.*Needs 3 players/);
-  assert.match(optionFor(pair, 'board'), /disabled.*Needs 4 players for 4 teams/);
+  assert.doesNotMatch(optionFor(pair, 'board'), /disabled/, 'two people each get a piece of their own');
+  assert.deepEqual([1, 2, 3, 4].map(players => { const {playStyle, teamCount} = queuedSettings('board', undefined, players); return playStyle + teamCount; }),
+    ['individual2', 'individual2', 'individual3', 'teams4']);
+  assert.deepEqual([0, 2, 3, 9].map(players => queuedSettings('dice', undefined, players).teamCount), [4, 2, 3, 4], 'choosing Teams never asks for more teams than people');
   assert.doesNotMatch(optionFor(pair, 'showdown'), /disabled/);
   assert.equal(queuedSettings('showdown').teamCount, 2, 'Max and Poppy can start with a player each');
   assert.match(optionFor(pair, 'quizrace'), /2–30 players/);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { answersIn, clockTick, everydaySounds, momentsOf, pressMoment, resultWent, verdictMoments } from '../public/everyday-sounds.js';
+import { answersIn, clockTick, everydaySounds, leadBeat, momentsOf, pressMoment, resultWent, verdictMoments } from '../public/everyday-sounds.js';
 
 const names = owed => owed.map(([name]) => name);
 const moments = (before, next, options) => names(momentsOf(before, next, options));
@@ -160,4 +160,11 @@ test('sound is on for the TV unless it was turned off, and a phone never makes a
   assert.match(app, /const soundScreen = \(\) => session \? Boolean\(session\.host\) : !smallScreen\(\);/);
   assert.match(app, /if \(current\.host\) restoreSound\(\); else quietController\(\);/);
   assert.match(app, /const plan = soundEnabled && everyday\(\);\n  if \(!plan\) return;/, 'a muted TV plays nothing');
+});
+
+test('the question on its own has four soft beats, then the answers; the clock is silent until they open', () => {
+  assert.deepEqual([5000, 4001, 4000, 3001, 3000, 2000, 1, 0].map(leadBeat), [undefined, undefined, 4, 4, 3, 2, 1, undefined]);
+  const app = readFileSync('public/app.js', 'utf8');
+  assert.match(app, /if \(opened\) return playMoment\(state\.mode, 'answers-in'\);/);
+  assert.match(app, /const tick = [^\n]*!leadLeft\(state, Date\.now\(\) \+ offset\) \? everyday\(\)\?\.clockTick/);
 });

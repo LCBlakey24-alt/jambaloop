@@ -8,6 +8,7 @@ import { titleStingFor } from './game-media.js';
 export const gameMoments = Object.freeze({
   picked: 'The game is picked', 'all-ready': 'Everyone is ready', start: 'The game starts',
   question: 'A question appears', 'next-round': 'The next round', 'final-round': 'The last round',
+  lead: 'The question on its own', 'answers-in': 'The answers open',
   'clock-10': 'Ten seconds left', 'clock-5': 'Five seconds left',
   'lock-in': 'Somebody locks in', 'all-in': 'Everybody is in', 'time-up': 'Time runs out',
   'build-up': 'The build-up to the answer', reveal: 'The answer', right: 'Right', wrong: 'Wrong', points: 'Points go up',
@@ -35,6 +36,8 @@ export const house = Object.freeze({
   question: [['whoosh', .4, 0], ['@question', 1, .14]],
   'next-round': [['whoosh', .4, 0], ['@turn', 1, .14]],
   'final-round': [['whoosh', .45, 0], ['@final', 1, .12]],
+  // The question stands alone for five seconds: a soft beat each second over quieter music, then the answers land.
+  lead: [['@wait', 1, 0]], 'answers-in': [['card-place-1', .7, 0], ['@answers', 1, .05]],
   'lock-in': [['lockin', .5, 0], ['@lock', .8, .04]],
   'all-in': [['@allin', 1, 0]], 'time-up': [['@timeup', 1, 0]],
   'build-up': [['drumroll', .55, 0]],
@@ -97,24 +100,25 @@ export const elsewhere = Object.freeze({
 const scoresEachTime = 'The scores are on every result, so there is no score break.';
 const nobodyOut = 'Nobody goes out.';
 const noTwist = 'It has no twists or powers.';
+const noLead = { lead: 'Its questions come straight with their answers.', 'answers-in': 'Its questions come straight with their answers.' };
 const noAwards = { award: 'It gives no awards.' };
 const together = { ...noAwards, podium: 'Its results come up all together, with the winner.' };
 /** The moments a game does not have, and why. */
 export const without = Object.freeze({
   classic: { out: nobodyOut }, wheel: { out: nobodyOut }, board: { out: nobodyOut }, dice: { out: nobodyOut }, showdown: { out: nobodyOut },
   knockout: { 'score-break': 'Hearts, not scores: the hearts page follows every question.' },
-  potato: { ...together, 'lock-in': 'Each answer is heard at once, as a pass or a slip.', reveal: 'There is no answer to show: the potato is the only secret.', points: 'It has no points.', 'score-break': 'It has no points.', twist: noTwist,
+  potato: { ...together, ...noLead, 'lock-in': 'Each answer is heard at once, as a pass or a slip.', reveal: 'There is no answer to show: the potato is the only secret.', points: 'It has no points.', 'score-break': 'It has no points.', twist: noTwist,
     'all-in': 'One player holds the potato.', 'time-up': 'Running out of time is being caught.' },
   spotlight: { ...noAwards, 'score-break': scoresEachTime, out: nobodyOut, twist: noTwist },
   brain: { ...noAwards, 'score-break': scoresEachTime, twist: noTwist },
   rare: { ...noAwards, 'score-break': scoresEachTime, out: nobodyOut, twist: noTwist },
   soclose: { 'score-break': scoresEachTime, out: nobodyOut, twist: noTwist, wrong: 'The closest number wins; nobody is wrong.' },
   wayoff: { 'score-break': 'It has no scores.', points: 'It has no points: the furthest guess is out.', wrong: 'The furthest number is out instead.' },
-  catchup: { ...together, 'score-break': scoresEachTime, 'lock-in': 'Each answer is heard at once, as right or wrong.', 'all-in': 'One side answers against the clock.' },
+  catchup: { ...together, ...noLead, 'score-break': scoresEachTime, 'lock-in': 'Each answer is heard at once, as right or wrong.', 'all-in': 'One side answers against the clock.' },
   moreless: { ...noAwards, 'score-break': scoresEachTime },
   gridgambit: { ...noAwards, 'score-break': scoresEachTime, out: nobodyOut, twist: noTwist },
   edge: { ...noAwards, 'score-break': scoresEachTime, out: nobodyOut },
-  tracks: { ...together, 'score-break': scoresEachTime, out: 'The trolley hits cards, not players.', right: 'The driver picks a track; there is no right answer.', wrong: 'The driver picks a track; there is no wrong answer.', twist: noTwist },
+  tracks: { ...together, lead: 'It has cards to play, not a question to answer.', 'answers-in': 'It has cards to play, not a question to answer.', 'score-break': scoresEachTime, out: 'The trolley hits cards, not players.', right: 'The driver picks a track; there is no right answer.', wrong: 'The driver picks a track; there is no wrong answer.', twist: noTwist },
 });
 
 /** What a moment sounds like in a game: a list of [name, volume, delay]. */
@@ -126,7 +130,7 @@ export function soundsFor(mode, moment) {
 }
 
 /** How long the music steps back for a moment, in seconds. */
-const dips = { start: 3, 'build-up': 2.8, rise: .8, reveal: 1.8, right: 1.2, wrong: 1.2, out: 1.8, 'final-round': 1.4, 'score-break': 2.6, twist: .9, danger: 1.2, finish: 2, podium: 2, winner: 3.2, award: 1.8 };
+const dips = { lead: 1.3, 'answers-in': .4, start: 3, 'build-up': 2.8, rise: .8, reveal: 1.8, right: 1.2, wrong: 1.2, out: 1.8, 'final-round': 1.4, 'score-break': 2.6, twist: .9, danger: 1.2, finish: 2, podium: 2, winner: 3.2, award: 1.8 };
 export const dipFor = moment => dips[moment] ?? 0;
 
 /** Every recording a game can call for, so the TV can have them ready. */

@@ -1,8 +1,8 @@
 // Plays whole games on a real TV page with Sound on, and lists every sound the TV starts and every audio or video file it
 // asks for. The players are moved through the ordinary API, as their phones would move them.
-//   SITE=http://127.0.0.1:PORT node scripts/sound-check-browser.mjs [mode ... | all] [--out=file.json] [--quick] [--report] [--together=2]
+//   SITE=http://127.0.0.1:PORT node scripts/sound-check-browser.mjs [mode ... | all] [--out=file.json] [--quick] [--report] [--together=1]
 // With no names it plays one game of each kind; "all" plays every open game and Fork in the Tracks (about 20 minutes).
-// --quick leaves out the wait for a clock to run down. --report prints what is wrong instead of failing.
+// Two games are played at a time, which keeps it inside GitHub's time limit. --quick leaves out the wait for a clock to run down. --report prints what is wrong instead of failing.
 // It fails if a voice or a film is asked for, if the device's own voice is used, or if a moment every game has is silent.
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
@@ -313,7 +313,7 @@ async function playInTurn() {
     if (file) await writeFile(file, JSON.stringify(results));
   }
 }
-await Promise.all(Array.from({ length: Number(flags.find(flag => flag.startsWith('--together='))?.slice(11)) || 1 }, playInTurn));
+await Promise.all(Array.from({ length: Number(flags.find(flag => flag.startsWith('--together='))?.slice(11)) || 2 }, playInTurn));
 await browser.close();
 if (report) for (const item of wrong) console.log('NOTE', item);
 else assert.deepEqual(wrong, [], 'every game plays with sound, and without a voice or a film');

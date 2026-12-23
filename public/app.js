@@ -2972,7 +2972,10 @@ function receive(next, current) {
     Object.assign(current, { name: next.player.name, mode: next.mode });
     rememberPlayer(current);
   }
-  const { now, revision, answered, connected, waitingCount, responseTarget, race, lockIns, lockCount, lockRight, liveGuesses, picker, settingUp, captainNews: news, ...stable } = next;
+  const { now, revision, answered, connected, waitingCount, responseTarget, race, lockIns, lockCount, lockRight, liveGuesses, picker, settingUp, captainNews: news, captainChoices, ...stable } = next;
+  // Who could take over as captain matters here only as "somebody could". Their phones coming and going used to redraw
+  // the captain's own buttons under a thumb, in every game; the list reads the latest state when it is opened.
+  stable.canPassCaptain = Boolean(captainChoices?.length);
   // The lobby carousel glides in place; only opening or closing it re-renders.
   stable.pickerOpen = Boolean(picker);
   // Turnbuckle Tussle · Main Event: a phone compares what it shows, so another wrestler's lock-in, ringside call or

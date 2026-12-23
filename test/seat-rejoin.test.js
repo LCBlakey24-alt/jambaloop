@@ -259,7 +259,7 @@ test('the choice is plain, escaped, and a page of names at a time', () => {
   const seats = Array.from({ length: seatsPerPage + 2 }, (_, i) => ({ id: 'id' + i, name: i ? 'Player ' + i : '<b>Zed</b>', mascot: i === 1 ? '../secret' : 'fox' }));
   const first = rejoinView({ seats }, { escape });
   assert.match(first, /Were you already playing\?/);
-  assert.match(first, /I’m new/);
+  assert.match(first, /I’m new here/);
   assert.equal(seatsPerPage, 8);
   assert.equal(first.match(/data-action="rejoin-pick"/g).length, seatsPerPage);
   assert.doesNotMatch(first, /<b>Zed|secret/);

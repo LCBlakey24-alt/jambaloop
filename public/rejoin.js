@@ -9,7 +9,7 @@ export const seatsPerPage = 8;
 
 const words = {
   // Straight after the code: people whose phones have gone.
-  away: ({ seats }) => seats.length ? ['Were you already playing?', 'Tap your name to carry on.', 'I’m new'] : ['Join as a new player', '', 'Join as new'],
+  away: ({ seats }) => seats.length ? ['Were you already playing?', 'Tap your name to carry on.', 'I’m new here'] : ['Join as a new player', '', 'Join as new'],
   // They typed the name of somebody whose phone has gone.
   name: ({ seats }) => [`Is this you, ${seats[0]?.name}?`, 'You can carry on where you left off.', 'No, pick another name'],
   // This phone's own seat was carried on from another one.

@@ -31,6 +31,8 @@ html.mobile-deck #app > .one-screen > .captain-notice p{flex:1;min-width:0;margi
 .rejoin h2{padding-inline-end:36px;overflow-wrap:anywhere}
 .rejoin h2:focus{outline:none}
 html.mobile-deck #dialog-content .rejoin > :is(h2,h2+p){padding-inline-end:58px}
+/* The cross that closes the page is a black picture, and these pages are dark. */
+html.mobile-deck #dialog:has(.rejoin,#join-form) .icon-button img{filter:invert(1)}
 .rejoin-seats{display:grid;gap:10px;margin:12px 0 0}
 #dialog-content .rejoin-seat{display:flex;align-items:center;justify-content:flex-start;gap:14px;width:100%;min-width:0;min-height:72px;padding:8px 14px;text-align:left}
 .rejoin-seat img{flex:none;width:52px;height:52px;border-radius:12px;background:#fff}

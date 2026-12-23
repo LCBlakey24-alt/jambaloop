@@ -32,6 +32,10 @@ export const questionCorrections = {
       { why: 'unclear', was: 'An otter has a favourite stone that it may keep in a pouch of skin.',
         now: ['A sea otter may keep a favourite stone in a pouch of skin under its arm.', true] },
     ],
+    estimate: [
+      { why: 'wording', was: 'About how many centimetres long is a giraffe’s tongue?',
+        now: ['About how many centimetres long is a giraffe’s tongue?', 46, 'centimetres', 10, 120] },
+    ],
     order: [
       { why: 'wording', was: 'Order these animals by the leg count in their common adult body plan, fewest first.',
         now: ['Put these in order of how many legs they have, fewest first.', 'Human', 'Dog', 'Ant', 'Spider'] },
@@ -43,6 +47,8 @@ export const questionCorrections = {
     choice: [
       { why: 'twoAnswers', was: 'Who sculpted the marble statue David in Florence?',
         now: ['Who sculpted the giant marble David, over 5 metres tall, in Florence?', 'Michelangelo', 'Donatello', 'Bernini', 'Rodin'] },
+      { why: 'wording', was: 'Which wood did ukiyo-e carvers usually use for a Japanese print block, according to The Met?',
+        now: ['Which wood was usually carved to make Japanese ukiyo-e prints?', 'Cherry', 'Cedar', 'Pine', 'Maple'] },
       { why: 'givesAway', was: 'Which French term describes the 19th-century Western craze for Japanese art and design?',
         now: ['Which French word names the 19th-century Western craze inspired by ukiyo-e prints?', 'Japonisme', 'Orientalisme', 'Exotisme', 'Chinoiserie'] },
       { why: 'givesAway', was: 'A linocut print is cut into a block of which material?',
@@ -137,6 +143,8 @@ export const questionCorrections = {
         now: ['Which surrealist painter worked with Walt Disney in the 1940s on Destino, a short film finished only in 2003?', 'Salvador Dalí', 'René Magritte', 'Max Ernst', 'Joan Miró'] },
     ],
     boolean: [
+      { why: 'wording', was: 'Belle’s horse is called Philippe.',
+        now: ['In Beauty and the Beast, the horse that carries Belle to the castle is called Philippe.', true] },
       { why: 'unclear', was: 'Frozen was the first Disney animated feature film with a woman among its directors.',
         now: ['Frozen was the first Walt Disney Animation Studios feature with a woman among its directors.', true] },
     ],
@@ -150,7 +158,7 @@ export const questionCorrections = {
     ],
     order: [
       { why: 'wording', was: 'Order these Walt Disney Animation Studios films by release date, earliest first.',
-        now: ['use “Zootropolis”.', 'The Princess and the Frog', 'Wreck-It Ralph', 'Zootropolis', 'Encanto'] },
+        now: ['Order these Walt Disney Animation Studios films by release date, earliest first.', 'The Princess and the Frog', 'Wreck-It Ralph', 'Zootropolis', 'Encanto'] },
     ],
   },
   entertainment: {
@@ -295,6 +303,8 @@ export const questionCorrections = {
         now: ['Which astronomer, sister of the discoverer of Uranus, became the first woman paid a salary for astronomy?', 'Caroline Herschel', 'Annie Maunder', 'Mary Somerville', 'Ada Lovelace'] },
       { why: 'wording', was: 'A Swiss engineer invented Velcro after looking closely at what was stuck to his dog?',
         now: ['What did the Swiss engineer who invented Velcro find stuck to his dog’s fur?', 'Burrs', 'Snowflakes', 'Cobwebs', 'Feathers'] },
+      { why: 'wording', was: 'Which London attraction was meant to be temporary, with only a five-year lease, when it opened in 2000?',
+        now: ['Which London attraction was only meant to stay for five years when it was put up to mark the year 2000?', 'The London Eye', 'The Shard', 'Tate Modern', 'The Millennium Bridge'] },
       { why: 'givesAway', was: 'What was the Penny Black’s two-pence partner, issued days later in 1840, called?',
         now: ['The Penny Black had a dearer partner stamp, issued days later in 1840. What colour was it?', 'Blue', 'Red', 'Green', 'Brown'] },
     ],
@@ -353,6 +363,8 @@ export const questionCorrections = {
         now: ['Which crossing point on Friedrichstrasse in Berlin took its name from a letter of the phonetic alphabet?', 'Checkpoint Charlie', 'Checkpoint Bravo', 'Checkpoint Delta', 'Checkpoint Echo'] },
     ],
     boolean: [
+      { why: 'wording', was: 'Napoleon was much shorter than most Frenchmen of his day.',
+        now: ['Napoleon was under five feet tall.', false] },
       { why: 'unclear', was: 'Turkeys got their name because they were first brought to England from Turkey.',
         now: ['The turkey is a bird that first came from the country of Turkey.', false] },
     ],
@@ -535,6 +547,8 @@ export const questionCorrections = {
     choice: [
       { why: 'dated', was: 'What is Usain Bolt’s 100 metres world record time?',
         now: ['As of 2026, what is Usain Bolt’s men’s 100 metres world record time?', '9.58 seconds', '9.63 seconds', '9.69 seconds', '9.72 seconds'] },
+      { why: 'wording', was: 'Eric “the Eel” Moussambani became a hero in Sydney in 2000. What was special about his swim?',
+        now: ['Eric “the Eel” Moussambani became a hero in Sydney in 2000. What was new to him when he got there?', 'An Olympic-sized swimming pool', 'Swimming goggles', 'Swimming outdoors', 'Racing in front of a crowd'] },
       { why: 'givesAway', was: 'How did Dick Fosbury change the high jump at the 1968 Games?',
         now: ['At the 1968 Olympics, what was new about the way Dick Fosbury cleared the bar?', 'He went over backwards', 'He used a springy pole', 'He jumped with both feet', 'He ran up from behind the bar'] },
     ],

@@ -138,6 +138,9 @@ async function awkwardCodes(tv, code, what) {
 // A TV that reports a smaller screen is laid out at 1280 wide (device.js), so nothing narrower is a real one.
 const sizes = [[1280, 720], [1366, 768], [1920, 1080]];
 // The shortest game that shows every scene: a board of 16 and three potatoes with no clock.
+// These two are played by driving and bowling, not by Next, so their check ends once play is on screen.
+// Their results use the page every game shares, which checkResults covers.
+const playedLive = { quizrace: 'race', strike: 'strike-aim' };
 const quickest = { board: { boardLength: 16 }, potato: { potatoSeconds: 0, potatoRounds: 3 } };
 
 async function checkScenes(mode) {
@@ -164,7 +167,7 @@ async function checkScenes(mode) {
   for (let step = 0; step < 260; step++) {
     const s = await room.view();
     if (!seen.has(s.phase)) await look(s.phase);
-    if (s.phase === 'finished') break;
+    if (s.phase === 'finished' || s.phase === playedLive[mode]) break;
     if (['question', 'edge-question', 'brain-question', 'moreless-question'].includes(s.phase)) {
       for (const [n, player] of room.players.entries()) {
         const own = await room.view(player.key);
@@ -189,7 +192,7 @@ async function checkScenes(mode) {
     } else await room.advance();
     await wait(60);
   }
-  assert.ok(seen.size >= 3 && seen.has('finished'), mode + ' showed only ' + [...seen].join());
+  assert.ok(playedLive[mode] ? seen.has(playedLive[mode]) : seen.size >= 3 && seen.has('finished'), mode + ' showed only ' + [...seen].join());
   // One element throughout: drawing a scene never replaces it.
   if (await tv.locator('#room-sign').isVisible()) assert.equal(await tv.evaluate(() => document.querySelector('#room-sign').seenBefore), true);
   await tv.context().close();

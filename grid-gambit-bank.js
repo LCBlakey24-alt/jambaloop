@@ -3,6 +3,7 @@ import { randomInt } from 'node:crypto';
 import { categories } from './public/game-config.js';
 import { triviaHistoryRank, triviaFactId } from './related-trivia-facts.js';
 import { levelled } from './questions.js';
+import { currentLevel, retiredReason } from './question-levels.js';
 import { verifiedChoiceQuestions } from './verified-questions.js';
 import { reviewedDistractors } from './numeric-distractors-2026-11-30.js';
 
@@ -15,11 +16,13 @@ const olderRows = Object.entries(levelled).flatMap(([category, formats]) =>
     }))));
 
 const sourceRows = Object.entries(verifiedChoiceQuestions).flatMap(([category, rows]) =>
-  rows.filter(row => row.status === 'verified').map(row => ({ ...row, category, reviewStatus: 'source-reviewed' })));
+  rows.filter(row => row.status === 'verified' && !retiredReason(category, 'choice', row.prompt)).map(row => ({
+    ...row, category, difficulty: currentLevel(category, 'choice', row.prompt, row.difficulty), reviewStatus: 'source-reviewed',
+  })));
 
-// These fill missing source-backed tiers without changing another question's grade.
+// These three belong to Grid Gambit alone.
 sourceRows.push({
-  id: 'grid-met-william-animal', category: 'art', difficulty: 1, reviewStatus: 'source-reviewed',
+  id: 'grid-met-william-animal', category: 'art', difficulty: 4, reviewStatus: 'source-reviewed',
   prompt: 'William, the blue ancient Egyptian animal at The Met, is a little sculpture of what?',
   answer: 'A hippopotamus', distractors: ['A crocodile', 'A rhinoceros', 'An elephant'],
   source: 'https://www.metmuseum.org/art/collection/search/544227', verifiedOn: '2026-11-29', mayChange: false,
@@ -36,13 +39,6 @@ sourceRows.push({
   answer: 'Eleven', distractors: ['Nine', 'Ten', 'Twelve'], replaces: oldFootballStem,
   source: 'https://www.theifab.com/laws/latest/the-players/', verifiedOn: '2026-11-29', mayChange: true,
   evidence: 'Law 3.1 specifies a maximum of eleven per team. A team can start with fewer, provided it has at least seven.',
-}, {
-  id: 'grid-wca-2026-fewest-moves-maximum', category: 'games', difficulty: 6, reviewStatus: 'source-reviewed',
-  prompt: 'Under the April 2026 WCA rules, what is the maximum written solution length for 3×3×3 Fewest Moves, counting rotations?',
-  answer: '80 moves', distractors: ['60 moves', '70 moves', '90 moves'],
-  source: 'https://github.com/thewca/wca-regulations/blob/415be0875246ba1c946a4d65eaa595f8d14e1a84/wca-regulations.md#L778',
-  verifiedOn: '2026-11-29', mayChange: false,
-  evidence: 'The published April 2026 regulation E2d1 sets an 80-move limit including rotations using Execution Turn Metric.',
 });
 
 const topicNames = new Map(categories.map(([id, name]) => [id, name]));

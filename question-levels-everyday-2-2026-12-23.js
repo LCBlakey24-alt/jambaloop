@@ -554,7 +554,6 @@ export const levelMovesEveryday2 = {
       '2 to 1': [
         'What is a group of lions commonly called?',
         'Which animal is a marsupial?',
-        'Which mammal uses echolocation to navigate in darkness?',
         'What is a baby kangaroo called?',
         'Which animal is nicknamed “the ship of the desert”?',
         'Which bird is often used as a symbol of peace?',
@@ -1653,7 +1652,6 @@ export const levelMovesEveryday2 = {
         'What is the past tense of “swim”?',
         'What type of word describes a noun, such as “tall” or “red”?',
         'Which punctuation mark shows possession, as in “Sam’s bike”?',
-        'Which of these is spelled correctly?',
         'What does the Spanish word "gracias" mean?',
         'Which Latin word does “vs.” abbreviate?',
         'What is “o’clock” short for?',
@@ -1738,7 +1736,6 @@ export const levelMovesEveryday2 = {
         'From which language did the word “vampire” come, by way of German and French?',
       ],
       '5 to 1': [
-        'Which of these words is a personal pronoun?',
         'The word “boomerang” comes from which kind of language?',
       ],
       '5 to 2': [
@@ -1953,7 +1950,6 @@ export const levelMovesEveryday2 = {
         'You pay for a £3.60 sandwich with a £10 note. How much change do you get?',
         'What is 1,000 − 375?',
         'How many minutes are in three quarters of an hour?',
-        'What is double 35?',
         'A pizza is cut into 8 equal slices and you eat 3. What fraction of the pizza is left?',
         'What is 6/8 written in its simplest form?',
       ],

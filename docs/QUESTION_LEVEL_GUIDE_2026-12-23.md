@@ -77,11 +77,11 @@ We studied how well-liked quizzes climb, and copied the shape, not the questions
 | | Questions |
 |---|---:|
 | Read against the guide | 7,739 |
-| Kept, at a new level | 4,173 |
-| Kept, level already right | 2,383 |
-| Taken out of the draw | 1,183 |
-| Newly written | 1,253 |
-| Live now | 7,809 |
+| Kept, at a new level | 4,169 |
+| Kept, level already right | 2,379 |
+| Taken out of the draw | 1,191 |
+| Newly written | 1,257 |
+| Live now | 7,805 |
 
 [The full list of what was taken out, with reasons](QUESTIONS_RETIRED_2026-12-23.md) names every prompt.
 
@@ -94,19 +94,19 @@ Counts below are levels 1 / 2 / 3 / 4 / 5 / 6, all four formats together, includ
 | World News | 16 / 59 / 50 / 81 / 79 / 31 | 316 | 40 / 64 / 68 / 74 / 57 / 27 | 330 | 32 |
 | Christmas | 29 / 54 / 48 / 80 / 76 / 31 | 318 | 40 / 63 / 62 / 72 / 63 / 28 | 328 | 66 |
 | Entertainment | 26 / 53 / 68 / 90 / 89 / 30 | 356 | 62 / 60 / 70 / 94 / 65 / 27 | 378 | 45 |
-| Sports | 32 / 54 / 40 / 45 / 54 / 28 | 253 | 52 / 45 / 43 / 46 / 47 / 25 | 258 | 50 |
+| Sports | 32 / 54 / 40 / 45 / 54 / 28 | 253 | 51 / 45 / 43 / 46 / 47 / 25 | 257 | 50 |
 | Geography | 53 / 53 / 52 / 51 / 52 / 50 | 311 | 48 / 58 / 60 / 69 / 61 / 24 | 320 | 55 |
 | Science & Nature | 57 / 54 / 54 / 52 / 57 / 51 | 325 | 55 / 50 / 63 / 73 / 55 / 29 | 325 | 55 |
 | Food & Drink | 25 / 56 / 54 / 77 / 81 / 29 | 322 | 41 / 64 / 67 / 69 / 55 / 27 | 323 | 77 |
 | Music | 55 / 53 / 54 / 51 / 51 / 51 | 315 | 50 / 60 / 56 / 63 / 60 / 26 | 315 | 35 |
 | Books & Stories | 50 / 53 / 53 / 51 / 53 / 52 | 312 | 48 / 55 / 52 / 67 / 64 / 33 | 319 | 44 |
 | Technology | 32 / 54 / 48 / 78 / 85 / 29 | 326 | 47 / 59 / 63 / 72 / 49 / 35 | 325 | 74 |
-| Art & Design | 27 / 50 / 59 / 74 / 85 / 31 | 326 | 43 / 54 / 68 / 62 / 70 / 29 | 326 | 41 |
+| Art & Design | 27 / 50 / 59 / 74 / 85 / 31 | 326 | 42 / 54 / 68 / 62 / 70 / 29 | 325 | 41 |
 | Games & Puzzles | 36 / 54 / 54 / 75 / 80 / 29 | 328 | 43 / 61 / 71 / 70 / 57 / 27 | 329 | 57 |
-| Animals | 61 / 64 / 56 / 52 / 53 / 52 | 338 | 65 / 51 / 67 / 68 / 66 / 25 | 342 | 62 |
+| Animals | 61 / 64 / 56 / 52 / 53 / 52 | 338 | 63 / 51 / 67 / 68 / 66 / 25 | 340 | 62 |
 | Space & Astronomy | 29 / 59 / 69 / 86 / 88 / 27 | 358 | 33 / 55 / 67 / 81 / 59 / 33 | 328 | 15 |
-| Words & Language | 34 / 52 / 55 / 67 / 86 / 31 | 325 | 50 / 61 / 64 / 52 / 64 / 28 | 319 | 63 |
-| Maths & Numbers | 41 / 51 / 71 / 68 / 83 / 26 | 340 | 68 / 59 / 77 / 66 / 48 / 24 | 342 | 48 |
+| Words & Language | 34 / 52 / 55 / 67 / 86 / 31 | 325 | 50 / 61 / 64 / 52 / 64 / 28 | 319 | 65 |
+| Maths & Numbers | 41 / 51 / 71 / 68 / 83 / 26 | 340 | 67 / 60 / 77 / 66 / 48 / 24 | 342 | 50 |
 | Football | 28 / 47 / 51 / 42 / 35 / 31 | 234 | 49 / 47 / 39 / 37 / 49 / 25 | 246 | 34 |
 | NBA Basketball | 33 / 50 / 50 / 50 / 50 / 41 | 274 | 36 / 58 / 65 / 52 / 42 / 27 | 280 | 29 |
 | NFL | 27 / 45 / 49 / 47 / 45 / 28 | 241 | 33 / 54 / 40 / 45 / 42 / 25 | 239 | 36 |
@@ -116,7 +116,7 @@ Counts below are levels 1 / 2 / 3 / 4 / 5 / 6, all four formats together, includ
 | Disney & Pixar | 32 / 47 / 47 / 40 / 42 / 24 | 232 | 39 / 50 / 37 / 41 / 40 / 29 | 236 | 33 |
 | Superheroes | 28 / 51 / 42 / 43 / 39 / 28 | 231 | 41 / 41 / 42 / 42 / 43 / 28 | 237 | 32 |
 
-Multiple choice alone went from 468 / 588 / 859 / 1001 / 1084 / 412 to 587 / 796 / 928 / 957 / 693 / 341 in the main bank. The old target of exactly 50 facts at every level is replaced by this rule: at least 12 choice rows and 4 of every other format at each level of each topic, and no step under a quarter of the fullest one. `test/question-ladder-2026-12-23.test.js` checks it.
+Multiple choice alone went from 468 / 588 / 859 / 1001 / 1084 / 412 to 582 / 797 / 928 / 957 / 693 / 341 in the main bank. The old target of exactly 50 facts at every level is replaced by this rule: at least 12 choice rows and 4 of every other format at each level of each topic, and no step under a quarter of the fullest one. `test/question-ladder-2026-12-23.test.js` checks it.
 
 ## How it works in the code
 
@@ -129,7 +129,7 @@ Multiple choice alone went from 468 / 588 / 859 / 1001 / 1084 / 412 to 587 / 796
 
 Every page named in a new row was opened on 23 December 2026 and searched for the words that state the fact. The matching passage was then read. Each row keeps the link and a short note in our own words.
 
-- 1,074 of the 1,243 ladder rows cite a Wikipedia page and 120 cite Merriam-Webster. 23 are our own calculations. The rest cite official or reference sites.
+- 1,075 of the 1,247 ladder rows cite a Wikipedia page and 120 cite Merriam-Webster. 25 are our own calculations. The rest cite official or reference sites.
 - Wikipedia is weaker than the official pages preferred in [the 5 December source pass](QUESTION_SOURCES_2026-12-05.md). Upgrading those links is worthwhile future work.
 
 **Doubts found while reading.** These rows are out of the draw. Their source packs still hold them.

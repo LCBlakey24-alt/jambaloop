@@ -1,6 +1,6 @@
 # Questions taken out of the draw, 23 December 2026
 
-1,183 questions no longer come up in any game. Nothing was deleted: each row is still in its source pack,
+1,191 questions no longer come up in any game. Nothing was deleted: each row is still in its source pack,
 and taking its prompt out of `retired-questions-2026-12-23.js` puts it back.
 The rules are in [the question level guide](QUESTION_LEVEL_GUIDE_2026-12-23.md).
 The number in brackets is the level the question had before.
@@ -9,7 +9,7 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 
 | Reason | Questions |
 |---|---:|
-| Too easy: most players would feel talked down to | 455 |
+| Too easy: most players would feel talked down to | 463 |
 | Specialist only: no route to a sensible guess | 302 |
 | Turns on an exact obscure number, date or measurement | 116 |
 | Ambiguous, out of date, doubtful or gives its own answer away | 28 |
@@ -360,7 +360,7 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - True or false (5): E.T. was directed by Steven Spielberg.
 - True or false (3): Elsa and Anna are cousins in Frozen.
 
-## Sports (45)
+## Sports (46)
 
 **Too easy: most players would feel talked down to**
 
@@ -373,6 +373,7 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - Multiple choice (1): In which sport might you race using the butterfly stroke?
 - Multiple choice (1): Which football player is allowed to pick the ball up inside their own penalty area?
 - Multiple choice (2): Which part of a sliding-seat rowing boat moves back and forth underneath the rower?
+- Multiple choice (1): Which animal performs trained movements with its rider in dressage?
 - True or false (1): A football team scores two goals for a successful penalty kick.
 - True or false (1): Table tennis balls are normally made of metal.
 - True or false (2): Badminton is played with a shuttlecock.
@@ -842,12 +843,13 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - Multiple choice (4): Which British mathematician worked on breaking Enigma at Bletchley Park and proposed a famous test for machine intelligence?
 - Estimate (6): How many bits are in a full IPv6 address?
 
-## Art & Design (41)
+## Art & Design (42)
 
 **Too easy: most players would feel talked down to**
 
 - Multiple choice (1): Which tool is commonly used to apply paint to canvas?
 - Multiple choice (1): What is a sculpture?
+- Multiple choice (1): Which two colours are combined in traditional pigment mixing to make purple?
 - Multiple choice (1): Which colour do you get by mixing red and white paint?
 - Multiple choice (1): Which two colours of paint mix together to make green?
 - Multiple choice (1): Which of these is a solid, three-dimensional work of art that you can walk around?
@@ -971,10 +973,11 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - True or false (3): In draughts, a piece that reaches the far side becomes a king.
 - True or false (4): The opposite faces of a standard dice always add up to seven.
 
-## Animals (58)
+## Animals (60)
 
 **Too easy: most players would feel talked down to**
 
+- Multiple choice (2): Which mammal uses echolocation to navigate in darkness?
 - Multiple choice (1): Which bird cannot fly and is native to Antarctica?
 - Multiple choice (1): Which insect produces honey in managed hives?
 - Multiple choice (1): Which African animal has black and white stripes?
@@ -988,6 +991,7 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - Multiple choice (2): Which is the tallest animal on land?
 - Multiple choice (1): What colour is an adult robin’s breast?
 - Multiple choice (1): What covers most of a hedgehog’s back?
+- Multiple choice (1): In which icy part of the world do wild polar bears live?
 - Multiple choice (1): What do spiders use to build their webs?
 - Multiple choice (1): What is an adult female chicken called?
 - Multiple choice (1): What is a baby cow called?
@@ -1105,13 +1109,14 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - True or false (3): A light year is a measure of distance.
 - True or false (4): Neptune is farther from the Sun than Uranus.
 
-## Words & Language (69)
+## Words & Language (71)
 
 **Too easy: most players would feel talked down to**
 
 - Multiple choice (1): Which punctuation mark normally ends a direct question?
 - Multiple choice (4): Which pair of English words rhymes?
 - Multiple choice (5): Which sentence is an instruction?
+- Multiple choice (5): Which of these words is a personal pronoun?
 - Multiple choice (2): In 'The dog chased the ball', which word is the main verb?
 - Multiple choice (1): Which prefix makes 'happy' mean the opposite?
 - Multiple choice (1): What is the plural of “mouse” when talking about the animal?
@@ -1121,6 +1126,7 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - Multiple choice (1): How many letters are there in the English alphabet?
 - Multiple choice (1): Which word is the opposite of "hot"?
 - Multiple choice (1): Which word means more than one mouse?
+- Multiple choice (2): Which of these is spelled correctly?
 - Multiple choice (2): What is the past tense of the verb "run"?
 - Multiple choice (1): What is the plural of “tooth”?
 - Multiple choice (2): What is the plural of “sheep”?
@@ -1191,15 +1197,17 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - True or false (3): In "She ran quickly", the word "quickly" is an adverb.
 - True or false (6): The words “their” and “there” can be pronounced the same in standard English.
 
-## Maths & Numbers (46)
+## Maths & Numbers (48)
 
 **Too easy: most players would feel talked down to**
 
 - Multiple choice (1): One hen lays 9 eggs and another lays 6. How many eggs is that altogether?
 - Multiple choice (1): You have 12 sweets and eat 5 of them. How many are left?
+- Multiple choice (1): How many wheels are there on 4 tricycles?
 - Multiple choice (1): What is half of 20?
 - Multiple choice (1): How many corners does a square have?
 - Multiple choice (2): What is one quarter of 100?
+- Multiple choice (2): What is double 35?
 - Multiple choice (1): What is 8 + 7?
 - Multiple choice (1): What is 20 − 6?
 - Multiple choice (2): How many sides do three triangles have altogether?

@@ -436,6 +436,7 @@ export const retiredQuestions = {
         'Which tennis championship is played on grass in London every summer?',
         'Which part of a sliding-seat rowing boat moves back and forth underneath the rower?',
         'Which sport uses a cue, a rack and coloured balls on a cloth-covered table?',
+        'Which animal performs trained movements with its rider in dressage?',
       ],
       specialist: [
         'In a rugby union lineout, the throw must reach which line before it touches the ground or a player?',
@@ -787,6 +788,7 @@ export const retiredQuestions = {
         'A woodcut is a print made from a carved block of which material?',
         'What fills the top quarter of Renoir’s painting The Umbrellas?',
         'Roger Fry’s Omega Workshops, a London design company, were named after the last letter of which alphabet?',
+        'Which two colours are combined in traditional pigment mixing to make purple?',
       ],
       specialist: [
         'Which critic’s remark that Braque reduced everything to “cubes” gave Cubism its name?',
@@ -866,6 +868,8 @@ export const retiredQuestions = {
         'What is a family group of wolves called?',
         'On which continent do wild zebras live?',
         'Which is the tallest animal on land?',
+        'In which icy part of the world do wild polar bears live?',
+        'Which mammal uses echolocation to navigate in darkness?',
       ],
       specialist: [
         'In a male narwhal, which tooth normally grows out to form the tusk?',
@@ -1205,6 +1209,8 @@ export const retiredQuestions = {
         'Which pair of English words rhymes?',
         'Which word completes “She has ___ a letter”?',
         'Which sentence is an instruction?',
+        'Which of these words is a personal pronoun?',
+        'Which of these is spelled correctly?',
       ],
       specialist: [
         'The word “skosh”, meaning a tiny bit, comes from which language?',
@@ -1301,6 +1307,8 @@ export const retiredQuestions = {
         'What is 10 × 10?',
         'What is a quarter of 40?',
         'What is 30 + 40?',
+        'How many wheels are there on 4 tricycles?',
+        'What is double 35?',
       ],
       specialist: [
         'At which Edinburgh castle was John Napier born in 1550?',

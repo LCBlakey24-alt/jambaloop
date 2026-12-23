@@ -409,5 +409,8 @@ const publicRelease = () => Boolean(globalThis.document?.querySelector('meta[nam
 export const isComingSoon = mode => Boolean(mode) && !isOpenGame(mode) && publicRelease();
 /** Three-dimensional views are off in the public release: each game shows its flat version. */
 export const flatViewsOnly = publicRelease;
+/** Symbol Dash in two dimensions: always in the public release, and with ?flat while the 3D track can still be previewed. */
+const askedFlat = new URLSearchParams(globalThis.location?.search ?? '').has('flat'); // read once: the address is tidied after loading
+export const flatRace = () => flatViewsOnly() || askedFlat;
 /** A list of [id, …] games with the ones that cannot be played yet at the back. */
 export const openFirst = list => [...list.filter(([id]) => !isComingSoon(id)), ...list.filter(([id]) => isComingSoon(id))];

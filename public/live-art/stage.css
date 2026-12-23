@@ -30,6 +30,7 @@
 #app .stage-set[data-mode="catchup"] { --st-curtain:#6a2fd6; --st-text:var(--id-display),'House Sans',sans-serif; }
 #app .stage-set[data-mode="moreless"] { --st-curtain:#8a4fb8; --st-text:var(--id-display),'House Sans',sans-serif; --qs:.92; --ds:.92; }
 #app .stage-set[data-mode="gridgambit"] { --st-curtain:#a85a1c; --st-text:var(--id-display),'House Sans',serif; --qs:.94; }
+#app .stage-set[data-mode="quizrace"] { --st-curtain:#7a1fd1; --st-text:var(--id-display),'House Sans',sans-serif; --qs:.9; --ds:.9; }
 #app .stage-set[data-mode="edge"] { --st-curtain:#b5522f; --st-text:var(--id-display),'House Sans',serif; --qs:.86; --ds:.88; }
 
 /* --------------------------------------------------------- the backdrop -- */
@@ -200,27 +201,27 @@
 
   /* the last page: who won, the scores on the left, the awards on the right, the buttons on the floor */
   #app#app .stage-set.host-screen[data-phase="finished"] > #post-ceremony:not([hidden]) { position:absolute; inset:0; z-index:1; display:block; margin:0; padding:0; }
-  #app#app .stage-set.host-screen[data-phase="finished"] .results {
+  #app#app .stage-set.host-screen:is([data-phase="finished"],[data-phase="race-standings"]) .results {
     position:absolute; inset:0; display:grid; grid-template-columns:minmax(0,calc(43*var(--u))); grid-template-rows:auto minmax(0,1fr); justify-content:center; align-content:start; column-gap:calc(3*var(--u)); row-gap:calc(1.8*var(--u)); width:auto; max-width:none; height:auto; min-height:0; margin:0; overflow:hidden;
     padding:calc(7*var(--u)) calc(4*var(--u)) calc(7.4vh + 5.4*var(--u)) !important; border:0 !important; border-radius:0 !important; background:none !important; box-shadow:none !important; color:var(--st-ink);
   }
   #app#app .stage-set.host-screen[data-phase="finished"] .results:has(~ .awards-panel) { grid-template-columns:repeat(2,minmax(0,calc(43*var(--u)))); }
-  #app#app .stage-set.host-screen[data-phase="finished"] .results > * { grid-area:2/1; }
+  #app#app .stage-set.host-screen:is([data-phase="finished"],[data-phase="race-standings"]) .results > * { grid-area:2/1; }
   #app#app .stage-set.host-screen[data-phase="finished"] .results > :is(.eyebrow,.results-winner-banner,.review-details:not(.full-standings),.podium,.status,h2), #app#app .stage-set.host-screen[data-phase="finished"] .results:has(> :is(.team-scoreboard,.board-teams)) > .ranking { display:none; }
-  #app#app .stage-set.host-screen[data-phase="finished"] .results > h1 { grid-area:1/1/2/-1; justify-self:center; box-sizing:border-box; width:calc(88*var(--u)); margin:0; text-align:center; color:var(--st-trim); font-family:var(--st-text) !important; font-weight:var(--st-weight); font-size:calc(5*var(--u)*var(--ds)); line-height:1.1; letter-spacing:0; text-transform:none; text-shadow:none; text-wrap:balance; }
-  #app#app .stage-set.host-screen[data-phase="finished"] .results > :is(.ranking,.team-scoreboard,.board-teams) { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:calc(.6*var(--u)); min-height:0; margin:0; padding:0; overflow:hidden; list-style:none; columns:auto; }
-  #app#app .stage-set.host-screen[data-phase="finished"] .results > :is(.ranking,.team-scoreboard) > li, #app#app .stage-set.host-screen[data-phase="finished"] .results > .board-teams > .board-team { box-sizing:border-box; display:flex; align-items:center; gap:calc(1*var(--u)); min-height:0; height:calc(3.5*var(--u)); margin:0; padding:0 calc(1.3*var(--u)); border:0; border-radius:calc(.8*var(--u)); background:var(--st-plate); box-shadow:none; color:var(--st-ink); font:700 max(16px,calc(1.7*var(--u)))/1.2 'House Sans',sans-serif; animation:none; }
-  #app#app .stage-set.host-screen[data-phase="finished"] .results > .ranking > li:first-child { background:var(--st-trim); color:var(--id-bg2); }
-  #app#app .stage-set.host-screen[data-phase="finished"] .results > .ranking > li > * { color:inherit; font:inherit; } #app#app .stage-set.host-screen[data-phase="finished"] .results > .ranking > li > strong { margin-left:auto; }
-  #app#app .stage-set.host-screen[data-phase="finished"] .results .ranking .player-avatar { flex:none; display:inline-grid; place-items:center; vertical-align:middle; aspect-ratio:1; border-radius:50%; box-sizing:border-box; width:calc(2.7*var(--u)); height:calc(2.7*var(--u)); margin:0 calc(.8*var(--u)) 0 0; background-color:#fffaf0; color:#141828; font-size:calc(1.5*var(--u)); }
+  #app#app .stage-set.host-screen:is([data-phase="finished"],[data-phase="race-standings"]) .results > h1 { grid-area:1/1/2/-1; justify-self:center; box-sizing:border-box; width:calc(88*var(--u)); margin:0; text-align:center; color:var(--st-trim); font-family:var(--st-text) !important; font-weight:var(--st-weight); font-size:calc(5*var(--u)*var(--ds)); line-height:1.1; letter-spacing:0; text-transform:none; text-shadow:none; text-wrap:balance; }
+  #app#app .stage-set.host-screen:is([data-phase="finished"],[data-phase="race-standings"]) .results > :is(.ranking,.team-scoreboard,.board-teams) { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:calc(.6*var(--u)); min-height:0; margin:0; padding:0; overflow:hidden; list-style:none; columns:auto; }
+  #app#app .stage-set.host-screen:is([data-phase="finished"],[data-phase="race-standings"]) .results > :is(.ranking,.team-scoreboard) > li, #app#app .stage-set.host-screen:is([data-phase="finished"],[data-phase="race-standings"]) .results > .board-teams > .board-team { box-sizing:border-box; display:flex; align-items:center; gap:calc(1*var(--u)); min-height:0; height:calc(3.5*var(--u)); margin:0; padding:0 calc(1.3*var(--u)); border:0; border-radius:calc(.8*var(--u)); background:var(--st-plate); box-shadow:none; color:var(--st-ink); font:700 max(16px,calc(1.7*var(--u)))/1.2 'House Sans',sans-serif; animation:none; }
+  #app#app .stage-set.host-screen:is([data-phase="finished"],[data-phase="race-standings"]) .results > .ranking > li:first-child { background:var(--st-trim); color:var(--id-bg2); }
+  #app#app .stage-set.host-screen:is([data-phase="finished"],[data-phase="race-standings"]) .results > .ranking > li > * { color:inherit; font:inherit; } #app#app .stage-set.host-screen:is([data-phase="finished"],[data-phase="race-standings"]) .results > .ranking > li > strong { margin-left:auto; }
+  #app#app .stage-set.host-screen:is([data-phase="finished"],[data-phase="race-standings"]) .results .ranking .player-avatar { flex:none; display:inline-grid; place-items:center; vertical-align:middle; aspect-ratio:1; border-radius:50%; box-sizing:border-box; width:calc(2.7*var(--u)); height:calc(2.7*var(--u)); margin:0 calc(.8*var(--u)) 0 0; background-color:#fffaf0; color:#141828; font-size:calc(1.5*var(--u)); }
   /* Four teams under a two-line headline each give up a little height, so "Full standings" keeps its own line. */
   #app#app .stage-set.host-screen[data-phase="finished"] .results > :is(.team-scoreboard,.board-teams) { align-self:stretch; height:100%; box-sizing:border-box; grid-auto-rows:minmax(0,calc(6*var(--u))); }
   #app#app .stage-set.host-screen[data-phase="finished"] .results > .team-scoreboard > li { height:auto; font-size:max(16px,calc(2.2*var(--u))); } #app#app .stage-set.host-screen[data-phase="finished"] .team-scoreboard small { font-size:max(16px,calc(1.4*var(--u))); } #app#app .stage-set.host-screen[data-phase="finished"] .team-points { margin-left:auto; text-align:right; }
   #app#app .stage-set.host-screen[data-phase="finished"] .results > .board-teams > .board-team { height:auto; } #app#app .stage-set.host-screen[data-phase="finished"] .board-team strong { font:700 max(16px,calc(2.2*var(--u)))/1.2 'House Sans',sans-serif; text-transform:none; letter-spacing:0; } #app#app .stage-set.host-screen[data-phase="finished"] .board-team small { font:600 max(16px,calc(1.4*var(--u)))/1.2 'House Sans',sans-serif; color:var(--st-mute); text-transform:none; letter-spacing:0; }
-  #app#app .stage-set.host-screen[data-phase="finished"] :is(.results,.catch-game,.potato-stage,.game-panel):not(.night-panel) > .actions { position:absolute; z-index:5; inset:auto calc(2.4*var(--u)) 0 auto; height:7.4vh; display:flex; flex-direction:row-reverse; align-items:center; gap:12px; margin:0; }
-  #app#app .stage-set.host-screen[data-phase="finished"] :is(.results,.game-panel) > .actions .button { min-height:0; height:calc(7.4vh - 14px); max-height:52px; margin:0; padding:0 calc(1.3*var(--u)); display:inline-flex; align-items:center; gap:8px; border-radius:calc(.7*var(--u)) !important; box-shadow:none !important; background:transparent !important; border:1px solid var(--st-dimtrim) !important; color:var(--st-ink) !important; font:700 max(16px,calc(1.45*var(--u)))/1 'House Sans',sans-serif !important; text-transform:none; letter-spacing:0; white-space:nowrap; }
-  #app#app .stage-set.host-screen[data-phase="finished"] :is(.results,.game-panel) > .actions .button.primary { background:var(--st-trim) !important; border-color:var(--st-trim) !important; color:var(--id-bg2) !important; }
-  #app#app .stage-set.host-screen[data-phase="finished"] :is(.results,.game-panel) > .actions .button[hidden] { display:none; }
+  #app#app .stage-set.host-screen:is([data-phase="finished"],[data-phase="race-standings"]) :is(.results,.catch-game,.potato-stage,.game-panel):not(.night-panel) > .actions { position:absolute; z-index:5; inset:auto calc(2.4*var(--u)) 0 auto; height:7.4vh; display:flex; flex-direction:row-reverse; align-items:center; gap:12px; margin:0; }
+  #app#app .stage-set.host-screen:is([data-phase="finished"],[data-phase="race-standings"]) :is(.results,.game-panel) > .actions .button { min-height:0; height:calc(7.4vh - 14px); max-height:52px; margin:0; padding:0 calc(1.3*var(--u)); display:inline-flex; align-items:center; gap:8px; border-radius:calc(.7*var(--u)) !important; box-shadow:none !important; background:transparent !important; border:1px solid var(--st-dimtrim) !important; color:var(--st-ink) !important; font:700 max(16px,calc(1.45*var(--u)))/1 'House Sans',sans-serif !important; text-transform:none; letter-spacing:0; white-space:nowrap; }
+  #app#app .stage-set.host-screen:is([data-phase="finished"],[data-phase="race-standings"]) :is(.results,.game-panel) > .actions .button.primary { background:var(--st-trim) !important; border-color:var(--st-trim) !important; color:var(--id-bg2) !important; }
+  #app#app .stage-set.host-screen:is([data-phase="finished"],[data-phase="race-standings"]) :is(.results,.game-panel) > .actions .button[hidden] { display:none; }
   #app#app .stage-set.host-screen[data-phase="finished"] .awards-panel {
     position:absolute; left:calc(50% + 1.5*var(--u)); right:auto; top:calc(7*var(--u) + 5.5*var(--u)*var(--ds) + 1.8*var(--u)); width:calc(43*var(--u)); display:block; min-height:0; margin:0; padding:0 !important; border:0 !important; background:none !important; box-shadow:none !important; color:var(--st-ink);
   }
@@ -881,4 +882,58 @@
   #app .stage-set.host-screen[data-lead] .rare-cabinet * { visibility:hidden; }
   #app .stage-set.host-screen[data-lead] .spotlight-question > h2 { transform:translateY(calc(9*var(--u))) !important; }
   #app .stage-set.host-screen[data-lead] .edge-question { z-index:2; }
+}
+
+/* =================================================== Symbol Dash, flat == */
+/* One lane each, the flag on the right. Only transforms move, so a TV stick slides them without redrawing anything. */
+@media (min-width:761px) {
+  #app#app .stage-set.host-screen .dash-show { position:absolute; inset:0; padding:0; border:0; background:none; box-shadow:none; color:var(--st-ink); }
+  #app#app .stage-set.host-screen .dash-call { position:absolute; left:calc(4*var(--u)); right:calc(12*var(--u)); top:calc(6.9*var(--u)); margin:0; color:var(--st-trim); font:var(--st-weight) calc(4*var(--u)*var(--ds))/1.1 var(--st-text); text-align:left; text-transform:none; letter-spacing:0; }
+  #app#app .stage-set.host-screen .dash-round { position:absolute; right:calc(13*var(--u)); top:calc(8*var(--u)); margin:0; color:var(--st-ink); font:600 max(18px,calc(1.9*var(--u)))/1.2 'House Sans',sans-serif; }
+  #app#app .stage-set.host-screen .dash-clock { position:absolute; right:calc(4*var(--u)); top:calc(6.9*var(--u)); color:var(--st-ink); font:var(--st-weight) calc(4*var(--u)*var(--ds))/1.1 var(--st-display); font-variant-numeric:tabular-nums; }
+  #app#app .stage-set.host-screen .dash-lanes {
+    --row:min(calc(7.6*var(--u)),calc((38*var(--u)) / var(--lanes))); position:absolute; left:calc(4*var(--u)); right:calc(4*var(--u)); top:calc(12.6*var(--u)); height:calc(38*var(--u));
+    display:grid; grid-auto-rows:var(--row); align-content:center; margin:0;
+  }
+  #app#app .stage-set.host-screen .dash-lane { position:relative; box-sizing:border-box; display:grid; grid-template-columns:calc(4.6*var(--u)) calc(15*var(--u)) minmax(0,1fr); align-items:center; height:100%; padding:calc(var(--row)*.05) 0; }
+  #app#app .stage-set.host-screen .dash-lane::before { content:""; position:absolute; inset:calc(var(--row)*.06) 0; border-radius:calc(.8*var(--u)); background:var(--st-plate); }
+  /* the finish: a chequered strip at the end of every lane */
+  #app#app .stage-set.host-screen .dash-lane::after { content:""; position:absolute; inset:calc(var(--row)*.06) 0 calc(var(--row)*.06) auto; width:calc(2.2*var(--u)); border-radius:0 calc(.8*var(--u)) calc(.8*var(--u)) 0; background:repeating-conic-gradient(#fff 0 25%,#14141f 0 50%) 0 0/calc(1.1*var(--u)) calc(1.1*var(--u)); }
+  #app#app .stage-set.host-screen .dash-lane > * { position:relative; z-index:1; }
+  #app#app .stage-set.host-screen .dash-place { justify-self:center; min-width:1.3em; color:var(--st-ink); font:var(--st-weight) max(16px,min(calc(2.6*var(--u)),calc(var(--row)*.56)))/1 var(--st-display); text-align:center; }
+  #app#app .stage-set.host-screen .dash-lane[data-place="1"] > .dash-place { color:var(--st-trim); }
+  #app#app .stage-set.host-screen .dash-name { min-width:0; padding-right:calc(.8*var(--u)); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--st-ink); font:700 max(16px,min(calc(2*var(--u)),calc(var(--row)*.5)))/1.15 'House Sans',sans-serif; }
+  #app#app .stage-set.host-screen .dash-run { height:100%; margin-right:calc(2.8*var(--u) + var(--row)*1.5); }
+  #app#app .stage-set.host-screen .dash-trail { position:absolute; left:0; right:calc(var(--row)*-.4); top:36%; height:28%; border-radius:0 99px 99px 0; background:linear-gradient(90deg,transparent,var(--racer)); opacity:.75; transform:scaleX(0); transform-origin:0 50%; will-change:transform; }
+  #app#app .stage-set.host-screen .dash-car { position:absolute; inset:0; will-change:transform; pointer-events:none; }
+  #app#app .stage-set.host-screen .dash-kart { position:absolute; left:0; bottom:6%; width:calc(var(--row)*1.5); height:88%; }
+  #app#app .stage-set.host-screen .dash-kart-body { position:absolute; left:0; bottom:0; width:100%; height:auto; overflow:visible; }
+  #app#app .stage-set.host-screen .dash-kart > .player-avatar { position:absolute; left:26%; top:-2%; width:calc(var(--row)*.56); height:calc(var(--row)*.56); margin:0; border-radius:50%; font-size:calc(var(--row)*.3); }
+  #app#app .stage-set.host-screen .dash-flame { position:absolute; right:98%; bottom:16%; width:55%; height:34%; border-radius:99px 0 0 99px; background:linear-gradient(270deg,#fff 0,#ffd23f 30%,#ff5b2e 65%,transparent); opacity:0; transform:scaleX(.3); transform-origin:100% 50%; transition:opacity .2s,transform .2s; }
+  #app#app .stage-set.host-screen [data-boosting] .dash-flame { opacity:1; transform:none; }
+  #app#app .stage-set.host-screen .dash-shield { position:absolute; inset:-6% -8%; border-radius:50%; border:calc(.35*var(--u)) solid var(--id-accent2); background:color-mix(in srgb,var(--id-accent2) 18%,transparent); opacity:0; transition:opacity .2s; }
+  #app#app .stage-set.host-screen [data-shielded] .dash-shield { opacity:1; }
+  #app#app .stage-set.host-screen [data-slowed] .dash-kart { opacity:.62; }
+  #app#app .stage-set.host-screen .dash-countdown { position:absolute; z-index:6; left:50%; top:50%; display:grid; place-items:center; width:calc(19*var(--u)); height:calc(19*var(--u)); margin:calc(-8.5*var(--u)) 0 0 calc(-9.5*var(--u)); border:calc(.7*var(--u)) solid var(--st-trim); border-radius:50%; background:var(--st-plate); color:var(--st-ink); font:var(--st-weight) calc(12*var(--u))/1 var(--st-display); }
+  /* More than sixteen: the leaders have the lanes and change places; everyone else shares the last one. */
+  #app#app .stage-set.host-screen .dash-lanes[data-crowd] { display:block; }
+  #app#app .stage-set.host-screen .dash-lanes[data-crowd] > .dash-lane { position:absolute; left:0; right:0; top:0; height:var(--row); transform:translateY(calc(var(--slot,11)*100%)); transition:transform .4s ease,opacity .3s; }
+  #app#app .stage-set.host-screen .dash-lanes[data-crowd] > .dash-lane[data-off] { opacity:0; }
+  #app#app .stage-set.host-screen .dash-rest > .dash-name { grid-column:1/3; padding-left:calc(1.6*var(--u)); }
+  #app#app .stage-set.host-screen .dash-rest .dash-car > .player-avatar { position:absolute; left:calc(var(--row)*.4); top:12%; width:calc(var(--row)*.76); height:calc(var(--row)*.76); margin:0; border-radius:50%; box-shadow:0 0 0 2px var(--racer); }
+  #app#app .stage-set.host-screen .dash-rest .dash-car[data-off] { display:none; }
+  #app#app .stage-set.host-screen .dash-show > .round-footer { position:absolute; z-index:5; inset:auto calc(2.4*var(--u)) 0; height:7.4vh; min-height:0; margin:0; padding:0; display:flex; align-items:center; justify-content:flex-end; border:0; background:none; }
+  #app#app .stage-set.host-screen .dash-results > .dash-again { position:fixed; z-index:5; right:calc(4*var(--u)); top:calc(7.4*var(--u)); width:auto; margin:0; border:1px solid var(--st-dimtrim) !important; border-radius:calc(.7*var(--u)) !important; background:var(--id-bg2) !important; color:var(--st-ink) !important; }
+  #app#app .stage-set.host-screen .dash-results[data-columns] { grid-template-columns:minmax(0,1fr) !important; }
+  #app#app .stage-set.host-screen .dash-results[data-columns] > .ranking { grid-template-columns:repeat(var(--columns),minmax(0,1fr)) !important; grid-template-rows:repeat(var(--deep),minmax(0,calc(3.5*var(--u)))); grid-auto-flow:column; align-content:start !important; column-gap:calc(1.6*var(--u)) !important; }
+  #app#app .stage-set.host-screen .dash-results > .ranking > li > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #app#app .stage-set.host-screen .dash-results > .dash-next { grid-area:1/1/2/-1; align-self:end; justify-self:center; margin:0 0 calc(-1.4*var(--u)); translate:0 calc(1.4*var(--u)); color:var(--st-mute); font:600 max(16px,calc(1.7*var(--u)))/1.2 'House Sans',sans-serif; }
+  #app#app .stage-set.host-screen .dash-results:has(> .dash-next) > .ranking { margin-top:calc(1.8*var(--u)); }
+  #app#app .stage-set.host-screen .dash-results > .ranking em { margin-right:calc(.8*var(--u)); color:var(--st-mute); font-style:normal; }
+  #app#app .stage-set.host-screen .dash-results > .ranking > .dash-more { background:none !important; color:var(--st-mute) !important; }
+  #app#app .stage-set.host-screen .dash-replay { position:absolute; left:calc(4*var(--u)); right:calc(4*var(--u)); top:calc(11.9*var(--u)); height:calc(.5*var(--u)); border-radius:99px; background:var(--st-dim); overflow:hidden; }
+  #app#app .stage-set.host-screen .dash-replay > b { display:block; width:0; height:100%; background:var(--st-trim); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #app .stage-set .dash-wheel { transform-box:fill-box; transform-origin:50% 50%; }
 }

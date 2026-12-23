@@ -2,6 +2,8 @@
 // a grid; tapping the match passes the potato, a wrong tap covers a new grid for a moment. The server deals and checks.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { advanceParty, expireParty, potatoFreezeMs, publicParty, rescuePotato, startParty, submitParty } from '../party-games.js';
 import { setClockPaused, stopDeadline } from '../room-clock.js';
 import { encodeRoom, decodeRoom } from '../room-handover.js';
@@ -249,4 +251,21 @@ test('the lobby, playlist, guide and spoken calls describe the version being pla
     lines.forEach((line, i) => assert.equal(allowed[i], !/answer/i.test(JSON.stringify(line)), JSON.stringify(line)));
     assert.ok(potatoCallsAllowed(lines, 'questions').every(Boolean));
   }
+});
+
+test('every spoken call on the TV goes through that check, whichever moment asked for it', () => {
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  const say = app.slice(app.indexOf('function sayReaction('), app.indexOf('function hostReaction('));
+  const run = (potatoStyle, variants, allowed) => {
+    const heard = [];
+    const context = vm.createContext({ soundEnabled: true, narrationPlaying: () => false, reactionTurn: {}, state: { potatoStyle }, potatoCallsAllowed, playScript: (key, take) => heard.push(take[0][1]) });
+    vm.runInContext(say, context);
+    for (let i = 0; i < 4; i++) context.sayReaction('react-test', variants, allowed ? { allowed } : {});
+    return heard;
+  };
+  const lines = [['max', 'Answer fast!'], ['max', 'It is getting hot.'], ['max', 'Tick tock.']];
+  assert.deepEqual(run('symbols', lines), ['It is getting hot.', 'Tick tock.', 'It is getting hot.', 'Tick tock.']);
+  assert.deepEqual(run('questions', lines), ['Answer fast!', 'It is getting hot.', 'Tick tock.', 'Answer fast!']);
+  assert.deepEqual(run(undefined, lines, [true, false, true]), ['Answer fast!', 'Tick tock.', 'Answer fast!', 'Tick tock.']);
+  assert.deepEqual(run('symbols', lines.slice(0, 1)), [], 'nothing left to say is silence, not a loop');
 });

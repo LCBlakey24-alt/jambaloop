@@ -107,8 +107,6 @@ test('Bank teaches its exact card rules and publishes its captioned film', () =>
 
 test('Bank promotes the prepared original artwork and all 55 exact cards without altering ranks or suits', () => {
   const copies = [
-    ['art/cover.webp', 'public/covers/bank.webp'],
-    ['art/cover-small.webp', 'public/covers/bank-small.webp'],
     ['art/stage.webp', 'public/live-art/bank-set.webp'],
     ['art/phone.webp', 'public/live-art/phone/bank.webp'],
   ];

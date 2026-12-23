@@ -221,7 +221,7 @@ html.mobile-deck .game.player-only .so-close-editor > [data-action="submit-speci
     border-top-width:3px;
     border-radius:var(--id-radius);
     background:linear-gradient(110deg,var(--id-surface) 25%,color-mix(in srgb,var(--id-surface) 94%,transparent) 64%,color-mix(in srgb,var(--id-surface) 82%,transparent)),
-      var(--id-cover-small) right bottom / min(100%,360px) auto no-repeat,var(--id-surface);
+      var(--id-cover) right bottom / min(100%,360px) auto no-repeat,var(--id-surface);
     box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--id-accent) 8%,transparent);
   }
   html.mobile-deck .phone-lobby .player-game-guide {

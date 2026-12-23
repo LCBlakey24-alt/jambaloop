@@ -62,7 +62,7 @@ test('poster whitelists public podium and known covers without exporting IDs, ph
   assert.deepEqual(poster.podium.map(p=>p.rank),[1,3]);
   assert.equal(poster.podium[0].name,'Ada & Bo');
   assert.equal(poster.podium[0].detail,'9 stars · 3 wins each');
-  assert.match(poster.games[0].cover,/^\/covers\/classic-small\.webp/);
+  assert.match(poster.games[0].cover,/^\/covers\/classic\.svg/);
   assert.deepEqual(poster.games[2],{title:'Game'});
   assert.doesNotMatch(JSON.stringify(poster),/PRIVATE_|123456|avatar|secret/);
 });

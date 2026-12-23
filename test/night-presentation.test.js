@@ -15,7 +15,7 @@ test('a loaded lobby is not a completed playlist, and only the host requests a k
   assert.match(lobby,/No more games queued/);
   const queued=state(['bank']);
   const html=gameNightView(queued,options);
-  assert.match(html,/\/covers\/bank-small\.webp/);
+  assert.match(html,/\/covers\/bank\.svg/);
   assert.doesNotMatch(html,/data-night-champions/);
   assert.doesNotMatch(gameNightView(queued,{...options,host:false}),/night-cover/);
   assert.doesNotMatch(gameNightView(state(['../untrusted']),options),/untrusted|night-cover/);

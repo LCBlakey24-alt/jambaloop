@@ -32,7 +32,7 @@ async function checkCarousel(page,width,height,posters){
   const centre=()=>page.locator('.carousel-card[aria-current="true"]').getAttribute('data-mode');
   assert.equal(await centre(),modes[0][0]);
   if(width===1280){
-    assert.ok(posters.includes('/covers/classic.webp'),'The selected game loads its full poster');
+    assert.ok(posters.includes('/covers/classic.svg'),'The selected game loads its symbol');
     assert.equal(posters.length,await page.locator('.carousel-card:not([aria-hidden="true"])').count(), 'Only the cards in reach request illustrations');
     await page.clock.fastForward(26000);
     assert.equal(await centre(),modes[0][0],'The shelf stays on the chosen game while idle');
@@ -224,8 +224,13 @@ try {
           const wordmark=art.querySelector('.tile-wordmark');
           const poster=getComputedStyle(art,'::before').backgroundImage;
           const caption=getComputedStyle(wordmark);
-          return !poster.includes('/covers/'+tile.dataset.mode) ||
-            Number(caption.zIndex)<=Number(getComputedStyle(art,'::after').zIndex) ||
+          const box=tile.getBoundingClientRect();
+          return !poster.includes('/covers/'+tile.dataset.mode+'.svg') ||
+            [...wordmark.children].some(line=>{
+              const range=document.createRange(); range.selectNodeContents(line);
+              const parts=[...range.getClientRects()];
+              return parts.length!==1 || parts[0].left<box.left || parts[0].right>box.right || parts[0].bottom>box.bottom;
+            }) ||
             !caption.fontFamily.includes(caption.getPropertyValue('--id-display').trim().replaceAll("'",''));
         }).map(tile=>tile.dataset.mode),
         logoWhite:getComputedStyle(document.querySelector('.site-logo-white')).display!=='none',
@@ -239,7 +244,7 @@ try {
     assert.ok(layout.documentWidth<=width+1,`Unexpected horizontal page scroll at ${width}×${height}`);
     assert.equal(layout.cards,count,`Wrong page size for ${width}×${height}`);
     assert.equal(layout.visibleCards,count,`Game tiles clipped at ${width}×${height}: ${JSON.stringify(layout)}`);
-    assert.deepEqual(layout.badCovers,[],'Each cover has its matching art and show type above the shading');
+    assert.deepEqual(layout.badCovers,[],'Each tile has its own symbol, and its whole name in its own typeface');
     assert.equal(layout.logoWhite,true,'Light-on-dark Jambaloop logo should be used');
     assert.match(layout.background,/rgb\(16, 18, 38\)|rgb\(16, 18, 38\)/);
     await page.screenshot({path:`browser-screenshots/home-${width}x${height}.png`,fullPage:false});

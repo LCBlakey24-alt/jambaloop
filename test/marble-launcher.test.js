@@ -27,7 +27,7 @@ test('Marble home actions put hosting first and keep solo practice secondary', (
   assert.match(tile, /<a class="game-tile"[^>]+href="\/marble-preview\/room.html"/);
   assert.match(tile, /aria-label="Marble Race\. Host a game/);
   assert.doesNotMatch(tile, /playtest|trial/i);
-  assert.match(tile, /--id-cover:url\('\/covers\/marble.webp'\)/);
+  assert.match(tile, /--id-cover:url\('\/covers\/marble\.svg'\)/);
   assert.match(tile, /--id-display:'Marble Display'/);
   assert.doesNotMatch(tile, /data-action="(?:party|preview-mode)"|\/covers\/classic|tile-strap/);
   assert.equal(launcherRoute('marble'), '/marble-preview/room.html');

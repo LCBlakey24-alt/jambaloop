@@ -252,7 +252,7 @@ def fan(im, u, x=925, y=327, h=350):
 
 @lru_cache(maxsize=1)
 def shelf_print():
-    with Image.open(ROOT / "public/covers/colourcircuit.webp") as source:
+    with Image.open(ROOT / "scripts/film-covers/colourcircuit.webp") as source:
         art = ImageOps.fit(source.convert("RGB"), (438, 364), Image.Resampling.LANCZOS, centering=(.5, 0))
     print_card = Image.new("RGBA", (462, 391))
     draw = ImageDraw.Draw(print_card)

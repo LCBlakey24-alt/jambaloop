@@ -64,7 +64,7 @@ try{
       assert.equal(await screen.locator(`.game[data-mode="${mode}"] .scene-backdrop`).getAttribute('data-motif'), modeStyle(mode).motif,
         'browsing updates the background on both the TV and phones');
       const art = await badge.evaluate(el => getComputedStyle(el,'::after').backgroundImage);
-      assert.ok(art.includes('/covers/'+mode+'-small.webp'), 'room header follows the browsed poster on every screen');
+      assert.ok(art.includes('/covers/'+mode+'.svg'), 'room header follows the browsed poster on every screen');
     }
   }
   // A thumb flick to the left on the captain's 3D shelf.

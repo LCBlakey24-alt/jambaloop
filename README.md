@@ -108,7 +108,7 @@ Jambaloop adapts to phones and small touch screens. The launcher and setup can u
 
 Each game carries its film illustrations, palette and lettering into live rounds. Phones use the same identity around their controls. The images load when a game starts. Board Race and Dice Rally use a flat board and dice on the public site, and the 3D tabletop in previews. Symbol Dash uses a 3D circuit. Browsers without a working WebGL context can still show the board and track. [TV screenshots](docs/previews/illustrated-stages/television.webp) · [Phone screenshots](docs/previews/illustrated-stages/phones.webp)
 
-The game modes have distinct cover identities, with newer formats also using original typographic cover designs. Board Race has a brass and hardwood tower, a felt board, and four pawn silhouettes that match the standings. The die drops through opening gates, strikes four ramps and bounces onto the board. The timed animation settles on the number drawn by the room server. With TV sound on, the tower plays a clack at each impact. The camera moves closer for the drop and pulls back for the pawn’s route. Dice Rally uses a copper-trimmed tray and two separate bounce paths. Both games carry the roll result into the question screen. Reduced motion displays the settled result, and TV browsers without WebGL show a flat view.
+Every game has the same simple tile: its own colour, one flat symbol, its name in its own typeface and one small line. Board Race has a brass and hardwood tower, a felt board, and four pawn silhouettes that match the standings. The die drops through opening gates, strikes four ramps and bounces onto the board. The timed animation settles on the number drawn by the room server. With TV sound on, the tower plays a clack at each impact. The camera moves closer for the drop and pulls back for the pawn’s route. Dice Rally uses a copper-trimmed tray and two separate bounce paths. Both games carry the roll result into the question screen. Reduced motion displays the settled result, and TV browsers without WebGL show a flat view.
 
 ## Desktop game library and ongoing content
 
@@ -241,7 +241,7 @@ Closest-number and put-in-order sessions offer five questions when you choose on
 
 **Lobby first:** **Host game night** puts a lobby on the TV before any game is chosen. Everyone joins, then the captain swipes a carousel of game tiles on their phone. The TV's 3D shelf glides in step and takes on each game's look, and other phones show what's being browsed. **Play** chooses the game, and the TV introduces it out loud. **Browse all games** reopens the carousel from any lobby.
 
-**Show artwork.** Tiles and lobby cards use each show's cover, colours and lettering. During play the TV frames the stage with film artwork. Phones share one compact illustration between their header, panel and buttons. The original vector sets in `public/scenes/` remain available as fallbacks. [Artwork and sources](docs/BRANDING_ASSETS.md#shared-live-game-sets).
+**Show artwork.** Tiles, lobby cards and room badges use each game's flat symbol, colours and lettering (`scripts/build-tile-covers.mjs`). During play the TV frames the stage with film artwork. Phones share one compact illustration between their header, panel and buttons. The original vector sets in `public/scenes/` remain available as fallbacks. [Artwork and sources](docs/BRANDING_ASSETS.md#shared-live-game-sets).
 
 **Show moments (quiz rounds):**
 - **Lock-ins:** each player's face stamps onto the TV as they lock in; it never shows what they chose.

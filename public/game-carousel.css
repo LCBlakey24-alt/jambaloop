@@ -8,18 +8,17 @@
 .carousel-stage { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:12px; }
 .carousel-track { position:relative; height:var(--card); perspective:1500px; transform-style:preserve-3d; touch-action:pan-y; }
 .carousel-card { position:absolute; left:50%; top:0; width:var(--card); height:var(--card); margin-left:calc(var(--card) / -2);
-  padding:0; border:2px solid color-mix(in srgb,var(--id-accent) 55%,transparent); border-radius:clamp(14px,1.6vw,22px); overflow:hidden; cursor:pointer;
-  container-type:inline-size; background:var(--id-bg2);
+  padding:0; border:0; border-radius:clamp(14px,1.6vw,22px); overflow:hidden; cursor:pointer;
+  background:var(--id-tile);
   --mode-type:var(--id-display); --mode-weight:var(--id-weight); --game-accent:var(--id-accent); --mode-panel:var(--id-bg1); --mode-backdrop:var(--id-bg2);
   transform:translateX(calc(var(--offset) * var(--card) * .74)) translateZ(calc(var(--distance) * -170px)) rotateY(calc(var(--offset) * -28deg));
   opacity:calc(1 - var(--distance) * .3); z-index:calc(10 - var(--distance));
   filter:brightness(calc(1 - var(--distance) * .16)) saturate(calc(1 - var(--distance) * .2));
   box-shadow:0 24px 50px #0008;
   transition:transform .6s cubic-bezier(.2,.8,.2,1), opacity .5s ease, filter .5s ease, box-shadow .5s ease; }
-.carousel-card[aria-current="true"] { border-color:var(--id-accent); box-shadow:0 0 0 4px color-mix(in srgb,var(--id-accent) 40%,transparent), 0 30px 70px #000a, 0 0 90px color-mix(in srgb,var(--id-accent) 35%,transparent); }
+.carousel-card[aria-current="true"] { box-shadow:0 30px 70px #000a; }
 .carousel-card[aria-hidden="true"] { opacity:0; pointer-events:none; }
 .carousel-card:focus-visible { outline:3px solid var(--id-accent); outline-offset:4px; }
-.carousel-card .tile-wordmark { font-size:clamp(24px,17cqw,64px); }
 .carousel-arrow { width:clamp(44px,4vw,64px); aspect-ratio:1; border-radius:50%; border:2px solid color-mix(in srgb,var(--id-ink,#fff) 40%,transparent);
   background:color-mix(in srgb,var(--id-surface,#111) 70%,transparent); color:var(--id-ink,#fff); font:700 clamp(26px,2.6vw,40px)/1 var(--head); cursor:pointer; z-index:20; }
 .carousel-arrow:hover, .carousel-arrow:focus-visible { background:var(--id-accent); color:var(--id-bg2); border-color:var(--id-accent); }
@@ -91,14 +90,6 @@
   .carousel-card, .carousel-theme { transition:none; }
 }
 
-/* Launcher tiles everywhere wear their show's identity. */
-.tile-art { background:radial-gradient(circle at 52% 66%,color-mix(in srgb,var(--game-accent) 22%,transparent),transparent 58%),
-  linear-gradient(135deg,var(--id-bg1,var(--mode-panel)),var(--id-bg2,var(--mode-backdrop)) 85%); }
-:is(.game-tile,.carousel-card)[data-mode] .tile-wordmark,
-:is(.game-preview,.tile-setup-art) .tile-wordmark { font-family:var(--id-display),var(--head),sans-serif; font-weight:var(--id-weight); text-transform:var(--id-case); letter-spacing:0; font-style:normal; transform:none; }
-:is(.game-tile,.carousel-card,.game-preview):is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) :is(.tile-wordmark, .tile-strap, .tile-info) { color:var(--id-ink); text-shadow:none; }
-:is(.game-tile,.carousel-card,.game-preview):is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) .tile-wordmark > span:last-child { color:var(--id-accent); filter:none; }
-
 /* Lobby game switcher: the captain's phone (or the TV) flicks between shows. */
 .lobby-switcher { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0 6px; }
 .lobby-switcher .button { min-width:0; justify-content:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:800; }
@@ -130,18 +121,12 @@
 .picker-hint { margin:0; color:var(--id-muted,#ccc); }
 .lobby-switcher .lobby-browse { grid-column:1 / -1; }
 
-/* Phones: a swipe strip of tiles that snaps to the centre. */
+/* Phones: the same shelf over the captain's controls. */
 .picker-phone { display:grid; gap:10px; overflow:hidden; }
-.picker-strip { display:flex; gap:14px; overflow-x:auto; scroll-snap-type:x mandatory; padding:8px calc(50% - min(34vw,150px)); scrollbar-width:none; }
-.picker-strip::-webkit-scrollbar { display:none; }
-.picker-tile { flex:0 0 min(68vw,300px); aspect-ratio:1; scroll-snap-align:center; border-radius:18px; overflow:hidden; container-type:inline-size;
-  border:2px solid color-mix(in srgb,var(--id-accent) 60%,transparent); box-shadow:0 12px 28px #0007; }
-.picker-tile .tile-art { width:100%; height:100%; }
 .picker-controls { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:8px; align-items:center; }
 .picker-controls .button { min-height:52px; }
 .picker-controls [data-action="picker-step"] { min-width:56px; font-size:24px; }
 .picker-now { grid-column:1 / -1; margin:0; text-align:center; }
-@media (prefers-reduced-motion:reduce) { .picker-strip { scroll-behavior:auto; } }
 
 /* Double Act captions: who is speaking and exactly what they say. */
 .duo-caption { position:fixed; left:50%; bottom:clamp(16px,4dvh,48px); translate:-50% 0; z-index:2147483000; width:min(900px,calc(100% - 32px));
@@ -164,8 +149,7 @@
 .welcome-stage { position:relative; width:min(1200px,94vw); height:min(640px,72dvh); display:grid; place-items:center; }
 .welcome-scene { position:relative; display:grid; place-items:center; width:100%; height:100%; }
 .welcome-skip { position:absolute; top:clamp(14px,3dvh,30px); right:clamp(14px,3vw,36px); }
-.welcome-tile { display:block; width:clamp(90px,13vw,190px); aspect-ratio:1; border-radius:16px; overflow:hidden; container-type:inline-size; box-shadow:0 14px 30px #0008; }
-.welcome-tile .tile-art { width:100%; height:100%; }
+.welcome-tile { display:block; width:clamp(90px,13vw,190px); aspect-ratio:1; border-radius:16px; overflow:hidden; box-shadow:0 14px 30px #0008; }
 
 .welcome-logo { display:grid; justify-items:center; gap:clamp(14px,3dvh,28px); z-index:1; }
 .welcome-logo img { display:block; width:min(74vw,880px); height:auto; }
@@ -337,8 +321,7 @@
   background:radial-gradient(circle at 50% 35%,var(--id-bg1,#3b2a8f),var(--id-bg2,#07051a) 75%); font-family:var(--body,inherit); }
 .guide-show.is-closing { opacity:0; transition:opacity .45s; }
 .guide-head { display:flex; align-items:center; gap:clamp(10px,1.6vw,24px); padding:clamp(12px,2.4dvh,28px) clamp(16px,3vw,44px); }
-.guide-head-tile { width:clamp(44px,7dvh,84px); aspect-ratio:1; border-radius:12px; overflow:hidden; container-type:inline-size; flex:none; box-shadow:0 8px 20px #0007; }
-.guide-head-tile .tile-art, .guide-tile .tile-art { width:100%; height:100%; }
+.guide-head-tile { width:clamp(44px,7dvh,84px); aspect-ratio:1; border-radius:12px; overflow:hidden; flex:none; box-shadow:0 8px 20px #0007; }
 .guide-head small { display:block; font:800 clamp(11px,1.5dvh,16px)/1 var(--head,inherit); letter-spacing:.3em; color:var(--id-accent,#ffd166); }
 .guide-head .guide-device-voice { margin-top:.45em; font:600 clamp(10px,1.4dvh,14px)/1.15 var(--head,inherit); letter-spacing:0; color:var(--id-ink,#fff); }
 .guide-head strong { font:900 clamp(22px,4dvh,46px)/1.1 var(--head,inherit); }
@@ -407,7 +390,7 @@
 .guide-kicker { font:800 clamp(13px,2.2dvh,26px)/1 var(--head,inherit); letter-spacing:.34em; color:var(--id-accent,#ffd166); }
 .guide-name { font:900 clamp(48px,11dvh,150px)/1 var(--head,inherit); text-align:center; text-shadow:0 .06em 0 #0006; }
 .guide-name.is-host { color:var(--id-accent2,#fff); }
-.guide-tile { width:clamp(120px,24dvh,280px); aspect-ratio:1; border-radius:22px; overflow:hidden; container-type:inline-size; box-shadow:0 20px 50px #000a; }
+.guide-tile { width:clamp(120px,24dvh,280px); aspect-ratio:1; border-radius:22px; overflow:hidden; box-shadow:0 20px 50px #000a; }
 .guide-icon { width:clamp(40px,8dvh,96px); aspect-ratio:1; color:var(--id-accent,#ffd166); filter:drop-shadow(0 6px 10px #0008) brightness(0) invert(1); }
 .guide-mic .guide-icon, .guide-trophy .guide-icon { width:clamp(90px,18dvh,200px); }
 .guide-go { font:900 clamp(54px,12dvh,170px)/1 var(--head,inherit); color:var(--id-accent,#ffd166); text-shadow:0 .06em 0 #0006; text-align:center; }
@@ -757,8 +740,6 @@ html.mobile-deck #app .picker-phone .picker-night { min-height:48px; padding-blo
 .guide-print-art {
   width:min(34vw,45dvh); aspect-ratio:1; flex:none;
   background:var(--id-cover) center / cover; border-radius:9%;
-  border:3px solid var(--id-accent); box-shadow:0 12px 0 var(--id-bg2),0 24px 48px #0006;
-  transform:rotate(-5deg);
 }
 .guide-print > div { display:grid; justify-items:center; gap:3dvh; }
 .guide-print strong {

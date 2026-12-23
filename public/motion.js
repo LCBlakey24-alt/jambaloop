@@ -1,47 +1,9 @@
-// Shared presentation motion: pointer tilt on cards, celebratory confetti and
-// counting numbers. Purely decorative: no game state is read from or written
-// to the DOM here, and everything is skipped when the viewer prefers reduced
-// motion.
+// Shared presentation motion: celebratory confetti and counting numbers. Purely
+// decorative: no game state is read from or written to the DOM here, and
+// everything is skipped when the viewer prefers reduced motion.
 
 const reducedQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: true };
 export const prefersReducedMotion = () => reducedQuery.matches;
-
-/* ---------------------------------------------------------------- tilt -- */
-
-const TILT_SELECTOR = '.game-tile, .preview-cover, [data-tilt]';
-let tilted;
-
-function resetTilt(element) {
-  if (!element) return;
-  element.style.removeProperty('--tilt-x');
-  element.style.removeProperty('--tilt-y');
-  element.style.removeProperty('--glare-x');
-  element.style.removeProperty('--glare-y');
-  element.removeAttribute('data-tilting');
-}
-
-/** Cards lean towards a mouse or pen and a soft light follows the pointer. */
-export function bindTilt(root = document) {
-  if (bindTilt.bound) return;
-  bindTilt.bound = true;
-  const fine = typeof matchMedia === 'function' ? matchMedia('(hover: hover) and (pointer: fine)') : { matches: false };
-  root.addEventListener('pointermove', event => {
-    if (!fine.matches || prefersReducedMotion() || event.pointerType === 'touch') return;
-    const element = event.target.closest?.(TILT_SELECTOR);
-    if (element !== tilted) { resetTilt(tilted); tilted = element; }
-    if (!element) return;
-    const box = element.getBoundingClientRect();
-    const x = (event.clientX - box.left) / box.width;
-    const y = (event.clientY - box.top) / box.height;
-    element.style.setProperty('--tilt-x', ((0.5 - y) * 9).toFixed(2) + 'deg');
-    element.style.setProperty('--tilt-y', ((x - 0.5) * 11).toFixed(2) + 'deg');
-    element.style.setProperty('--glare-x', (x * 100).toFixed(1) + '%');
-    element.style.setProperty('--glare-y', (y * 100).toFixed(1) + '%');
-    element.setAttribute('data-tilting', '');
-  }, { passive: true });
-  root.addEventListener('pointerleave', () => { resetTilt(tilted); tilted = undefined; }, true);
-  root.addEventListener('pointerdown', () => { resetTilt(tilted); tilted = undefined; }, { passive: true });
-}
 
 /* ------------------------------------------------------------ confetti -- */
 

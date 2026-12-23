@@ -83,7 +83,7 @@ try{
     assert.equal(await cover.evaluate(async img => {
       await img.decode();
       return new URL(img.currentSrc).pathname;
-    }), '/covers/classic-small.webp', 'Resume shows the illustration for the joined game');
+    }), '/covers/classic.svg', 'Resume shows the tile symbol for the joined game');
     const withResume=await measure(page);
     assert.deepEqual([withResume.overflow,withResume.offscreen,withResume.small],[0,[],[]],'the home with Resume still fits at '+tag);
     await page.screenshot({path:`browser-screenshots/phone-home-resume-${tag}.png`});

@@ -13,7 +13,7 @@ export function phoneHomeView({ rooms = [], scan = false } = {}, { escape, icons
   const recent = rooms[0];
   const gameName = recent && modeName(recent.mode);
   const resumeIcon = gameName
-    ? `<img class="phone-resume-cover" src="${assetUrl('/covers/' + recent.mode + '-small.webp')}" alt="" width="52" height="52">`
+    ? `<img class="phone-resume-cover" src="${assetUrl('/covers/' + recent.mode + '.svg')}" alt="" width="52" height="52">`
     : icons('rotate-ccw');
   const resume = recent ? `<div class="phone-resume-wrap">
       <button type="button" class="phone-resume" data-action="resume-room" data-code="${escape(recent.code)}">

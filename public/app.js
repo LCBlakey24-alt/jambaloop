@@ -12,7 +12,7 @@ import {defaultMoreLessDifficulty, moreLessDifficulties} from './more-less-setti
 import { gameViews, holdingView, onDemand } from './view-loader.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
-import { bindTilt, celebrate, countUp, prefersReducedMotion } from './motion.js';
+import { celebrate, countUp, prefersReducedMotion } from './motion.js';
 import { createScreenTransitions } from './screen-transitions.js';
 import { enforceTvLegibility } from './tv-legibility.js';
 import { fitHostQuestion } from './question-fit.js';
@@ -164,7 +164,6 @@ const app = document.querySelector('#app');
 const screenTransitions = createScreenTransitions();
 // The recap dialog sits beside the game surface and uses the same protected photos.
 const switchAvatarSession = bindRoomAvatars(document.body);
-bindTilt();
 bindImmersiveChrome();
 
 // Immersive TV: show host controls briefly on mouse, key or touch activity.

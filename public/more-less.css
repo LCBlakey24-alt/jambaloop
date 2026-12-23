@@ -42,7 +42,7 @@ button.moreless-option:focus-visible { outline:3px solid white; outline-offset:3
 .game.player-only[data-mode="moreless"] .moreless-scale {
   flex:1 1 0; min-height:0; max-height:clamp(88px,18dvh,160px);
   align-self:center; width:min(100%,clamp(175px,26dvh,232px));
-  background:var(--id-cover-small) center 28% / 100% auto no-repeat;
+  background:var(--id-cover) center / contain no-repeat;
   mask-image:radial-gradient(ellipse 61% 70%,#000 55%,transparent 95%);
   -webkit-mask-image:radial-gradient(ellipse 61% 70%,#000 55%,transparent 95%);
 }

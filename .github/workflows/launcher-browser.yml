@@ -148,6 +148,10 @@ on:
       - 'scripts/live-layout-browser.mjs'
       - 'scripts/bloodmoon-glance-browser.mjs'
       - 'scripts/fire-tv-browser.mjs'
+      - 'public/covers/**'
+      - 'scripts/build-tile-covers.mjs'
+      - 'scripts/tile-fit.mjs'
+      - 'scripts/game-tiles-browser.mjs'
       - 'scripts/launcher-browser.mjs'
       - 'scripts/show-title-layout-browser.mjs'
       - 'public/show-sting.*'
@@ -394,7 +398,7 @@ jobs:
           - group: Living room
             suites: strike-budget house-audio race-scenery-budget race-start collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell
           - group: Controllers
-            suites: lobby-picker settings-page welcome-show host-reactions stale-narration subtitles phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
+            suites: game-tiles lobby-picker settings-page welcome-show host-reactions stale-narration subtitles phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

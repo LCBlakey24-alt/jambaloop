@@ -21,14 +21,14 @@ function cabinet(s, escape) {
   const count=drawers?sealed.size:s.party.submissions, total=drawers?roster.length:s.party.responseTarget;
   return `<div class="rare-wait rare-cabinet">${vaultSeal}<div class="answer-wall">
     ${drawers?`<ul class="face-wall" aria-label="Contestant drawers">${drawers}</ul>`:''}
-    <p role="status"><strong>${count}</strong> of ${total} responses locked</p></div></div>`;
+    <p role="status"><strong>${count}</strong> of ${total} locked in</p></div></div>`;
 }
 
 function rarityReason(group, panelSize) {
   if (!panelSize) return group.count === 1 ? 'Nobody else chose this' : `${group.count} players chose this`;
   const mentions = Number.isInteger(group.mentions)
     ? `${group.mentions} of ${panelSize} panellists named this`
-    : `Outside the panel list · ${group.basePoints} base points`;
+    : 'Not on the panel’s list';
   return group.matchPenalty ? `${mentions} · Shared answer −${group.matchPenalty}` : mentions;
 }
 

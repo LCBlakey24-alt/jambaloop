@@ -49,9 +49,9 @@ test('in a list of rows, up and down go to the very next row and then the neares
 });
 
 test('OK with nothing highlighted highlights the main button, and then leaves OK to press it', () => {
-  let listen, prevented = 0;
+  let listen, prevented = 0, primary = true;
   const button = { closest: () => null, getBoundingClientRect: () => box(0, 0), matches: () => true, focus() { doc.activeElement = this; } };
-  const doc = { body: {}, querySelectorAll: () => [], querySelector: selector => selector === '.button.primary' ? button : null };
+  const doc = { body: {}, querySelectorAll: () => [], querySelector: selector => selector === (primary ? '.button.primary' : '[data-action="advance"]') ? button : null };
   doc.activeElement = doc.body;
   const real = globalThis.getComputedStyle;
   globalThis.getComputedStyle = () => ({ visibility: 'visible', display: 'block' });
@@ -69,6 +69,10 @@ test('OK with nothing highlighted highlights the main button, and then leaves OK
     assert.equal(prevented, 1, 'and does not press it');
     ok();
     assert.equal(prevented, 1, 'the next OK is the button’s own');
+    // During a reveal the only button on the bar is the outlined "Show them all": it is the one to land on.
+    primary = false; doc.activeElement = doc.body;
+    ok();
+    assert.equal(doc.activeElement, button);
   } finally { globalThis.getComputedStyle = real; }
 });
 

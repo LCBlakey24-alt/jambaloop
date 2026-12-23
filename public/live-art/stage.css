@@ -18,7 +18,8 @@
 #app .stage-set[data-mode="wheel"] { --st-curtain:#d6217f; --st-text:'Club Wheel','House Sans',sans-serif; --ds:.84; }
 #app .stage-set[data-mode="board"] { --st-curtain:#a5321f; --qs:.94; --ds:.92; }
 #app .stage-set[data-mode="dice"] { --st-curtain:#12897c; --st-text:'Club Cards','House Serif',serif; --ds:.94; }
-#app .stage-set[data-mode="knockout"] { --st-curtain:#c8203f; --qs:1.12; --ds:1.12; --st-case:uppercase; --st-trim:#ffe600; --st-clock:#ff2a2a; }
+/* Knockout reads in a plain, wide boxing-poster face (owner, 23 December 2026: "hard to read"); the narrow capitals are for its one-line headings. */
+#app .stage-set[data-mode="knockout"] { --st-curtain:#c8203f; --st-text:'Club Rally','House Sans',sans-serif; --st-display:'Club Rally','House Sans',sans-serif; --qs:.96; --ds:.84; --st-trim:#ffe600; --st-clock:#ff2a2a; }
 #app .stage-set[data-mode="potato"] { --st-curtain:#8c210c; --qs:1.06; --ds:1.04; }
 #app .stage-set[data-mode="showdown"] { --st-curtain:#d9600a; --st-text:var(--id-display),'House Sans',sans-serif; --qs:.76; --ds:.74; }
 #app .stage-set[data-mode="spotlight"] { --st-curtain:#c01b84; --qs:1.06; --ds:1.04; }
@@ -47,6 +48,19 @@
 #app .stage-set::before, #app .stage-set::after, #app .stage-set.host-screen .question-source { content:none !important; display:none !important; }
 #app .stage-set .fit-measuring :is(h2,.answer > span) { overflow-wrap:normal !important; }
 #app .stage-set .question-panel, #app .stage-set .tv-status { --stage-panel-art:none; --stage-panel-wash:none; }
+
+/* The hearts hold their breath, then tell: one line at a time. */
+#app .hearts-hold, #app [data-stage="hold"] .hearts-told { display:none; }
+#app [data-stage="hold"] .hearts-hold { display:inline; }
+#app .hearts-line > li[data-out-now] .player-avatar { filter:grayscale(1) brightness(.8); }
+#app .hearts-show:not([data-stage="hold"]) li[data-out-now] .ko-x { opacity:1; }
+#app .hearts-show[data-stage="hold"] li[data-out-now]:not(.is-ko) .player-avatar { filter:none; }
+@media (prefers-reduced-motion:no-preference) {
+  #app .hearts-show[data-stage="hold"] .pixel-heart, #app .hearts-phone[data-stage="hold"] .pixel-heart { animation:hearts-beat .95s ease-in-out infinite; }
+  #app .hearts-line > li.is-hit { animation:ko-shake .45s steps(6) both; }
+  #app .hearts-line > li.is-ko .ko-x { animation:ko-stamp .45s cubic-bezier(.2,1.5,.4,1) both; }
+}
+@keyframes hearts-beat { 0%,60%,100% { transform:none; } 20% { transform:scale(1.14); } 40% { transform:scale(1.02); } }
 
 /* ================================================================== TV == */
 @media (min-width:761px) {
@@ -105,16 +119,23 @@
   #app .stage-set.host-screen .roll-recap small { display:none; }
   #app .stage-set.host-screen .roll-recap strong { font:700 max(16px,calc(1.6*var(--u)))/1.2 var(--st-text); text-transform:none; }
 
-  /* Knockout: who is still in and their hearts, in one quiet row on the floor. */
-  #app .stage-set.host-screen .ko-ladder {
-    position:absolute; z-index:4; inset:auto calc(17*var(--u)) 0; height:7.4vh; margin:0; padding:0; border:0 !important; background:none !important; box-shadow:none !important; display:flex; align-items:center; justify-content:center; overflow:visible;
+  /* Knockout's hearts: everyone who was still in, on the floor of the ring under their three hearts. */
+  #app .stage-set.host-screen > .hearts-show {
+    position:absolute; inset:0; z-index:1; display:flex; flex-direction:column; align-items:center; width:auto; max-width:none; height:auto; min-height:0; margin:0; padding:calc(8.4*var(--u)) calc(3*var(--u)) calc(7.4vh - 1px) !important; box-sizing:border-box; border:0 !important; border-radius:0 !important; background:none !important; box-shadow:none !important; color:var(--st-ink); overflow:hidden;
   }
-  #app .stage-set.host-screen .ko-ladder::before, #app .stage-set.host-screen .ko-ladder::after, #app .stage-set.host-screen .ko-ladder > :is(.eyebrow,.ko-out),
-  #app .stage-set.host-screen .ko-rungs > li > :not(.ko-name,.ko-hearts) { display:none !important; }
-  #app .stage-set.host-screen .ko-rungs { display:flex; flex-direction:row; justify-content:center; gap:calc(1.5*var(--u)); width:auto; margin:0; padding:0; }
-  #app .stage-set.host-screen .ko-rungs > li { display:flex; align-items:center; gap:calc(.45*var(--u)); min-width:0; min-height:0; width:auto; height:auto; margin:0; padding:0; border:0; background:none; box-shadow:none; font:700 max(16px,calc(1.5*var(--u)))/1 var(--st-text); color:var(--st-ink); }
-  #app .stage-set.host-screen .ko-name { max-width:calc(7*var(--u)); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:inherit; color:inherit; }
-  #app .stage-set.host-screen .ko-more { margin:0 0 0 calc(1.4*var(--u)); white-space:nowrap; font:700 max(16px,calc(1.4*var(--u)))/1 var(--st-text); }
+  #app .stage-set.host-screen .hearts-show > h1 { flex:none; margin:0; max-width:94%; color:var(--st-trim); font:400 calc(6.6*var(--u))/1.05 var(--id-display),'House Sans',sans-serif; text-transform:none; letter-spacing:.01em; text-align:center; text-wrap:balance; text-shadow:none; }
+  #app .stage-set.host-screen .hearts-line { --m:min(10.4*var(--u),60*var(--u)/var(--across)); flex:1 1 auto; min-height:0; width:100%; margin:0; padding:0; list-style:none; display:grid; grid-template-columns:repeat(var(--across),minmax(0,1fr)); align-content:end; row-gap:calc(1.2*var(--u)); }
+  #app .stage-set.host-screen [data-rows="2"] > .hearts-line { --m:min(6.6*var(--u),56*var(--u)/var(--across)); }
+  #app .stage-set.host-screen [data-rows="3"] > .hearts-line { --m:min(4.4*var(--u),52*var(--u)/var(--across)); }
+  #app .stage-set.host-screen .hearts-line > li { --shirt:var(--id-accent); position:relative; min-width:0; display:flex; flex-direction:column; align-items:center; gap:calc(var(--m)*.11); margin:0; padding:0; border:0; background:none; }
+  #app .stage-set.host-screen .hearts-line .ko-name { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:400 max(16px,calc(var(--m)*.26))/1.15 var(--st-text); text-transform:none; letter-spacing:0; color:var(--st-ink); }
+  #app .stage-set.host-screen .hearts-line .ko-hearts { gap:calc(var(--m)*.07); } #app .stage-set.host-screen .hearts-line .pixel-heart { width:calc(var(--m)*.38); height:auto; overflow:visible; }
+  #app .stage-set.host-screen .hearts-free { font:600 max(16px,calc(1.4*var(--u)))/1.1 'House Sans',sans-serif; color:var(--st-mute); text-align:center; }
+  #app .stage-set.host-screen .hearts-line .ko-face { position:relative; display:block; width:var(--m); aspect-ratio:auto; margin-top:calc(var(--m)*.06); }
+  #app .stage-set.host-screen .hearts-line .player-avatar { position:relative; z-index:1; display:grid; place-items:center; box-sizing:border-box; width:86%; height:auto; aspect-ratio:1; margin:0 auto; border:calc(var(--m)*.06) solid var(--shirt); border-radius:50%; box-shadow:none; background-color:#fffaf0; color:#141828; font:800 calc(var(--m)*.42)/1 'House Sans',sans-serif; }
+  #app .stage-set.host-screen .hearts-line .ko-face::after { content:""; display:block; width:100%; height:calc(var(--m)*.46); margin-top:calc(var(--m)*-.14); background:var(--shirt); border-radius:calc(var(--m)*.5) calc(var(--m)*.5) 0 0; }
+  #app .stage-set.host-screen .hearts-line .ko-x { z-index:2; inset:0 0 auto; aspect-ratio:1; }
+  #app .stage-set.host-screen .hearts-more { position:absolute; left:50%; bottom:0; transform:translateX(-50%); height:7.4vh; display:grid; place-items:center; margin:0; font:700 max(16px,calc(1.8*var(--u)))/1 'House Sans',sans-serif; color:var(--st-ink); }
 
   /* Four podiums. */
   #app .stage-set.host-screen .question-panel > .answers {

@@ -89,7 +89,7 @@ export const viewExports = Object.freeze({
   'potato-stage': ['potatoCircleView', 'potatoStanding', 'standingLine', 'animatePotato', 'potatoHeat', 'potatoSymbolsView', 'thawPotato'],
   'wheel-turn-view': ['wheelTurnView'],
   'wheel-spin': ['bindWheelFlick', 'driveWheel', 'letGo', 'quietWheel'],
-  'knockout-ladder': ['knockoutLadder', 'phoneHearts', 'playKnockout', 'rememberLadder', 'shatterPhoneHeart'],
+  'knockout-ladder': ['heartsPhone', 'heartsShow', 'phoneHearts', 'playHearts'],
 });
 
 /** The modules each game mode draws with. A mode not listed here draws only with code already on the page. */

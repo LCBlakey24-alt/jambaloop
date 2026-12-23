@@ -1,8 +1,7 @@
-// Knockout's survivor ladder on the TV. Each player has three pixel hearts.
-// On the reveal, a lost heart shatters into pixels with a chiptune hit; a
-// player on their last heart gets a big X across their photo and a KO jingle,
-// drops into the knocked-out row, and everyone below moves up a rung.
-// Decorative only: reads the TV's knockout ladder, never answers.
+// Knockout's hearts (owner, 23 December 2026). When a question closes, the TV shows everyone who was still in,
+// standing under their three pixel hearts. After a held breath one heart shatters for each wrong answer, and
+// anyone on their last heart gets an X and a KO jingle. Phones break their own heart at the same moment.
+// The answers come on the next page. This view never sees one: the server has not sent it yet.
 import { avatarView } from './party-views.js';
 import { prefersReducedMotion } from './motion.js';
 
@@ -27,99 +26,90 @@ function pixelHeart(state) {
 
 function hearts(row) {
   // A heart lost this round is drawn full and shatters on cue.
-  const before = row.lost ? row.lives + 1 : row.lives;
-  return `<span class="ko-hearts" aria-label="${row.lives} ${row.lives === 1 ? 'life' : 'lives'} left">${[0, 1, 2]
-    .map(i => pixelHeart(i < row.lives ? 'full' : row.lost && i === before - 1 ? 'breaking' : 'empty')).join('')}</span>`;
+  return `<span class="ko-hearts" role="img" aria-label="${row.lives} ${row.lives === 1 ? 'life' : 'lives'} left">${[0, 1, 2]
+    .map(i => pixelHeart(i < row.lives ? 'full' : row.lost && i === row.lives ? 'breaking' : 'empty')).join('')}</span>`;
 }
 
-const rung = (row, index, escape) => `<li class="ko-rung" data-player="${escape(row.id)}"${row.lost ? ' data-lost' : ''}${row.outNow ? ' data-out-now' : ''}${row.freeMiss ? ' data-free-miss' : ''}>
-  <span class="ko-rank">${index + 1}</span><span class="ko-face">${avatarView(row, escape)}<i class="ko-x" aria-hidden="true"></i></span>
-  <span class="ko-name">${escape(row.name)}</span>${hearts(row)}</li>`;
+const HOLD = 1900, EACH = 140;
 
-/** The ladder panel for the TV during a knockout round. */
-export function knockoutLadder(state, escape) {
-  const ladder = state.knockout;
-  if (!ladder) return '';
-  const shown = ladder.survivors.slice(0, 8);
-  const total = ladder.survivorCount ?? ladder.survivors.length;
-  // Players knocked out this round start on the ladder, then drop off it.
-  const falling = ladder.out.filter(row => row.outNow).slice(0, 4);
-  const knocked = ladder.out.filter(row => !row.outNow).slice(0, Math.max(0, 10 - falling.length));
-  // The row holds ten faces, so a big room is told how many more are out.
-  const fallen = Math.max(ladder.out.length, (state.playerCount ?? 0) - total);
-  const unseen = fallen - falling.length - knocked.length;
-  return `<aside class="game-panel ko-ladder" aria-label="Survivors">
-    <div class="eyebrow">SURVIVORS · <span data-ko-count>${total}</span> STILL IN</div>
-    <ol class="ko-rungs">${[...shown, ...falling].map((row, i) => rung(row, i, escape)).join('')}</ol>
-    ${total > shown.length ? `<p class="ko-more">+${total - shown.length} more still in</p>` : ''}
-    ${ladder.out.length ? `<div class="ko-out"><div class="eyebrow">KNOCKED OUT${fallen > 1 ? ` · <span data-ko-fallen>${fallen}</span>` : ''}</div><ul>${[...falling, ...knocked].map(row =>
-      `<li title="${escape(row.name)}"${row.outNow ? ' data-now' : ''}><span class="ko-face is-out">${avatarView(row, escape)}<i class="ko-x" aria-hidden="true"></i></span></li>`).join('')}${unseen > 0 ? `<li class="ko-unseen"${ladder.outNowCount ? ' data-now' : ''}>+${unseen} more</li>` : ''}</ul></div>` : ''}
-  </aside>`;
+/** What the hearts say once they have settled. */
+export function heartsVerdict(state) {
+  const {players = [], lostCount = 0, outNowCount = 0} = state.hearts ?? {};
+  if (state.knockoutNote === 'spared') return 'That was everyone, so nobody goes out!';
+  if (state.knockoutNote === 'noguess') return 'Nobody guessed. Play it again!';
+  if (outNowCount) return outNowCount === 1 ? `${players.find(row => row.outNow)?.name ?? 'One player'} is knocked out!` : `${outNowCount} players are knocked out!`;
+  if (lostCount) return lostCount === 1 ? `${players.find(row => row.lost)?.name ?? 'One player'} loses a heart` : `${lostCount} hearts broken`;
+  return 'Every heart is safe!';
 }
 
-let lastOrder;
+/** The TV's hearts scene, between the question and its answers. */
+export function heartsShow(state, {escape, footer = ''}) {
+  const board = state.hearts;
+  if (!board) return '';
+  const count = board.players.length;
+  const rows = count <= 8 ? 1 : count <= 16 ? 2 : 3;
+  return `<section class="game-panel hearts-show" data-rows="${rows}" style="--across:${Math.max(1, Math.ceil(count / rows))};--rows:${rows}">
+    <h1 role="status"><span class="hearts-hold" aria-hidden="true">Whose heart will break?</span><span class="hearts-told">${escape(heartsVerdict(state))}</span></h1>
+    <ul class="hearts-line">${board.players.map(row => `<li data-player="${escape(row.id)}"${row.lost ? ' data-lost' : ''}${row.outNow ? ' data-out-now' : ''}>
+      <span class="ko-name">${escape(row.name)}</span>${hearts(row)}${row.freeMiss ? '<small class="hearts-free">Away: no heart lost</small>' : ''}
+      <span class="ko-face">${avatarView(row, escape)}<i class="ko-x" aria-hidden="true"></i></span></li>`).join('')}</ul>
+    ${board.more ? `<p class="hearts-more">and ${board.more} more still safe</p>` : ''}
+    <div class="round-footer">${footer}</div></section>`;
+}
 
-/** Remember the ladder before the reveal so rows can slide to their new rungs. */
-export function rememberLadder(state) {
-  if (state.phase === 'question' && state.knockout) lastOrder = { key: `${state.code}/${state.game}/${state.index}`, ids: state.knockout.survivors.map(row => row.id) };
+/** A phone's own hearts during that scene. */
+export function heartsPhone(state, {footer = ''}) {
+  const lives = state.player?.lives ?? 0;
+  const [verdict, detail] = state.knockedOut ? ['You’re knocked out!', 'Stay and see who wins.']
+    : state.lostLife ? ['You lost a heart', `${lives} ${lives === 1 ? 'heart' : 'hearts'} left`]
+    : state.freeMiss ? ['No heart lost', 'Your phone was away, so that one is free. Next time it counts.']
+    : !lives ? ['Watch the TV', 'You’re out of hearts, but see who’s next.'] : ['You’re safe!', `${lives} ${lives === 1 ? 'heart' : 'hearts'} left`];
+  return `<section class="game-panel hearts-phone" data-went="${state.lostLife ? 'lost' : lives ? 'safe' : 'out'}">${phoneHearts(state)}
+    <h1 role="status"><span class="hearts-hold" aria-hidden="true">Is your heart safe?</span><span class="hearts-told">${verdict}</span></h1>
+    <p class="hearts-told">${detail}</p>${footer}</section>`;
 }
 
 /**
- * Play the round's knockout beats after `delay` (the reveal's drum-roll):
- * hearts shatter, KO'd players get their X and fall to the knocked-out row,
- * survivors climb to their new rungs. Any later re-render shows the result.
+ * Hold the scene for a breath, then break the hearts. Both the TV and the phones run on this clock.
+ * Any later redraw shows the result at once, and so does a screen that asks for less motion.
  */
-export function playKnockout(root, state, { enter, delay = 0, onHit, onKo }) {
-  const panel = root.querySelector('.ko-ladder');
-  if (!panel || !enter || state.phase !== 'reveal' || prefersReducedMotion()) return;
-  const rows = [...panel.querySelectorAll('.ko-rung')];
-  const hits = rows.filter(row => row.hasAttribute('data-lost'));
-  const outs = rows.filter(row => row.hasAttribute('data-out-now'));
-  if (!hits.length && !outs.length) return;
+export function playHearts(root, state, {enter, onHold, onHit, onKo, onSafe}) {
+  const panel = root.querySelector('.hearts-show, .hearts-phone');
+  if (!panel || !enter || state.phase !== 'hearts' || prefersReducedMotion()) return;
   const at = (ms, step) => setTimeout(() => { if (panel.isConnected) step(); }, ms);
-  // Rows start where they stood before this round.
-  const before = lastOrder?.key === `${state.code}/${state.game}/${state.index}` ? lastOrder.ids : null;
-  if (before) rows.forEach((row, index) => {
-    const was = before.indexOf(row.dataset.player);
-    if (was >= 0 && was !== index) row.style.setProperty('--from', was - index);
-  });
-  panel.dataset.koStage = 'ready';
-  // Both counts change only when the knocked-out players actually fall, however many more fell than the ladder shows.
-  const fell = outs.length ? Math.max(outs.length, state.knockout?.outNowCount ?? 0) : 0;
-  const counts = [['[data-ko-count]', fell], ['[data-ko-fallen]', -fell]].map(([selector, change]) => {
-    const element = panel.querySelector(selector);
-    const final = element?.textContent;
-    if (element && fell) element.textContent = Number(final) + change;
-    return [element, final];
-  });
-  hits.forEach((row, i) => at(delay + i * 140, () => {
+  panel.dataset.stage = 'hold';
+  onHold?.();
+  if (panel.classList.contains('hearts-phone')) {
+    at(HOLD, () => { panel.dataset.stage = 'told'; shatterPhoneHeart(root, state); });
+    return;
+  }
+  const hits = [...panel.querySelectorAll('li[data-lost]')], outs = hits.filter(row => row.hasAttribute('data-out-now'));
+  hits.forEach((row, i) => at(HOLD + i * EACH, () => {
     const heart = row.querySelector('[data-heart="breaking"]');
     heart?.classList.add('is-shattering');
     row.classList.add('is-hit');
     if (i === 0) onHit?.();
     at(760, () => heart?.setAttribute('data-heart', 'empty'));
   }));
-  const koAt = delay + hits.length * 140 + 700;
-  if (outs.length) at(koAt, () => { outs.forEach(row => row.classList.add('is-ko')); onKo?.(); });
-  const settleAt = koAt + (outs.length ? 1500 : 150);
-  at(settleAt, () => { outs.forEach(row => row.classList.add('is-gone')); panel.dataset.koStage = 'falling'; for (const [element, final] of counts) if (element) element.textContent = final; });
-  at(settleAt + 550, () => { outs.forEach(row => { row.hidden = true; }); panel.dataset.koStage = 'settle'; });
+  const settled = HOLD + (hits.length ? hits.length * EACH + 500 : 0);
+  if (outs.length) at(settled, () => { outs.forEach(row => row.classList.add('is-ko')); onKo?.(); });
+  at(settled, () => { panel.dataset.stage = 'told'; if (!hits.length) onSafe?.(); });
 }
 
 /** Your pixel hearts on your phone during Knockout. */
 export function phoneHearts(state) {
   const lives = state.player?.lives ?? 0;
-  const lost = Boolean(state.lostLife);
+  // Only the hearts scene breaks one; on the pages after it, it is simply gone.
+  const lost = Boolean(state.lostLife) && state.phase === 'hearts';
   return `<span class="ko-hearts ko-phone-hearts" aria-hidden="true">${[0, 1, 2]
     .map(i => pixelHeart(i < lives ? 'full' : lost && i === lives ? 'breaking' : 'empty')).join('')}</span>`;
 }
 
 /** Break your own heart on your phone (after the reveal beat), with a buzz. */
-export function shatterPhoneHeart(root, state) {
+function shatterPhoneHeart(root, state) {
   if (!state.lostLife || prefersReducedMotion()) return;
   const heart = root.querySelector('.ko-phone-hearts [data-heart="breaking"]');
   if (!heart) return;
-  root.querySelector('.ko-phone-hearts').dataset.koStage = 'ready';
   heart.classList.add('is-shattering');
   // Browsers only allow a buzz after the player has touched the page.
   if (navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(state.knockedOut ? [90, 60, 90, 60, 260] : [70, 40, 120]); } catch {}

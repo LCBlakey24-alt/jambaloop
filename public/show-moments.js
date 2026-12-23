@@ -51,9 +51,16 @@ export function lockRail(s, escape, avatarView) {
 /** Everyone who was right, standing on the winning podium (TV reveal). The names behind the faces are read out below it. */
 export function stageCrowd(s, escape, avatarView, limit = 5) {
   const right = (s.lockIns ?? []).filter(entry => entry.won);
-  if (!right.length) return '';
-  const extra = Math.max(s.lockRight ?? right.length, right.length) - Math.min(right.length, limit);
-  return `<span class="stage-crowd" aria-hidden="true">${right.slice(0, limit).map((entry, order) =>
+  return crowd(right, Math.max(s.lockRight ?? right.length, right.length), escape, avatarView, limit);
+}
+
+/** Knockout's answers page: everyone stands on the answer they picked, right or wrong. */
+export const pickCrowd = (pick, escape, avatarView, limit = 5) => pick ? crowd(pick.people, pick.count, escape, avatarView, limit) : '';
+
+function crowd(people, count, escape, avatarView, limit) {
+  if (!people.length) return '';
+  const extra = count - Math.min(people.length, limit);
+  return `<span class="stage-crowd" aria-hidden="true">${people.slice(0, limit).map((entry, order) =>
     `<span class="stage-man" style="--order:${order}">${avatarView(entry, escape)}</span>`).join('')}${extra > 0 ? `<b class="stage-more">+${extra.toLocaleString()}</b>` : ''}</span>`;
 }
 
@@ -160,10 +167,9 @@ export function reactionFor(s) {
     if (s.total >= 6 && s.index === Math.ceil(s.total / 2)) return 'halfway';
     return undefined;
   }
+  // Knockout calls a knockout while the hearts are up; the answers page after it has its own calls.
+  if (s.phase === 'hearts') return s.hearts?.outNowCount ? s.quickWin ? 'firstround' : 'knockedout' : undefined;
   if (s.phase !== 'reveal' || !Array.isArray(s.lockIns)) return undefined;
-  // Over in three questions: the fastest a Knockout can possibly end.
-  if (s.quickWin) return 'firstround';
-  if (s.knockout?.outNowCount ?? s.knockout?.out?.some(row => row.outNow)) return 'knockedout';
   // Totals come from the server; the list itself only holds recent faces.
   const answered = s.lockCount ?? s.lockIns.length;
   const right = s.lockRight ?? s.lockIns.filter(entry => entry.won).length;

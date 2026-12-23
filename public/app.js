@@ -62,7 +62,7 @@ import {teamPlayModes} from './team-play.js';
 import { avatarView, partyView, showAnswerPage } from './party-views.js';
 import { identityVariables } from './game-identities.js';
 import { loadLiveArt, onStage } from './live-art.js';
-import { bumpCount, clockTension, lockRail, reactionFor, stageCrowd, stageReveal, stageable, updateLockRail } from './show-moments.js';
+import { bumpCount, clockTension, lockRail, reactionFor, stageCrowd, pickCrowd, stageReveal, stageable, updateLockRail } from './show-moments.js';
 import { savedQuizzes } from './custom-quiz.js';
 import { answerGuide, helpTypes, closestStep, RULER_PITCH, createDraft, formatNumber, orderedItems, setEstimatePrecision, specialAnswer, numberWheelRows, estimateRoundStake } from './answer-controls.js';
 import { demoView, explainer, practicePlan, practiceView, samples } from './learning.js';
@@ -127,15 +127,14 @@ const shadeLens = viewCall('shade-view', 'shadeLens');
 const soCloseView = viewCall('so-close-view', 'soCloseView');
 const soCloseRevealView = viewCall('so-close-view', 'soCloseRevealView');
 const soCloseFrame = viewCall('so-close-reveal', 'presentationFrame');
-const knockoutLadder = viewCall('knockout-ladder', 'knockoutLadder');
+const heartsShow = viewCall('knockout-ladder', 'heartsShow');
+const heartsPhone = viewCall('knockout-ladder', 'heartsPhone');
 const phoneHearts = viewCall('knockout-ladder', 'phoneHearts');
 const wheelTurnView = viewCall('wheel-turn-view', 'wheelTurnView');
 /** Effects that also run when the game is not on screen: nothing to do until its module is here. */
 const animateBankChange = (...args) => gameViews.module('bank-view')?.animateBankChange(...args);
 const animateOfferChange = (...args) => gameViews.module('offer-view')?.animateOfferChange(...args);
-const shatterPhoneHeart = (...args) => gameViews.module('knockout-ladder')?.shatterPhoneHeart(...args);
-const playKnockout = (...args) => gameViews.module('knockout-ladder')?.playKnockout(...args);
-const rememberLadder = (...args) => gameViews.module('knockout-ladder')?.rememberLadder(...args);
+const playHearts = (...args) => gameViews.module('knockout-ladder')?.playHearts(...args);
 const animatePotato = (...args) => gameViews.module('potato-stage')?.animatePotato(...args);
 const potatoHeat = (...args) => gameViews.module('potato-stage')?.potatoHeat(...args);
 const thawPotato = (...args) => gameViews.module('potato-stage')?.thawPotato(...args);
@@ -1722,7 +1721,8 @@ function showsScoresEachQuestion(s) {
 }
 
 function nextQuestionLabel(s) {
-  if (s.phase !== 'reveal') return 'Reveal answer';
+  if (s.phase === 'hearts') return 'Show the answers';
+  if (s.phase !== 'reveal') return s.mode === 'knockout' ? 'Check the hearts' : 'Reveal answer';
   if (s.lastTurn) return 'See final results';
   if (s.scoreCheckpointNext) return 'Show leaderboard';
   return s.mode === 'board' ? 'Next turn' : 'Next question';
@@ -1769,6 +1769,7 @@ function phaseCaption(s) {
     waiting: 'Queued to join',
     question: 'Question live',
     reveal: 'Answer revealed',
+    hearts: 'Checking the hearts',
     'score-break': 'Leaderboard checkpoint',
     'party-build': 'Build your track',
     'party-placed': 'Cards revealed on the tracks',
@@ -2065,6 +2066,9 @@ function render(s) {
       ${canControl ? '' : '<p class="status">Stay here if the captain or host starts a rematch.</p>'}</div>`;
   } else if(isEstimateShow(s.mode) && s.phase==='reveal' && s.estimateReveal){
     body=`<div class="game-panel so-close-broadcast"><div class="eyebrow">ROUND ${s.index+1}${s.mode==='wayoff'?` · ${s.stillIn} STILL IN`:` OF ${s.total}`} ${host ? '' : questionLevelBadge(s.question.difficulty)}</div><p class="so-close-reveal-prompt">${controllerOnly?'Round results':escape(s.question.prompt)}</p>${s.wayOut?`<div class="way-out" role="status">${s.wayOut.length?`<strong>WAY OFF!</strong> ${s.wayOut.map(row=>`<span class="way-out-player">${avatarView(row,escape)}${escape(row.name)}</span>`).join('')} ${s.wayOut.length===1?'is':'are'} out.${!host&&s.out?' That includes you.':''}`:`<strong>NOBODY IS OUT</strong> ${s.wayLevel?'Every guess was equally far.':'Not enough guesses to cut anyone.'}`}</div>`:''}${host?freeMissTvNote(s.freeMisses?.map(row=>row.name),escape):s.freeMiss?freeMissPhoneNote():''}<div id="so-close-frame" aria-live="polite"></div>${canControl?`<div class="actions so-close-reveal-actions"><button class="button outline" data-action="estimate-reveal-skip">Skip to results</button><button class="button primary" data-action="advance" hidden>${nextQuestionLabel(s)} ${icons('arrow-right')}</button></div>`:''}</div>`;
+  } else if (s.phase === 'hearts') {
+    const footer = canControl ? `<button class="button primary captain-next" data-action="advance">${nextQuestionLabel(s)} ${icons('arrow-right')}</button>` : '';
+    body = host ? heartsShow(s, {escape, footer}) : heartsPhone(s, {footer});
   } else if (host && s.privateQuestions) {
     const revealed = s.phase === 'reveal';
     timer = !revealed && s.ends ? '<div class="tv-clock"><span class="timer" id="timer"></span><small>TIME LEFT</small></div>' : '';
@@ -2139,12 +2143,12 @@ function render(s) {
       ${isEstimateShow(s.mode) ? soCloseView(question,{draft,selection,revealed,host,disabled:eliminated || sending,closest:s.closest,guesses:s.estimateGuesses},escape) : special ? specialAnswer(question, { draft, selection, revealed, host, disabled: eliminated || sending, closest: s.closest }, escape) : `<div class="answers ${s.question.options.length === 2 ? 'binary-answers' : ''}">${s.question.options.map((option, index) => `<button style="--answer:${colors[index]};--share:${s.breakdown && s.answered ? s.breakdown[index] * 100 / s.answered : 0}%" class="answer ${selection === index ? 'selected' : ''} ${revealed && s.question.correct === index ? 'correct' : ''}"
        data-dim="${revealed ? s.question.correct !== index : !host && selection !== undefined && selection !== index}" data-action="answer" data-option="${index}" ${!host && !revealed && s.removedOptions?.includes(index) ? 'data-removed="true" ' : ''}${host || revealed || locked || sending || eliminated || (!host && s.removedOptions?.includes(index)) ? 'disabled' : ''}>
       <strong>${'ABCD'[index]}</strong><span>${escape(option)}${revealed && s.question.correct === index ? '<b class="answer-tick" aria-hidden="true"> ✓</b>' : ''}</span>
-      ${s.breakdown ? `<small class="answer-count"><b class="vote-share">${s.answered ? Math.round(100 * s.breakdown[index] / s.answered) : 0}%</b><span>${s.breakdown[index]} ${s.breakdown[index] === 1 ? 'vote' : 'votes'}</span></small>` : ''}${host && revealed && s.question.correct === index ? stageCrowd(s, escape, avatarView) : ''}</button>`).join('')}</div>`}${passButton}
+      ${s.breakdown ? `<small class="answer-count"><b class="vote-share">${s.answered ? Math.round(100 * s.breakdown[index] / s.answered) : 0}%</b><span>${s.breakdown[index]} ${s.breakdown[index] === 1 ? 'vote' : 'votes'}</span></small>` : ''}${host && revealed ? s.picks ? pickCrowd(s.picks[index], escape, avatarView) : s.question.correct === index ? stageCrowd(s, escape, avatarView) : '' : ''}</button>`).join('')}</div>`}${passButton}
       ${revealed && s.question.source ? `<a class="question-source" href="${escape(s.question.source)}" target="_blank" rel="noopener noreferrer">Verified answer source</a>` : ''}
        ${host && s.liveGuesses ? '<div class="live-guesses" data-live-guesses aria-label="Guesses, live"></div>' : ''}${host ? '' : checkpointNote(s)}<div class="round-footer">${host || openEstimate ? '' : `<div class="round-status"><p class="status" ${playerFeedback ? '' : 'role="status"'}>${revealed ? revealStatus + (showLiveScores ? ' Total: ' + s.player.score.toLocaleString() + ' pts.' : '') : answerStatus}</p>${revealed && s.player.streak >= 2 ? `<span class="streak-tag">${s.player.streak} in a row</span>` : ''}</div>`}
       ${pauseButton}
       ${canControl ? `<button class="button primary captain-next" data-action="advance">${nextQuestionLabel(s)} ${icons('arrow-right')}</button>` : ''}</div>
-      </div>${host && knockout ? knockoutLadder(s, escape) : ''}${tvRoundHud(s, timer, response, host)}${host ? '</div>' : ''}${revealed && board && showLiveScores ? `<div class="game-panel round-leaders"><h2>Race standings</h2>${teamList(s, ownTeam?.id, true)}</div>` : ''}
+      </div>${tvRoundHud(s, timer, response, host)}${host ? '</div>' : ''}${revealed && board && showLiveScores ? `<div class="game-panel round-leaders"><h2>Race standings</h2>${teamList(s, ownTeam?.id, true)}</div>` : ''}
 `;
   }
   // Let the winner play out in the ring before the next game's controls occupy the TV.
@@ -2225,7 +2229,7 @@ function render(s) {
   const captainSelect = !enter && focused?.matches('#captain-form select') ? focused.value : undefined;
   const writing = !enter && focused?.matches('#bluff-form textarea')
     ? [focused.selectionStart, focused.selectionEnd] : undefined;
-  const showProgress = ['sketch-draw','sketch-reveal','ready', 'rolling', 'question', 'reveal', 'score-break', 'party-build', 'party-placed', 'party-judge', 'party-write', 'party-vote', 'party-reveal', 'spotlight-ready', 'spotlight-expert', 'spotlight-answer', 'spotlight-reveal', 'brain-question', 'brain-reveal', 'top-poll', 'top-guess', 'top-reveal', 'rare-write', 'rare-review', 'rare-reveal'].includes(s.phase) && s.total > 1;
+  const showProgress = ['sketch-draw','sketch-reveal','ready', 'rolling', 'question', 'hearts', 'reveal', 'score-break', 'party-build', 'party-placed', 'party-judge', 'party-write', 'party-vote', 'party-reveal', 'spotlight-ready', 'spotlight-expert', 'spotlight-answer', 'spotlight-reveal', 'brain-question', 'brain-reveal', 'top-poll', 'top-guess', 'top-reveal', 'rare-write', 'rare-review', 'rare-reveal'].includes(s.phase) && s.total > 1;
   const caption = phaseCaption(s);
   const boost = s.boost > 1 && ['ready', 'rolling', 'question', 'reveal'].includes(s.phase)
     ? `<span class="score-boost">${icons('zap')} Double points</span>` : '';
@@ -2323,15 +2327,13 @@ function render(s) {
   const held = stageReveal(app, s, { host, enter, onFlare: verdict => {
     if (host) { if (soundEnabled) { playSfx(sound, 'reveal', { volume: 0.5 }); playSfx(sound, 'correct', { volume: 0.35, at: 0.15 }); hostReaction(s, 1500); } }
     else if (verdict === 'win') celebrate(`${s.code}/${s.game}/${s.index}/round`, { source: app.querySelector('.game'), intensity: .22 });
-    else shatterPhoneHeart(app, s);
   } });
-  // Knockout: hearts shatter and KOs land just after the answer.
-  if (host && s.mode === 'knockout') {
-    playKnockout(app, s, { enter, delay: held + 350,
-      onHit: () => { if (soundEnabled) playChiptune(sound, 'hit'); },
-      onKo: () => { if (soundEnabled) { playChiptune(sound, 'ko'); playSfx(sound, 'bell', { volume: 0.5, at: 0.9 }); } } });
-    rememberLadder(s);
-  } else if (!host && enter && !held && s.phase === 'reveal') shatterPhoneHeart(app, s);
+  // Knockout: a held breath, then the hearts break on the TV and on each phone together. The answers come after.
+  if (s.phase === 'hearts') playHearts(app, s, { enter, ...(host && soundEnabled ? {
+    onHold: () => playSfx(sound, 'drumroll', { volume: 0.5 }),
+    onHit: () => playChiptune(sound, 'hit'),
+    onKo: () => { playChiptune(sound, 'ko'); playSfx(sound, 'bell', { volume: 0.5, at: 0.9 }); hostReaction(s, 1500); },
+    onSafe: () => playSfx(sound, 'correct', { volume: 0.4 }) } : {}) });
   if (host && held && soundEnabled) playSfx(sound, 'drumroll', { volume: 0.45 });
   if (host && enter && soundEnabled && s.phase === 'question') hostReaction(s, 600);
   celebrateMoment(s, host, enter, result, held);

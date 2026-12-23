@@ -9,6 +9,7 @@ import { caughtLast, finishRanks as orderedFinishRanks, placementRanks, survival
 import { potatoCaughtId, potatoContenders, potatoOrder, potatoPlacings } from './potato-results.js';
 import { estimateRevealVersion } from './public/so-close-reveal.js';
 import { estimateStage, clearEstimateTimers, scheduleEstimateStages } from './estimate-reveal.js';
+import { answerPicks, armHearts, clearHearts, heartsBoard, openHearts } from './knockout-hearts.js';
 import { soClosePoints } from './so-close-scoring.js';
 import { estimateFloor, ESTIMATE_LIMIT } from './public/answer-controls.js';
 import { deskAwards } from './awards.js';
@@ -769,6 +770,8 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
   const publicPlayer = ({ rounds, fastest, slowest, misses, comebacks, lifeLostAt, outAt, returning, rightTime, rights, freeMissUsed, freeMissAt, quietQuestions, ...entry }) => phase === 'lobby' && isHost
     ? { ...entry, connected: counts.ids.has(entry.id) } : entry;
   const revealed = phase === 'reveal';
+  // Knockout's hearts come before its answers: who lost one is out from the hearts scene on, the answer only after it.
+  const heartsOut = room.mode === 'knockout' && !waiting && (phase === 'hearts' || revealed);
   const answer = answers.get(key);
   const { correct, ...publicQuestion } = question ?? {};
   const estimateHold = revealed && isEstimateShow(room.mode) ? estimateStage(room) : 'results';
@@ -812,7 +815,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
   const lockCount = showLocks ? lockList.length : undefined;
   const lockRight = showLocks && revealed ? lockList.filter(([, entry]) => entry.won).length : undefined;
   // A free miss shows with the results: the TV names who was away, and each of them is told on their own phone.
-  const freeMissShown = revealed && !holdOutcome && ['knockout', 'wayoff'].includes(room.mode);
+  const freeMissShown = heartsOut || revealed && !holdOutcome && room.mode === 'wayoff';
   const freeMisses = freeMissShown && isHost ? [...players.values()].filter(entry => entry.freeMissAt === index)
     .map(entry => ({ id: entry.id, name: entry.name, avatar: entry.avatar })) : undefined;
   const state = { revision: room.revision, code, category, phase: waiting ? 'waiting' : phase, index, questionVersion: room.questionVersion, total: room.count, seconds, game, opened, ends, answered: answers.size,
@@ -898,14 +901,17 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     remaining: room.mode === 'knockout' && phase !== 'lobby' ? room.remaining : undefined,
     level: room.mode === 'knockout' && phase !== 'lobby' ? knockoutLevel(index) : undefined,
     levelUp: room.mode === 'knockout' && phase === 'question' && index > 0 && index < KNOCKOUT_QUESTIONS && index % KNOCKOUT_PER_LEVEL === 0 ? true : undefined,
-    quickWin: room.mode === 'knockout' && revealed && room.players.size > 2 && index === 2 && room.remaining === 1 ? true : undefined,
+    quickWin: heartsOut && room.players.size > 2 && index === 2 && room.remaining === 1 ? true : undefined,
     decider: room.mode === 'knockout' && phase !== 'lobby' && room.decider ? true : undefined,
     deciderBoard: room.mode === 'knockout' && revealed && isHost ? room.deciderBoard : undefined,
-    knockoutNote: room.mode === 'knockout' && revealed ? room.knockoutNote : undefined,
+    knockoutNote: heartsOut ? room.knockoutNote : undefined,
     knockout: room.mode === 'knockout' && isHost && visible ? knockoutLadder(room, revealed) : undefined,
+    hearts: heartsOut && phase === 'hearts' && isHost ? heartsBoard(room) : undefined,
+    // The TV, once the answer is up: who stood where. Phones are never told what anyone else picked.
+    picks: room.mode === 'knockout' && revealed && isHost && !room.privateQuestions && ['choice', 'boolean'].includes(question?.type) ? answerPicks(room, question.options.length) : undefined,
     // Your own phone only: whether you lost a heart this round (and went out).
-    lostLife: room.mode === 'knockout' && revealed && player?.lifeLostAt === index ? true : undefined,
-    knockedOut: room.mode === 'knockout' && revealed && player?.outAt === index ? true : undefined,
+    lostLife: heartsOut && player?.lifeLostAt === index ? true : undefined,
+    knockedOut: heartsOut && player?.outAt === index ? true : undefined,
     freeMiss: freeMissShown && player?.freeMissAt === index ? true : undefined,
     freeMisses: freeMisses?.length ? freeMisses : undefined,
     rank: player ? finalRanks?.get(player.id) : undefined, selection: answers.get(key)?.option, now: Date.now(),
@@ -1704,11 +1710,20 @@ function reveal(room) {
     room.estimateReveal = { starts: Date.now(), count: room.estimateGuesses.length, version:estimateRevealVersion, skipped: false, before, remainingBefore };
     scheduleEstimateStages(room, publish);
   }
-  room.phase = 'reveal';
+  // Knockout shows the hearts first; the answers follow by themselves, or at the captain's or host's Next.
+  if (room.mode === 'knockout') openHearts(room, showAnswers);
+  else room.phase = 'reveal';
   stopDeadline(room);
   clearTimeout(room.timer);
   clearTimeout(room.autoTimer);
   room.autoTimer = undefined;
+  publish(room);
+}
+
+/** Knockout: the hearts have been seen, so show who picked what and the right answer. */
+function showAnswers(room) {
+  clearHearts(room);
+  room.phase = 'reveal';
   publish(room);
 }
 
@@ -2137,6 +2152,8 @@ app.post('/api/rooms/:code/advance', (req, res) => {
       return res.status(409).json({ error: 'Two players must be connected to start another potato. Waiting for phones to reconnect; press again to end the match instead.' });
   } else if (room.phase === 'question') {
     reveal(room);
+  } else if (room.phase === 'hearts') {
+    showAnswers(room);
   } else if (room.phase === 'reveal' && estimateStage(room) !== 'results') {
     // An early Next (stale client, keyboard shortcut) completes the So Close
     // reveal instead of jumping past it; the following press moves on.
@@ -2951,6 +2968,7 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
   if (room.motion?.ends) room.motion.ends += gap;
   shiftWheel(room, gap);
   if (room.estimateReveal?.starts) room.estimateReveal.starts += gap;
+  if (room.heartsUntil) room.heartsUntil += gap;
   if (room.ceremony?.starts) room.ceremony.starts += gap;
   if (room.replayShow) { room.replayShow.startedAt += gap; room.replayShow.until += gap; }
   // Pinfall Party: a replay or lock-in window part-way through keeps the time it had left, the idle nudge its count.
@@ -2987,6 +3005,7 @@ function resumeTimers(room, now = Date.now()) {
   armWheel(room, wheelHooks, now);
   scheduleReveal(room);
   if (room.phase === 'reveal' && room.estimateReveal && !room.estimateReveal.skipped) scheduleEstimateStages(room, publish);
+  if (room.phase === 'hearts') armHearts(room, showAnswers, now);
   const show = room.replayShow;
   if (show && show.until > now) {
     setTimeout(() => roomTask(room, 'replay end', () => { if (room.replayShow === show) publish(room); }), show.until - now + 50).unref();

@@ -1912,9 +1912,9 @@ function phaseCaption(s) {
     'top-guess': 'Predict the most popular choice',
     'top-reveal': 'Real room vote reveal',
     'debate-first':'Opening pitch', 'debate-second':'Second pitch', 'debate-vote':'Audience ballot', 'debate-reveal':'The verdict',
-    'rare-write': 'Rare Find entries open',
-    'rare-review': 'Host reviewing unusual Rare Find answers',
-    'rare-reveal': 'Real Rare Find answer reveal',
+    'rare-write': 'Write your answer',
+    'rare-review': 'Checking answers',
+    'rare-reveal': 'How rare is it?',
     'party-potato': 'Potato in play',
     'potato-break': s.party?.practice?'Practice potato ended':'Potato caught',
     'shade-clue': 'First word',
@@ -2203,16 +2203,15 @@ function render(s) {
     const needsPath = board && !rolling && boardRequiresChoice(s.boardLength,team.position,team.pathChoice);
     const action = 'Roll the dice';
     const twisting = twistLive(s);
-    const title = board ? `${escape(team.name)}’s turn` : rolling ? 'Dice in motion' : twisting ? 'Bank or ride?' : 'Roll for points';
-    const status = rolling ? (board ? 'Watch the die drop through the tower.' : 'Rolling the dice…')
-      : twisting ? (host ? 'Riders take the roll. Bankers score ×1 whatever it shows.' : 'Choose before the captain rolls.')
+    const title = board ? `${escape(team.name)}’s turn` : twisting ? rolling && !host ? 'Watch the TV!' : 'Bank or ride?' : 'Roll for points';
+    const status = twisting ? '' : rolling ? (board ? 'Watch the die drop through the tower.' : 'Rolling the dice…')
       : board ? needsPath ? (s.playStyle === 'individual' ? 'This piece is on the junction. Choose a lane, then roll.' : 'Your team is on the junction. Choose a lane, then roll.') : 'The die sets the move, base points, and question level. ' + (s.playStyle === 'individual' ? 'Everyone answers' : 'Every team answers') + ' the landing square’s genre.' : 'The dice set the multiplier for everyone’s correct answers.';
     body = `<div class="game-panel turn-panel board-turn">
       ${host ? (board ? boardView(s) : diceView(s)) : ''}
       <div class="turn-copy"><div class="eyebrow">${board ? 'TURN' : 'QUESTION'} ${s.index + 1} OF ${s.total}</div>
         <h1>${title}</h1>
         ${ownTeam && s.playStyle !== 'individual' ? `<p class="your-team" style="--team:${ownTeam.color}">You’re on Team ${ownTeam.name}</p>` : ''}
-        <p role="status" class="turn-status">${status}</p>
+        ${status ? `<p role="status" class="turn-status">${status}</p>` : ''}
         ${board ? teamList(rolling ? { ...s, teams: s.teams.map(entry => entry.id === s.activeTeam ? { ...entry, position: s.motion.from } : entry) } : s, ownTeam?.id) : ''}
         ${rally && !twisting ? '<div class="dice-rules"><span>2–6 <b>×1</b></span><span>7–10 <b>×2</b></span><span>11–12 <b>×3</b></span></div>' : ''}
         ${twistTurnPanel(s, { host })}
@@ -3340,7 +3339,7 @@ function soundMoments(before, next) {
   // Real dice on the table: a shake as the roll starts, then the dice landing.
   if (next.phase === 'rolling' && ['board', 'dice'].includes(next.mode)) {
     playSfx(sound, 'dice-shake', { volume: 0.6 });
-    playSfx(sound, 'dice-throw-' + (1 + next.index % 2), { volume: 0.7, at: next.mode === 'board' ? 2.2 : 0.9 });
+    playSfx(sound, 'dice-throw-' + (1 + next.index % 2), { volume: 0.7, at: next.mode === 'board' ? 2.2 : 1.3 });
   }
   // Cards going down: party answers being turned over.
   if (next.phase === 'party-reveal' && ['cards', 'punchline'].includes(next.mode)) playSfx(sound, 'card-slide', { volume: 0.6 });

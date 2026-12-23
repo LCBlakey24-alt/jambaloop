@@ -6,6 +6,7 @@ import { avatarView } from './party-views.js';
 import { face } from './player-face.js';
 import { teamScoreboard } from './game-views.js';
 import { tvStepNote } from './captain-controls.js';
+import { RARE_SHOWN } from './rare-reveal.js';
 // A decorative seal from the original vault set. It is identical for every topic.
 const vaultSeal = '<span class="rare-vault-seal" aria-hidden="true"></span>';
 
@@ -24,43 +25,58 @@ function cabinet(s, escape) {
 }
 
 function rarityReason(group, panelSize) {
-  if (!panelSize) return group.count === 1 ? 'Only one player chose this' : `${group.count} players chose this`;
+  if (!panelSize) return group.count === 1 ? 'Nobody else chose this' : `${group.count} players chose this`;
   const mentions = Number.isInteger(group.mentions)
     ? `${group.mentions} of ${panelSize} panellists named this`
     : `Outside the panel list · ${group.basePoints} base points`;
   return group.matchPenalty ? `${mentions} · Shared answer −${group.matchPenalty}` : mentions;
 }
 
-function revealRows(p,escape){
- const groups=p.results?.groups||[];
- const invalid=p.results?.invalid||[];
- return `<div class="rare-reveal-rows" role="list" aria-label="Actual answers and how often each was given">
-   ${groups.length?groups.map(group=>`<article class="rare-answer-row" role="listitem">
-     ${vaultSeal}
-     <div class="rare-answer-name"><strong>${escape(group.answer)}</strong>
-       <span class="rare-score-reason">${rarityReason(group,p.panelSize)}</span>
-       <span>${group.members.map(member=>face(member)+escape(member.name)).join(' · ')}${group.reviewed?' · Host-approved':''}</span></div>
-     <div class="rare-answer-score"><strong>+${group.points}</strong><span>POINTS EACH</span></div>
-   </article>`).join(''):'<p class="rare-muted">No valid answers submitted this round.</p>'}
-   ${invalid.length?`<div class="rare-invalid-list"><strong>Unaccepted entries · 0 points</strong>
-     ${invalid.map(entry=>`<p>${escape(entry.name)}: ${escape(entry.answer)}</p>`).join('')}</div>`:''}
- </div>`;
+const listed=(names,limit)=>names.length<=limit?names.join(', '):`${names.slice(0,limit-1).join(', ')} and ${names.length-limit+1} more`;
+
+/**
+ * The TV's reveal: a step for every answer, the most common on the left and the rarest, tallest, on the right. A step
+ * whose answer is still to come is a closed drawer, so nothing moves when it opens (rare-reveal.js has the timing).
+ */
+function revealSteps(p,escape){
+ const {groups=[],invalid=[],sealed=0,responded=0}=p.results??{};
+ const staging=p.showing==='some';
+ // A closed drawer says only that an answer is coming.
+ const steps=[...groups.slice(0,RARE_SHOWN-sealed)].reverse();
+ const others=groups.slice(RARE_SHOWN-sealed);
+ const total=steps.length+sealed, best=groups[0]?.points??0;
+ const rung=index=>total>1?index/(total-1):1;
+ const step=(group,index)=>`<li class="rare-answer-row${!staging&&group.points===best?' is-rarest':''}" data-key="rare-${escape(group.answer)}" style="--rung:${rung(index).toFixed(3)}">
+     <span class="rare-faces" aria-hidden="true">${group.members.slice(0,3).map(member=>face(member)).join('')}</span>
+     <strong class="rare-answer-name${group.answer.length>16?' is-long':''}">${escape(group.answer)}</strong>
+     <span class="rare-answer-who">${total>6&&group.members.length>1?`${group.members.length} players`:escape(listed(group.members.map(member=>member.name),3))}</span>
+     <span class="rare-score-reason">${rarityReason(group,p.panelSize)}</span>
+     <b class="rare-answer-score">+${group.points}</b>
+   </li>`;
+ const drawer=index=>`<li class="rare-drawer" style="--rung:${rung(index).toFixed(3)}" aria-hidden="true"><i>?</i></li>`;
+ const notes=[
+   others.length?`${others.length} more ${others.length===1?'answer':'answers'} from ${others.reduce((sum,group)=>sum+group.members.length,0)} players`:'',
+   !staging&&invalid.length?`Not accepted: ${escape(listed(invalid.map(entry=>`${entry.answer} (${entry.name})`),3))}`:'',
+ ].filter(Boolean);
+ return `${total?`<ol class="rare-reveal-rows${total>6?' is-crowd':''}" style="--steps:${total}" aria-label="The answers, most common first">${steps.map(step).join('')}${Array.from({length:sealed},(_,index)=>drawer(steps.length+index)).join('')}</ol>`
+   :`<p class="rare-muted">${responded?'No answer counted this round.':'Nobody answered this round.'}</p>`}
+   <p class="rare-note"${notes.length?'':' hidden'}>${notes.join(' · ')}</p>`;
 }
 function reviewQueue(p,escape){
  const rows=p.reviews||[];
- return `<section class="rare-review-area"><h2>${vaultSeal}Host answer review</h2>
-  <p>These answers are not recognised by the curated list. Approve only if they genuinely fit this specific question. Your decisions are recorded. ${p.reviewSource?`<a class="rare-review-source" href="${escape(p.reviewSource)}" target="_blank" rel="noopener noreferrer">Open the topic reference</a>`:'No external reference is attached for this topic; verify unfamiliar answers before accepting.'}</p>
+ return `<section class="rare-review-area"><h2>${vaultSeal}Do these count?</h2>
+  <p>They aren’t on our list. Accept any that fit the question. ${p.reviewSource?`<a class="rare-review-source" href="${escape(p.reviewSource)}" target="_blank" rel="noopener noreferrer">Open the reference</a>`:'There’s no reference for this one, so check first.'}</p>
   <div class="rare-review-list">${rows.map(row=>`<article class="rare-review-row">
-   <div><strong>${escape(row.answer)}</strong><small>${row.count} ${row.count===1?'entry':'entries'} · ${row.decision?(row.decision==='approve'?'Accepted':'Rejected'):'Review required'}</small></div>
+   <div><strong>${escape(row.answer)}</strong><small>${row.count} ${row.count===1?'entry':'entries'} · ${row.decision?(row.decision==='approve'?'Accepted':'Rejected'):'Your call'}</small></div>
    <div class="rare-review-buttons">
      <select aria-label="Match ${escape(row.answer)} to an accepted answer" data-review-select="${escape(row.token)}">
-       <option value="" ${!row.canonical?'selected':''}>Accept as another valid answer</option>
+       <option value="" ${!row.canonical?'selected':''}>Count as a new answer</option>
        ${p.answerChoices.map(choice=>`<option value="${escape(choice)}" ${row.canonical===choice?'selected':''}>Match: ${escape(choice)}</option>`).join('')}
      </select>
      <button type="button" class="button outline small" data-action="rare-review-approve" data-review-token="${escape(row.token)}" aria-pressed="${row.decision==='approve'}">Accept</button>
      <button type="button" class="button outline small" data-action="rare-review-reject" data-review-token="${escape(row.token)}" aria-pressed="${row.decision==='reject'}">Reject</button>
    </div></article>`).join('')}</div>
-  <p class="rare-review-footnote">${p.remaining} ${p.remaining===1?'answer still needs':'answers still need'} a decision.</p>
+  <p class="rare-review-footnote">${p.remaining?`${p.remaining} to decide`:'All decided'}</p>
   </section>`;
 }
 function finalRows(s,escape,host){
@@ -116,17 +132,21 @@ export function rareFindView(s,{host,canControl,escape,icons,reply}){
       <strong>Answers are being checked</strong><p>The TV host is reviewing unusual answers before the scores appear.</p>
       ${canControl?`<p class="captain-tv-step" role="note">${escape(tvStepNote('rare',phase))}</p>`:''}</div>`;
     if(host)footer=`<div class="rare-footer"><button type="button" class="button primary" data-action="advance" ${p.remaining?'disabled':''}>
-      ${p.remaining?'Review all answers to continue':'Reveal real answers and points'} ${icons('arrow-right')}</button></div>`;
+      ${p.remaining?'Decide on every answer first':'Show the answers'} ${icons('arrow-right')}</button></div>`;
   }else if(reveal){
-    if(host) body=`<div class="rare-reveal-head"><strong>${p.results.valid} valid responses</strong><span>${p.results.responded} submitted · ${p.results.invalidCount} unaccepted</span></div>`+revealRows(p,escape)+
-      (p.source?`<p class="rare-source"><a href="${escape(p.source)}" target="_blank" rel="noopener noreferrer">${p.panelSize?'Panel data · Banks &amp; Connell':'Review reference source'}</a></p>`:'');
-    else {
+    const staging=p.showing==='some';
+    if(host)body=revealSteps(p,escape)
+      +(p.source?`<p class="rare-source"><a href="${escape(p.source)}" target="_blank" rel="noopener noreferrer">${p.panelSize?'Panel data · Banks &amp; Connell':'Review reference source'}</a></p>`:'');
+    else if(p.earned===undefined){
+      // Its own answer has not come up on the TV yet, so this phone says nothing about it.
+      body=`<div class="rare-locked rare-receipt" role="status">${vaultSeal}<strong>${p.answered?'How rare is yours?':'No answer this time'}</strong>${p.answered?`<span>${escape(p.ownAnswer)}</span>`:''}<p>Watch the TV.</p></div>`;
+    }else{
       const ownGroup=p.results.groups.find(group=>group.members.some(member=>member.id===s.player?.id));
-      const reason=ownGroup?rarityReason(ownGroup,p.panelSize):p.answered?'Answer not accepted.':'Round closed.';
-      body=`<div class="rare-locked rare-receipt rare-result" role="status">${vaultSeal}<span>${escape(p.ownAnswer||'No answer submitted')}</span><strong>+${p.earned} pts</strong><p>${reason}</p></div>`;
+      const reason=ownGroup?rarityReason(ownGroup,p.panelSize):p.answered?'That one didn’t count.':'You didn’t answer this one.';
+      body=`<div class="rare-locked rare-receipt rare-result" role="status">${vaultSeal}<span>${escape(p.ownAnswer||'No answer')}</span><strong>+${p.earned} pts</strong><p>${reason}</p></div>`;
     }
-    if(canControl)footer=`<div class="rare-footer"><button type="button" class="button primary" data-action="advance">
-      ${s.index+1<s.total?'Next rarity round':'Show final standings'} ${icons('arrow-right')}</button></div>`;
+    if(canControl)footer=`<div class="rare-footer"><button type="button" class="button ${staging?'outline':'primary'}" data-action="advance">
+      ${staging?'Show them all':(s.index+1<s.total?'Next round':'Show final standings')+' '+icons('arrow-right')}</button></div>`;
   }
   const team=s.teams?.find(entry=>entry.id===s.player?.team);
   const phonePrompt=write&&!p.answered?`<div class="rare-prompt">${team?`<span class="rare-eyebrow">Team ${escape(team.name)}</span>`:''}${questionLevelBadge(p.difficulty)}<h1>${escape(p.prompt)}</h1></div>`:'';

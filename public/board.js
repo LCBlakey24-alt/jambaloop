@@ -1,7 +1,7 @@
 import { boardPath, boardFork, boardIsCorner, boardCornerPower, boardPowers, pieceOffset } from './board-route.js';
 import { curvedLayout, TILE_TOP } from './board-layout.js';
 import * as THREE from '/vendor/three.module.js';
-import { boardRollDuration, categories } from './game-config.js';
+import { boardRollDuration, diceRollDuration, categories } from './game-config.js';
 import { tableSurface, towerDieScale, towerExit, towerImpacts, towerOrigin, towerPose, towerRamps, towerSettle } from './tower-motion.js';
 import { boardPrint, brushedMetal, checkerFace, coated, dieFace, tileCard, tileDisc, tileFace, woodMaterial } from './table-materials.js';
 import { identityOf } from './game-identities.js';
@@ -852,7 +852,7 @@ export function mountTable(container, state, duration, onImpact) {
   function setRoll(next, remaining) {
     game = next;
     rolling = next.phase === 'rolling' && remaining > 0;
-    rollDuration = next.motion?.duration ?? (rally ? 2600 : boardRollDuration);
+    rollDuration = next.motion?.duration ?? (rally ? diceRollDuration : boardRollDuration);
     initialProgress = rolling ? THREE.MathUtils.clamp(1 - remaining / rollDuration, 0, 1) : 1;
     lastProgress = initialProgress;
     const values = rally ? next.motion?.dice ?? [1, 6] : [next.motion?.die ?? 1];

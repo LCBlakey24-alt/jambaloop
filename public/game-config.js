@@ -396,6 +396,8 @@ export const capacityError = (mode, playStyle, players) => {
     : `${name} supports up to ${limit} players; this room has ${players}. Choose another game or a smaller group.`;
 };
 export const boardRollDuration = 5400;
+// Dice Rally: the dice tumble, land, and stay up long enough to read what they pay.
+export const diceRollDuration = 4600;
 
 // Owner, 22 December 2026 (evening): only the question games are open. Games built on written prompts wait until the
 // owner has gone through the prompts; 3D games wait because they slow the TV down; card, bluffing and drawing games

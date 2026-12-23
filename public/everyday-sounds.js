@@ -115,6 +115,12 @@ function stepMoments(before, next) {
   if (next.mode === 'catchup' && next.phase === 'catch-leg') return party?.step > was?.step && party.last ? party.last.correct ? [['right', 0], ['points', .15]] : [['wrong', 0]] : [];
   if (next.phase === 'party-placed') return party?.showing !== was?.showing ? [['place', 0]] : [];
   if (next.phase === 'party-build' && party?.step !== was?.step) return [['question', 0]];
+  // Rare Find: a tap for each answer as it comes up, and the verdict with the last of them, the rarest.
+  if (next.phase === 'rare-reveal') {
+    const up = s => (s.party?.results?.groups ?? []).length;
+    if (party?.showing === 'some') return up(next) > up(before) ? [[party.results.sealed ? 'place' : 'reveal', 0]] : [];
+    return was?.showing === 'some' ? [[party.results?.valid ? 'right' : 'wrong', 0], ...(party.results?.valid ? [['points', .3]] : [])] : [];
+  }
   if (next.phase === 'rare-review') return party?.remaining < was?.remaining ? [['review', 0]] : [];
   if (next.phase === 'edge-drop' && party?.dropper?.id !== was?.dropper?.id) return [['turn', 0]];
   // So Close and Way Off: the results follow the answer within the same stage; who is out drops in after the winner.
@@ -127,6 +133,8 @@ function stepMoments(before, next) {
 
 /** The answer in a party game: it is up as the page turns, so the build-up is short and the rest follows it. */
 function resultMoments(before, next) {
+  // Rare Find's answers come up one by one: here only the build-up (stepMoments has the rest).
+  if (next.phase === 'rare-reveal' && next.party?.showing === 'some') return [['rise', 0]];
   const party = next.party ?? {}, went = resultWent(next), owed = [['rise', 0], ['reveal', .4]];
   if (went !== undefined) owed.push([went ? 'right' : 'wrong', .6]);
   const scored = next.phase === 'party-reveal' ? next.mode === 'tracks' : went;
@@ -173,7 +181,8 @@ export function momentsOf(before, next, { staged = false, ceremony = false, stil
   if (results.has(next.phase)) return [...owed, ...resultMoments(before, next)];
   if (next.phase === 'edge-watch') return [['place', 0], ...watchMoments(next.party?.replay)];
   if (next.phase === 'party-placed') return [...owed, ['place', .15]];
-  if (next.phase === 'rolling') return [];
+  // Dice Rally: once the dice have landed, what they pay the riders.
+  if (next.phase === 'rolling') return next.motion?.ride === undefined ? [] : [[next.motion.ride ? 'twist' : 'out', 1.9]];
   const final = lastRound(next) && !lastRound(before);
   const newRound = round !== oldRound || before.index !== next.index;
   if (rounds.test(next.phase)) {

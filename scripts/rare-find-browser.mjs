@@ -199,8 +199,22 @@ try{
         await host.locator('.rare-footer [data-action="advance"]:not(:disabled)').click();
       }
       await host.locator('.rare-game[data-rare-phase="rare-reveal"]').waitFor({timeout:15000});
-      assert.ok((await state()).party.results);
-      assert.equal((await state()).party.results.responded,3);
+      // The answers come up one at a time, and the scores wait for the last of them.
+      const opening=await state();
+      assert.equal(opening.party.results.responded,3);
+      if(opening.party.showing==='some'){
+        assert.ok(opening.party.results.sealed>0,'the reveal starts with drawers still shut');
+        assert.equal(await host.locator('.rare-drawer').count()+await host.locator('.rare-answer-row').count(),opening.party.results.sealed+opening.party.results.groups.length);
+        await fit(host,width,height,'Rare Find reveal, first drawers '+round);
+      }
+      if(round===1){
+        // The captain or the host can have them all at once; the same button only then moves on.
+        await host.locator('.rare-footer [data-action="advance"]',{hasText:'Show them all'}).click();
+      }
+      await host.locator('.rare-footer [data-action="advance"]',{hasText:/Next round|final standings/}).waitFor({timeout:25000});
+      assert.equal((await state()).phase,'rare-reveal');
+      assert.equal((await state()).party.showing,'all');
+      assert.equal(await host.locator('.rare-drawer').count(),0);
       await fit(host,width,height,'Rare Find reveal '+round);
       await phone.locator('.rare-game[data-rare-phase="rare-reveal"] .rare-locked').waitFor();
       assert.equal(await phone.locator('.rare-reveal-rows').count(),0);

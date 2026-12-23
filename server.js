@@ -29,6 +29,7 @@ import { partyModes, startParty, advanceParty, advancePartyWhenReady, expirePart
 import { seatCatchUpArrival } from './catch-up.js';
 import { controlPunchlineShow } from './social-games.js';
 import { armForkReveal } from './fork-game.js';
+import { armRare, rareShowing } from './rare-find.js';
 import { KEEP_MAX_AGE_MS, keepRoom, openKept, sealingKey } from './room-handover.js';
 import {startBank, submitBank, advanceBank, passBank, publicBank} from './bank-room.js';
 import {startStrike, submitStrike, advanceStrike, strikeAbsent, publicStrike, armStrike, clearStrikeTimers, strikeRanks, strikeOrder, strikeStartIssue, shiftStrikeClocks} from './strike-room.js';
@@ -69,7 +70,7 @@ import { boardQuestion, specialistLevelQuestion, makeQuestions, makeRaceQuestion
 import { soCloseSourceFor } from './so-close-bank.js';
 import {triviaFactId, rememberTriviaFact} from './related-trivia-facts.js';
 import {questionHistoryLimit, validQuestionHistoryId} from './public/question-history.js';
-import { isOpenGame, marbleRaceCapacity, relicBattles, cardTableModes, isEstimateShow, maximumTeams, afterHoursModes, modes, themes, isQuestionFormat, formatTypes, difficulties, teams, socialModes, minimumPlayers, boardRollDuration, defaultTheme, fixedQuestionModes, questionCounts, wheelCategories, scoreIntervals, supportsScoreCheckpoints, maximumPlayers, capacityError } from './public/game-config.js';
+import { isOpenGame, marbleRaceCapacity, relicBattles, cardTableModes, isEstimateShow, maximumTeams, afterHoursModes, modes, themes, isQuestionFormat, formatTypes, difficulties, teams, socialModes, minimumPlayers, boardRollDuration, diceRollDuration, defaultTheme, fixedQuestionModes, questionCounts, wheelCategories, scoreIntervals, supportsScoreCheckpoints, maximumPlayers, capacityError } from './public/game-config.js';
 
 const gzipJSON = promisify(gzip);
 const app = express();
@@ -2073,7 +2074,7 @@ function rollTurn(room, key, body) {
     const types = formatTypes(room.format);
     room.questions.push(boardQuestion(room.motion.category, types[room.index % types.length], room.motion.difficulty, room.seen));
   }
-  return startRolling(room, { duration: room.mode === 'board' ? boardRollDuration : 2600 });
+  return startRolling(room, { duration: room.mode === 'board' ? boardRollDuration : diceRollDuration });
 }
 
 function startRolling(room, timing) {
@@ -2175,6 +2176,8 @@ app.post('/api/rooms/:code/advance', (req, res) => {
   if(req.body?.clockVersion!==undefined && req.body.clockVersion!==room.clockVersion)return res.sendStatus(204);
   // Fork in the Tracks shows one new prompt at a time: a second tap on Track A's must not skip Track B's.
   if(room.mode==='tracks' && req.body?.showing!==undefined && req.body.showing!==room.party?.showing)return res.sendStatus(204);
+  // Rare Find: a "show them all" that lands just after the last answer came up must not skip the results.
+  if(room.mode==='rare' && req.body?.showing==='some' && rareShowing(room)!=='some')return res.sendStatus(204);
   // The captain's phone is the remote control: it moves every step on that the TV can, except the few
   // listed in public/captain-controls.js. Checked after the stale-request guard above, so a tap that
   // arrives just after the game has moved on into one of those steps is ignored, not refused.
@@ -2996,6 +2999,7 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
   shiftWheel(room, gap);
   if (room.estimateReveal?.starts) room.estimateReveal.starts += gap;
   if (room.heartsUntil) room.heartsUntil += gap;
+  if (room.mode === 'rare' && room.party?.reveal?.starts) room.party.reveal.starts += gap;
   if (room.ceremony?.starts) room.ceremony.starts += gap;
   if (room.replayShow) { room.replayShow.startedAt += gap; room.replayShow.until += gap; }
   // Pinfall Party: a replay or lock-in window part-way through keeps the time it had left, the idle nudge its count.
@@ -3041,6 +3045,7 @@ function resumeTimers(room, now = Date.now()) {
     setTimeout(() => roomTask(room, 'replay end', () => { if (room.replayShow === show) publish(room); }), show.until - now + 50).unref();
   }
   if (room.mode === 'tracks') armForkReveal(room, publish);
+  armRare(room, publish);
   armBluffUnmask(room, publish);
   planComputers(room, computerHooks, now);
   // Pinfall Party: a replay part-way through ends on time, and the idle nudge still comes (strike-room.js).

@@ -64,7 +64,7 @@ try {
     await bo.locator('[data-action="dice-choice"][data-choice="bank"]').tap();
     await ada.locator('.ride-option.is-ride[aria-pressed="true"]').waitFor();
     await bo.locator('.ride-option.is-bank[aria-pressed="true"]').waitFor();
-    await tv.locator('.ride-count', { hasText: '2 players have chosen' }).waitFor();
+    await tv.locator('.ride-count', { hasText: '2 of 3 have chosen' }).waitFor();
     const tvText = await tv.locator('.game').innerText();
     assert.doesNotMatch(tvText, /Ada (rides|is riding)|Bo (banks|banked)/, 'the TV never says who chose what');
     assert.doesNotMatch(await bo.locator('.game').innerText(), /riding/i, 'Bo cannot see Ada’s choice');
@@ -74,7 +74,16 @@ try {
       await ada.screenshot({ path: `${shots}/dice-ride-captain-choice-320.png` });
       await cy.screenshot({ path: `${shots}/dice-ride-choice-landscape-844.png` });
     }
+    assert.equal(await tv.locator('.ride-podium').count(), 2, 'Bank and Ride stand either side of the dice');
+    assert.equal(await tv.locator('.ride-podium li.is-rolled').count(), 0);
     await ada.locator('[data-action="roll"]').tap();
+    await tv.locator('.game[data-phase="rolling"]').waitFor({ timeout: 15000 });
+    const roll = (await call('/' + code, host)).motion;
+    assert.equal(await tv.locator('.ride-podium li.is-rolled b').innerText(), '×' + roll.ride, 'the line the dice landed on lights up');
+    assert.match(await tv.locator('.ride-landed').innerText(), new RegExp('^' + roll.sum + ': ' + (roll.ride ? 'riders score ×' + roll.ride : 'riders bust')));
+    assert.match(await ada.locator('.ride-option.is-locked').innerText(), /You’re riding/);
+    assert.match(await cy.locator('.ride-option.is-locked').innerText(), /You banked/, 'no choice means bank');
+    if (round === 0) await tv.screenshot({ path: `${shots}/dice-ride-tv-rolled-1280.png` });
     await Promise.all([tv, ada, bo, cy].map(page => phase(page, 'question')));
     state = await call('/' + code, host);
     const ride = state.motion.ride;

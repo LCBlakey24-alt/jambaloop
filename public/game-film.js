@@ -1,7 +1,7 @@
-import { hasFilm } from './game-media.js';
+import { hasFilm } from './film-list.js';
 import {attachFilmPicture} from './film-picture.js';
 import { assetUrl } from './asset-url.js';
-export { hasFilm } from './game-media.js';
+export { hasFilm } from './film-list.js';
 export {enhanceFilmPlayers} from './film-picture.js';
 
 // Only trusted catalogue IDs and titles are passed in by the guide and game setup.

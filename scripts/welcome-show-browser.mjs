@@ -1,3 +1,5 @@
+// The voices are off since 23 December 2026 (owner: no voice-overs), so this check has nothing to hear and is out of the
+// browser workflow. It is for when voicesOn in public/voices.js is true again. sound-check-browser.mjs checks the sound.
 // The Jambaloop welcome: Max and Poppy's animated opener on the TV.
 // 1. New players: it plays; the captain can skip from their phone (a quip, then off).
 // 2. It plays once per room, can be replayed, and steps aside when the captain browses.

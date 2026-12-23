@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, statSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {filmModeIds} from '../public/game-media.js';
+import {filmModeIds} from '../public/film-list.js';
 import {filmPictures} from '../public/film-picture-manifest.js';
 import {duoRecordings} from '../public/duo-recordings.js';
 import {withdrawnFilmCaptions} from '../public/outdated-recordings.js';

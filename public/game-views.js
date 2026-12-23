@@ -217,12 +217,12 @@ function readyLine(state, escape, readyText) {
  * who is still to come and starts. How to play and the captain's player list are pages of their own on this screen,
  * so nothing opens downwards past the edge of the phone.
  */
-function phoneLobby(state, { page, escape, icons, game, start, steps, contentNotes, briefing, twistRules, customContinuation, minimum, canControl, inCup, peopleHere, readyText, modeName }) {
+function phoneLobby(state, { page, escape, icons, game, start, steps, contentNotes, twistRules, customContinuation, minimum, canControl, inCup, peopleHere, readyText, modeName }) {
   const done = '<button type="button" class="button primary hand-done" data-action="lobby-page">Done</button>';
   if (page === 'how' && steps.length) return `<section class="game-panel hand-lobby" data-page="how"><h2>How to play</h2>
     <ol class="hand-steps">${steps.map(step => `<li>${escape(step)}</li>`).join('')}</ol>
     ${contentNotes ? `<p class="phone-content-notes">${contentNotes}</p>` : ''}
-    ${state.isCaptain && !state.briefing ? '<button type="button" class="button outline" data-action="guide-play">Show the guide on the TV</button>' : ''}${done}</section>`;
+    ${done}</section>`;
   if (page === 'players' && canControl) return `<section class="game-panel hand-lobby" data-page="players"><h2>Players</h2>
     ${inCup ? '' : computerPlayersView(state, { escape, modeName })}${awaySeatsView(state, { escape })}
     ${state.captainChoices?.length ? `<p class="hand-pass">You are the captain. ${captainPassButton(state)}</p>` : ''}${done}</section>`;
@@ -236,7 +236,6 @@ function phoneLobby(state, { page, escape, icons, game, start, steps, contentNot
     twistRules ? `<span class="twist-rules-note">${escape(twistRules)}</span>` : ''].join('');
   return `<section class="game-panel hand-lobby" data-page="ready">
     <h2 class="hand-you">${avatarView(state.player, escape)}<span>${escape(state.player.name)}${state.isCaptain ? '<small>★ You’re the captain</small>' : ''}</span></h2>
-    ${briefing}
     <div class="hand-game"><strong>${game}</strong><span class="lobby-settings-line">${escape(settingsLine(state))}</span>
       ${state.afterDark ? '<span class="lobby-after-dark">After Hours · adults only (18+)</span>' : ''}${notes}</div>
     ${settingUpNote(state, state.isCaptain ? 'captain' : undefined, escape)}
@@ -246,6 +245,10 @@ function phoneLobby(state, { page, escape, icons, game, start, steps, contentNot
     ${tools ? `<div class="hand-tools">${tools}</div>` : ''}
     <div class="room-install-offer" data-install-slot hidden></div></section>`;
 }
+
+/** The chosen game's written steps, for the rules this room plays. */
+export const lobbySteps = state => twistModes.includes(state.mode) && !usesTwists(state.mode, state.classicRules) ? [...classicSteps[state.mode]]
+  : findsSymbols(state) ? findSymbolSteps : launcherSteps(state.mode);
 
 /** One line on how the chosen game is played, for the rules this room uses. */
 const howLine = (state, steps) => findsSymbols(state) || twistModes.includes(state.mode) && !usesTwists(state.mode, state.classicRules) || state.quizTitle
@@ -290,10 +293,7 @@ function readyTv(state, { escape, icons, game, start, steps, minimum, inCup, peo
 export function lobbyView(state, { host, escape, icons, modeName, page = '' }) {
   const canControl = host || state.isCaptain;
   const inCup = state.cup?.status === 'active';
-  const help = state.quizTitle || !host ? '' : `<button class="button outline" data-action="guide-play">${icons('play')} How to play</button>`;
-  // While the hosts explain the game on the TV, phones say so and the captain can skip.
-  const briefing = state.briefing && !host ? `<div class="guide-phone-note" role="status"><p><strong>Look at the TV.</strong> How to play is on the big screen.</p>
-    ${state.isCaptain ? '<button type="button" class="button outline" data-action="guide-skip">Skip · we know this one</button>' : ''}</div>` : '';
+  const help = state.quizTitle || !host ? '' : `<button class="button outline" data-action="help" data-mode="${state.mode}">${icons('circle-help')} How to play</button>`;
   const minimum = requiredPlayers(state.mode,state.playStyle,state.teamCount,minimumPlayers(state.mode));
   const start = `<button class="button primary" data-action="advance" ${state.connected < minimum || isComingSoon(state.mode) ? 'disabled' : ''}>${isComingSoon(state.mode) ? 'Coming Soon' : 'Start ' + gameNoun(state.mode) + ' ' + icons('play')}</button>`;
   // Practice only where it fits the game: its own walk-through, or the answer types this room asks.
@@ -338,13 +338,13 @@ export function lobbyView(state, { host, escape, icons, modeName, page = '' }) {
   const peopleHere = Math.max(0, (state.connected ?? 0) - computerCount);
   const readyCount = Math.max(0, (state.readyCount ?? 0) - computerCount);
   const readyText = `${readyCount} of ${peopleHere} ready`;
-  const steps = twistModes.includes(state.mode) && !usesTwists(state.mode, state.classicRules) ? [...classicSteps[state.mode]] : findsSymbols(state) ? findSymbolSteps : launcherSteps(state.mode);
+  const steps = lobbySteps(state);
   // Keep the instructions optional: returning players can simply press Ready.
   const contentNotes = [
     !findsSymbols(state) && asksFacts(state.mode) && !state.quizTitle ? `<span class="facts-checked">${factsCheckedLabel()}</span>` : '',
     contentUpdate ? `<span class="content-updated">${contentUpdate}</span>` : '',
   ].filter(Boolean).join('');
-  if (!host) return phoneLobby(state, { page, escape, icons, game, start, steps, contentNotes, briefing, twistRules, customContinuation, minimum, canControl, inCup, peopleHere, readyText, modeName });
+  if (!host) return phoneLobby(state, { page, escape, icons, game, start, steps, contentNotes, twistRules, customContinuation, minimum, canControl, inCup, peopleHere, readyText, modeName });
 
   if (page !== 'more') return readyTv(state, { escape, icons, game, start, steps, minimum, inCup, peopleHere, readyText,
     capacity: escape(capacityError(state.mode, state.playStyle, state.playerCount ?? 0) || '') });

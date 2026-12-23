@@ -1,3 +1,5 @@
+// The films are not used since 23 December 2026 (owner: no explanation videos), so this check has nothing to open and is
+// out of the browser workflow. It is kept for the day they come back. site-guide-browser.mjs checks the written steps.
 // The per-game "how to play" guide.
 // 1. Start the party, pick a game: the guide plays on the TV, phones say so.
 // 2. The captain skips it from their phone; it can be replayed from the lobby.

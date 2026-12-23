@@ -10,7 +10,7 @@ import { explainer } from '../public/learning.js';
 import { narration } from '../public/narration-scripts.js';
 import { gameGuides } from '../public/guide-scripts.js';
 import { duoIntros, spoken } from '../public/duo-intros.js';
-import { hasFilm } from '../public/game-media.js';
+import { hasFilm } from '../public/film-list.js';
 import { lobbyView } from '../public/game-views.js';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');

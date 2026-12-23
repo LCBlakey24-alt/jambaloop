@@ -38,10 +38,12 @@ export function stingView(kind, mode, finalLabel = 'Final round', strapOverride)
 
 /** Play a sting once per game; returns true when one starts. */
 export function playSting(kind, s, { reducedMotion, onStart } = {}) {
-  if (!kind || reducedMotion) return false;
+  if (!kind) return false;
   const key = `${s.code}/${s.game}/${kind}`;
   if (played.has(key)) return false;
   played.add(key);
+  // Less motion is not less sound: the card stays away and its sting still plays.
+  if (reducedMotion) { onStart?.(); return false; }
   document.querySelector('.show-sting')?.remove();
   const holder = document.createElement('div');
   const finalLabel = ['question', 'ready'].includes(s.phase) && s.mode !== 'board' ? 'Final question' : 'Final round';

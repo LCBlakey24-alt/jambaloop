@@ -1,71 +1,136 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { answersIn, clockTick, everydaySfx, everydaySounds, pressSound, resultWent } from '../public/everyday-sounds.js';
+import { readFileSync } from 'node:fs';
+import { answersIn, clockTick, everydaySounds, momentsOf, pressMoment, resultWent, verdictMoments } from '../public/everyday-sounds.js';
 
 const names = owed => owed.map(([name]) => name);
+const moments = (before, next, options) => names(momentsOf(before, next, options));
 /** Just enough of an element for closest(): the selectors it, or something around it, matches. */
 const press = (...matches) => ({ closest: list => list.split(',').map(part => part.trim()).some(part => matches.includes(part)) || null });
 
-test('every everyday effect is a recording we ship, fetched when Sound comes on', () => {
-  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  const preload = app.match(/function startSound\(\) \{[\s\S]*?preloadSfx\(sound, \[([^\]]*)\]/)[1];
-  for (const name of everydaySfx) assert.ok(preload.includes(`'${name}'`), name + ' is ready before it is needed');
-  for (const name of everydaySfx) assert.ok(existsSync(new URL(`../public/audio/sfx/${name}.mp3`, import.meta.url)), name);
-});
-
 test('buttons click, switches switch, and Sound\'s own buttons and blank space stay out of it', () => {
-  assert.equal(pressSound(press('button'))[0], 'ui-click');
-  assert.equal(pressSound(press('a[href]'))[0], 'ui-click');
-  assert.equal(pressSound(press('select'))[0], 'ui-switch');
-  assert.equal(pressSound(press('button', '[aria-pressed]'))[0], 'ui-switch');
-  assert.equal(pressSound(press('button', '[data-action="sound"]')), undefined);
-  assert.equal(pressSound(press('button', '[data-action="home-sound"]')), undefined);
-  assert.equal(pressSound(press('button', ':disabled')), undefined);
-  assert.equal(pressSound(press()), undefined);
-  assert.equal(pressSound(undefined), undefined);
+  assert.equal(pressMoment(press('button')), 'press');
+  assert.equal(pressMoment(press('a[href]')), 'press');
+  assert.equal(pressMoment(press('select')), 'switch');
+  assert.equal(pressMoment(press('button', '[aria-pressed]')), 'switch');
+  assert.equal(pressMoment(press('button', '[data-action="sound"]')), undefined);
+  assert.equal(pressMoment(press('button', '[data-action="home-sound"]')), undefined);
+  assert.equal(pressMoment(press('button', ':disabled')), undefined);
+  assert.equal(pressMoment(press()), undefined);
+  assert.equal(pressMoment(undefined), undefined);
 });
 
-test('the lobby is heard: somebody joins, somebody is ready, a game is chosen', () => {
-  const lobby = { code: '1', game: 1, mode: 'classic', phase: 'lobby', playerCount: 2, readyCount: 0 };
-  assert.deepEqual(names(everydaySounds(lobby, { ...lobby, playerCount: 3 })), ['sketch-ding']);
-  assert.deepEqual(names(everydaySounds(lobby, { ...lobby, readyCount: 1 })), ['lockin']);
-  assert.deepEqual(names(everydaySounds(lobby, { ...lobby, mode: 'wheel' })), ['ui-switch']);
-  assert.deepEqual(names(everydaySounds({ ...lobby, picker: { mode: 'classic' } }, lobby)), ['ui-switch']);
-  assert.deepEqual(everydaySounds(lobby, { ...lobby }), [], 'nothing changed, nothing heard');
-  assert.deepEqual(everydaySounds(lobby, { ...lobby, playerCount: 1 }), [], 'somebody leaving is not announced');
-  assert.deepEqual(everydaySounds(undefined, lobby), [], 'a refreshed page does not replay the last moment');
-  assert.deepEqual(everydaySounds(lobby, { ...lobby, code: '2', playerCount: 9 }), [], 'another room is not a change in this one');
+const seat = (id, ready = false, more = {}) => ({ id, ready, ...more });
+const lobby = { code: '1', game: 1, mode: 'classic', phase: 'lobby', playerCount: 2, readyCount: 1, notReadyCount: 1, lobbyVersion: 4, players: [seat('a', true), seat('b')] };
+
+test('the lobby is heard: joining, leaving, getting ready, everybody ready, a game or a setting chosen', () => {
+  assert.deepEqual(moments(lobby, { ...lobby, playerCount: 3 }), ['join']);
+  assert.deepEqual(moments(lobby, { ...lobby, playerCount: 1 }), ['leave']);
+  assert.deepEqual(moments({ ...lobby, notReadyCount: 2 }, { ...lobby, players: [seat('a', true), seat('b', true)], readyCount: 2 }), ['ready']);
+  assert.deepEqual(moments(lobby, { ...lobby, players: [seat('a', true), seat('b', true)], readyCount: 2, notReadyCount: 0 }), ['ready', 'all-ready']);
+  assert.deepEqual(moments(lobby, { ...lobby, mode: 'wheel' }), ['picked']);
+  assert.deepEqual(moments({ ...lobby, picker: { mode: 'classic' } }, { ...lobby, game: 2 }), ['picked'], 'the same game as before is still a choice');
+  assert.deepEqual(moments(lobby, { ...lobby, game: 2 }), ['setting']);
+  assert.deepEqual(moments({ ...lobby, gathering: true }, lobby), ['begin']);
+  assert.deepEqual(moments(lobby, { ...lobby, settingUp: { by: 'captain', mode: 'classic' } }), ['settings-open']);
+  assert.deepEqual(moments({ ...lobby, settingUp: { by: 'tv', mode: 'classic' } }, lobby), ['settings-close']);
+  assert.deepEqual(moments({ ...lobby, phase: 'finished' }, { ...lobby, game: 2 }), ['lobby']);
+});
+
+test('nothing is heard for a repeat, a refreshed page, another room or somebody\'s connection', () => {
+  assert.deepEqual(momentsOf(lobby, { ...lobby }), []);
+  assert.deepEqual(momentsOf(undefined, lobby), []);
+  assert.deepEqual(momentsOf(lobby, { ...lobby, code: '2', playerCount: 9 }), []);
+  // A ready phone drops out and comes back: the counts move, and nobody pressed anything.
+  const gone = { ...lobby, players: [seat('a', true, { connected: false }), seat('b')], readyCount: 0, connected: 1 };
+  assert.deepEqual(momentsOf(lobby, gone), []);
+  assert.deepEqual(momentsOf(gone, lobby), []);
+  // In play, a phone coming or going changes the target and no more.
+  const asking = { code: '1', game: 1, mode: 'brain', phase: 'brain-question', index: 0, connected: 3, party: { submissions: 1, responseTarget: 3 } };
+  assert.deepEqual(momentsOf(asking, { ...asking, connected: 2, party: { submissions: 1, responseTarget: 2 } }), []);
+  const quiz = { code: '1', game: 1, mode: 'classic', phase: 'question', index: 2, answered: 1, responseTarget: 3, connected: 3 };
+  assert.deepEqual(momentsOf(quiz, { ...quiz, responseTarget: 2, connected: 2 }), []);
 });
 
 test('an answer going in is heard once in a party game, and says nothing about the answer', () => {
   const asking = { code: '1', game: 1, mode: 'brain', phase: 'brain-question', index: 0, party: { submissions: 1 } };
   assert.equal(answersIn(asking), 1);
-  assert.deepEqual(everydaySounds(asking, { ...asking, party: { submissions: 2 } }), [['lockin', 0.45, 0]]);
-  assert.deepEqual(everydaySounds(asking, { ...asking }), []);
+  assert.deepEqual(moments(asking, { ...asking, party: { submissions: 2 } }), ['lock-in']);
+  assert.deepEqual(everydaySounds(asking, { ...asking, party: { submissions: 2, ownAnswer: 1 } }), everydaySounds(asking, { ...asking, party: { submissions: 2, ownAnswer: 3 } }));
   assert.equal(answersIn({ party: { type: 'moreless', count: 3 } }), 3);
   assert.equal(answersIn({ party: { type: 'other', count: 3 } }), 0);
+  assert.equal(answersIn({ phase: 'ready', twist: { chosen: 2 } }), 2, 'Dice Rally\'s bank or ride');
+  assert.equal(resultWent(asking), undefined, 'never while the question is open');
+});
+
+test('how a question ended is heard: everybody in, or out of time', () => {
+  const asking = { code: '1', game: 1, mode: 'brain', phase: 'brain-question', index: 0, ends: 50000, party: { submissions: 2, responseTarget: 3 } };
+  const shown = { ...asking, phase: 'brain-reveal', ends: 0, now: 30000, party: { submissions: 3, responseTarget: 3, outcomes: [] } };
+  assert.equal(moments(asking, shown)[0], 'all-in');
+  assert.equal(moments(asking, { ...shown, now: 50010, party: { ...shown.party, submissions: 2 } })[0], 'time-up');
+  assert.ok(!moments(asking, { ...shown, party: { ...shown.party, submissions: 2 } }).includes('time-up'), 'the host moved it on');
+  const quiz = { code: '1', game: 1, mode: 'classic', phase: 'question', index: 2, answered: 2, responseTarget: 3, ends: 50000 };
+  assert.deepEqual(moments(quiz, { ...quiz, phase: 'reveal', answered: 3, now: 20000 }, { staged: true }), ['all-in'], 'the page plays the answer out itself');
+  assert.deepEqual(moments(quiz, { ...quiz, phase: 'reveal', now: 50000 }, { staged: true }), ['time-up']);
 });
 
 test('a result sounds right or wrong only once the TV shows it', () => {
   const asking = { code: '1', game: 1, mode: 'brain', phase: 'brain-question', index: 0, party: {} };
   const shown = outcomes => ({ ...asking, phase: 'brain-reveal', party: { outcomes } });
-  assert.deepEqual(names(everydaySounds(asking, shown([{ correct: false }, { correct: true }]))), ['reveal', 'correct']);
-  assert.deepEqual(names(everydaySounds(asking, shown([{ correct: false }]))), ['reveal', 'wrong']);
-  assert.deepEqual(names(everydaySounds(asking, shown([]))), ['reveal'], 'nobody answered: no verdict');
-  assert.equal(resultWent(asking), undefined, 'never while the question is open');
+  assert.deepEqual(moments(asking, shown([{ correct: false }, { correct: true }])), ['rise', 'reveal', 'right', 'points', 'hurt']);
+  assert.deepEqual(moments(asking, shown([{ correct: false, eliminated: true }])), ['rise', 'reveal', 'wrong', 'out']);
+  assert.deepEqual(moments(asking, shown([])), ['rise', 'reveal'], 'nobody answered: no verdict');
   const rare = { code: '1', game: 1, mode: 'rare', phase: 'rare-write', index: 0, party: {} };
-  assert.deepEqual(names(everydaySounds(rare, { ...rare, phase: 'rare-reveal' })), ['reveal']);
+  assert.deepEqual(moments(rare, { ...rare, phase: 'rare-reveal', party: { results: { responded: 2, valid: 1 } } }), ['rise', 'reveal', 'right', 'points']);
+  assert.deepEqual(moments(rare, { ...rare, phase: 'rare-reveal', party: { results: { responded: 2, valid: 0 } } }), ['rise', 'reveal', 'wrong']);
+  const vote = { code: '1', game: 1, mode: 'moreless', phase: 'moreless-vote', index: 0, party: {} };
+  const result = party => ({ ...vote, phase: 'moreless-reveal', party: { type: 'moreless', style: 'elimination', correct: 0, ...party } });
+  assert.deepEqual(moments(vote, result({ counts: [2, 1] })), ['rise', 'reveal', 'right', 'points', 'out']);
+  assert.deepEqual(moments(vote, result({ counts: [0, 3], reprieve: true })), ['rise', 'reveal', 'wrong', 'twist'], 'everybody missed, so nobody goes');
 });
 
-test('scores, drops and new turns each have a sound of their own', () => {
-  const quiz = { code: '1', game: 1, mode: 'classic', phase: 'reveal', index: 2 };
-  assert.deepEqual(names(everydaySounds(quiz, { ...quiz, phase: 'score-break' })), ['drumroll', 'reveal']);
+test('a quiz answer is right or wrong for the room, and never says who', () => {
+  const shown = { code: '1', game: 1, mode: 'classic', phase: 'reveal', index: 1, lockCount: 3, lockIns: [] };
+  assert.deepEqual(names(verdictMoments({ ...shown, lockRight: 1 })), ['reveal', 'right', 'points']);
+  assert.deepEqual(names(verdictMoments({ ...shown, lockRight: 0 })), ['reveal', 'wrong']);
+  assert.deepEqual(names(verdictMoments({ ...shown, lockCount: 0, lockRight: 0 })), ['reveal']);
+  assert.deepEqual(names(verdictMoments({ ...shown, mode: 'knockout', lockRight: 2 })), ['reveal', 'right'], 'Knockout has no points');
+  assert.deepEqual(names(verdictMoments({ ...shown, mode: 'wheel', lockRight: 2, twist: { result: { twist: 'steal', outcome: 'stolen' } } })), ['reveal', 'right', 'twist']);
+  assert.deepEqual(names(verdictMoments({ ...shown, mode: 'wheel', lockRight: 2, twist: { result: { twist: 'danger', wrong: 1 } } })), ['reveal', 'right', 'loss']);
+});
+
+test('scores, drops, passes and new turns each have a sound of their own', () => {
+  const quiz = { code: '1', game: 1, mode: 'classic', phase: 'reveal', index: 2, total: 5 };
+  assert.deepEqual(moments(quiz, { ...quiz, phase: 'score-break' }), ['score-break']);
+  assert.deepEqual(moments(quiz, { ...quiz, phase: 'question', index: 3 }), ['next-round']);
+  assert.deepEqual(moments(quiz, { ...quiz, phase: 'question', index: 4 }), ['final-round']);
+  assert.deepEqual(moments(quiz, { ...quiz, phase: 'question', index: 3, boost: 2 }), ['next-round', 'twist']);
+  assert.deepEqual(moments(quiz, { ...quiz, phase: 'finished' }), ['finish', 'winner'], 'no countdown: the winner follows straight on');
+  assert.deepEqual(moments(quiz, { ...quiz, phase: 'finished' }, { ceremony: true }), ['finish'], 'the fanfare waits for the winner');
+  assert.deepEqual(moments(quiz, { ...quiz, pausedAt: 7 }), ['pause']);
+  assert.deepEqual(moments({ ...quiz, pausedAt: 7 }, quiz), ['resume']);
   const tray = { code: '1', game: 1, mode: 'edge', phase: 'edge-drop', index: 0, party: {} };
-  assert.deepEqual(names(everydaySounds(tray, { ...tray, phase: 'edge-watch', party: { replay: { points: 0 } } })), ['card-place-1']);
-  assert.deepEqual(names(everydaySounds(tray, { ...tray, phase: 'edge-watch', party: { replay: { points: 4 } } })), ['card-place-1', 'bank-coins']);
-  const turn = { code: '1', game: 1, mode: 'moreless', phase: 'moreless-reveal', index: 0, party: {} };
-  assert.deepEqual(names(everydaySounds(turn, { ...turn, phase: 'moreless-question', index: 1 })), ['whoosh']);
+  assert.deepEqual(moments(tray, { ...tray, phase: 'edge-watch', party: { replay: { points: 0 } } }), ['place']);
+  assert.deepEqual(moments(tray, { ...tray, phase: 'edge-watch', party: { replay: { points: 4 } } }), ['place', 'points']);
+  const potato = { code: '1', game: 1, mode: 'potato', phase: 'party-potato', index: 0, total: 2, party: { step: 3, passes: 1 } };
+  assert.deepEqual(moments(potato, { ...potato, party: { step: 4, passes: 2 } }), ['right']);
+  assert.deepEqual(moments(potato, { ...potato, party: { step: 4, passes: 1 } }), ['wrong']);
+  assert.deepEqual(moments(potato, { ...potato, phase: 'potato-break' }), ['out']);
+  assert.deepEqual(moments(potato, { ...potato, phase: 'finished' }, { ceremony: true }), ['out', 'finish']);
+  const chase = { code: '1', game: 1, mode: 'catchup', phase: 'catch-leg', index: 0, party: { step: 1, count: 0 } };
+  assert.deepEqual(moments(chase, { ...chase, party: { step: 2, count: 1, last: { correct: true } } }), ['right', 'points']);
+  assert.deepEqual(moments(chase, { ...chase, party: { step: 2, count: 0, last: { correct: false } } }), ['wrong']);
+});
+
+test('Fork in the Tracks: a stage, a card and a prompt at a time', () => {
+  const fork = { code: '1', game: 1, mode: 'tracks', phase: 'party-reveal', index: 0, total: 3, party: { type: 'fork', step: 0 } };
+  assert.deepEqual(moments(fork, { ...fork, phase: 'party-teams', index: 1 }), ['next-round']);
+  assert.deepEqual(moments({ ...fork, phase: 'party-teams' }, { ...fork, phase: 'party-build' }), ['question']);
+  const placed = { ...fork, phase: 'party-placed', party: { ...fork.party, showing: 0 } };
+  assert.deepEqual(moments({ ...fork, phase: 'party-build', party: { ...fork.party, submissions: 3, responseTarget: 4 } }, placed), ['all-in', 'place']);
+  assert.deepEqual(moments(placed, { ...placed, party: { ...placed.party, showing: 1 } }), ['place']);
+  assert.deepEqual(moments(placed, { ...fork, phase: 'party-judge' }), ['turn']);
+  assert.deepEqual(moments({ ...fork, phase: 'party-judge' }, fork), ['rise', 'reveal', 'points']);
 });
 
 test('the last ten seconds tick on every clock, and an untimed or paused one never does', () => {
@@ -94,4 +159,5 @@ test('sound is on for the TV unless it was turned off, and a phone never makes a
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.match(app, /const soundScreen = \(\) => session \? Boolean\(session\.host\) : !smallScreen\(\);/);
   assert.match(app, /if \(current\.host\) restoreSound\(\); else quietController\(\);/);
+  assert.match(app, /const plan = soundEnabled && everyday\(\);\n  if \(!plan\) return;/, 'a muted TV plays nothing');
 });

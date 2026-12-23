@@ -88,6 +88,7 @@ test('effects rise with the music and never past full volume', async () => {
     createBufferSource: () => ({connect: next => next, start() {}}),
     createGain: () => { const gain = {gain: {value: 0}, connect: next => next}; gains.push(gain.gain); return gain; }};
   await playSfx(context, 'correct', {volume: 0.5});
+  context.currentTime = 1; // the same effect twice in one breath is only heard once (sound-out.js)
   await playSfx(context, 'correct', {volume: 0.9});
   assert.ok(gains[0].value > 0.6);
   assert.equal(gains[1].value, 1);

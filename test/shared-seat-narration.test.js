@@ -6,14 +6,14 @@ import test from 'node:test';
 import {DEBATE_TWICE_UP_TO, debatePlan} from '../debate.js';
 import {gameGuides, guideForRoom, guideScenes, panelGuide} from '../public/guide-show.js';
 import {duoIntros, sharedIntros, spoken} from '../public/duo-intros.js';
-import {launcherPreview} from '../public/home-launcher.js';
+import {previewVoice} from '../public/voice-controls.js';
 import {playableTake} from '../public/outdated-recordings.js';
 
 test('Symbol Dash is introduced by one presenter from the current script, and no recording of the question race plays', () => {
   assert.deepEqual(duoIntros.quizrace.map(([host]) => host), ['max','max','max']);
   assert.ok(duoRecordings.quizrace?.length, 'original introduction remains archived');
   assert.equal(playableTake('quizrace'), undefined, 'the introduction that names the question race cannot play');
-  const preview = launcherPreview('quizrace');
+  const preview = previewVoice('quizrace', 'Symbol Dash');
   assert.match(preview, /Welcome to Symbol Dash!.*First across the line wins!/s);
   assert.doesNotMatch(preview, /up to twelve drivers|quiz race|right answer/i);
   assert.ok(duoRecordings['guide-quizrace']?.length, 'original guide remains archived');
@@ -107,8 +107,8 @@ test('Floor Time switches to a single scoring turn above the connected-speaker l
   }
 });
 
-test('auto-briefing does not run a silent or mismatched room guide', async () => {
-  const {hasNarratedGuide} = await import('../public/game-media.js');
+test('the record of which guides match their game stays right (no guide plays since 23 December 2026)', async () => {
+  const {hasNarratedGuide} = await import('../public/film-list.js');
   assert.equal(hasNarratedGuide('bank', false, 12), true);
   assert.equal(hasNarratedGuide('bank', false, 13), false);
   assert.equal(hasNarratedGuide('debate', false, 30, 12), false);

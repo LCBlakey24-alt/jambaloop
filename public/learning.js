@@ -1,8 +1,6 @@
-import { filmPlayer, hasFilm } from './game-film.js';
 import { fixedQuestionModes, formatTypes, isEstimateShow, modes } from './game-config.js';
 import { answerGuide, helpTypes, specialAnswer } from './answer-controls.js';
 import { launcherCopy } from './home-launcher.js';
-import { playableTake } from './outdated-recordings.js';
 
 const summaries = {
   relicriot: 'Relic Riot is a card battle for 2 to 30 players, at up to 12 seats. Above 12 players the room is dealt into crews that share a character and its hand: any crewmate can pick, and the crew takes turns to play its cards. There are twelve characters, six Heroes and six Monsters, and each has their own deck of 24 cards: shared icon cards (hit, shield, heal, draw, go again) plus three named cards of their own. Everyone picks a character on their phone; if two people ask for the same one, a random draw decides, and the TV or captain can deal the rest at random. Play everyone for themselves, or Heroes v Monsters, where the character you pick decides your side and the sides stay level. You start with 12 health and three cards, and draw one at the start of each turn. Play one card; a go-again card lets you play another, up to three in a turn, and you can stop early. Shield soaks up hits first, up to 5. Health stops at 12 and nobody can be brought back. You can hold at most seven cards. Going second, a duellist or a side may start with a little shield; in an uneven team battle the smaller side goes first with extra health and some shield. In the first lap nobody can lose more than 2 health on one rival’s turn, and at five or more players nobody can be pushed below 6, so everyone gets a turn. At seven or more players in a free-for-all you can only attack the two nearest rivals on each side. Later, a storm hits everyone still standing as each lap begins. It starts small and slowly gets stronger, and shield cannot stop it; the TV shows when it begins and when it next rises. Last character standing wins, or in Heroes v Monsters the last side. If the storm takes everyone left, the most health going into it wins. A knocked-out player watches on their phone until the rematch, when everyone picks again. Only the TV can pass a disconnected player’s turn.',
@@ -46,7 +44,6 @@ export function explainer(mode, play) {
   const title = game[1];
   const steps = launcherCopy(mode).steps;
   return `<details class="mode-explainer" ${play ? 'open' : ''}><summary>How to play ${title}</summary>
-    ${hasFilm(mode) ? `${filmPlayer(mode, title)}<p class="explainer-video-note">Narrated film · English captions available.</p>` : `<p class="explainer-video-note">${playableTake('guide-' + mode) ? 'Illustrated TV guide · captions and recorded hosts.' : 'Quick written rules · no video to wait for.'}</p>`}
     ${summaries[mode] ? `<p>${summaries[mode]}</p>` : ''}
     <ol>${steps.map(step => `<li>${step}</li>`).join('')}</ol></details>`;
 }

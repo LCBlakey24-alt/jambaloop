@@ -1,11 +1,10 @@
 import { motionInput } from './handset-input.js';
 
 const sensors = typeof window !== 'undefined' && motionInput();
-let tiltButton, tiltAvailable, activeTilt, messageTimer;
+let messageTimer;
 export const disarm = () => sensors.stop();
 export function resetHandset() {
   disarm();
-  tiltButton = tiltAvailable = undefined;
   document.getElementById('gesture-status')?.remove();
 }
 
@@ -21,40 +20,6 @@ function announce(text) {
   note.textContent = text;
   clearTimeout(messageTimer);
   messageTimer = setTimeout(() => note.remove(), 2200);
-}
-
-function showTilt() {
-  if (!tiltButton) return;
-  tiltButton.setAttribute('aria-pressed', String(Boolean(activeTilt)));
-  tiltButton.textContent = activeTilt === 'ready' ? 'Tilt ✓' : activeTilt ? '…' : 'Tilt';
-}
-
-function bindTilt(button, steer, valid) {
-  tiltButton = button;
-  tiltAvailable = valid;
-  showTilt();
-  button.onclick = () => {
-    if (activeTilt) return disarm();
-    if (!valid()) return;
-    activeTilt = 'starting';
-    showTilt();
-    sensors.start('tilt', {
-      valid:() => Boolean(tiltButton?.isConnected && tiltAvailable()),
-      ready:() => {
-        activeTilt = 'ready';
-        showTilt();
-        steer(0);
-        announce('Centred. Tilt left or right to steer.');
-      },
-      action: direction => steer(direction),
-      done:message => {
-        if (activeTilt === 'ready') steer(0);
-        activeTilt = undefined;
-        showTilt();
-        announce(message);
-      },
-    });
-  };
 }
 
 // Arm exactly one visible action, only for this turn. A new screen, regular
@@ -124,9 +89,7 @@ function flick(surface, commit, valid) {
   };
 }
 
-export function bindHandset(screen, steer, valid) {
-  const tilt = screen.querySelector('[data-motion="tilt"]');
-  if (tilt) return bindTilt(tilt, steer, valid);
+export function bindHandset(screen, valid) {
   resetHandset();
   const roll = screen.querySelector('.board-turn [data-action="roll"]');
   if (roll) {

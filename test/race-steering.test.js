@@ -2,8 +2,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {advanceQuizRace, createQuizRace, publicRaceState, raceReplay, setRacePaused, steerRace, submitRaceAnswer} from '../quiz-race.js';
-import {kartPlacement, ROAD_HALF} from '../public/race-course.js';
-import {createSteeringQueue, quizRaceView} from '../public/quiz-race-view.js';
 import {replayRacers} from '../public/race-replay.js';
 
 function heat(style = 'quiz', count = 2) {
@@ -14,7 +12,6 @@ function heat(style = 'quiz', count = 2) {
   return {game:2, mode:'quizrace', phase:'race', players, race};
 }
 const command = steer => ({game:2, raceRound:0, steer});
-const phone = room => ({...room, player:room.players.get('0key'), race:publicRaceState(room.race,'0key',false)});
 const tv = room => publicRaceState(room.race, 'host', true);
 
 test('steering is seat-bound, pause-safe and scoped to the game and league race', () => {
@@ -69,59 +66,4 @@ for (const style of ['quiz','symbols']) test(style + ' progress, streaks and fin
   assert.equal(replayRacers(replay,4000)[0].wheel,1);
   assert.equal(replayRacers(replay,4000)[1].wheel,0);
   assert.doesNotMatch(JSON.stringify(replay), /Private question|0key|1key|correct|option/i);
-});
-
-test('at every field size an open road allows more steering and facing drivers share the gap', () => {
-  for(let n=2;n<=12;n++){
-    const field=tv(heat('symbols',n)).racers;
-    const place = (r, wheel, pack=field) => kartPlacement({...r,wheel},n,70,70,0,pack);
-    for (const racer of field) {
-      const centre=place(racer,0);
-      const left=place(racer,-1), right=place(racer,1);
-      assert.equal(right.u,centre.u);
-      assert.equal(left.u,centre.u);
-      assert.ok(left.lane<centre.lane && right.lane>centre.lane);
-      assert.ok(left.lane>=-ROAD_HALF+.35*left.scale && right.lane<=ROAD_HALF-.35*left.scale);
-    }
-    const first=place(field[0],1), second=place(field[1],-1);
-    assert.ok(second.lane-first.lane >= first.scale*.619);
-    assert.ok(place(field[0],1,[]).lane > first.lane);
-  }
-});
-
-test('only a live driver gets controls, and the retained driver view follows the server', () => {
-  const room=heat();
-  const render = (s,host=false) => quizRaceView(s,{host,icons:()=>'',canControl:false});
-  let s=phone(room);
-  assert.match(render(s),/data-motion="tilt"/);
-  assert.equal((render(s).match(/data-action="race-steer"/g)||[]).length,2);
-  for (const state of [{...s,pausedAt:1},{...s,phase:'race-countdown'},{...s,race:tv(room)}]) assert.doesNotMatch(render(state),/data-motion="tilt"|data-steer=/);
-  assert.doesNotMatch(render(s,true),/data-steer=/);
-  steerRace(room,'0key',command(-1));
-  assert.match(render(phone(room)), /data-steer="-1"[^>]*aria-pressed="true"/);
-});
-
-test('one request at a time, four per second at most, coalesced steering drops stale follow-up after a rematch', async () => {
-  const state=phone(heat()), session={code:'C',key:'test'};
-  let time=0, release;
-  const sent=[];
-  const queue=createSteeringQueue(()=>time,async ms=>{time+=ms;});
-  const live={state,session};
-  const options={state,session,current:()=>live,api:async(path, body)=>{
-    sent.push([path,body,time]);
-    if(sent.length===1||sent.length===3) await new Promise(ok=>{release=ok;});
-  }};
-  const first=queue(1,options);
-  for(const steer of [0,1,0,1,-1]) await queue(steer,options);
-  assert.equal(sent.length,1);
-  release(); await first;
-  assert.deepEqual(sent,[['/C/race-steer',command(1),0],['/C/race-steer',command(-1),250]]);
-  state.race.racers[0].steer=-1;
-  const next=queue(-1,{...options,toggle:true});
-  await Promise.resolve(); // Complete the 250ms pacing wait before queuing a fourth command.
-  await queue(1,options);
-  assert.deepEqual(sent[2],['/C/race-steer',command(0),500]);
-  live.state={...state,game:3};
-  release(); await next;
-  assert.equal(sent.length,3);
 });

@@ -7,11 +7,10 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const css = read('public/visual-polish.css');
 const html = read('public/index.html');
 const app = read('public/app.js');
-const board = read('public/board.js');
 
 test('visual polish loads after every game stylesheet; only the identity, TV, answer-colour, show-moment, settings-page, phone, ready-screen and TV-browse layers follow it', () => {
   const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => match[1]);
-  assert.deepEqual(sheets.slice(sheets.indexOf('/visual-polish.css') + 1), ['/game-identities.css', '/tv-immersive.css', '/answer-colours.css', '/show-moments.css', '/tv-screen.css', '/settings-page.css', '/phone-simple.css', '/one-screen.css', '/ready-tv.css', '/tv-browse.css', '/tv-home.css', '/flat-views.css']);
+  assert.deepEqual(sheets.slice(sheets.indexOf('/visual-polish.css') + 1), ['/game-identities.css', '/tv-immersive.css', '/answer-colours.css', '/show-moments.css', '/tv-screen.css', '/settings-page.css', '/phone-simple.css', '/one-screen.css', '/ready-tv.css', '/tv-browse.css', '/tv-home.css']);
 });
 
 test('every decorative animation has a reduced-motion opt-out', () => {
@@ -42,11 +41,4 @@ test('motion helpers are safe no-ops without a browser or with reduced motion', 
   assert.equal(prefersReducedMotion(), true);
   assert.equal(celebrate('test/key'), false);
   assert.doesNotThrow(() => countUp(null));
-});
-
-test('3D table avoids per-mount environment prefiltering and idles only on the TV', () => {
-  assert.doesNotMatch(board, /PMREMGenerator|scene\.environment\s*=/);
-  assert.match(board, /NeutralToneMapping/);
-  assert.match(board, /closest\('\.host-screen'\)/);
-  assert.match(board, /prefers-reduced-motion/);
 });

@@ -25,19 +25,7 @@
   --live-set-base: #521d16;
 }
 
-/* The pit-lane illustration lives around the actual race camera. */
-body.playing .game.host-screen[data-mode="quizrace"] :is(.race-broadcast, .race-finish-panel) {
-  background: linear-gradient(90deg,#110b21e8 0%,#1608209e 46%,#270d418c 72%,#16091ed6),
-    var(--live-set) var(--live-set-position) / cover no-repeat, #130924 !important;
-}
-.game.host-screen[data-mode="quizrace"] .race-broadcast-head {
-  border-inline-start: 4px solid #fa57cb;
-  padding-inline-start: .75em;
-}
-.game.host-screen[data-mode="quizrace"] .race-broadcast-time {
-  color: #c4fffc;
-  background-color: #120e29;
-}
+/* Symbol Dash on a phone. */
 .game.player-only[data-mode="quizrace"] .race-phone-speed {
   color: #9efbf6;
   background: #183a45;
@@ -158,11 +146,4 @@ body.playing .game.host-screen[data-mode="potato"] .potato-circle-stage {
   .game.player-only[data-mode="quizrace"] .race-pass { margin-block: 8px; }
   .game.player-only[data-mode="quizrace"] .race-phone-foot { margin-top: 8px; padding: 8px; }
   .game.player-only[data-mode="quizrace"] .race-power-alert:empty { min-height: 0; }
-}
-
-/* The race clock is already running when this panel mounts. Keep the starting
-   grid visible from its first paint, including on a busy TV compositor. */
-.game.host-screen[data-mode="quizrace"]:is([data-phase="race-countdown"],[data-phase="race"]).phase-enter > .race-broadcast,
-.game.host-screen[data-mode="quizrace"][data-phase="race"].phase-enter .race-track-wrap {
-  animation: none;
 }

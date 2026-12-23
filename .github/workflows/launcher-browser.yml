@@ -120,8 +120,6 @@ on:
       - 'public/handset-*.js'
       - 'scripts/motion-lab-browser.mjs'
       - 'scripts/handset-input-browser.mjs'
-      - 'scripts/race-steering-browser.mjs'
-      - 'scripts/race-scenery-budget-browser.mjs'
       - 'scripts/race-start-browser.mjs'
       - 'public/room-session.js'
       - 'public/captain-controls.js'
@@ -226,19 +224,16 @@ on:
       - 'public/team-play*'
       - 'released-games.js'
       - 'public/tv-immersive.css'
-      - 'scripts/race-driver-browser.mjs'
+      - 'scripts/race-phone-browser.mjs'
       - 'scripts/race-touch-test.mjs'
-      - 'public/race-driver.js'
-      - 'public/race-world.js'
-      - 'public/race-3d.js'
-      - 'public/race-camera.js'
       - 'public/race-stunts.js'
       - 'public/race-course.js'
       - 'public/quiz-race*'
+      - 'public/dash-lanes.js'
+      - 'scripts/quiz-race-crowd-browser.mjs'
       - 'scripts/tv-immersive-browser.mjs'
       - 'public/visual-polish.css'
       - 'public/motion.js'
-      - 'public/board.js'
       - 'public/presentation.css'
       - 'public/so-close*'
       - 'public/game-config.js'
@@ -393,13 +388,13 @@ jobs:
           # The four new games have their own group so that the Cards and Quiz groups stay inside the time limit.
           # Their computer-player games stay in Cards, which has the room.
           - group: Phone input and recap
-            suites: handset-input race-steering symbol-dash-compact over-the-edge-tv-fit estimate-crowd-fit crowded-finals tv-answer-pages game-night-poster motion-lab
+            suites: handset-input symbol-dash-compact over-the-edge-tv-fit estimate-crowd-fit crowded-finals tv-answer-pages game-night-poster motion-lab
           - group: New games
             suites: controller-fit the-offer over-the-edge strike-night strike-stage2 table-finals big-groups-cards slam-deck
           - group: Party
             suites: fork party-reconnect same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match potato-symbols party-cards bluff phone-ballot party-phone-quick-actions after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
-            suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller wheel-turns more-less screen-transitions so-close so-close-ruler so-close-short-phone question-types question-level knockout live-guesses shade dont-look catch-up host-question-fit host-pause-mouse
+            suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller wheel-turns more-less screen-transitions so-close so-close-ruler so-close-short-phone question-types question-level knockout live-guesses shade dont-look catch-up
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           # Relic fights alone can take 11 minutes. The combined race and arena job reached 17m48s of 18m.
@@ -408,9 +403,10 @@ jobs:
           # Standard matches plus Battle Royal, Gauntlet and Tournament on TV and phones.
           - group: Main Event
             suites: main-event main-event-types
-          # Keep the rendering budget and small phone checks out of the long controller run.
+          # Keep the rendering budget and small phone checks out of the long controller run, and two question checks out
+          # of Quiz: with them that group took sixteen of its eighteen minutes.
           - group: Living room
-            suites: strike-budget race-scenery-budget race-start collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell phone-bars
+            suites: strike-budget race-start quiz-race-crowd host-question-fit host-pause-mouse collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell phone-bars
           # Whole games with Sound on: every moment is heard, and no voice or film is fetched.
           - group: Sound
             suites: sound-check house-audio
@@ -484,7 +480,7 @@ jobs:
           path: browser-screenshots/
           if-no-files-found: ignore
 
-  driver-camera:
+  race-phone:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -497,20 +493,20 @@ jobs:
         run: |
           npm ci
           npm install --no-save --package-lock=false playwright@1.56.1
-      - name: Race on a phone, reconnect and answer after losing WebGL
+      - name: Race on a phone, reconnect and answer
         env:
           SITE: http://127.0.0.1:32000
         run: |
           export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
-          PORT=32000 node server.js > /tmp/jambaloop-driver.log 2>&1 &
+          PORT=32000 node server.js > /tmp/jambaloop-race-phone.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           curl --fail --silent --retry 12 --retry-connrefused --retry-delay 1 "$SITE/" > /dev/null
-          node scripts/race-driver-browser.mjs
+          node scripts/race-phone-browser.mjs
       - name: Upload phone race captures
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: race-driver-phone
-          path: browser-screenshots/race-driver-*.png
+          name: race-phone
+          path: browser-screenshots/race-phone-*.png
           if-no-files-found: ignore

@@ -532,7 +532,7 @@ export function fitCamera(layout, width, height, {top = height * .3, margin = 70
   return view;
 }
 
-/** The TV camera for a frame (shared by the 3D arena, the flat version and the HTML plates). */
+/** The TV camera for a frame (shared by the arena and the HTML plates). */
 export function cameraPose(view, frame) {
   const c = frame?.camera ?? {fx:0, fz:0, zoom:1, shake:0};
   const T = frame?.T ?? 0;
@@ -542,7 +542,7 @@ export function cameraPose(view, frame) {
   return {pos:[look[0] * .5, .95 + .44 * d + (ly - .95) * .35, lz + .9 * d], look, fov:36};
 }
 
-/** Perspective projection to pixels, the same maths as three.js's PerspectiveCamera with a vertical fov. */
+/** Perspective projection to pixels, with a vertical field of view. */
 export function makeProjector(pose, width, height) {
   const [px, py, pz] = pose.pos, [lx, ly, lz] = pose.look;
   let fx = lx - px, fy = ly - py, fz = lz - pz;

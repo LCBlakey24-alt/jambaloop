@@ -169,25 +169,6 @@ export function playWheelLanding(context) {
   }
 }
 
-export function playTowerImpact(context, hit) {
-  if (context?.state !== 'running') return;
-  const start = context.currentTime;
-  const strength = [.092, .079, .076, .067, .088, .041][hit];
-  const frequency = [410, 355, 310, 253, 202, 174][hit];
-  for (const [pitch, amount] of [[frequency, strength], [frequency * 2.42, strength * .38]]) {
-    const tone = context.createOscillator();
-    const volume = context.createGain();
-    tone.type = 'triangle';
-    tone.frequency.setValueAtTime(pitch, start);
-    tone.frequency.exponentialRampToValueAtTime(pitch * .72, start + .065);
-    volume.gain.setValueAtTime(amount * lift, start);
-    volume.gain.exponentialRampToValueAtTime(.001, start + .078);
-    tone.connect(volume).connect(soundOut(context));
-    tone.start(start);
-    tone.stop(start + .085);
-  }
-}
-
 /** Original 8-bit cues for Knockout: a quick "hit" when a heart breaks and a
  *  falling "KO" jingle when a player is out. Square waves and a noise crunch,
  *  synthesised here, so there are no audio files or licences involved. */

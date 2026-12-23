@@ -4,48 +4,23 @@
 //  - between drops it draws the server's frozen tray exactly as stored;
 //  - during a drop it re-runs the shared simulation from the stored tray-before and landing point, steps it by
 //    elapsed time (so any frame rate reaches the same ticks), and always finishes on the server's recorded tray;
-//  - with reduced motion it skips the push and shows the result with a short summary;
-//  - without WebGL it draws the same tray flat, top-down.
+//  - with reduced motion it skips the push and shows the result with a short summary.
+// The tray is drawn flat, from above (flat.js).
 import {CHUTES, createReplay} from './pusher.js';
 import {drawFlatTray} from './flat.js';
 
-const webglAvailable = () => {
-  try {
-    const probe = document.createElement('canvas');
-    return Boolean(probe.getContext('webgl2') || probe.getContext('webgl'));
-  } catch { return false; }
-};
-
-export function createEdgeStage({reducedMotion = false, forceFlat = false} = {}) {
-  const flatCanvas = document.createElement('canvas');
-  flatCanvas.className = 'edge-canvas edge-canvas-flat';
-  flatCanvas.setAttribute('aria-hidden', 'true');
-  const flat = flatCanvas.getContext('2d');
-  let canvas = flatCanvas;
-  let three = null;
+export function createEdgeStage({reducedMotion = false} = {}) {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'edge-canvas';
+  canvas.setAttribute('aria-hidden', 'true');
+  const context = canvas.getContext('2d');
   let container = null;
   let party = null;
   let replay = null, replayKey = '', base = 0;
   let risingKey = '', risingStart = 0;
   let frame = 0;
   let disposed = false;
-  let mode = 'flat';
   const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => schedule()) : null;
-
-  // Flat by choice (reduced motion asks for no long push), or because this screen has no WebGL.
-  if (!forceFlat && !reducedMotion && webglAvailable()) {
-    import('./tray-3d.js').then(({createTray3D}) => {
-      if (disposed) return;
-      const glCanvas = document.createElement('canvas');
-      glCanvas.className = 'edge-canvas edge-canvas-3d';
-      glCanvas.setAttribute('aria-hidden', 'true');
-      three = createTray3D(glCanvas, {reducedMotion});
-      canvas = glCanvas;
-      mode = '3d';
-      if (container) { flatCanvas.replaceWith(glCanvas); container.dataset.edgeRenderer = mode; }
-      schedule();
-    }).catch(() => { mode = 'flat'; if (container) container.dataset.edgeRenderer = 'flat'; schedule(); });
-  }
 
   function schedule() {
     if (!frame && !disposed) frame = requestAnimationFrame(draw);
@@ -109,22 +84,16 @@ export function createEdgeStage({reducedMotion = false, forceFlat = false} = {})
         if (k < 1) animating = true;
       }
     }
-    if (three) {
-      three.resize(width, height);
-      three.draw(tray, extra);
-    } else {
-      const ratio = Math.min(2, window.devicePixelRatio || 1);
-      if (flatCanvas.width !== Math.round(width * ratio) || flatCanvas.height !== Math.round(height * ratio)) {
-        flatCanvas.width = Math.round(width * ratio); flatCanvas.height = Math.round(height * ratio);
-      }
-      flat.setTransform(ratio, 0, 0, ratio, 0, 0);
-      drawFlatTray(flat, width, height, tray, extra);
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+      canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
     }
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    drawFlatTray(context, width, height, tray, extra);
     if (animating) schedule();
   }
 
   return {
-    get mode() { return mode; },
     attach(next) {
       if (!next || disposed) return;
       if (container !== next) {
@@ -133,7 +102,6 @@ export function createEdgeStage({reducedMotion = false, forceFlat = false} = {})
         observer?.observe(next);
       }
       if (canvas.parentNode !== next) next.prepend(canvas);
-      next.dataset.edgeRenderer = mode;
       schedule();
     },
     update(next) { party = next; schedule(); },
@@ -143,7 +111,6 @@ export function createEdgeStage({reducedMotion = false, forceFlat = false} = {})
       cancelAnimationFrame(frame);
       observer?.disconnect();
       canvas.remove();
-      three?.dispose();
     },
   };
 }

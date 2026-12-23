@@ -110,7 +110,6 @@
 .host-screen[data-mode="cards"] .play-card {border-color:#f4c0de85;}
 .host-screen[data-mode="bluff"] .bluff-card {border-left:3px solid #98e5cf;}
 .host-screen[data-mode="potato"] .potato-panel .party-holder {filter:drop-shadow(0 0 15px #ffd17633);}
-.host-screen[data-mode="quizrace"] .race-rank-row {background:linear-gradient(110deg,#1dd9be12,#0b193014);}
 .host-screen[data-mode="showdown"] .party-team-scores {border-color:#9be9f3aa;}
 .host-screen[data-mode="samepage"] .samepage-game {box-shadow:0 0 40px #77efdc10,inset 0 1px 0 #ffffff0d;}
 @media(max-width:1100px) {

@@ -785,11 +785,11 @@
   #app .stage-set.host-screen[data-mode="dice"]:has(.ride-choice-tv) .dice-stage { width:calc(36*var(--u)); align-self:center; }
   #app .stage-set.host-screen[data-mode="dice"]:has(.ride-choice-tv) .dice-fallback { gap:calc(3*var(--u)); margin-bottom:calc(2.4*var(--u)); }
   #app .stage-set.host-screen[data-mode="dice"]:has(.ride-choice-tv) .dice-fallback .die-badge { width:calc(14*var(--u)); height:calc(14*var(--u)); }
-  #app .stage-set.host-screen[data-mode="dice"] .dice-stage > :is(.stage-score,.stage-beat) { display:none; }
+  #app .stage-set.host-screen[data-mode="dice"] .dice-stage > .stage-score { display:none; }
   @media (prefers-reduced-motion:no-preference) {
     /* a tumble the eye cannot read, a landing, and then what the dice pay */
-    #app .stage-set.host-screen[data-mode="dice"][data-phase="rolling"] .dice-stage[data-flat] .die-badge { animation:dice-tumble 1.5s cubic-bezier(.3,.1,.4,1) both; }
-    #app .stage-set.host-screen[data-mode="dice"][data-phase="rolling"] .dice-stage[data-flat] .die-badge + .die-badge { animation-duration:1.7s; }
+    #app .stage-set.host-screen[data-mode="dice"][data-phase="rolling"] .dice-stage .die-badge { animation:dice-tumble 1.5s cubic-bezier(.3,.1,.4,1) both; }
+    #app .stage-set.host-screen[data-mode="dice"][data-phase="rolling"] .dice-stage .die-badge + .die-badge { animation-duration:1.7s; }
     #app .stage-set.host-screen .ride-landed { animation:ride-told .35s ease-out 1.9s backwards; }
     #app .stage-set.host-screen .ride-podium li.is-rolled { animation:ride-lit .35s ease-out 1.9s backwards; }
     @keyframes dice-tumble {

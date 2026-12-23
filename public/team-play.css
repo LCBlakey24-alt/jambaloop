@@ -20,17 +20,13 @@
 .party-team-scores strong {font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .party-team-scores span {font-size:11px;}
 .party-team-winner {font-weight:850;color:var(--pink);margin:4px 0;}
-.race-team-strip {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;flex:none;min-height:0;}
-.race-team-strip > div {display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;padding:4px 7px;border:1px solid var(--racer);border-radius:7px;background:color-mix(in srgb,var(--racer) 14%,#152039);}
-.race-team-strip b {font-size:clamp(9px,1.3vh,12px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
-.race-team-strip span {font-size:clamp(9px,1.3vh,12px);font-weight:750;}
 .race-team-label {font-size:12px;color:var(--muted);margin:4px 0;}
 body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-team-preview {flex:none;margin:0;}
 body.playing .host-screen[data-phase="lobby"] .lobby-team {padding:3px 6px;}
 @media(max-width:760px){
  .play-style-options span {min-height:54px;padding:8px;}
  .play-style-options input:checked + span {padding:7px;}
- .party-team-scores,.race-team-strip {grid-template-columns:repeat(2,minmax(0,1fr));}
+ .party-team-scores {grid-template-columns:repeat(2,minmax(0,1fr));}
  .lobby-team-preview {grid-template-columns:repeat(2,minmax(0,1fr));}
 }
-@media(max-width:380px){.party-team-scores,.race-team-strip {gap:3px;}}
+@media(max-width:380px){.party-team-scores {gap:3px;}}

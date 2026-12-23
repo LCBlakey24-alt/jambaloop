@@ -87,16 +87,15 @@ test('replay karts are drawn exactly where they were, places included, in the sa
 
 const base = { mode: 'quizrace', playerCount: 3, teams: [], player: { id: 'B' } };
 const kit = { icons: () => '', replayButtons: () => '<button data-action="quick-replay">Replay this game</button>', sending: false };
-test('during the replay the TV shows the track with a replay strip, phones point at the TV, and only the captain or TV can skip', () => {
+test('during the replay the TV shows the lanes with a replay bar, phones point at the TV, and only the captain or TV can skip', () => {
   const race = runRace();
   const tvState = { ...base, phase: 'finished', race: publicRaceState(race, undefined, true) };
   const tv = quizRaceView(tvState, { ...kit, host: true, canControl: true, replaying: true });
-  assert.match(tv, /race-replay-panel/);
-  assert.match(tv, /Action replay/);
-  assert.match(tv, /race-track-wrap/, 'the same track as the race');
+  assert.match(tv, /Watch it again/);
+  assert.match(tv, /dash-lanes/, 'the same lanes as the race');
   assert.match(tv, /data-replay-progress/);
   assert.match(tv, /data-action="replay-skip"/);
-  assert.doesNotMatch(tv, /wins (Quiz Race|Symbol Dash)|quick-replay/, 'no result until the replay is over');
+  assert.doesNotMatch(tv, /wins the dash|quick-replay|dash-results/, 'no result until the replay is over');
   const phoneState = { ...base, phase: 'finished', race: publicRaceState(race, 'b', false) };
   const phone = quizRaceView(phoneState, { ...kit, host: false, canControl: false, replaying: true });
   assert.match(phone, /Watch the TV/);
@@ -105,19 +104,17 @@ test('during the replay the TV shows the track with a replay strip, phones point
   assert.match(quizRaceView(phoneState, { ...kit, host: false, canControl: true, replaying: true }), /replay-skip/);
   // Afterwards: the normal results, with a button to watch it again on the TV.
   const after = quizRaceView(tvState, { ...kit, host: true, canControl: true, replaying: false });
-  assert.match(after, /wins Symbol Dash!/, 'Symbol Dash is named as itself');
+  assert.match(after, /wins the dash!/);
   assert.match(after, /data-action="replay-again"/);
 });
 
-test('the app plays the replay on the TV only, holds the confetti until the results, and gives active drivers their own camera', () => {
+test('the app plays the replay on the TV only, and holds the confetti until the results', () => {
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.match(app, /if\(session\.host&&replayPlaying\(state\)\)\{/);
   assert.match(app, /s\.raceReplay\?\.playing &&/, 'the end of the replay changes the state every screen compares, so nobody is left on the replay');
-  assert.match(app, /raceTrackView\?\.update\(racers,loaded\.data\.length,0,reducedReplay,at\);/, 'the replay draws through the same track view as the live race');
+  assert.match(app, /raceLanes\?\.update\(racers,loaded\.data\.length,0,reducedReplay,at\);/, 'the replay draws through the same lanes as the live race');
   assert.match(app, /if \(replayPlaying\(s\)\) return;/, 'no celebration during the replay');
   assert.match(app, /if \(s\.phase === 'finished' && !replayPlaying\(s\) && !finishingMainEvent\) \{/, 'no Game Night panel under the replay or finishing ring sequence');
-  assert.match(app, /const stageSelector=host \? '\.race-track-wrap' : '\.race-driver-view';/);
-  assert.match(app, /import\('\.\/race-driver\.js'\)\.then\(module=>module\.mountRaceDriver\)/);
 });
 
 let server, origin;
@@ -214,23 +211,22 @@ test('recording: a kart that has finished is not shown armed or on fire, and the
   }
 });
 
-test('the TV: the right recording for each league race, a retry if it fails, rows that start on the grid, and finish sounds with the results', () => {
+test('the TV: the right recording for each league race, a retry if it fails, lanes that start on the line, and finish sounds with the results', () => {
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.match(app, /const loaded=raceReplayData&&raceReplayKey===replayKeyFor\(state\)\?raceReplayData:undefined;/, 'only this race\'s own recording, never the last league race\'s');
   assert.match(app, /if \(raceReplayKey !== key\) \{ raceReplayData = undefined; raceReplayKey = undefined; \}/);
   assert.match(app, /raceReplayRetry = \{ key, tries, at: tries >= 4 \? Infinity : Date\.now\(\) \+ 1000 \* tries \};/, 'a failed fetch is tried again');
-  assert.match(app, /raceTrackView\?\.update\(snapshot\.racers,snapshot\.length,0,true,snapshot\.time\);/, 'until it arrives the track shows the finish, not nothing');
-  assert.match(app, /if\(row\.style\.order!==String\(r\.position\)\)row\.style\.order=r\.position;/, 'the standings rows move into each moment\'s order');
+  assert.match(app, /raceLanes\?\.update\(snapshot\.racers,snapshot\.length,0,true,snapshot\.time\);/, 'until it arrives the lanes show the finish, not nothing');
   assert.match(app, /receive\(\{\.\.\.state,raceReplay:\{\.\.\.state\.raceReplay,playing:false\},now:Date\.now\(\)\+offset\},session\);/, 'the end of the replay renders the results once');
   assert.match(app, /const heard = s => s\?\.mode === 'quizrace' && s\.raceReplay\?\.playing/, 'the finish fanfare and music wait for the results');
   assert.match(app, /\['race', 'race-replay'\]\.includes\(before\.phase\)\) return setTimeout\(\(\) => call\('finish'\), 900\);/, 'and so does Vince\'s chequered flag');
-  // The view: during the replay the rows are in kart order with no places, and no final team strip.
+  // The view: during the replay the lanes are in kart order with no places, and no final team result.
   const race = runRace();
   const teamState = { ...base, phase: 'finished', playStyle: 'teams', raceTeams: [{ name: 'Red', color: '#f00', distance: 70 }], teams: [], race: publicRaceState(race, undefined, true) };
   const html = quizRaceView(teamState, { ...kit, host: true, canControl: true, replaying: true });
-  const rows = [...html.matchAll(/data-race-rank="([A-Z])"[^>]*><span class="race-position">([^<]*)</g)].map(m => [m[1], m[2]]);
-  assert.deepEqual(rows, [['A', '·'], ['B', '·'], ['C', '·']], 'kart order, places hidden until the replay reaches them');
-  assert.doesNotMatch(html, /race-team-strip/, 'the final team standings are not shown before the replay gets there');
+  const rows = [...html.matchAll(/data-dash="([A-Z])"[^>]*>\s*<span class="dash-place" data-dash-place>([^<]*)</g)].map(m => [m[1], m[2]]);
+  assert.deepEqual(rows, [['A', ''], ['B', ''], ['C', '']], 'kart order, places hidden until the replay reaches them');
+  assert.doesNotMatch(html, /team-points|Team Red/, 'the final team standings are not shown before the replay gets there');
 });
 
 test('Symbol Dash phone: the waiting board is the shape of the grid, and number and letter targets are read out in full', () => {

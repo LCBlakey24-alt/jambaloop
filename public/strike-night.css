@@ -46,12 +46,12 @@
   .strike-hud .strike-eyebrow { color:var(--st-mute); white-space:nowrap; }
   .strike-hud .computer-tag { font-size:max(16px,calc(1.3*var(--u))); }
 
-  .strike-tv > :is(.strike-callout,.strike-news) { position:absolute; z-index:3; left:calc(28*var(--u)); right:calc(28*var(--u)); top:calc(9.4*var(--u)); display:grid; justify-items:center; gap:calc(.3*var(--u)); text-align:center; }
+  .strike-tv > :is(.strike-callout,.strike-news) { position:absolute; z-index:3; left:calc(37*var(--u)); right:calc(30*var(--u)); top:calc(9.4*var(--u)); display:grid; justify-items:center; gap:calc(.3*var(--u)); text-align:center; }
   #app .strike-tv > .strike-callout > strong, #app .strike-tv > .strike-news { color:var(--st-trim); font:400 calc(8*var(--u))/1 var(--st-text); text-shadow:0 calc(.35*var(--u)) 0 var(--sn-dark),0 0 calc(1.4*var(--u)) var(--sn-dark),0 0 calc(3*var(--u)) var(--sn-dark); }
   #app .strike-tv > .strike-callout > strong { white-space:nowrap; }
-  #app .strike-tv > .strike-callout > strong { font-size:calc(min(8,58/var(--letters,8))*var(--u)); }
+  #app .strike-tv > .strike-callout > strong { font-size:calc(min(7.2,47/var(--letters,8))*var(--u)); }
   #app .strike-tv > .strike-news { font-size:calc(3.6*var(--u)); color:var(--sn-gold); }
-  .strike-callout > span { padding:calc(.4*var(--u)) calc(1.4*var(--u)); border-radius:99px; background:var(--plate); font-size:max(18px,calc(2.1*var(--u))); }
+  .strike-callout > span { padding:calc(.4*var(--u)) calc(1.4*var(--u)); border-radius:calc(2*var(--u)); text-wrap:balance; background:var(--plate); font-size:max(18px,calc(2.1*var(--u))); }
   @media (prefers-reduced-motion:no-preference) { .strike-callout > strong { animation:strike-call .5s cubic-bezier(.2,1.6,.4,1) both; } }
 
   .strike-tv > .strike-board { position:absolute; z-index:2; right:calc(2.4*var(--u)); top:calc(7.2*var(--u)); width:calc(27*var(--u)); max-height:calc(100% - 7.4vh - 8.6*var(--u)); display:flex; flex-direction:column; gap:calc(.7*var(--u)); overflow:hidden; padding:calc(1*var(--u)); border-radius:calc(1.4*var(--u)); background:var(--plate); }

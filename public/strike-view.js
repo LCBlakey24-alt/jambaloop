@@ -828,7 +828,7 @@ export function strikeView(state, ctx) {
   const teamName = strike.teams?.length && bowler ? ` (${bowler.sideName})` : '';
   if (host) {
     // How hard it was thrown, unless it went to plan: "Strike!" needs no more said.
-    const call = rolling ? {big: CALLS[last.call] || pinWord(last.knocked).toUpperCase(), cls: 'call-' + last.call, small: last.launch.perfect ? '' : last.word} : null;
+    const call = rolling ? {big: CALLS[last.call] || pinWord(last.knocked).toUpperCase(), cls: 'call-' + last.call, small: last.launch.perfect ? '' : last.call !== 'strike' ? last.word : last.word.startsWith('Far') ? 'Lucky!' : ''} : null;
     return tvPage(strike, {who: bowler, title: bowler ? bowler.name + teamName : 'Bowling', eyebrow: `Frame ${bowler?.frame ?? strike.round} of ${strike.frames}`, call, shown: shownCall,
       board: classicBoard(strike, bowler?.card ?? bowler?.id), extra: nudge(strike) + absentControls(strike, {host})});
   }

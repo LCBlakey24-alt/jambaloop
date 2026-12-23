@@ -205,7 +205,7 @@ button.spotlight-choice:hover,button.spotlight-choice:focus-visible {background:
    while the question sat small in a column of empty space. The wheel is now sized to what is left once the
    header, the two desks, the button and a round timer have their room; the question and answers grow to fill
    their column; the hub reads from the sofa. */
-@media (min-width:900px) and (min-height:560px) {
+@media (min-width:900px) and (min-height:520px) {
   body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-game { flex:1 1 auto; height:100%; }
   body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-stage {
     grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr); align-items:stretch; overflow:hidden; }

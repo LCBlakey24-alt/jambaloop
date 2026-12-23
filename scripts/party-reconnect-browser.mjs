@@ -167,6 +167,9 @@ async function fork(afterDark) {
   const r = await room('tracks',afterDark);
   try {
     await r.advance();
+    await phase(r.tv.page,'party-teams');
+    await r.tvFit('teams');
+    await r.advance();
     await phase(r.tv.page,'party-build');
     const seats = await Promise.all(r.phones.map(async phone => ({...phone,state:await r.state(phone.key)})));
     const driver = seats.find(phone => phone.state.party.driverTurn);
@@ -182,12 +185,12 @@ async function fork(afterDark) {
     const wake = await suspend(pickers[0]);
     await r.tv.page.reload();
     await phase(r.tv.page,'party-build');
-    assert.equal((await r.state(pickers[0].key)).party.voted,true,'TV refresh retains the locked card');
+    assert.equal((await r.state(pickers[0].key)).party.voted,true,'TV refresh retains the vote');
     assert.equal((await r.state()).party.hand,undefined,'the neutral TV has no hand');
     assert.equal((await r.state(driver.key)).party.hand,undefined,'the driver has no team hand');
     for (const phone of pickers.slice(1)) await r.party(phone,{action:'card',step:0,option:0});
     await phase(r.tv.page,'party-placed');
-    await r.advance();
+    for (const track of ['A','B']) await r.advance(); // one prompt at a time
     await wake('party-build');
     assert.equal((await r.state(pickers[0].key)).party.step,1);
     await pickers[0].page.locator('[data-action="fork-card"][data-fork-step="1"]').first().waitFor();
@@ -195,7 +198,7 @@ async function fork(afterDark) {
     for (let step = 1; step < 3; step++) {
       for (const phone of pickers) await r.party(phone,{action:'card',step,option:0});
       await phase(r.tv.page,'party-placed');
-      await r.advance();
+      for (const track of ['A','B']) await r.advance();
     }
     await phase(driver.page,'party-judge');
     const lever = driver.page.locator('[data-action="fork-judge"]').first();
@@ -210,9 +213,9 @@ async function fork(afterDark) {
     assert.deepEqual((await r.state()).players.map(({id,score}) => ({id,score})),scores,'refresh does not award the round twice');
     await r.tvFit('result');
     await r.advance();
-    await phase(pickers[0].page,'party-build');
+    await phase(pickers[0].page,'party-teams');
     assert.equal((await r.state()).index,1);
-    console.log('PASS: Fork ' + r.edition + ' keeps a locked card across TV refresh, wakes into sabotage, preserves private hands and continues after scoring once.');
+    console.log('PASS: Fork ' + r.edition + ' keeps a vote across TV refresh, wakes into sabotage, preserves private hands and continues after scoring once.');
   } finally {await r.close();}
 }
 

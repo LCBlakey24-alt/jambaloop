@@ -217,14 +217,20 @@ function prepareCopy(copy, edit) {
 test('a restored Fork placement reveals its next private hands automatically, including a legacy keep revision', async t => {
   const first = await startServer(t);
   const room = await createGame(t, first, 'tracks', 5, {count:3, phaseTimers:{choose:15}});
+  assert.equal((await room.state()).phase, 'party-teams');
+  await room.advance();
   const initial = await room.state();
   for (const key of room.keys) {
     const own = await room.state(key);
     if (own.party.driverTurn) continue;
     await first.api(room.path + '/party', key, {game:initial.game, index:initial.index, step:own.party.step, action:'card', option:1});
   }
+  const first0 = await room.state();
+  assert.deepEqual([first0.party.showing, first0.party.placements[1][0]], [0, null], 'Track B is not in anyone’s state while Track A has the TV');
+  await room.advance();
   const placed = await room.state();
   assert.equal(placed.phase, 'party-placed');
+  assert.equal(placed.party.showing, 1);
   assert.ok(placed.party.placements.every(track => track[0]));
   const prepared = prepareCopy(await keep(first, room), (held, now) => {
     held.party.placedAt = now - FORK_REVEAL_MS + 1000;

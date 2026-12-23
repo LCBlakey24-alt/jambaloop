@@ -83,6 +83,7 @@ async function game(settings, players) {
   const party = async (key, data) => { const at = await state(key); return send(key, { game: at.game, index: at.index, ...data }); };
   const lobby = await state();
   assert.equal((await press(host, lobby, { lobbyVersion: lobby.lobbyVersion })).status, 204, settings.mode + ' starts');
+  if (settings.mode === 'tracks') assert.equal((await press(host, await state())).status, 204, 'tracks: everyone is with their team');
   const who = async wanted => { for (const key of keys) if (wanted(await state(key))) return key; assert.fail(settings.mode + ': nobody has that role'); };
   const views = () => Promise.all(keys.map(key => state(key)));
   return { path, host, keys, state, press, party, send, who, views, live: (key = host) => live(path, key), post: (sub, key, data) => call(path + sub, key, data) };
@@ -358,16 +359,17 @@ const repeats = {
     const members = g.keys.filter(key => key !== driver);
     const building = await g.state();
     assert.equal(await status(g.party(members[0], { action: 'card', step: 0, option: 1 })), 204);
-    assert.equal(await status(g.party(members[0], { action: 'card', step: 0, option: 2 })), 409, 'one vote per placement');
+    assert.equal(await status(g.party(members[0], { action: 'card', step: 0, option: 2 })), 204, 'a vote can be changed while the placement is open');
+    assert.equal((await g.state()).party.submissions, 1, 'and still counts once');
     assert.equal(await status(g.party(members[1], { action: 'card', step: 2, option: 0 })), 409, 'a vote for another placement is refused');
     assert.equal(await status(g.party(driver, { action: 'card', step: 0, option: 0 })), 403, 'the driver holds no hand');
     assert.equal(await status(g.party(driver, { action: 'judge', track: 0 })), 409, 'no verdict before the cards are down');
     assert.equal(await status(g.party(members[1], { action: 'card', step: 0, option: 0 })), 204);
     for (let step = 1; step < 3; step++) {
-      await g.press(g.host, await g.state());
+      for (const showing of [0, 1]) await g.press(g.host, await g.state(), { showing });
       for (const key of members) assert.equal(await status(g.party(key, { action: 'card', step, option: 0 })), 204);
     }
-    await g.press(g.host, await g.state());
+    for (const showing of [0, 1]) await g.press(g.host, await g.state(), { showing });
     assert.equal((await g.state()).phase, 'party-judge');
     assert.equal(await status(g.party(members[0], { action: 'judge', track: 0 })), 403);
     assert.equal(await status(g.party(driver, { action: 'judge', track: 1 })), 204);

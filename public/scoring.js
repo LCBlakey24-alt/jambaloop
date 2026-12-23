@@ -9,7 +9,10 @@ export const doubleSchedules = [
   ['third', 'Every third question'],
 ];
 
-export const canSetScore = mode => mode !== 'board' && mode !== 'quizrace' && !isEstimateShow(mode) && !partyModes.includes(mode);
+// Knockout has no points (owner, 23 December 2026): hearts alone decide it.
+export const heartsOnly = mode => mode === 'knockout';
+
+export const canSetScore = mode => !heartsOnly(mode) && mode !== 'board' && mode !== 'quizrace' && !isEstimateShow(mode) && !partyModes.includes(mode);
 export const defaultScoring = seconds => ({ base: seconds ? 500 : 1000, bonus: seconds ? 500 : 0, doubles: 'off' });
 
 export function roundMultiplier(scoring, index, count) {
@@ -20,7 +23,7 @@ export function roundMultiplier(scoring, index, count) {
 
 // `stake` is the player's own multiplier (Dice Rally's bank or ride); a Double twist on the wheel doubles too.
 export function answerValue(room, question, elapsed, stake = 1) {
-
+  if (heartsOnly(room.mode)) return 0;
   const isEstimate = question.type === 'estimate';
   const scale = Math.max(0, 1 - elapsed / Math.max(1, room.ends - room.opened));
   if (room.mode === 'board') {

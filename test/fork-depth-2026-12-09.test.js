@@ -116,10 +116,12 @@ test('each sentence position exhausts its unused cards before any card repeats',
     try{
       startForkRound(room,quiet);
       for(let round=0;round<3;round++){
+        advanceFork(room,quiet); // everyone is in place
         for(let step=0;step<3;step++){
           const slot=slotNames[step];
           dealt[slot].push(...room.party.hands.flat());
           advanceFork(room,quiet);
+          advanceFork(room,quiet); // Track A's prompt, then Track B's
           advanceFork(room,quiet);
         }
         assert.deepEqual(submitFork(room,room.party.driverKey,{action:'judge',index:room.index,track:0},quiet),[204]);

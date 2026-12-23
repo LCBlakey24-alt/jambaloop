@@ -29,7 +29,7 @@
 .game[data-mode="punchline"] .punchline-presentation .button:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 html #app .game.player-only[data-mode="punchline"] :is(.party-vote-button, .punchline-show-controls .button, .punchline-presentation .button) { min-height: 44px; }
 
-@media (min-width: 761px) and (min-height: 560px) {
+@media (min-width: 761px) and (min-height:520px) {
   body.playing .host-screen[data-mode="punchline"] .party-panel:not(.results) { display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow: hidden; }
   body.playing .host-screen[data-mode="punchline"] .punchline-round { display: flex; flex-direction: column; flex: 1 1 0; gap: 3px; overflow: hidden; }
   body.playing .host-screen[data-mode="punchline"] .punchline-round > h1 { flex: none; font-size: clamp(1.5rem, 4.1dvh, 2.7rem); line-height: 1.05; margin: 0; }

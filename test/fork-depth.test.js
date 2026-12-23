@@ -53,6 +53,8 @@ test('a complete 12-player game uses all three sentence stages, protects hands a
       startForkRound(room,quiet);
       for(let round=0;round<room.count;round++) {
         assert.equal(room.index,round);
+        assert.equal(room.phase,'party-teams','each round opens with the teams');
+        assert.equal(advanceFork(room,quiet),true);
         for(let step=0;step<forkSentenceStages.length;step++) {
           const kind=STAGES[step];
           assert.equal(room.phase,'party-build');
@@ -80,6 +82,8 @@ test('a complete 12-player game uses all three sentence stages, protects hands a
           }
           assert.equal(advanceFork(room,quiet),true);
           assert.equal(room.phase,'party-placed');
+          assert.equal(advanceFork(room,quiet),true);
+          assert.equal(room.phase,'party-placed','then Track B has the TV to itself');
           assert.equal(advanceFork(room,quiet),true);
         }
         assert.equal(room.phase,'party-judge');
@@ -109,8 +113,9 @@ test('a stage recycles only when fewer than six unseen tiles remain',()=>{
   try {
     startForkRound(room,quiet);
     assert.deepEqual(new Set(room.party.hands.flat()),new Set(fresh));
+    advanceFork(room,quiet);
     for(let step=0;step<3;step++) {
-      advanceFork(room,quiet); advanceFork(room,quiet);
+      advanceFork(room,quiet); advanceFork(room,quiet); advanceFork(room,quiet);
     }
     assert.equal(room.phase,'party-judge');
     submitFork(room,room.party.driverKey,{action:'judge',index:0,track:0},quiet);
@@ -145,9 +150,11 @@ test('a restored older round keeps its original grammar until the Driver changes
     room.party.hands=[good.slice(0,3),good.slice(3,6)];
     room.forkUsed={good:new Set(good.slice(0,6)),bad:new Set()};
     try {
+      advanceFork(room,quiet);
       for (const bank of [good,bad,good]) {
         assert.equal(publicFork(room,room.host).sentenceChain,false);
         assert.ok(room.party.hands.flat().every(card=>bank.includes(card)));
+        advanceFork(room,quiet);
         advanceFork(room,quiet);
         advanceFork(room,quiet);
       }
@@ -155,6 +162,8 @@ test('a restored older round keeps its original grammar until the Driver changes
       submitFork(room,room.party.driverKey,{action:'judge',index:0,track:0},quiet);
       advanceFork(room,quiet);
       assert.equal(publicFork(room,room.host).sentenceChain,true);
+      assert.equal(publicFork(room,room.host).stage,null,'no step yet while the new teams find their seats');
+      advanceFork(room,quiet);
       assert.equal(publicFork(room,room.host).stage.kind,'opening');
     } finally {clearTimeout(room.forkTimer);}
   }

@@ -274,7 +274,7 @@
    points above a three-line question, so Pause timer and Reveal answer were cut off at the bottom and the answer
    count sat over the answers (57px to 61px too tall; 13px to 17px at 1080p). The roll card now sits at the right
    of the turn line (and on a short TV every question game's answer tiles are a little shorter: tv-immersive.css). */
-@media (min-width: 761px) and (min-height: 560px) {
+@media (min-width: 761px) and (min-height:520px) {
   body.playing .immersive[data-mode="board"] .question-panel > .roll-recap { position: absolute; top: clamp(12px, 4.8dvh, 52px); right: clamp(16px, 2.9vw, 56px); margin: 0; z-index: 1; }
 }
 

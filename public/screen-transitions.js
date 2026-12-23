@@ -24,7 +24,7 @@ export function gameScreenKey(state, {host = false, replaying = false} = {}) {
     own ? [own.question?.id ?? null, own.question ? null : own.feedback?.at ?? null] : null,
     s.league?.round ?? null, replaying ? s.raceReplay?.id : null,
     party ? [party.type, party.id, party.night,
-      s.mode === 'potato' ? (!host ? [party.holder?.id, party.holding ? party.step : null] : null) : party.step,
+      s.mode === 'potato' ? (!host ? [party.holder?.id, party.holding ? party.step : null] : null) : party.type === 'fork' ? [party.step, party.showing ?? null] : party.step,
       // Only the TV changes entry while a spotlight is browsed. Phones retain
       // the same full ballot. All screens follow actual released results.
       s.mode === 'punchline' ? [host ? Boolean(party.show?.enabled) : null, host ? Boolean(party.show?.gallery) : null,

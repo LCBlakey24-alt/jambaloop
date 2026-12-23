@@ -60,8 +60,8 @@ test('Fork practice describes the card phases and the rotating driver', () => {
   const helpers = value => value;
   const first = demoView({mode:'tracks',step:0}, '', helpers);
   const second = demoView({mode:'tracks',step:1}, '', helpers);
-  assert.match(first, /good card/i);
-  assert.match(second, /sabotage.*final defence.*Trolley Driver.*spared team earns 100 points/i);
+  assert.match(first, /good prompt.*or writes one/i);
+  assert.match(second, /ruins the other track.*last chance to save its own.*Trolley Driver.*spared team earns 100 points/i);
   assert.doesNotMatch(second, /vote locked/i);
 });
 

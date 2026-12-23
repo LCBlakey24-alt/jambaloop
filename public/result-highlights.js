@@ -21,7 +21,9 @@ export function winnerBanner(state, escape) {
   // In survival modes several players can share a placing with different point totals.
   const splitScores = leaders.some(player => player.score !== top.score);
   const score = teamFinish
-    ? teams.length === 1 && Number.isFinite(teams[0].score) ? teams[0].score.toLocaleString('en-GB') + (teams[0].captain ? (teams[0].score === 1 ? ' round win' : ' round wins') : ' points') : 'Final team standings'
+    ? teams[0].finish ? teams.length === 1 ? teams[0].finish : 'Final team standings'
+    : teams.length === 1 && Number.isFinite(teams[0].score) ? teams[0].score.toLocaleString('en-GB') + (teams[0].captain ? (teams[0].score === 1 ? ' round win' : ' round wins') : ' points') : 'Final team standings'
+    : top.finish ? leaders.length === 1 ? top.finish : 'Shared first place'
     : splitScores ? 'Shared first place'
     : top.score.toLocaleString('en-GB') + ' points' + (leaders.length === 1 && ranked[1] && ranked[1].score === top.score && ranked[1].lives === top.lives ? ' · level on points, won on speed' : '');
   return `<div class="results-winner-banner" role="note">
@@ -37,6 +39,10 @@ export function playerFinish(state, escape = String) {
   const count = state.playerCount;
   const points = state.player?.score ?? 0;
   if (!Number.isInteger(rank) || rank < 1 || !Number.isInteger(count) || count < 1) return '';
+  // Knockout has no points: its card shows the hearts left, or the question it ended on.
+  const { lives, finish } = state.player ?? {};
+  const scoreCard = finish ? `<div><small>${lives > 0 ? 'YOUR HEARTS' : 'YOU LASTED'}</small><strong>${lives > 0 ? lives : finish.match(/\d+/)?.[0] ?? '–'}</strong><span>${lives > 0 ? 'left' : 'questions'}</span></div>`
+    : `<div><small>${state.teams?.length ? 'YOUR SCORE' : 'TOTAL SCORE'}</small><strong>${points.toLocaleString('en-GB')}</strong><span>points</span></div>`;
   // In a team game the team result decides who won, so the phone leads with the team's finish (an individual
   // "#1" beside a lost team result read as a win). The player's own rank stays in the scorecard below.
   const team = Array.isArray(state.teams) && state.teams.length ? state.teams[state.player?.team] : undefined;
@@ -55,12 +61,12 @@ export function playerFinish(state, escape = String) {
     const detail = won ? (state.teamWinners.length > 1 ? 'shared the win' : solo ? 'you won the race' : 'your team won') : unranked ? winner : `of ${state.teams.length} teams`;
     return `<div class="results-player-finish" role="note" aria-label="${solo ? 'Your finish' : "Your team's finish"} and your score">
     <div><small>${solo ? 'YOUR RACE' : 'YOUR TEAM'}</small><strong>${finish}</strong><span>${detail}</span></div>
-    <div><small>YOUR SCORE</small><strong>${points.toLocaleString('en-GB')}</strong><span>points</span></div>
+    ${scoreCard}
   </div>`;
   }
   return `<div class="results-player-finish" role="note" aria-label="Your final position and score">
     <div><small>YOUR FINISH</small><strong>#${rank}</strong><span>of ${count} ${count === 1 ? 'player' : 'players'}</span></div>
-    <div><small>TOTAL SCORE</small><strong>${points.toLocaleString('en-GB')}</strong><span>points</span></div>
+    ${scoreCard}
   </div>`;
 }
 
@@ -81,7 +87,7 @@ export function phoneResults(state, { escape, avatarView, awards = '', canContro
   return `<section class="game-panel phone-results"><h1 role="status">${state.rank === 1 && !state.teams?.length ? 'You won!' : winnerLine(state, escape, place)}</h1>
     ${playerFinish(state, escape)}${awards}
     <ol class="hand-top" aria-label="Top ${top.length}">${top.map(player => `<li${player.id === state.player?.id ? ' data-you' : ''}><b>${place(player)}</b>${avatarView(player, escape)}
-      <span>${escape(player.name)}</span><strong>${player.score.toLocaleString('en-GB')}</strong></li>`).join('')}</ol>
+      <span>${escape(player.name)}</span><strong>${player.finish ?? player.score.toLocaleString('en-GB')}</strong></li>`).join('')}</ol>
     <div class="hand-after">${canControl ? `<div class="actions">${nextGame}${replay}</div>` : `<p class="status">${state.captainName ? escape(state.captainName) + ' is choosing' : 'The captain is choosing'} what’s next…</p>`}
       <button type="button" class="hand-all" data-action="phone-results">All results</button></div></section>`;
 }

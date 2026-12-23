@@ -5,7 +5,7 @@ look on your phone", and "a little animated assistant called Loop". On `claude/t
 
 ## The TV's front page
 
-A logo and one button, **Host a party**. "See the games" opens the full shelf for anybody browsing. Code:
+A logo and one button, **Start a party**. "See the games" opens the full shelf for anybody browsing. Code:
 `tvHomeView`, styles in `public/tv-home.css`.
 
 ## Choosing a game

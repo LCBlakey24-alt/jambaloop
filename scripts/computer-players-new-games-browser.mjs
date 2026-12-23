@@ -78,7 +78,9 @@ try {
   for (const level of ['easy', 'medium', 'hard']) await api(path + '/computer', host, { game: 1, action: 'add', level });
   const tv = await screen(code, host, 'tv');
   const phone = await screen(code, ada, 'phone');
-  await tv.locator('.ready-tv .ready-faces .computer-tag').first().waitFor({ timeout: 20_000 });
+  // The ready screen names each computer player for what it is, with its level for a screen reader.
+  await tv.locator('.ready-tv .ready-faces li small', { hasText: 'Computer' }).nth(2).waitFor({ timeout: 20_000 });
+  assert.equal((await tv.locator(".ready-tv .ready-faces li small .sr-only").allTextContents()).filter(text => /player, \w/.test(text)).length, 3);
   const botIds = new Set((await api(path, host)).roster.filter(entry => entry.computer).map(entry => entry.id));
   assert.equal(botIds.size, 3);
 

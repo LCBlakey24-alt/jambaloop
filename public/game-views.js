@@ -317,7 +317,7 @@ export function lobbyView(state, { host, escape, icons, modeName, page = '' }) {
     ${!race && !party && state.scoreInterval !== undefined ? `<small class="lobby-detail">${state.scoreInterval === 0 ? 'Leaderboard at the end' : state.scoreInterval === 1 ? 'Leaderboard after every question' : `Leaderboard every ${state.scoreInterval} ${state.mode === 'board' ? 'turns' : 'questions'}`}</small>` : ''}
     ${state.difficulty === 'family' ? '<small class="lobby-detail">Family mix · ages 8+</small>' : state.difficulty === 'challenge' ? '<small class="lobby-detail">Challenge mix</small>' : ''}${gradedModes.includes(state.mode) && !findsSymbols(state)?`<small class="lobby-detail">${escape(bandLabel(state.questionDifficulty))}</small>`:''}${timerSummary(state)?`<small class="lobby-detail">${escape(timerSummary(state))}</small>`:''}${state.mode==='sketch'?`<small class="lobby-detail">Drawing prompts: ${escape(({easy:'Easy',standard:'Medium',challenge:'Hard'})[state.sketchDifficulty]??'Mixed')}</small>`:''}
     ${!findsSymbols(state) && asksFacts(state.mode) && !state.quizTitle ? `<small class="facts-checked">${factsCheckedLabel()}</small>` : ''}
-    ${contentUpdate ? `<small class="content-updated lobby-detail">${contentUpdate}</small>` : ''}
+    ${contentUpdate ? `<small class="content-updated">${contentUpdate}</small>` : ''}
     ${customContinuation ? `<small class="custom-quiz-note">${customContinuation}</small>` : ''}
     ${twistRules ? `<small class="twist-rules-note lobby-detail">${escape(twistRules)}</small>` : ''}
     ${!race && state.scoring ? `<small class="lobby-detail">${estimateRoundStake(state.mode) || state.scoring.base + ' base pts'}${state.scoring.bonus ? ' · Up to +' + state.scoring.bonus + ' for speed' : ''}

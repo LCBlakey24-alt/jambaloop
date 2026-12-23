@@ -183,6 +183,9 @@ html.mobile-deck #app:has(.player-only[data-phase="finished"]) {
 }
 .game.host-screen[data-phase="finished"] :is(.debate-final-board,.samepage-final-board,.fork-individual-results,.brain-final-leaders,.rare-final-leaders,.top-final-scores,.spotlight-final-ranking):has(> :nth-child(21)) { grid-template-columns:repeat(5,minmax(0,1fr)); }
 .game.host-screen[data-phase="finished"] :is(.debate-final-board,.samepage-final-board,.fork-individual-results,.brain-final-leaders,.rare-final-leaders,.top-final-scores,.spotlight-final-ranking):has(> :nth-child(13)) > :is(li,div) { padding:.16em .55em; gap:.4em; min-height:0; }
+/* A fourth row (ten to twelve players) slid under the buttons in Same Page and Top Answers: rows are a little lower from there on. */
+.game.host-screen[data-phase="finished"] :is(.samepage-final-board,.top-final-scores):has(> :nth-child(10)) > li { padding-block:.2em; min-height:0; }
+.game.host-screen[data-phase="finished"] :is(.samepage-final-board,.top-final-scores):has(> :nth-child(10)) .player-avatar { width:1.7em; height:1.7em; }
 /* The line under the winner, Brain Ladder's side panel (it repeats the top four) and its ELIMINATED tags make room. */
 .game.host-screen[data-phase="finished"] :is(.samepage-finale,.brain-finale,.rare-finale,.top-finale,.spotlight-final):has(> ol > :nth-child(9)) > p,
 .game.host-screen[data-phase="finished"] .brain-stage:has(.brain-final-leaders > :nth-child(9)) > .brain-rail,

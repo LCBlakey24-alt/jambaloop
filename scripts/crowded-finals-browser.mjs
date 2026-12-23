@@ -10,8 +10,8 @@ import {keepTestSeatsOnline} from './keep-test-seats.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 // The finals that list everybody. Quizzes show a top ten with a "Full standings" button, checked separately below.
-const everybody=['debate','samepage','tracks','brain','rare','topanswers','sketch','punchline','cards','spotlight','bluff'];
-const topTen=['classic','knockout','soclose','wayoff','showdown'];
+const everybody=['debate','samepage','tracks','topanswers','sketch','punchline','cards','bluff'];
+const topTen=['classic','knockout','soclose','wayoff','showdown','brain','rare','spotlight'];
 const modes=process.env.FINAL_MODES?.split(',')??[...everybody,...topTen];
 const names=['Bartholomew','Gwendolyn','Persephone','Maximilian','Ada','Jo','Christopher','Alexandria'];
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',

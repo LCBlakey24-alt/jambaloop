@@ -15,6 +15,7 @@ export const enamelOf = id => palette.enamel[id % palette.enamel.length];
 export function drawFlatTray(ctx, w, h, tray, extra = {}) {
   const margin = 0.04 * w;
   const scale = Math.min((w - 2 * margin) / (TRAY.width + 16), (h - 2 * margin) / (TRAY.front + 22));
+  if (!(scale > 0)) return; // no room yet: the page is still being laid out
   const ox = (w - (TRAY.width + 16) * scale) / 2 + 8 * scale;
   const oy = (h - (TRAY.front + 22) * scale) / 2 + 12 * scale;
   const X = x => ox + x * scale, Y = y => oy + y * scale;

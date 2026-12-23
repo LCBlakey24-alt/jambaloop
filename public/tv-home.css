@@ -118,6 +118,11 @@
   html.tv-screen body.playing .is-gathering-tv .gather-room .eyebrow, body.playing .is-gathering-tv .gather-room .eyebrow { margin:0; color:#fff; font:800 calc(2.4*var(--u))/1 'House Sans',system-ui,sans-serif !important; letter-spacing:0; text-transform:none; }
   body.playing .is-gathering-tv ul.gather-players.face-wall { height:calc(29*var(--u)); gap:calc(1*var(--u)); }
   body.playing .is-gathering-tv .gather-empty { height:calc(29*var(--u)); gap:calc(2*var(--u)); border:0; border-radius:calc(1.4*var(--u)); background:#ffffff0a; }
+  .is-gathering-tv .gather-empty { opacity:1; }
+  .is-gathering-tv .gather-empty .loop-says { flex-direction:column; gap:calc(1.6*var(--u)); font-size:calc(2.4*var(--u)); }
+  .is-gathering-tv .gather-empty .loop { width:calc(19*var(--u)); }
+  .is-gathering-tv .gather-empty .loop-bubble { color:#12033a; text-align:center; }
+  .is-gathering-tv .gather-empty .loop-bubble::before { top:-.62em; left:calc(50% - .5em); border:.5em solid transparent; border-top:0; border-bottom:.7em solid #fbf7ea; }
   body.playing .is-gathering-tv .gather-actions { display:flex; align-items:center; gap:calc(2*var(--u)); }
   body.playing .is-gathering-tv .gather-actions .button { min-height:0; height:calc(5.4*var(--u)); margin:0; padding:0 calc(2.6*var(--u)); border:0; border-radius:calc(1.1*var(--u)); background:#ffc93c; color:#14110a; font:800 calc(2.1*var(--u))/1 'House Sans',system-ui,sans-serif !important; }
   body.playing .is-gathering-tv .gather-actions .button:disabled { background:#2b3150; color:#aeb7d8; opacity:1; }

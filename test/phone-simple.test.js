@@ -66,7 +66,9 @@ test('the TV\'s ready screen says the game, the code and who is ready, and nothi
   const people = ['Ada', 'Bo', 'Cy'].map((name, index) => ({ id: 'p' + index, name, connected: name !== 'Cy', ready: name === 'Bo' }));
   const room = { mode: 'classic', format: 'choice', seconds: 30, total: 5, category: 'mixed', joinUrl: 'https://example.test/?join=123456', players: people, captainId: 'p0', playerCount: 3, connected: 3 };
   const tv = lobby(room, { host: true });
-  assert.match(tv, /<h1>Classic Quiz<\/h1><p class="ready-how">Pick a topic and play straight through\.<\/p>/);
+  // Loop says how it is played, one short line at a time (test/loop.test.js).
+  assert.match(tv, /<h1>Classic Quiz<\/h1>\s*<div class="loop-says"[\s\S]*<p class="loop-bubble ready-how">/);
+  assert.match(tv, /<span class="lobby-settings-line">Family mix|<span class="lobby-settings-line">Mixed/, 'the chosen settings sit in the bar at the foot');
   assert.match(tv, /<strong class="room-code">123456<\/strong><small>or go to example\.test<\/small>/);
   assert.equal(tv.match(/class="ready-name"/g).length, 3);
   assert.equal(tv.match(/class="sr-only">Ready</g).length, 1);

@@ -78,7 +78,7 @@ test('a live phone screen grows past the phone and scrolls instead of squeezing 
   // phone-simple.css follows the game layers. After it come the one-screen phone layout, the TV's ready screen, the
   // TV-scoped browsing sheet and the flat pictures that stand in for the 3D views.
   const sheets = [...read('public/index.html').matchAll(/<link rel="stylesheet" href="\/([^"]+)"/g)].map(match => match[1]);
-  assert.deepEqual(sheets.slice(-5), ['phone-simple.css', 'one-screen.css', 'ready-tv.css', 'tv-browse.css', 'flat-views.css']);
+  assert.deepEqual(sheets.slice(-6), ['phone-simple.css', 'one-screen.css', 'ready-tv.css', 'tv-browse.css', 'tv-home.css', 'flat-views.css']);
 });
 
 test('So Close and Way Off keep "Lock in my guess" on screen: arrows beside a five-row ruler, the typed number on one line', () => {

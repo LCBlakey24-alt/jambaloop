@@ -1,0 +1,41 @@
+/* Loop, the little assistant (public/loop.js). One drawing; the mood and whether it is talking choose the face. */
+.loop { display:block; flex:none; animation:loop-bob 3.9s ease-in-out infinite; transform-origin:50% 100%; }
+.loop svg { display:block; width:100%; height:auto; overflow:visible; }
+.loop :is(.loop-glad,.loop-open,.loop-hmm,.loop-oh) { display:none; }
+.loop .loop-look { transform-box:fill-box; transform-origin:50% 50%; animation:loop-blink 4.7s linear infinite; }
+.loop[data-mood="think"] .loop-eyes { transform:translate(5px,-9px); }
+.loop[data-mood="wow"] .loop-look { transform:scale(1,.86); animation:none; }
+.loop[data-mood="happy"] .loop-eyes, .loop:is([data-mood="think"],[data-mood="wow"],[data-mood="happy"],[data-talking="true"]) .loop-smile { display:none; }
+.loop[data-mood="happy"] .loop-glad, .loop[data-mood="think"]:not([data-talking="true"]) .loop-hmm, .loop[data-mood="wow"]:not([data-talking="true"]) .loop-oh { display:inline; }
+.loop:is([data-mood="happy"],[data-talking="true"]) .loop-open { display:inline; }
+.loop[data-talking="true"] .loop-open { transform-box:fill-box; transform-origin:50% 0; animation:loop-talk .26s ease-in-out infinite alternate; }
+.loop[data-mood="happy"]:not([data-talking="true"]) { animation:loop-hop .62s ease-in-out 3; }
+@keyframes loop-bob { 0%,100% { transform:translateY(0) rotate(-1.5deg); } 50% { transform:translateY(-4%) rotate(1.5deg); } }
+@keyframes loop-hop { 0%,100% { transform:translateY(0) scale(1.05,.95); } 45% { transform:translateY(-13%) scale(.98,1.03); } }
+@keyframes loop-blink { 0%,95%,100% { transform:scaleY(1); } 97.5% { transform:scaleY(.1); } }
+@keyframes loop-talk { from { transform:scaleY(.3); } to { transform:scaleY(1); } }
+
+/* The bubble holds every line, one on show, so it never changes size as Loop talks. */
+.loop-says { display:flex; align-items:center; justify-content:center; gap:.9em; }
+.game .loop-says > .loop-bubble { position:relative; display:grid; align-items:center; margin:0; padding:.6em 1em; border-radius:.9em; background:#fbf7ea; color:#12033a; font-family:'House Sans',system-ui,sans-serif; font-weight:650; line-height:1.25; text-align:left; }
+.loop-bubble::before { content:""; position:absolute; top:calc(50% - .5em); left:-.62em; border:.5em solid transparent; border-left:0; border-right:.7em solid #fbf7ea; }
+.loop-line { grid-area:1/1; visibility:hidden; text-wrap:balance; }
+.loop-line[data-on] { visibility:visible; }
+.loop-line i { font-style:normal; }
+.loop-line[data-on] i { animation:loop-word .01s linear calc(var(--w)*.11s - var(--into,0s)) both; }
+@keyframes loop-word { from { opacity:0; } to { opacity:1; } }
+
+/* On a phone Loop looks over the top of "How to play", and beside the title of that page. */
+.hand-tools > .hand-tool:has(> .loop) { position:relative; }
+.hand-tool > .loop { position:absolute; left:calc(50% - 31px); bottom:calc(100% - 5px); width:62px; pointer-events:none; }
+.hand-lobby[data-page="how"] > h2:has(> .loop) { display:flex; align-items:center; justify-content:center; gap:12px; }
+.hand-lobby[data-page="how"] > h2 > .loop { width:64px; }
+@media (min-height:700px) {
+  .hand-lobby[data-page="how"] > h2:has(> .loop) { flex-direction:column; margin-top:10px !important; }
+  .hand-lobby[data-page="how"] > h2 > .loop { width:132px; }
+}
+@media (max-height:600px) { .hand-lobby .loop { display:none; } }
+
+@media (prefers-reduced-motion:reduce) {
+  .loop, .loop .loop-look, .loop[data-talking="true"] .loop-open, .loop[data-mood="happy"]:not([data-talking="true"]), .loop-line[data-on] i { animation:none; }
+}

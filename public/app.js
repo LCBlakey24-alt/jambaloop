@@ -52,6 +52,7 @@ import { relicAllowedVariants } from './relic-riot-voice.js';
 import { musicFor, titleStingFor } from './game-media.js';
 import { playChiptune, playCue, playHeartbeat, playTick, playRulerTick, playTowerImpact } from './sound-cues.js';
 import { dipMusic, heartbeats, musicIsDucked, paceMusic, playMusic, playSfx, preloadSfx, stopMusic, tensionRate } from './sfx.js';
+import { syncLoop } from './loop.js';
 import { gatherPhone, gatherTv, movePicker, pageClosedNote, paintSettingUp, pickerPhone, pickerTv, settingsSnapshot, showSettingsNote } from './lobby-picker.js';
 import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
 import { replyDraftKey, typingProgress, updateTypingProgress, withoutReplyCounts } from './typing-progress.js';
@@ -2534,7 +2535,7 @@ function render(s) {
   if (s.mode === 'potato' && s.party?.frozenFor > 0) thawPotato(app, s.party.frozenFor - (Date.now() + offset - s.now));
   if(s.mode==='sketch')paintSketchBoard(s.party);
   if (host) showAnswerPage(app, {measure:true});
-  syncRoomSign(s);
+  syncRoomSign(s); syncLoop();
   // Tumble Tray: the TV's tray (3D, or flat for reduced motion) lives across renders and replays each stored drop.
   if (s.mode === 'edge' || gameViews.module('over-the-edge-view')) syncEdgeStage(app, s, { host, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
   // Hot Potato: the potato arcs from the old holder's seat to the new one.

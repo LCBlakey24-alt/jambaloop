@@ -1,9 +1,9 @@
 // Lobby-first hosting: the room opens on a choice of every game. The TV and the captain's phone show all the games at
 // once; tapping one lights it on both. Choosing a game closes it.
-import {assetUrl} from './asset-url.js';
 import { isComingSoon, marbleRaceCapacity, afterHoursModes, maximumPlayers, sharedSeats, DEFAULT_OFFER_RULES, resolvedOfferFormat } from './game-config.js';
 import { capacityLabel, playlistGroupSize, queuedGameIssue, queuedSettings } from './game-night.js';
 import { homeLauncherModes, tileArt, launcherCopy, launcherTheme, launcherVariables } from './home-launcher.js';
+import { loopSays } from './loop.js';
 import { modeStyle, modeVariables } from './mode-style.js';
 import { avatarView, wallColumns } from './party-views.js';
 
@@ -132,6 +132,9 @@ export function pickerTv(state, { escape, canDrive }) {
 
 const joinHost = state => { try { return new URL(state.joinUrl).host; } catch { return location.host; } };
 
+// Loop greets the first person to look at the TV and tells them how to get in.
+const waitingLines = [{ text: 'Hi, I’m Loop!', mood: 'hello' }, { text: 'Point your phone’s camera at the code to join.', mood: 'think' }, { text: 'First one in is the captain!', mood: 'happy' }];
+
 /** The TV before the party starts: how to join, who is here, and the start button. */
 export function gatherTv(state, { escape }) {
   const count = state.players?.length || state.playerCount || 0;
@@ -145,10 +148,7 @@ export function gatherTv(state, { escape }) {
     </div>
     <div class="gather-room">
       <div class="eyebrow" role="status">IN THE ROOM · ${count}</div>
-      ${count ? roomFaces(state, escape) : `<div class="gather-empty">
-        <img src="${assetUrl('/branding/jambaloop-logo-white.webp')}" alt="Jambaloop">
-        <p>Waiting for the first player…</p>
-      </div>`}
+      ${count ? roomFaces(state, escape) : `<div class="gather-empty">${loopSays(waitingLines, { escape })}</div>`}
       <div class="gather-actions"><button type="button" class="button primary gather-start" data-action="party-start" ${count ? '' : 'disabled'}>Everyone’s in · Start the party</button>
         <p class="picker-hint">${count ? `${captain || 'The captain'} can also start it from their phone` : 'The first player to join is the captain'}</p></div>
     </div></section>`;

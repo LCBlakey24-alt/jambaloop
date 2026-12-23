@@ -51,7 +51,7 @@ try {
   const cy = await screen(code, keys[2], false, { width: 844, height: 390 });
   const phones = [ada, bo, cy];
   let state = await call('/' + code, host);
-  assert.match(await tv.locator('.ready-how').innerText(), /a twist: Double, Steal, Danger or Straight/i, 'the TV lobby names the twists');
+  assert.match(await tv.locator('.ready-how').evaluate(el => el.textContent), /a twist: Double, Steal, Danger or Straight/i, 'the TV lobby names the twists');
   await call('/' + code + '/advance', host, { game: state.game, phase: state.phase, index: state.index, lobbyVersion: state.lobbyVersion });
   const seen = new Set();
   for (let round = 0; ; round++) {

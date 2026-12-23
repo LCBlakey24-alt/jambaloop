@@ -1,5 +1,6 @@
 // The home launcher's games: their copy, tiles and previews. Every tile, wherever it appears, is drawn by tileArt().
 import { isComingSoon, openFirst, marbleRaceCapacity, modes, playerRange, partyModes } from './game-config.js';
+import { assetUrl } from './asset-url.js';
 import { modeVariables } from './mode-style.js';
 import { previewVoice } from './voices.js';
 import { identityOf, identityVariables, marbleIdentity } from './game-identities.js';
@@ -167,6 +168,25 @@ export function launcherPreview(id) {
       </div>
     </div>
   </div>`;
+}
+
+/** The TV's front page (owner, 23 December 2026): one button to press. Everything else is behind "See the games". */
+export function tvHomeView({ resume = false } = {}, { icons }) {
+  const ready = homeLauncherModes().filter(([id]) => !isComingSoon(id)).length;
+  return `<section class="tv-home" aria-labelledby="tv-home-title">
+    <h1 id="tv-home-title"><img src="${assetUrl('/branding/jambaloop-logo-white.webp')}" alt="Jambaloop" width="900" height="161"></h1>
+    <button type="button" class="button primary tv-home-go" data-action="party">Start a party</button>
+    <p>Everyone joins on their phone. No downloads.</p>
+    <p class="error" role="alert" data-host-error></p>
+    <nav class="tv-home-bar" aria-label="More">
+      <span>${ready} games ready to play</span>
+      ${resume ? `<button type="button" class="text-button" data-action="recent-rooms">${icons('rotate-ccw')} Resume a room</button>` : ''}
+      <button type="button" class="text-button" data-action="tv-browse">See the games</button>
+      <button type="button" class="text-button" data-action="help">How to play</button>
+      <button type="button" class="text-button" data-action="themes">Styles</button>
+      <button type="button" class="text-button" data-action="join">Join a game</button>
+      <button type="button" class="text-button nav-sound" data-action="home-sound" hidden></button>
+    </nav></section>`;
 }
 
 export function launcherSetupArtwork(id) {

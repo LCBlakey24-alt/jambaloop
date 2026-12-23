@@ -1,7 +1,5 @@
-// Lobby-first hosting: the room opens on a carousel of every game. The
-// captain swipes through it on their phone; the TV shows the same 3D shelf
-// gliding in step and re-themes to the game in front. Playing a game closes
-// the carousel.
+// Lobby-first hosting: the room opens on a choice of every game. The captain swipes a shelf of tiles on their
+// phone; the TV shows all the games at once and highlights the one the captain is on. Choosing a game closes it.
 import {assetUrl} from './asset-url.js';
 import { isComingSoon, marbleRaceCapacity, afterHoursModes, maximumPlayers, sharedSeats, DEFAULT_OFFER_RULES, resolvedOfferFormat } from './game-config.js';
 import { capacityLabel, playlistGroupSize, queuedGameIssue, queuedSettings } from './game-night.js';
@@ -109,26 +107,30 @@ function roomFaces(state, escape, strip = false) {
   }).join('')}${rest > 0 ? `<li class="players-more" aria-label="${rest} more players">+${rest}</li>` : ''}</ul>`;
 }
 
-/** The TV: a 3D shelf of tiles, the centred game's details, and how to join. */
+const playable = ids.filter(id => !isComingSoon(id)), waiting = ids.length - playable.length;
+const tileLabel = (mode, count) => `${info(mode)[1]}. ${groupLabel(mode, count)}. Choose this game.`;
+
+/**
+ * The TV: every game that can be played, on one screen with nothing to page through (owner, 23 December 2026). The
+ * highlighted one is described underneath, beside who is here and how to join. Choosing a tile opens its settings.
+ */
 export function pickerTv(state, { escape, canDrive }) {
   const captain = state.captainName ? escape(state.captainName) : 'The captain';
-  const count = playlistGroupSize(state);
+  const count = playlistGroupSize(state), chosen = state.picker.mode;
+  const cols = playable.length > 18 ? 9 : 6, spare = (cols - playable.length % cols) % cols;
   return `<section class="lobby-picker" data-picker-tv data-night="${state.afterHoursNight ? 'on' : 'off'}">
-    <div class="game-carousel picker-carousel"><div class="carousel-stage">
-      ${canDrive ? '<button type="button" class="carousel-arrow" data-action="picker-step" data-direction="-1" aria-label="Previous game">‹</button>' : '<span></span>'}
-      ${shelf(state.picker.mode, count)}
-      ${canDrive ? '<button type="button" class="carousel-arrow" data-action="picker-step" data-direction="1" aria-label="Next game">›</button>' : '<span></span>'}
-    </div></div>
+    <div class="picker-wall" data-centre="${chosen}" data-players="${count}" style="--cols:${cols};--rows:${Math.ceil(playable.length / cols)}" role="group" aria-label="Choose a game">
+      ${playable.map(id => `<button type="button" class="picker-tile" data-action="picker-tile" data-mode="${id}" style="${launcherVariables(id)}"
+        aria-current="${id === chosen}" aria-label="${escape(tileLabel(id, count))}"${isUnselectable(id, count) ? ' data-short' : ''}${canDrive ? '' : ' disabled'}>${tileArt(id)}</button>`).join('')}
+      ${waiting && spare ? `<p class="picker-soon" style="grid-column:span ${spare}"><strong>${waiting}</strong> more games coming soon</p>` : ''}
+    </div>
     <div class="picker-footer">
-      <div class="game-panel picker-join"><div class="eyebrow">JOIN ON YOUR PHONE</div><div class="room-code">${escape(state.code)}</div>
+      <div class="picker-centre" aria-live="polite">${centreInfo(chosen, escape, count, state.afterHoursNight)}</div>
+      <div class="picker-act">${canDrive ? `${chooseButton(chosen, count)}${settingsButton(chosen)}` : ''}${nightSwitch(state, canDrive)}
+        ${pickerHint(state, state.playerCount ? `${captain} can choose on their phone` : 'Waiting for players to join', 'tv', escape)}</div>
+      <div class="picker-room" role="group" aria-label="In the room">${roomFaces(state, escape, true)}</div>
+      <div class="picker-join"><div><div class="eyebrow">ROOM CODE</div><div class="room-code">${escape(state.code)}</div></div>
         ${state.qr ? `<img class="qr" src="${state.qr}" alt="QR code to join room ${escape(state.code)}">` : ''}</div>
-      <div class="picker-centre" aria-live="polite">${centreInfo(state.picker.mode, escape, count, state.afterHoursNight)}</div>
-      <div class="game-panel picker-room"><div class="eyebrow">IN THE ROOM · ${state.players.length || state.playerCount || 0}</div>
-        ${roomFaces(state, escape, true)}
-        ${pickerHint(state, state.playerCount ? `${captain} is choosing on their phone` : 'Waiting for players to join', 'tv', escape)}
-        ${canDrive ? `${chooseButton(state.picker.mode, count)}
-        <span class="picker-room-actions">${settingsButton(state.picker.mode)}</span>` : ''}
-        ${nightSwitch(state, canDrive)}</div>
     </div></section>`;
 }
 
@@ -175,12 +177,21 @@ export function gatherPhone(state, { escape, canDrive }) {
 
 /** Glide the shelf (TV or phone) to a game and re-theme the screen around it. */
 export function movePicker(root, mode, escape, count) {
-  const track = root.querySelector('.picker-carousel .carousel-track');
+  const wall = root.querySelector('.picker-wall'), track = wall ?? root.querySelector('.picker-carousel .carousel-track');
   if (!track) return false;
   if (track.dataset.centre === mode && track.dataset.players === String(count)) return true;
   track.dataset.centre = mode;
   track.dataset.players = String(count);
-  positionShelf(track.querySelectorAll('.carousel-card'), indexOf(mode));
+  if (wall) {
+    // The remote's highlight follows the game being shown, so OK always chooses the one everybody is looking at.
+    const held = wall.contains(document.activeElement);
+    for (const tile of wall.querySelectorAll('.picker-tile')) {
+      const shown = tile.dataset.mode === mode;
+      tile.setAttribute('aria-current', String(shown));
+      tile.toggleAttribute('data-short', isUnselectable(tile.dataset.mode, count));
+      if (shown && held && tile !== document.activeElement) tile.focus({ preventScroll: true });
+    }
+  } else positionShelf(track.querySelectorAll('.carousel-card'), indexOf(mode));
   const night = root.querySelector('[data-night]')?.dataset.night === 'on';
   const slot = root.querySelector('.picker-centre');
   if (slot) slot.innerHTML = centreInfo(mode, escape, count, night);

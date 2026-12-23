@@ -40,7 +40,7 @@ import { createRoomKeeper, readRoomStream } from './room-keeper.js';
 import {clearRoomRecoveryNotice, showRoomRecoveryNotice} from './room-recovery-notice.js';
 import {readQuestionHistory, rememberQuestion, questionHistoryId, clearQuestionHistory} from './question-history.js';
 import { modeVariables, sceneBackdrop } from './mode-style.js';
-import { launcherTile, launcherPreview, launcherCopy, homeLauncherModes, launcherRoute, launcherVariables, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
+import { launcherTile, launcherPreview, tvHomeView, launcherCopy, homeLauncherModes, launcherRoute, launcherVariables, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
 import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carousel.js';
 import { playSting, stingFor } from './show-sting.js';
 import { canReadAloud, endOutlivedNarration, hasRecordedIntro, narrationPlaying, playScript, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration, voicesOn } from './voices.js';
@@ -210,6 +210,19 @@ function syncPhoneHome() {
     shell.insertAdjacentHTML('afterbegin', phoneHomeView({ rooms: recentRooms(), scan: canScan() }, { escape, icons, modeName }));
     showChosenMascot(shell.querySelector('#home-join-form'));
   }
+}
+// The TV's front page (owner, 23 December 2026): the logo and one button. "See the games" opens the full launcher.
+let tvBrowsing = false;
+const tvHomeWanted = () => !session && !tvBrowsing && isTvScreen() && !phoneHomeWanted() && matchMedia('(min-width: 761px) and (min-height: 480px)').matches;
+function syncTvHome() {
+  const shell = app.querySelector('[data-home-shell]');
+  if (!shell) return;
+  const wanted = tvHomeWanted();
+  if (wanted === shell.classList.contains('tv-home-on')) return;
+  shell.querySelector(':scope > .tv-home')?.remove();
+  shell.classList.toggle('tv-home-on', wanted);
+  if (wanted) shell.insertAdjacentHTML('afterbegin', tvHomeView({ resume: recentRooms().length > 0 }, { icons }));
+  paintHomeSound();
 }
 const content = document.querySelector('#dialog-content');
 const footer = document.querySelector('footer');
@@ -561,8 +574,9 @@ function renderHome() {
   document.querySelector('#category-filters').innerHTML = categoryGroups.map(([name], index) => `
     <button class="topic-filter" type="button" data-action="filter-topics" data-group="${index}" aria-pressed="${index === 0}">${name}</button>`).join('');
   renderCategories();
-  phoneBrowsing = false;
+  phoneBrowsing = tvBrowsing = false;
   syncPhoneHome();
+  syncTvHome();
   const topicCount=app.querySelector('[data-action="home-tab"][data-tab="topics"] span');
   if(topicCount)topicCount.textContent=String(categories.length-1);
   const gameCount=app.querySelector('[data-action="home-tab"][data-tab="games"] span');
@@ -2418,7 +2432,7 @@ function render(s) {
   loadLiveArt(['lobby', 'waiting'].includes(s.phase) && !onStage(s.mode) ? undefined : s.mode, { controller: !host, ready: () => { refitQuestion(); placeRoomSign(); } });
   // While the lobby carousel is open, every screen wears the browsed game's look.
   const shownMode = s.phase === 'lobby' && s.picker ? s.picker.mode : s.mode;
-  app.innerHTML = `<section class="game ${host ? 'host-screen' : 'player-only'} ${immersive ? 'immersive' : ''} ${onStage(s.mode) && (readyTv || !['lobby', 'waiting'].includes(s.phase)) ? 'stage-set' : ''} ${readyTv ? 'is-ready-tv' : host && s.phase === 'lobby' && !s.picker ? 'is-more-tv' : ''} ${!host && (onStage(s.mode) || ['lobby', 'waiting'].includes(s.phase)) ? 'one-screen' : ''} ${host && tvFocus ? 'tv-focus' : ''} ${enter ? 'phase-enter' : ''}" data-deck-key="${phaseKey}" data-phase="${s.phase}" data-paused="${Boolean(s.pausedAt)}" data-mode="${shownMode}" data-result="${result}" style="${shownMode === 'marble' ? launcherVariables(shownMode) : modeVariables(shownMode)}">${sceneBackdrop(shownMode, enter && (s.phase === 'finished' || result === 'win'))}${host && s.afterDark && s.phase !== 'lobby' && s.mode !== 'tracks' ? '<div class="tv-after-hours-badge" role="note">AFTER HOURS 18+</div>' : ''}<div class="game-top">
+  app.innerHTML = `<section class="game ${host ? 'host-screen' : 'player-only'} ${immersive ? 'immersive' : ''} ${onStage(s.mode) && (readyTv || !['lobby', 'waiting'].includes(s.phase)) ? 'stage-set' : ''} ${readyTv ? 'is-ready-tv' : host && s.phase === 'lobby' && s.picker ? (s.gathering ? 'is-gathering-tv' : 'is-picking-tv') : host && s.phase === 'lobby' && !s.picker ? 'is-more-tv' : ''} ${!host && (onStage(s.mode) || ['lobby', 'waiting'].includes(s.phase)) ? 'one-screen' : ''} ${host && tvFocus ? 'tv-focus' : ''} ${enter ? 'phase-enter' : ''}" data-deck-key="${phaseKey}" data-phase="${s.phase}" data-paused="${Boolean(s.pausedAt)}" data-mode="${shownMode}" data-result="${result}" style="${shownMode === 'marble' ? launcherVariables(shownMode) : modeVariables(shownMode)}">${sceneBackdrop(shownMode, enter && (s.phase === 'finished' || result === 'win'))}${host && s.afterDark && s.phase !== 'lobby' && s.mode !== 'tracks' ? '<div class="tv-after-hours-badge" role="note">AFTER HOURS 18+</div>' : ''}<div class="game-top">
     <div class="screen-identity"><span class="screen-mode-icon" aria-hidden="true">${icons(mode[3])}</span>
       <div><div class="screen-mode-title">${s.phase === 'lobby' && s.picker ? (s.gathering ? 'Join the party' : 'Pick a game') : escape(s.quizTitle || (host && s.mode === 'classic' ? categoryName(s.category) : modeName(s.mode)))}</div>
       <div class="screen-status">${host && s.phase === 'lobby' && !s.picker && showIdentity(s.mode) ? `<span class="show-studio-label">${showIdentity(s.mode).studio}</span>` : ''}<span class="phase-caption">${caption}</span>${s.afterDark && s.phase !== 'lobby' ? '<span class="after-hours-tag">AFTER HOURS 18+</span>' : ''}
@@ -3238,12 +3252,12 @@ function quietController() {
 }
 /** The home page's own Sound button, for the screens that have sound. */
 function paintHomeSound() {
-  const button = document.querySelector('.nav-sound');
-  if (!button) return;
-  button.hidden = !window.AudioContext || smallScreen();
-  button.setAttribute('aria-pressed', String(soundEnabled));
-  button.setAttribute('aria-label', soundEnabled ? 'Sound on' : 'Sound off');
-  button.innerHTML = `${icons(soundEnabled ? 'volume-2' : 'volume-x')} <span>${soundEnabled ? 'Sound on' : 'Sound off'}</span>`;
+  for (const button of document.querySelectorAll('.nav-sound')) {
+    button.hidden = !window.AudioContext || smallScreen();
+    button.setAttribute('aria-pressed', String(soundEnabled));
+    button.setAttribute('aria-label', soundEnabled ? 'Sound on' : 'Sound off');
+    button.innerHTML = `${icons(soundEnabled ? 'volume-2' : 'volume-x')} <span>${soundEnabled ? 'Sound on' : 'Sound off'}</span>`;
+  }
 }
 // Every press and every step of the remote is heard on the TV.
 let lastTap = 0, lastPress = 0;
@@ -3314,13 +3328,14 @@ function showGameError(error) {
 }
 
 // The game in front of the shelf on this screen (it can be a step ahead of the room).
-const centredPick = () => app.querySelector('.picker-carousel .carousel-card[aria-current]')?.dataset.mode ?? state?.picker?.mode;
+const centredPick = () => app.querySelector('.picker-carousel .carousel-card[aria-current], .picker-wall .picker-tile[aria-current="true"]')?.dataset.mode ?? state?.picker?.mode;
 let lastLocalPick = 0;
 
 /** One step along the shelf: move here at once, then tell the room. */
-function stepPicker(direction) {
-  if (!state?.picker) return;
-  const next = stepMode(centredPick(), direction);
+const stepPicker = direction => showPick(stepMode(centredPick(), direction));
+/** Show one game on this screen and every other. */
+function showPick(next) {
+  if (!state?.picker || next === centredPick()) return;
   lastLocalPick = Date.now();
   movePicker(app, next, escape, playlistGroupSize(state));
   browseTo(next);
@@ -4097,6 +4112,13 @@ document.addEventListener('click', async event => {
     app.querySelector('#mode-heading')?.focus({ preventScroll: true });
     return;
   }
+  if (action === 'tv-browse') {
+    if (session) return;
+    tvBrowsing = true;
+    syncTvHome();
+    app.querySelector('.carousel-card[aria-current="true"]')?.focus({ preventScroll: true });
+    return;
+  }
   if (action === 'filter-modes') {
     document.querySelectorAll('.mode-filters button').forEach(filter =>
       filter.setAttribute('aria-pressed', String(filter === button)));
@@ -4437,6 +4459,12 @@ document.addEventListener('click', async event => {
     return api('/' + session.code + '/after-hours', { on: !state.afterHoursNight, game: state.game })
       .catch(showGameError).finally(() => { if (button.isConnected) button.disabled = false; });
   }
+  // A tile on the TV's wall of games: show it, and choose it.
+  if (action === 'picker-tile' && session && state?.picker) {
+    showPick(button.dataset.mode);
+    app.querySelector('[data-picker-tv] [data-action="picker-play"]:not([disabled])')?.click();
+    return;
+  }
   if (action === 'picker-play' && session && state?.picker) {
     if (isComingSoon(centredPick())) return;
     if (centredPick() === 'marble') return chooseMarble(button);
@@ -4458,7 +4486,7 @@ document.addEventListener('click', async event => {
       return openDialog('host', button.dataset.category ?? partySettings(button.dataset.mode, previewTheme).category, button.dataset.mode, undefined, { launch: true });
     button.disabled = true;
     // On the phone home the launcher (and its message line) is hidden, so a hosting error shows under the hosting line.
-    const message = document.querySelector('.phone-home-on [data-host-error]') ?? document.querySelector('#home-error');
+    const message = document.querySelector(':is(.phone-home-on, .tv-home-on) [data-host-error]') ?? document.querySelector('#home-error');
     try {
       // Lobby first: everyone joins, then the captain picks the game on the carousel.
       const settings = { mode: 'classic', category: 'mixed', count: 10, seconds: STANDARD_QUESTION_SECONDS, format: 'mixed', theme: previewTheme, scoreInterval: defaultScoreInterval };
@@ -4743,9 +4771,10 @@ matchMedia('(max-width: 760px)').addEventListener('change', () => {
   homeSelected = undefined;
   renderModeCards(homeFilter);
   syncPhoneHome();
+  syncTvHome();
 });
 // The phone layout comes and goes with rotation, resizing and "This screen is our TV": the phone home follows it.
-new MutationObserver(syncPhoneHome).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+new MutationObserver(() => { syncPhoneHome(); syncTvHome(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
 /** Turn the shelf by `delta` games; the page and voice guide follow. */
 function stepCarousel(delta) {
@@ -4794,6 +4823,11 @@ document.addEventListener('keydown', event => {
   if (!app.querySelector('[data-action="picker-step"]') || event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
   event.preventDefault();
   stepPicker(event.key === 'ArrowLeft' ? -1 : 1);
+});
+// Moving the remote (or Tab) onto a tile shows that game to the room; OK chooses it.
+document.addEventListener('focusin', event => {
+  const tile = event.target.closest?.('.picker-wall .picker-tile');
+  if (tile && session && state?.picker) showPick(tile.dataset.mode);
 });
 let carouselWheelAt = 0;
 document.addEventListener('wheel', event => {

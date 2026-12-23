@@ -402,6 +402,13 @@ export function racePlacings(race) {
   });
 }
 
+/** What a racer finished on, in words: the time over the line, or how far they had got when the race closed. */
+export function raceFinish(race, id) {
+  const racer = [...race.racers.values()].find(entry => entry.id === id);
+  if (!racer) return undefined;
+  return racer.finishedAt === undefined ? Math.min(99, Math.round(100 * racer.distance / race.length)) + '%' : ((racer.finishedAt - 3000) / 1000).toFixed(2) + ' s';
+}
+
 export function publicRaceState(race, key, isHost) {
   const sorted = racePlacings(race);
   const own = race.racers.get(key);

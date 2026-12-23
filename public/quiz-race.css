@@ -421,5 +421,55 @@ html.mobile-deck body.playing #app > .one-screen > .race-phone[data-flat]:has(.r
 @media (orientation:landscape) and (min-width:540px) and (max-height:540px) {
   html.mobile-deck body.playing #app .race-phone[data-flat]:has(.race-symbol-round) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); padding:6px 10px; }
   html.mobile-deck body.playing #app .race-phone[data-flat] > .race-symbol-round > .race-symbol-grid { grid-row-end:-1; margin:0; }
+  /* With the symbol timer off there is a Pass button under the board, and it used to lie over the bottom row. */
+  html.mobile-deck body.playing #app .race-phone[data-flat]:has(> .race-pass) > .race-symbol-round > .race-symbol-grid { grid-row-end:-2; }
 }
 .game.player-only[data-mode="quizrace"] .race-replay-phone[data-flat]::after { display:none; }
+/* Owner, 23 December 2026: instead of a locked view from your own car, the racers next to you. You stay in the middle;
+   they pull ahead or drop back. */
+.dash-near { grid-area:progress; display:grid; gap:4px; --near:clamp(20px,calc(var(--phone-height,100dvh) * .038),30px); }
+.dash-near-rows { display:grid; gap:3px; }
+.dash-near-row { box-sizing:border-box; display:grid; grid-template-columns:1.9em minmax(0,7em) minmax(0,1fr); align-items:center; height:var(--near); overflow:hidden;
+  border-radius:7px; background:#0b0d1ac7; color:#c9cde4; font:700 13px/1.1 'House Sans',sans-serif; }
+.dash-near-row > b { text-align:center; font-variant-numeric:tabular-nums; }
+.dash-near-row > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dash-near-row[data-own] { background:color-mix(in srgb,var(--racer) 24%,#0b0d1a); color:#fff; }
+.dash-near-run { position:relative; height:100%; margin-right:calc(var(--near) * 1.7); }
+.dash-near-car, .dash-near-flag { position:absolute; inset:0; pointer-events:none; }
+.dash-near-kart { position:absolute; left:0; bottom:6%; width:calc(var(--near) * 1.55); height:90%; }
+.dash-near-kart > .dash-kart-body { position:absolute; left:0; bottom:0; width:100%; height:auto; overflow:visible; }
+.game.player-only .dash-near-kart > .player-avatar { position:absolute; left:24%; top:-2%; width:calc(var(--near) * .6); height:calc(var(--near) * .6); min-width:0; margin:0; border-radius:50%; font-size:10px; }
+.dash-near-kart > .dash-flame { position:absolute; right:96%; bottom:14%; width:60%; height:36%; border-radius:99px 0 0 99px; background:linear-gradient(270deg,#fff 0,#ffd23f 30%,#ff5b2e 65%,transparent); opacity:0; transform:scaleX(.3); transform-origin:100% 50%; transition:opacity .2s,transform .2s; }
+.dash-near-row[data-boosting] .dash-flame { opacity:1; transform:none; }
+.dash-near-row[data-slowed] .dash-near-kart { opacity:.6; }
+.dash-near-flag::before { content:""; position:absolute; left:calc(var(--near) * 1.5); top:0; bottom:0; width:8px; background:repeating-conic-gradient(#fff 0 25%,#0b0d1a 0 50%) 0 0/8px 8px; }
+.dash-near > .race-phone-progress { width:100%; height:6px; margin:0 !important; }
+.dash-near-row[data-target] > span::before { content:"💥 "; }
+/* The captain's label sits on the top edge of their button: leave it room under the power buttons. */
+html.mobile-deck body.playing #app .race-phone[data-flat]:has(.race-symbol-round) > [data-action="clock"] { margin-top:9px !important; }
+.game.player-only[data-mode="quizrace"] .game-top .screen-mode-title { text-shadow:none; }
+.game.player-only[data-mode="quizrace"] .race-phone-finish > .actions > .button { flex:1 1 100%; width:100%; justify-content:center; }
+.game.player-only[data-mode="quizrace"] .game-top .screen-mode-title { padding-right:.18em; }
+/* Short screens give the board the room: a slimmer strip, and the place without its caption. */
+@media (orientation:portrait) and (max-height:560px) {
+  html.mobile-deck body.playing #app .race-phone[data-flat]:has(.race-symbol-round) { --race-road:48px; }
+  .dash-near { --near:18px; gap:3px; }
+  .dash-near-row { font-size:12px; }
+}
+@media (orientation:landscape) and (min-width:540px) and (max-height:400px) {
+  html.mobile-deck body.playing #app .race-phone[data-flat] > .race-phone-head .eyebrow { display:none; }
+  html.mobile-deck body.playing #app .race-phone[data-flat]:has(.race-symbol-round) > .race-team-label { grid-area:head; place-self:center; font-size:13px; }
+  .dash-near { --near:18px; gap:3px; }
+  .dash-near-rows { gap:2px; }
+  html.mobile-deck body.playing #app .race-phone[data-flat]:has(.race-symbol-round) {
+    grid-template-rows:auto auto minmax(36px,1fr) auto 44px; grid-template-areas:"head board" "progress board" "road board" "powers board" "pause skip"; }
+  html.mobile-deck body.playing #app .race-phone[data-flat]:has(.race-symbol-round) > [data-action="clock"] { margin-top:0 !important; }
+  .dash-near-row { font-size:12px; }
+}
+@media (orientation:landscape) and (min-width:540px) and (max-height:300px) {
+  .dash-near { --near:15px; gap:2px; }
+  .dash-near-row { font-size:11px; }
+  /* The captain has one more button here: the notes under the power buttons make way for it. */
+  html.mobile-deck body.playing #app .race-phone[data-flat]:has(> [data-action="clock"]) .race-power { min-height:44px; padding-block:2px; }
+  html.mobile-deck body.playing #app .race-phone[data-flat]:has(> [data-action="clock"]):has(.race-symbol-round) { row-gap:1px; padding-block:2px; }
+}

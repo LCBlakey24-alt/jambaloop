@@ -53,7 +53,7 @@ import { promisify } from 'node:util';
 import { setTimeout as wait } from 'node:timers/promises';
 import { gzip } from 'node:zlib';
 import { replayTimeline } from './public/race-replay.js';
-import { advanceQuizRace, createQuizRace, publicRaceState, useRacePower, raceDifficulties, raceLengths, racePlacings, raceTracks, raceStyles, raceReplay, leagueCircuits, leagueTrack, createLeague, scoreLeagueRace, leagueStandings, setRacePaused, steerRace, submitRaceAnswer } from './quiz-race.js';
+import { advanceQuizRace, createQuizRace, publicRaceState, useRacePower, raceDifficulties, raceLengths, racePlacings, raceTracks, raceStyles, raceFinish, raceReplay, leagueCircuits, leagueTrack, createLeague, scoreLeagueRace, leagueStandings, setRacePaused, steerRace, submitRaceAnswer } from './quiz-race.js';
 import { networkInterfaces } from 'node:os';
 import { inviteOriginOptions, qrJoinUrl } from './room-invite.js';
 import { createStaticAssets } from './static-assets.js';
@@ -782,7 +782,9 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
   const hiddenScores = room.scoreInterval !== 1 && !['lobby', 'finished'].includes(phase);
   const publicPlayer = ({ rounds, fastest, slowest, misses, comebacks, lifeLostAt, outAt, returning, rightTime, rights, freeMissUsed, freeMissAt, quietQuestions, ...entry }) => phase === 'lobby' && isHost
     ? { ...entry, connected: counts.ids.has(entry.id) } : phase === 'finished' && heartsOnly(room.mode) ? { ...entry, finish: heartsFinish({ ...entry, outAt }) }
-    : phase === 'finished' && room.mode === 'potato' ? { ...entry, finish: potatoFinish(room, entry) } : entry;
+    : phase === 'finished' && room.mode === 'potato' ? { ...entry, finish: potatoFinish(room, entry) }
+    // One race is won on time; a league on points, which are its score.
+    : phase === 'finished' && room.mode === 'quizrace' && room.race && !room.league ? { ...entry, finish: raceFinish(room.race, entry.id) } : entry;
   const revealed = phase === 'reveal';
   // Knockout's hearts come before its answers: who lost one is out from the hearts scene on, the answer only after it.
   const heartsOut = room.mode === 'knockout' && !waiting && (phase === 'hearts' || revealed);
@@ -1870,8 +1872,8 @@ function readyTurn(room) {
   publish(room);
 }
 
-// The action replay: when a race ends, the TV plays it back. The server owns when it starts and ends,
-// so the TV and every phone agree, and the captain or TV host can skip it or watch it again.
+// The action replay: "Watch it again" on the results plays the race back on the TV. The server owns when it starts and
+// ends, so the TV and every phone agree, and the captain or TV host can skip it.
 function startReplay(room) {
   const replay = raceReplay(room.race);
   if (!replay?.frames.length) { room.replayShow = undefined; return; }
@@ -2870,7 +2872,8 @@ setInterval(() => {
       room.phase = room.league && !finishLeagueRace(room) ? 'race-standings' : 'finished';
       room.ceremony = undefined;
       room.awards = [];
-      startReplay(room);
+      // The winner first, on the podium (owner, 23 December 2026). The replay is there for whoever asks for it.
+      room.replayShow = undefined;
     } else if (room.race.time >= 3000) room.phase = 'race';
     const now = Date.now();
     if (event || room.phase !== phaseWas || now - (room.race.lastBroadcast || 0) >= 250) {

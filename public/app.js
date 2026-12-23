@@ -121,6 +121,7 @@ const mainEventView = viewCall('main-event-view', 'mainEventView');
 const quizRaceView = viewCall('quiz-race-view', 'quizRaceView');
 const mountQuizRaceTrack = viewCall('quiz-race-track', 'mountQuizRaceTrack');
 const mountDashLanes = viewCall('dash-lanes', 'mountDashLanes');
+const updateDashNear = viewCall('dash-lanes', 'updateDashNear');
 const bindShade = viewCall('shade-view', 'bindShade');
 const shadeLens = viewCall('shade-view', 'shadeLens');
 // Round two: So Close and Way Off, Hot Potato, Knockout and the sketch pen.
@@ -524,10 +525,11 @@ function updateQuizRaceVisuals() {
     const ratio=Math.round(100*(own.distance+(reduced?0:(current?.speed??1)*elapsed/1000))/Math.max(1,snapshot.length));
     const progress=app.querySelector('[data-race-progress]');if(progress)progress.style.width=Math.min(100,ratio)+'%';
     set('[data-race-progress-text]',Math.min(100,ratio)+'%');
+    updateDashNear(app,snapshot.racers,state.player?.id,snapshot.length,elapsed,reduced,own.rams>0?own.ramTarget:undefined);
     set('[data-race-speed-value]',(current?.speed??1).toFixed(2)+'×');
     set('[data-race-position]',own.position+' / '+state.playerCount);
     set('[data-race-speed]',(current?.speed??1)>1.04?'BOOSTING':(current?.speed??1)<.96?'SLOWED':current?.slip?'SLIPSTREAM':'CRUISING');
-    if(own.question)set('[data-race-deadline]',own.question.deadline?Math.max(0,Math.ceil((own.question.deadline-sim)/1000))+'s':'No timer');
+    if(own.question)set('[data-race-deadline]',own.question.deadline?Math.max(0,Math.ceil((own.question.deadline-sim)/1000))+'s':flatRace()?'':'No timer');
   }
   // Standings rows exist on the broadcast only; phones spend their frame budget on driving.
   const rows=session.host ? app.querySelectorAll('[data-race-rank]') : [];
@@ -909,9 +911,9 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
       <label>Symbol timer<select name="raceTimerEnabled">${selected([['on','On'],['off','Off · race continues']],raceSetup.raceQuestionSeconds===0?'off':'on')}</select></label>
       <label>Time per symbol<select name="raceQuestionSeconds">${selected(symbolDurations.map(n=>[n,n+' seconds']),raceSetup.raceQuestionSeconds || defaultRaceAnswerSeconds(offeredRaceStyle))}</select></label>
       <label>Race length<select name="raceLength">${selected([['short','Short · ~1 min'],['medium','Medium · ~2 min'],['long','Long · ~3 min']],raceSetup.raceLength ?? 'medium')}</select></label>
-      <label>Track theme<select name="raceTrack">${selected([['neon','Neon Circuit'],['desert','Desert Run'],['snow','Snow Circuit'],['jungle','Jungle Trail'],['space','Space Route']],raceSetup.raceTrack ?? 'neon')}</select></label>
+      <label${flatRace() ? ' hidden' : ''}>Track theme<select name="raceTrack">${selected([['neon','Neon Circuit'],['desert','Desert Run'],['snow','Snow Circuit'],['jungle','Jungle Trail'],['space','Space Route']],raceSetup.raceTrack ?? 'neon')}</select></label>
       <label>Races<select name="raceLeague">${selected([['off','Single race'],['on','League · 3 races, points for every place']],raceSetup.raceLeague ? 'on' : 'off')}</select></label></div>
-      <small>2–30 racers. Each phone names a symbol: tap the match to speed up. The wrong symbol, or running out of time, slows you down. With the timer Off, match or pass at your own pace while the race carries on. Above twelve karts the TV lists the top eight live and everyone at the finish.</small></fieldset>
+      <small>2–30 racers. Each phone names a symbol: tap the match to speed up. The wrong symbol, or running out of time, slows you down. With the timer Off, match or pass at your own pace while the race carries on. ${flatRace() ? 'Above sixteen karts the TV gives the eleven leaders a lane each and the rest share one.' : 'Above twelve karts the TV lists the top eight live and everyone at the finish.'}</small></fieldset>
     <fieldset id="potato-match" hidden><legend>Hot Potato match</legend>
       <label>How to pass<select name="potatoStyle">${selected(potatoStyles, configured && setupState.mode==='potato' ? setupState.potatoStyle??defaultPotatoStyle : defaultPotatoStyle)}</select></label>
       <label>Potatoes per game<select name="potatoRounds">${selected([[1,'One potato'],[3,'Three potatoes'],[5,'Five potatoes']], configured && setupState.mode==='potato' ? setupState.total : 1)}</select></label>

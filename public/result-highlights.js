@@ -44,7 +44,9 @@ export function playerFinish(state, escape = String) {
   // Knockout has no points: its card shows the hearts left, or the question it ended on. Hot Potato's shows the catches.
   const { lives, finish } = state.player ?? {};
   const caught = lives === undefined && finish?.match(/^\d+/)?.[0];
-  const scoreCard = finish && lives === undefined ? `<div><small>${caught ? 'YOU WERE CAUGHT' : 'YOUR POTATO'}</small><strong>${caught || escape(finish)}</strong><span>${caught ? caught === '1' ? 'time' : 'times' : 'this time'}</span></div>`
+  const race = state.mode === 'quizrace' && finish?.match(/^([\d.]+)(%| s)$/);
+  const scoreCard = race ? `<div><small>${race[2] === '%' ? 'YOU GOT TO' : 'YOUR TIME'}</small><strong>${race[2] === '%' ? finish : race[1]}</strong><span>${race[2] === '%' ? 'of the way' : 'seconds'}</span></div>`
+    : finish && lives === undefined ? `<div><small>${caught ? 'YOU WERE CAUGHT' : 'YOUR POTATO'}</small><strong>${caught || escape(finish)}</strong><span>${caught ? caught === '1' ? 'time' : 'times' : 'this time'}</span></div>`
     : finish ? `<div><small>${lives > 0 ? 'YOUR HEARTS' : 'YOU LASTED'}</small><strong>${lives > 0 ? lives : finish.match(/\d+/)?.[0] ?? '–'}</strong><span>${lives > 0 ? 'left' : 'questions'}</span></div>`
     : `<div><small>${state.teams?.length ? 'YOUR SCORE' : 'TOTAL SCORE'}</small><strong>${points.toLocaleString('en-GB')}</strong><span>points</span></div>`;
   // In a team game the team result decides who won, so the phone leads with the team's finish (an individual

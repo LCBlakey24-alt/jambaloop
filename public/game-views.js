@@ -8,7 +8,7 @@ import { boardRoute, boardPath, boardPathChoices, boardFinish, boardFork, boardM
 import { avatarView } from './party-views.js';
 import { computerLevel } from './player-face.js';
 import { computerPlayersView } from './computer-players-view.js';
-import { isComingSoon, categories, categoryName, modes, partyModes, minimumPlayers, capacityError, BOARD_PIECES, offerSummary, strikeGroupingLine, strikeSetupSummary } from './game-config.js';
+import { isComingSoon, categories, categoryName, modes, partyModes, minimumPlayers, capacityError, BOARD_PIECES, flatRace, offerSummary, strikeGroupingLine, strikeSetupSummary } from './game-config.js';
 import {requiredPlayers, teamPlayModes} from './team-play.js';
 import { practicePlan } from './learning.js';
 import { findSymbolSteps, launcherSteps } from './home-launcher.js';
@@ -198,7 +198,7 @@ function settingUpNote(state, me, escape) {
 export function settingsLine(state) {
   const teams = state.playStyle === 'teams' && state.mode !== 'tracks' ? `${state.teamCount} teams` : '';
   if (partyModes.includes(state.mode)) return [partySummary(state), teams].filter(Boolean).join(' · ');
-  if (state.mode === 'quizrace') return `${state.raceLeague ? 'League of 3 races: short, medium and long' : `${state.raceLength} race`} · ${state.raceTrack} track · ${state.raceQuestionSeconds === 0 ? 'no symbol timer' : (state.raceQuestionSeconds ?? defaultRaceAnswerSeconds('symbols')) + ' seconds each'}`;
+  if (state.mode === 'quizrace') return `${state.raceLeague ? 'League of 3 races: short, medium and long' : `${{ short: 'Short', medium: 'Medium', long: 'Long' }[state.raceLength] ?? 'One'} race`}${flatRace() ? '' : ` · ${state.raceTrack} track`} · ${state.raceQuestionSeconds === 0 ? 'no symbol timer' : (state.raceQuestionSeconds ?? defaultRaceAnswerSeconds('symbols')) + ' seconds a symbol'}`;
   const topic = state.quizTitle ? '' : state.difficulty === 'family' ? 'Family mix' : state.difficulty === 'challenge' ? 'Challenge mix'
     : state.category && !state.privateQuestions ? categoryName(state.category) : '';
   const band = gradedModes.includes(state.mode) && !state.quizTitle && state.questionDifficulty && state.questionDifficulty !== 'mixed' ? bandLabel(state.questionDifficulty).split(' · ')[0] : '';

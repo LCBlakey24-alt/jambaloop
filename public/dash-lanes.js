@@ -88,8 +88,58 @@ export function mountDashLanes(root, now = () => performance.now()) {
   };
 }
 
+/** On a phone, the racers next to you (owner, 23 December 2026, in place of a locked view from your own car): the
+    nearest by place with you among them, so the leader sees who is chasing and the last sees who to catch. */
+export function nextToYou(racers, ownId, count = 3) {
+  const order = [...racers].sort((a, b) => a.position - b.position), at = order.findIndex(racer => racer.id === ownId);
+  if (at < 0) return [];
+  const first = Math.max(0, Math.min(at - 1, order.length - count));
+  return order.slice(first, first + count);
+}
+/** How much of the track the strip shows on each side of you. */
+export const NEAR_WINDOW = .1;
+/** Where to draw a point of the track, 0 to 100, with you in the middle; anything further off waits at the edge. */
+export const nearAt = (distance, own, trackLength) => Math.max(0, Math.min(100, 50 + 50 * (distance - own) / (NEAR_WINDOW * Math.max(1, trackLength))));
+
+const nearWho = (racer, ownId) => racer.id === ownId ? 'You' : safe(racer.name);
+export function dashNearMarkup(racers, ownId, trackLength) {
+  const own = racers.find(racer => racer.id === ownId);
+  return `<div class="dash-near-rows" role="img" aria-label="You and the racers next to you">${nextToYou(racers, ownId).map(racer => `<div class="dash-near-row" data-near="${safe(racer.id)}"${racer.id === ownId ? ' data-own' : ''} style="--racer:${safe(racer.color)}">
+      <b>${racer.position}</b><span>${nearWho(racer, ownId)}</span><div class="dash-near-run"><i class="dash-near-flag" hidden></i><div class="dash-near-car" style="transform:translate3d(${nearAt(racer.distance, own.distance, trackLength).toFixed(1)}%,0,0)"><div class="dash-near-kart"><i class="dash-flame"></i>${face(racer)}${kart}</div></div></div></div>`).join('')}</div>`;
+}
+/** Keep the strip live: rows change hands as places change, and the karts slide between the server's updates. */
+export function updateDashNear(root, racers, ownId, trackLength, msAhead = 0, reduced = false, target) {
+  const strip = root.querySelector('.dash-near-rows');
+  if (!strip) return;
+  const beside = nextToYou(racers, ownId), key = beside.map(racer => racer.id + racer.position).join('|');
+  if (strip.dataset.key !== key) {
+    if (strip.dataset.key !== undefined || beside.some((racer, index) => strip.children[index]?.dataset.near !== racer.id))
+      strip.innerHTML = new DOMParser().parseFromString(dashNearMarkup(racers, ownId, trackLength), 'text/html').body.firstChild.innerHTML;
+    strip.dataset.key = key;
+    strip.shown = undefined;
+  }
+  const ahead = racer => racer.distance + (reduced || racer.finishedAt !== undefined ? 0 : racer.speed * msAhead / 1000);
+  const own = racers.find(racer => racer.id === ownId);
+  if (!own) return;
+  const middle = ahead(own), flagAt = nearAt(trackLength, middle, trackLength);
+  for (const [index, racer] of beside.entries()) {
+    const row = strip.children[index], x = nearAt(Math.min(ahead(racer), trackLength), middle, trackLength).toFixed(1);
+    if (row.dataset.x !== x) { row.dataset.x = x; row.querySelector('.dash-near-car').style.transform = `translate3d(${x}%,0,0)`; }
+    const flag = row.querySelector('.dash-near-flag');
+    if (flag.hidden !== flagAt >= 100) flag.hidden = flagAt >= 100;
+    if (!flag.hidden) flag.style.transform = `translate3d(${flagAt.toFixed(1)}%,0,0)`;
+    // Who a shove would hit is marked here, so the Shove button need not squeeze their name in.
+    row.toggleAttribute('data-target', target !== undefined && racer.name === target);
+    row.toggleAttribute('data-boosting', racer.speed > 1.04 && racer.finishedAt === undefined);
+    row.toggleAttribute('data-slowed', racer.speed < .96 && racer.finishedAt === undefined);
+  }
+}
+
 const finishTime = racer => racer.finishedAt === undefined ? undefined : ((racer.finishedAt - 3000) / 1000).toFixed(2) + ' s';
-const nextCircuit = { short: 'a short one', medium: 'a middling one', long: 'a long one' };
+/** A team races on its first member home: their time, or how far the furthest had got. */
+const teamFinish = (team, race) => finishTime(Number.isFinite(team.finishedAt ?? NaN) ? team : {}) ?? Math.min(99, Math.round(100 * team.distance / Math.max(1, race.length))) + '%';
+/** How the next league race compares, in words. */
+export const nextRace = { short: 'a quick one', medium: 'a bit longer', long: 'the longest' };
 
 /** Symbol Dash on the TV: the race, its replay, the table between league races, and the result. */
 export function dashView(s, { canControl, icons, replayButtons, replaying = false }) {
@@ -118,8 +168,8 @@ export function dashView(s, { canControl, icons, replayButtons, replaying = fals
   const again = canControl ? `<button type="button" class="button outline small dash-again" data-action="replay-again">${icons('rotate-ccw')} Watch it again</button>` : '';
   const next = canControl ? `<button class="button primary" data-action="advance">Start race ${(league?.round ?? 0) + 1} ${icons('play')}</button>` : '';
   return `<div class="game-panel results dash-results"${columns > 1 ? ` data-columns style="--columns:${columns};--deep:${Math.ceil(Math.min(rows.length, RESULT_LIMIT + 1) / columns)}"` : ''}><h1>${title}</h1>
-      ${league && !over ? `<p class="dash-next">Next race: ${nextCircuit[league.next] ?? 'the last one'}</p>` : ''}
-      ${teams ? `<ol class="team-scoreboard">${teams.map((row, index) => `<li style="--team:${safe(row.color)}"><b>#${index + 1}</b><span>Team ${safe(row.name)}</span><strong class="team-points">${Math.min(100, Math.round(100 * row.distance / Math.max(1, race.length)))}%</strong></li>`).join('')}</ol>` : ''}
+      ${league && !over ? `<p class="dash-next">Next race: ${nextRace[league.next] ?? 'the last one'}</p>` : ''}
+      ${teams ? `<ol class="team-scoreboard">${teams.map((row, index) => `<li style="--team:${safe(row.color)}"><b>#${index + 1}</b><span>Team ${safe(row.name)}</span><strong class="team-points">${teamFinish(row, race)}</strong></li>`).join('')}</ol>` : ''}
       <ol class="ranking">${rows.slice(0, RESULT_LIMIT).map(row => `<li><span>${face(row.who)}${row.place}. ${safe(row.name)}</span><strong>${row.result}</strong></li>`).join('')}${rows.length > RESULT_LIMIT ? `<li class="dash-more">and ${rows.length - RESULT_LIMIT} more. Your place is on your phone.</li>` : ''}</ol>
       <div class="actions">${over ? canControl ? replayButtons(s, icons) : '<button class="button outline" data-action="leave">Back to home</button>' : next}</div>${again}</div>`;
 }

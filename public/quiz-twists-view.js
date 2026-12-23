@@ -34,7 +34,12 @@ export function twistCard(s) {
     <span class="twist-card-label">TWIST</span><strong>${twist.name}</strong><small>${detail}</small></div>`;
 }
 
-const rideTable = '<div class="dice-rules ride-rules" aria-label="Ride the dice"><span>2–6 <b>×0</b></span><span>7–10 <b>×2</b></span><span>11–12 <b>×3</b></span></div>';
+const rideRolls = [[0, '2–6'], [2, '7–10'], [3, '11–12']];
+const rideChips = rideRolls.map(([stake, roll]) => `<span>${roll} <b>×${stake}</b></span>`).join('');
+/** The TV's two choices, one each side of the dice. While the dice roll, the line they landed on lights up. */
+const ridePodiums = landed => `<section class="ride-podium is-bank"><h2>Bank</h2><b>×1</b><small>Safe, whatever the roll</small></section>
+    <section class="ride-podium is-ride"><h2>Ride</h2><ul aria-label="Ride the dice">${rideRolls.map(([stake, roll]) =>
+      `<li${stake === landed ? ' class="is-rolled"' : ''}><span>${roll}</span><b>×${stake}</b></li>`).join('')}</ul></section>`;
 
 /**
  * Before the roll (Dice Rally; the wheel has its own screen, wheel-turn-view.js). Each phone banks or rides (its one
@@ -43,15 +48,16 @@ const rideTable = '<div class="dice-rules ride-rules" aria-label="Ride the dice"
 export function twistTurnPanel(s, { host }) {
   if (!twistLive(s) || s.mode !== 'dice') return '';
   const rolling = s.phase === 'rolling';
-  if (rolling) return host ? '' : rideStatus(s);
-  if (host) return `<div class="ride-choice-tv"><p class="ride-question"><strong>Bank ×1</strong> or <strong>ride the dice</strong>? Everyone chooses privately on their phone.</p>
-    ${rideTable}<p class="ride-count" role="status">${plural(s.twist.chosen ?? 0, 'player has', 'players have')} chosen. No choice means bank.</p></div>`;
+  if (host) return `<div class="ride-choice-tv">${ridePodiums(rolling ? s.motion?.ride : undefined)}
+    ${rolling ? `<p class="ride-landed" role="status">${s.motion?.sum}: ${s.motion?.ride ? `riders score ×${s.motion.ride}` : 'riders bust'}</p>`
+      : `<p class="ride-count" role="status">${s.twist.chosen ?? 0} of ${s.playerCount ?? s.players?.length ?? 0} have chosen</p>`}</div>`;
+  if (rolling) return rideStatus(s);
   if (!s.player) return '';
   const own = s.twist.own;
   return `<div class="ride-choice" role="group" aria-label="Bank or ride">
-    <button type="button" class="ride-option is-bank" data-action="dice-choice" data-choice="bank" aria-pressed="${own === 'bank'}"><b>Bank</b><small>Safe ×1, whatever the roll</small></button>
-    <button type="button" class="ride-option is-ride" data-action="dice-choice" data-choice="ride" aria-pressed="${own === 'ride'}"><b>Ride</b><small>7–10 ×2 · 11–12 ×3 · 2–6 ×0</small></button>
-    <p class="ride-own" role="status">${own === 'ride' ? 'You’re riding the dice. Tap Bank to play safe instead.' : own === 'bank' ? 'You’ve banked ×1. Tap Ride to gamble instead.' : 'Choose before the roll. No choice means bank.'}</p>
+    <button type="button" class="ride-option is-bank" data-action="dice-choice" data-choice="bank" aria-pressed="${own === 'bank'}"><b>Bank</b><small>×1, whatever the roll</small></button>
+    <button type="button" class="ride-option is-ride" data-action="dice-choice" data-choice="ride" aria-pressed="${own === 'ride'}"><b>Ride</b><small>${rideChips}</small></button>
+    <p class="ride-own" role="status">${own ? 'You can change your mind until the dice roll.' : 'No choice means bank.'}</p>
   </div>`;
 }
 
@@ -59,7 +65,7 @@ export function twistTurnPanel(s, { host }) {
 function rideStatus(s) {
   const own = s.twist?.own;
   if (!s.player) return '';
-  if (s.phase === 'rolling') return `<p class="ride-own" role="status">${own === 'ride' ? 'You’re riding these dice…' : 'You banked ×1.'}</p>`;
+  if (s.phase === 'rolling') return `<div class="ride-choice" role="status"><p class="ride-option is-locked ${own === 'ride' ? 'is-ride' : 'is-bank'}"><b>${own === 'ride' ? 'You’re riding' : 'You banked'}</b><small>${own === 'ride' ? rideChips : '×1, whatever the roll'}</small></p></div>`;
   const stake = s.twist.stake;
   if (own !== 'ride') return '<p class="ride-stake is-bank" role="status"><strong>Banked · ×1</strong></p>';
   return stake ? `<p class="ride-stake is-ride" role="status"><strong>Riding · ×${stake}</strong> Get it right for ${stake === 3 ? 'triple' : 'double'} points.</p>`

@@ -7,7 +7,8 @@ html.mobile-deck, html.mobile-deck body {
 html.mobile-deck body {
   position: fixed;
   inset: var(--phone-top,0) 0 auto;
-  height: var(--phone-height,100dvh);
+  height: var(--phone-height,100svh);
+  min-height: 0 !important;
   display: grid;
   grid-template-rows: auto minmax(0,1fr) auto;
   min-width: 0;
@@ -30,11 +31,11 @@ html.mobile-deck body {
   inset: calc(var(--phone-top,0px) + 5px) 7px auto;
   margin: 0 auto;
   width: min(600px,calc(100% - 14px));
-  height: min(calc(var(--phone-height,100dvh) - 10px), 740px);
+  height: min(calc(var(--phone-height,100svh) - 10px), 740px);
   max-height: none;
   overflow: clip;
 }
-.mobile-deck #dialog[open]:has(#join-form) { height: min(calc(var(--phone-height,100dvh) - 10px), 440px); }
+.mobile-deck #dialog[open]:has(#join-form) { height: min(calc(var(--phone-height,100svh) - 10px), 440px); }
 .mobile-deck #dialog .dialog-inner {
   height: 100%;
   display: grid;
@@ -249,4 +250,18 @@ html.mobile-deck #app:has(> .game.player-only:not(.one-screen):not([data-phase="
   .mobile-deck .game.player-only:not([data-phase="lobby"]):not([data-phase="waiting"]) .game-top {
     padding-block: 3px;
   }
+}
+
+/* ---- The browser's own bars (23 December 2026). phone-size.js measures what they leave: --phone-height, --phone-top
+   and --phone-below, the strip under the page that a bar may be covering. Pop-ups keep to the same space. */
+html.mobile-deck :is(.room-safety-dialog,.tester-feedback-dialog,.site-guide-dialog,.night-recap-dialog)[open] { inset-block:var(--phone-top,0px) var(--phone-below,0px); }
+html.mobile-deck .room-recovery-notice { bottom:calc(var(--phone-below,0px) + 1rem); }
+html.mobile-deck .award-moment[open] { inset-block:var(--phone-top,0px) auto; }
+/* The page before a room, drawn a little smaller (fitHome in mobile-deck.js); what a thumb presses stays its size. */
+html.mobile-deck .phone-home { zoom:var(--fit,1); }
+html.mobile-deck .phone-home[data-fit] :is(button,input,a) { min-height:calc(44px / var(--fit,1)) !important; }
+@media (orientation:portrait) and (max-height:530px) { html.mobile-deck [data-home-shell].phone-home-on > section.phone-home { gap:4px; } }
+@media (orientation:landscape) and (max-height:330px) {
+  html.mobile-deck .phone-home-on .phone-join h2 { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); }
+  html.mobile-deck .phone-home-on .phone-home-logo img { width:120px; }
 }

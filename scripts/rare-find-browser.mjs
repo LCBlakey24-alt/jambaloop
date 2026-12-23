@@ -183,7 +183,7 @@ try{
       // A short valid answer can also be an avatar initial or the lock count.
       // Whitelist the entire visible cabinet instead of searching it for that word.
       const visibleCabinet=(await host.locator('.rare-cabinet').innerText()).replace(/\s+/g,' ').trim();
-      assert.match(visibleCabinet,/^Alex ✓ Sealed Bailey … Writing Charlie … Writing 1 of 3 responses locked$/,'The neutral TV exposes only contestant names and their lock status');
+      assert.match(visibleCabinet,/^Alex ✓ Sealed Bailey … Writing Charlie … Writing 1 of 3 locked in$/,'The neutral TV exposes only contestant names and their lock status');
 
       await answer(keys[1],round,round===0?single:prompt.answers[0]);
       await answer(keys[2],round,round===0?common:prompt.answers[1]);
@@ -199,8 +199,22 @@ try{
         await host.locator('.rare-footer [data-action="advance"]:not(:disabled)').click();
       }
       await host.locator('.rare-game[data-rare-phase="rare-reveal"]').waitFor({timeout:15000});
-      assert.ok((await state()).party.results);
-      assert.equal((await state()).party.results.responded,3);
+      // The answers come up one at a time, and the scores wait for the last of them.
+      const opening=await state();
+      assert.equal(opening.party.results.responded,3);
+      if(opening.party.showing==='some'){
+        assert.ok(opening.party.results.sealed>0,'the reveal starts with drawers still shut');
+        assert.equal(await host.locator('.rare-drawer').count()+await host.locator('.rare-answer-row').count(),opening.party.results.sealed+opening.party.results.groups.length);
+        await fit(host,width,height,'Rare Find reveal, first drawers '+round);
+      }
+      if(round===1){
+        // The captain or the host can have them all at once; the same button only then moves on.
+        await host.locator('.rare-footer [data-action="advance"]',{hasText:'Show them all'}).click();
+      }
+      await host.locator('.rare-footer [data-action="advance"]',{hasText:/Next round|final standings/}).waitFor({timeout:25000});
+      assert.equal((await state()).phase,'rare-reveal');
+      assert.equal((await state()).party.showing,'all');
+      assert.equal(await host.locator('.rare-drawer').count(),0);
       await fit(host,width,height,'Rare Find reveal '+round);
       await phone.locator('.rare-game[data-rare-phase="rare-reveal"] .rare-locked').waitFor();
       assert.equal(await phone.locator('.rare-reveal-rows').count(),0);
@@ -231,4 +245,61 @@ try{
     await mobile.close();
     await ctx.close();
   }
+  await Promise.all([4,14,30].map(longNames));
 } finally {await browser.close();}
+
+// Long names, long answers and big groups on the TV (23 December 2026): faces sat on top of the names while people
+// wrote, the count of locked answers was pushed off the screen, a long answer pushed its points off the bottom, the
+// chosen Accept and Reject could not be read, and twenty-four people were slivers.
+async function longNames(size){
+  const call=async(path,key,data)=>{const r=await fetch(site+'/api/rooms'+path,{method:data?'POST':'GET',headers:{'content-type':'application/json',...(key?{'x-game-key':key}:{})},...(data?{body:JSON.stringify(data)}:{})});if(!r.ok)throw new Error(path+' '+r.status+' '+await r.text());return r.status===204?null:r.json();};
+  const names=['Bartholomew Featherstone','Persephone Wyndham-Hayes','Maximilian Oakenshield','Gwendolyn Fairweather'], keys=[];
+  const {code,host:key}=await call('',null,{mode:'rare',rareScoring:'panel',category:'mixed',count:3,format:'choice',seconds:0}), base='/'+code;
+  for(let i=0;i<size;i++)keys.push((await call(base+'/join',null,{name:i<4?names[i]:names[i%4].slice(0,20)+' '+i})).key);
+  const ctx=await browser.newContext({viewport:{width:1280,height:720},reducedMotion:'reduce'});
+  await ctx.addInitScript(({code,key})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:true})),{code,key});
+  const tv=await ctx.newPage(); await tv.goto(site,{waitUntil:'domcontentloaded'});
+  await call(base+'/advance',key,{game:1,index:0,phase:'lobby'});
+  await tv.locator('.rare-game[data-rare-phase="rare-write"]').waitFor({timeout:15000});
+  await tv.locator('.game[data-lead]').waitFor({state:'detached',timeout:15000});
+  const write=(i,text)=>call(base+'/party',keys[i],{game:1,index:0,action:'write',text});
+  await write(0,'An exceptionally obscure answer that nobody else would give');
+  await tv.locator('.rare-cabinet li.is-in').waitFor(); await tv.waitForTimeout(700);
+  const faults=await tv.evaluate(()=>{
+    const box=element=>element.getBoundingClientRect(), found=[], floor=innerHeight*.926+1;
+    const over=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
+    for(const seat of document.querySelectorAll('.rare-cabinet li')){
+      const face=box(seat.querySelector('.player-avatar')), name=box(seat.querySelector(':scope > span:not(.player-avatar)'));
+      if(over(face,name))found.push('a face covers '+seat.innerText);
+      if(Math.abs(face.width-face.height)>1)found.push('a squashed face: '+face.width+'x'+face.height);
+      if(name.width<30&&!/^(Al|Jo)/.test(seat.innerText))found.push('no room for a name: '+name.width);
+      if(name.bottom>floor||face.top<0)found.push('off the stage: '+seat.innerText);
+    }
+    const count=box(document.querySelector('.rare-cabinet .answer-wall > p'));
+    if(count.bottom>floor||count.top<0||!count.height)found.push('the count of locked answers is off the screen');
+    return found;
+  });
+  assert.deepEqual(faults,[],size+' people writing');
+  await tv.screenshot({path:'browser-screenshots/rare-long-write-'+size+'.png'});
+  for(let i=1;i<size;i++)await write(i,i===2?'Moonlit obsidian':'Quartz');
+  await tv.locator('.rare-review-row').nth(2).waitFor({timeout:15000});
+  for(const [row,choice] of [[0,'approve'],[1,'reject'],[2,'approve']]){
+    const button=tv.locator('.rare-review-row').nth(row).locator('[data-action="rare-review-'+choice+'"]');
+    await button.click(); await tv.locator('.rare-review-row').nth(row).locator('[data-action="rare-review-'+choice+'"][aria-pressed="true"]').waitFor();
+  }
+  await tv.mouse.move(640,500);
+  const contrast=await tv.locator('.rare-review-buttons button[aria-pressed="true"]').evaluateAll(all=>all.map(button=>{
+    const light=colour=>{const [r,g,b]=colour.match(/[\d.]+/g).slice(0,3).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b;};
+    const {color,backgroundColor}=getComputedStyle(button), [a,b]=[light(color),light(backgroundColor)].sort((x,y)=>y-x); return (a+.05)/(b+.05);
+  }));
+  assert.equal(contrast.length,3); assert.ok(contrast.every(ratio=>ratio>=4.5),'the chosen button can be read: '+contrast);
+  await tv.locator('.rare-footer [data-action="advance"]:not(:disabled)').click();
+  await tv.locator('.rare-footer [data-action="advance"]',{hasText:'Show them all'}).click();
+  await tv.locator('.rare-footer [data-action="advance"]',{hasText:'Next round'}).waitFor({timeout:15000}); await tv.waitForTimeout(700);
+  const lost=await tv.locator('.rare-answer-row').evaluateAll(rows=>rows.flatMap(row=>{
+    const edge=row.getBoundingClientRect(); return [...row.querySelectorAll('.rare-answer-name,.rare-answer-who,.rare-score-reason,.rare-answer-score')].filter(part=>{const b=part.getBoundingClientRect();return b.height&&(b.bottom>edge.bottom+1||b.bottom>innerHeight*.926+1);}).map(part=>part.className+': '+part.innerText);
+  }));
+  assert.deepEqual(lost,[],'every answer keeps its points on its step');
+  await tv.screenshot({path:'browser-screenshots/rare-long-reveal-'+size+'.png'});
+  await ctx.close(); console.log('PASS: Rare Find with long names, '+size+' people');
+}

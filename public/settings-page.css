@@ -10,7 +10,7 @@ html #dialog.settings-page[open], html.mobile-deck #dialog.settings-page[open] {
   width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none;
   display: block; background: var(--page); color: var(--text); color-scheme: dark;
 }
-html.mobile-deck #dialog.settings-page[open] { inset: var(--phone-top, 0px) 0 auto; height: var(--phone-height, 100dvh); }
+html.mobile-deck #dialog.settings-page[open] { inset: var(--phone-top, 0px) 0 auto; height: var(--phone-height, 100svh); }
 html #dialog.settings-page[open] > .dialog-inner.dialog-inner { height: 100%; padding: 0; display: block; }
 html #dialog.settings-page > .dialog-inner > .icon-button { display: none; }
 html #dialog.settings-page #dialog-content { height: 100%; padding: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); }

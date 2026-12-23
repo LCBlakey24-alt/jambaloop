@@ -44,7 +44,9 @@ try {
   const { code } = JSON.parse(await page.evaluate(() => sessionStorage.getItem('quizmas-session')));
   for (const name of ['Maya', 'Theo']) assert.equal((await page.request.post(site + '/api/rooms/' + code + '/join', { data: { name } })).status(), 201);
   await page.locator('.gather-players li').nth(1).waitFor();
-  await press('ArrowDown');
+  // OK is the first thing most people press here. It shows the highlight, and the next OK starts the party.
+  assert.equal(await focused(), '', 'the page has just been drawn');
+  await press('Enter');
   assert.match(await focused(), /Start the/, 'the highlight goes to starting the party');
   await page.keyboard.press('Enter');
   await page.locator('[data-picker-tv]').waitFor({ timeout: 15000 });

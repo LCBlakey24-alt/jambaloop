@@ -168,7 +168,7 @@ test('Rare Find: the captain closes the answers and moves on after the reveal; o
     assert.equal((await g.press(g.host, tv)).status, 204);
     at = await g.state(g.captain);
     assert.equal(at.phase, 'rare-reveal');
-    assert.match(phone(at), /data-action="advance">\s*Next rarity round/);
+    assert.match(phone(at), /data-action="advance">\s*Next round/);
     assert.equal((await g.press(g.captain, at)).status, 204, 'the captain starts the next round');
     const next = await g.state();
     assert.deepEqual([next.phase, next.index], ['rare-write', 1]);

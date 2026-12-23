@@ -60,7 +60,10 @@ export function enableRemote(isTv, win = globalThis.window) {
       if (control) { event.preventDefault(); control.click(); }
       return;
     }
-    const direction = directions[event.key];
+    // OK with nothing highlighted yet (a page that has just been drawn) highlights the main button, as an arrow
+    // does, so the next OK presses it. It used to do nothing at all, as if the remote had stopped (23 December 2026).
+    const waking = event.key === 'Enter' && !event.repeat && [null, win.document.body].includes(win.document.activeElement);
+    const direction = waking ? 'ok' : directions[event.key];
     if (!direction || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || !isTv()) return;
     const doc = win.document;
     const typing = event.target?.closest?.('input, textarea, select, [contenteditable="true"]');
@@ -74,8 +77,9 @@ export function enableRemote(isTv, win = globalThis.window) {
     };
     // The first press highlights the centre game or primary action. No need
     // to measure the rest of the page until a direction has an origin.
-    const start = scope.querySelector(':is(.carousel-card, .picker-tile)[aria-current="true"]') ?? scope.querySelector('.button.primary');
-    if (doc.activeElement === doc.body && start?.matches(focusable) && visibleBox(start)) return highlight(start);
+    const start = scope.querySelector(':is(.carousel-card, .picker-tile)[aria-current="true"]') ?? scope.querySelector('.button.primary')
+      ?? scope.querySelector('[data-action="advance"]');
+    if ((waking || doc.activeElement === doc.body) && start?.matches(focusable) && visibleBox(start)) return highlight(start);
     const boxes = new Map();
     for (const element of scope.querySelectorAll(focusable)) {
       const box = visibleBox(element);

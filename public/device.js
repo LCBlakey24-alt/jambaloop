@@ -2,6 +2,7 @@
 // A Fire TV Stick's browser can look like a small phone to a web page: about 960×540 pixels and a "coarse"
 // pointer (the remote). So the TV is recognised three ways: by the browser saying it is a TV, by having no
 // touchscreen at all, or because someone pressed "This is my TV" (remembered on that device).
+import { roomReport } from './phone-size.js';
 const KEY = 'jambaloop-screen';
 // Fire TV model codes start with AFT; the rest are common smart-TV and console browser markers.
 // JambaloopTV is the Jambaloop Fire TV app (fire-tv-app/). Only names that mean a TV: brand names alone (Hisense, AQUOS) also appear on those brands' phones.
@@ -61,7 +62,7 @@ export function screenReport(env = globalThis) {
   return {
     detected: screenKind(env) ?? 'computer', remembered: read() ?? 'no',
     agent: env.navigator?.userAgent ?? '', page: `${env.innerWidth}×${env.innerHeight}`, screen: `${env.screen?.width}×${env.screen?.height}`,
-    pixelRatio: env.devicePixelRatio, touchPoints: env.navigator?.maxTouchPoints ?? 0,
+    room: roomReport(env), pixelRatio: env.devicePixelRatio, touchPoints: env.navigator?.maxTouchPoints ?? 0,
     pointer: media('(pointer: fine)') ? 'fine' : media('(pointer: coarse)') ? 'coarse' : media('(pointer: none)') ? 'none' : 'unknown',
     hover: media('(hover: hover)'),
     // When the page last loaded: a reload here means the page really restarted (the TV app's engine was

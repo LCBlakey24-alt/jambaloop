@@ -52,17 +52,13 @@ body.playing .game.host-screen:is([data-mode="soclose"], [data-mode="wayoff"]) :
 
 /* The vault's plaques are solid where names, answers and review controls appear. */
 .game[data-mode="rare"] .rare-wordmark { font-family: var(--id-display), Georgia, serif; }
-.game.host-screen[data-mode="rare"] :is(.rare-head, .rare-wait, .rare-review-area, .rare-answer-row, .rare-invalid-list) {
+.game.host-screen[data-mode="rare"] :is(.rare-head, .rare-wait, .rare-review-area, .rare-answer-row) {
   background: #241e17ec;
   border-color: #a78353;
 }
 .game.host-screen[data-mode="rare"] .rare-head { padding: .4em .85em; }
 .game.host-screen[data-mode="rare"] .rare-prompt p { color: #f6ebd9; font-size: clamp(16px, 2.3vh, 26px); }
 .game.host-screen[data-mode="rare"] :is(.rare-stage, .rare-footer) { width: min(100%, 76rem); margin-inline: auto; }
-.game.host-screen[data-mode="rare"] .rare-answer-symbol {
-  background: #183b3c; color: #96f2e6; border: 1px solid #64968b;
-}
-.game.host-screen[data-mode="rare"] .rare-answer-score { color: #ffe0a5; font-variant-numeric: tabular-nums; }
 .game.host-screen[data-mode="rare"] .rare-review-buttons select {
   background: #201d17; border-color: #a98b60; color: #fff2d7;
 }

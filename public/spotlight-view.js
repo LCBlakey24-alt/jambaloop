@@ -84,7 +84,8 @@ export function spotlightView(state,{host,canControl,escape,icons}) {
     wheelFaces(party.roster,escape,party)+
     '<div class="spotlight-wheel-core"><span>SPOTLIGHT</span><b>WHEEL</b><small>'+(ready?'WHO WILL HELP?':escape(party.topic??'TAKE THE STAGE'))+'</small></div>'+
     '</div><span class="spotlight-wheel-pointer" aria-hidden="true">▼</span></div>';
-  const cast='<div class="spotlight-cast">'+
+  // On a phone the answer page names both people beside their points, so they are not listed at the top as well.
+  const cast=!host&&revealed?'':'<div class="spotlight-cast">'+
     castDesk('Contestant',party.contestant,{active:ready||phase==='spotlight-answer',own:!host&&party.contestantTurn,escape})+
     castDesk('Expert',party.expert,{active:phase==='spotlight-expert',own:!host&&party.expertTurn,escape})+'</div>';
   let controls='';
@@ -118,20 +119,20 @@ export function spotlightView(state,{host,canControl,escape,icons}) {
       ? party.expertTurn?'Tap an answer to advise '+contestant+' privately.':expert+' is choosing a private recommendation.'
       : phase==='spotlight-answer'
         ? party.contestantTurn?'Tap your final answer.':contestant+' is choosing their final answer.'
-        : 'The points are in!';
+        : '';
     const acting=!host&&(phase==='spotlight-expert'&&party.expertTurn||phase==='spotlight-answer'&&party.contestantTurn);
     const along=party.playingAlong?' · '+party.playingAlong+' playing along':'';
     const roleMessage=host
       ? '<p class="spotlight-stage-note">'+(phase==='spotlight-expert'?'The expert is advising privately.'+along:
         phase==='spotlight-answer'?'The contestant has the final say.'+along:'The question and roles are revealed.'+
         (party.guessers?' '+party.guessedRight+' of '+party.guessers+' playing along got it.':''))+'</p>'
-      : '<p class="spotlight-role-note"'+(acting?' data-your-cue':'')+'>'+escape(status)+'</p>';
+      : revealed ? '' : '<p class="spotlight-role-note"'+(acting?' data-your-cue':'')+'>'+escape(status)+'</p>';
     const privateHint=phase==='spotlight-answer'&&party.contestantTurn
       ? '<p class="spotlight-expert-tip">Expert advice: <strong>'+
         (party.advice===null?'No suggestion provided':escape(party.question.options[party.advice]))+
         '</strong></p>':'';
-    const revealSummary=revealed?'<div class="spotlight-awards"><div><small>CONTESTANT</small><strong>'+escape(contestant)+'</strong><b>+'+party.points+' pts</b></div>'+
-      '<div><small>EXPERT</small><strong>'+escape(expert)+'</strong><b>+'+party.expertPoints+' pts</b></div></div>':'';
+    const revealSummary=revealed?'<div class="spotlight-awards"><div><small>'+(!host&&party.contestantTurn?'YOU · ':'')+'CONTESTANT</small><strong>'+escape(contestant)+'</strong><b>+'+party.points+' pts</b></div>'+
+      '<div><small>'+(!host&&party.expertTurn?'YOU · ':'')+'EXPERT</small><strong>'+escape(expert)+'</strong><b>+'+party.expertPoints+' pts</b></div></div>':'';
     const source=revealed&&party.question?.source?'<p class="spotlight-source">Source: <a href="'+escape(party.question.source)+'" target="_blank" rel="noopener noreferrer">Read the reference</a></p>':'';
     const locked=phase==='spotlight-expert'&&party.expertTurn&&party.expertSubmitted
       ||phase==='spotlight-answer'&&party.contestantTurn&&party.contestantSubmitted

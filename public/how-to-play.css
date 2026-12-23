@@ -1,5 +1,5 @@
 /* How to play: the written steps in a dialog (site-guide.js), on the home page and in a room. */
-#dialog.site-guide-dialog { width:min(820px, calc(100vw - 32px)); max-height:calc(100dvh - 24px); }
+#dialog.site-guide-dialog { width:min(820px, calc(100vw - 32px)); max-height:calc(var(--phone-height,100dvh) - 24px); }
 #dialog.site-guide-dialog .dialog-inner { background:#131a33; color:#f5f7ff; }
 .site-guide { display:grid; gap:16px; text-align:left; }
 .site-guide header { padding-right:52px; }

@@ -86,7 +86,7 @@
   color: var(--accent);
 }
 .mode-icon i { width: 25px; height: 25px; background: currentColor; mask: var(--icon) center/contain no-repeat; }
-.setup-dialog { width: min(650px,calc(100% - 30px)); max-height: calc(100dvh - 30px); }
+.setup-dialog { width: min(650px,calc(100% - 30px)); max-height: calc(var(--phone-height,100dvh) - 30px); }
 .mode-options { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; min-width: 0; padding: 0; margin: 0; border: 0; }
 .mode-options legend { padding: 0; margin-bottom: 7px; font-size: 14px; font-weight: 700; }
 .mode-options label { display: block; position: relative; cursor: pointer; }

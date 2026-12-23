@@ -1,6 +1,8 @@
 import {isConnected} from './room-presence.js';
 import {refreshGroupScores} from './public/team-play.js';
 import {normaliseRare,answerMapFor,selectRarePrompt} from './rare-find-bank.js';
+import {RARE_SHOWN,rareRevealAt} from './public/rare-reveal.js';
+import {roomTask} from './room-clock.js';
 
 function eligibleCount(room,map){
  return [...room.players.keys()].filter(key=>map.has(key)||isConnected(room,key)).length;
@@ -22,7 +24,7 @@ function reviewRows(room){
   canonical:party.decisions.get(row.key)?.canonical||undefined,
  }));
 }
-function scoreRareRound(room){
+function scoreRareRound(room,publish){
  const party=room.party;
  const allowed=answerMapFor(party.prompt);
  const groups=new Map();
@@ -50,20 +52,9 @@ function scoreRareRound(room){
     : total===1?200:total===2?100:50;
   const matchPenalty=panelSize && total>1 ? 5 : 0;
   const points=basePoints-matchPenalty;
-  for(const member of group.members){
-    const player=room.players.get(member.key);
-    player.score+=points;
-    player.wins++;
-    player.streak++;
-    player.bestStreak=Math.max(player.bestStreak,player.streak);
-  }
   return {answer:group.answer,count:total,points,mentions,...(panelSize?{basePoints,matchPenalty}:{}),reviewed:group.reviewed,
     members:group.members.map(({id,name})=>({id,name}))};
- }).sort((a,b)=>b.points-a.points||a.answer.localeCompare(b.answer));
- for(const item of invalid){
-   const player=[...room.players.values()].find(p=>p.id===item.id);
-   if(player){player.misses++;player.streak=0;}
- }
+ }).sort((a,b)=>b.points-a.points||a.count-b.count||a.answer.localeCompare(b.answer));
  party.results={groups:scored,invalid:invalid.map(item=>({id:item.id,name:item.name,answer:item.answer})),
    responded:party.entries.size,valid:scored.reduce((n,g)=>n+g.count,0),
    invalidCount:invalid.length};
@@ -72,8 +63,59 @@ function scoreRareRound(room){
    const found=scored.find(g=>g.members.some(m=>m.id===player.id));
    party.earned.set(key,found?.points??0);
  }
- refreshGroupScores(room);
  room.phase='rare-reveal';
+ party.reveal={starts:Date.now(),count:scored.length,over:false};
+ if(!scored.length||!stagedReveal())finishRareReveal(room);
+ else armRare(room,publish);
+}
+
+/**
+ * Node's own test workers go straight to the scores unless a test asks for the reveal, as they do for the five seconds
+ * a question stands alone (room-clock.js).
+ */
+const stagedReveal=(env=process.env)=>!env.NODE_TEST_CONTEXT||env.JAMBALOOP_RARE_REVEAL==='on';
+
+/** The answers are still coming up. A room kept from before the reveal was staged has no `reveal`, and is scored already. */
+const revealing=room=>room.phase==='rare-reveal'&&Boolean(room.party?.reveal)&&!room.party.reveal.over;
+
+/** 'some' while the answers are still coming up, 'all' once the scores are in, undefined outside the reveal. */
+export const rareShowing=room=>room.phase!=='rare-reveal'?undefined:revealing(room)?'some':'all';
+
+/** The scores, once each: when the last answer has had its moment, or at the captain's or host's Next. */
+function finishRareReveal(room){
+ const party=room.party;
+ if(!revealing(room))return;
+ party.reveal.over=true;
+ clearTimeout(room.rareTimer);
+ room.rareTimer=undefined;
+ const points=new Map(party.results.groups.flatMap(group=>group.members.map(member=>[member.id,group.points])));
+ const missed=new Set(party.results.invalid.map(entry=>entry.id));
+ for(const player of room.players.values()){
+  if(points.has(player.id)){
+   player.score+=points.get(player.id);
+   player.wins++;
+   player.streak++;
+   player.bestStreak=Math.max(player.bestStreak,player.streak);
+  }else if(missed.has(player.id)){player.misses++;player.streak=0;}
+ }
+ refreshGroupScores(room);
+}
+
+/** The next answer, and at the end the scores. Also called when a kept room comes back (server.js resumeTimers). */
+export function armRare(room,publish){
+ clearTimeout(room.rareTimer);
+ room.rareTimer=undefined;
+ if(room.mode!=='rare'||!revealing(room))return;
+ const {reveal}=room.party;
+ const {next=0}=rareRevealAt(reveal.count,Date.now()-reveal.starts);
+ room.rareTimer=setTimeout(()=>roomTask(room,'rare reveal',()=>{
+  if(room.party?.reveal!==reveal||!revealing(room))return;
+  // A timeout can come a moment early; the answer or the scores then wait for the next one.
+  if(rareRevealAt(reveal.count,Date.now()-reveal.starts).done)finishRareReveal(room);
+  publish(room);
+  armRare(room,publish);
+ }),Math.max(1,reveal.starts+next-Date.now()));
+ room.rareTimer.unref?.();
 }
 
 export function startRareRound(room,publish){
@@ -93,11 +135,12 @@ export function advanceRare(room,publish){
  if(room.phase==='rare-write'){
   const unknown=reviewRows(room);
   if(unknown.length){room.phase='rare-review';publish(room);return true;}
-  scoreRareRound(room);
+  scoreRareRound(room,publish);
  } else if(room.phase==='rare-review'){
   if(reviewRows(room).some(row=>!row.decision))return false;
-  scoreRareRound(room);
+  scoreRareRound(room,publish);
  } else if(room.phase==='rare-reveal'){
+  if(revealing(room)){finishRareReveal(room);publish(room);return true;}
   if(room.index+1<room.count){room.index++;return startRareRound(room,publish);}
   room.phase='finished';
  }else return false;
@@ -143,6 +186,14 @@ export function submitRare(room,key,data,publish){
  return [204];
 }
 
+/** What the reveal has reached: the answers that are up, and how many are still to come, never what they are. */
+function partial(room){
+ const {results,reveal}=room.party;
+ const {up}=rareRevealAt(reveal.count,Date.now()-reveal.starts);
+ const sealed=Math.min(RARE_SHOWN,results.groups.length)-up;
+ return {groups:results.groups.slice(sealed),sealed,responded:results.responded};
+}
+
 export function publicRare(room,key){
  const party=room.party;
  if(!party||party.type!=='rare')return undefined;
@@ -150,6 +201,10 @@ export function publicRare(room,key){
  const revealed=['rare-reveal','finished'].includes(room.phase);
  const reviewing=room.phase==='rare-review';
  const own=party.entries.get(key);
+ const staging=revealing(room);
+ const results=revealed&&party.results&&staging?partial(room):party.results;
+ const ownId=room.players.get(key)?.id;
+ const ownUp=!staging||results.groups.some(group=>group.members.some(member=>member.id===ownId));
  const reviews=isHost&&reviewing?reviewRows(room):undefined;
  return {type:'rare',panelSize:party.prompt.panelSize,difficulty:party.prompt.difficulty,category:party.prompt.category,prompt:party.prompt.prompt,
    historyId:party.prompt.historyId,
@@ -160,8 +215,8 @@ export function publicRare(room,key){
    reviewSource:isHost&&reviewing?party.prompt.source:undefined,
    remaining:isHost&&reviewing?reviews.filter(row=>!row.decision).length:undefined,
    // Do not reveal anyone else's answer, validated/invalid status, or points before reveal.
-   ...(revealed?{results:party.results,source:party.prompt.source,
+   ...(revealed?{results,showing:rareShowing(room),source:party.prompt.source,
        audit:isHost?party.audit.map(({answer,decision,canonical,previous,actor,at})=>({answer,decision,canonical,previous,actor,at})):undefined,
-       earned:party.earned?.get(key)??0}:{}),
+       earned:ownUp?party.earned?.get(key)??0:undefined}:{}),
  };
 }

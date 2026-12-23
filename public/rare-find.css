@@ -45,21 +45,14 @@
 .rare-review-buttons button{min-height:38px;padding:5px 10px;font-weight:850;}
 .rare-review-buttons button[aria-pressed="true"]{background:#b4f9d0;color:#112f28;border-color:#b4f9d0;}
 .rare-review-footnote{color:var(--rare-gold)!important;font-weight:850!important;}
-.rare-reveal-head{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;}
-.rare-reveal-head strong{font:950 clamp(16px,2.5dvh,27px) 'Club Classic',sans-serif;color:var(--rare-green);}
-.rare-reveal-head span{color:#cfe0e4;font-size:clamp(11px,1.6dvh,16px);}
 .rare-reveal-rows{display:grid;gap:6px;align-content:start;min-height:0;max-height:47dvh;overflow:auto;padding:3px;}
+.rare-faces{display:flex;flex:none;}
+.rare-answer-name{flex:1;min-width:0;font:900 clamp(15px,2.4dvh,24px)/1.1 'House Sans',sans-serif;overflow-wrap:anywhere;}
+.rare-answer-who,.rare-score-reason{font:700 clamp(12px,1.7dvh,17px)/1.2 'House Sans',sans-serif;color:#f3ddb0;}
+.rare-answer-score{flex:none;font:950 clamp(19px,3dvh,32px)/1 'Club Classic',sans-serif;color:var(--rare-gold);font-variant-numeric:tabular-nums;}
+.rare-drawer{padding:clamp(7px,1dvh,11px);border:1px solid #9edabb3f;border-radius:10px;text-align:center;}
+.rare-note{margin:0;text-align:center;}
 .rare-answer-row{display:flex;align-items:center;gap:10px;min-width:0;background:linear-gradient(110deg,#1d4654bb,#23453fb8);border:1px solid #9edabb7f;border-radius:10px;padding:clamp(7px,1dvh,11px);}
-.rare-answer-symbol{display:grid;place-items:center;width:clamp(29px,4.3dvh,42px);height:clamp(29px,4.3dvh,42px);background:#6be5af35;border-radius:9px;color:var(--rare-gold);font-size:clamp(16px,2.4dvh,26px);flex-shrink:0;}
-.rare-answer-name{flex:1;min-width:0;display:grid;gap:3px;}
-.rare-answer-name strong{font:900 clamp(13px,2dvh,21px)/1.1 'House Sans',sans-serif;overflow-wrap:anywhere;}
-.rare-answer-name span{font:700 clamp(10px,1.3dvh,14px) 'House Sans',sans-serif;color:#c6e6df;overflow-wrap:anywhere;}
-.rare-answer-score{display:grid;align-items:center;justify-items:end;gap:3px;flex-shrink:0;}
-.rare-answer-score strong{font:950 clamp(19px,3dvh,32px)/1 'Club Classic',sans-serif;color:var(--rare-gold);}
-.rare-answer-score span{font:900 clamp(9px,1.2dvh,12px)/1 'House Sans',sans-serif;color:var(--rare-green);}
-.rare-invalid-list{background:#6536303f;border:1px solid #d6a3a395;border-radius:9px;padding:8px 10px;}
-.rare-invalid-list>strong{color:#f7bdbd;font:900 clamp(10px,1.45dvh,14px) 'House Sans',sans-serif;}
-.rare-invalid-list p{font-size:clamp(10px,1.45dvh,13px);margin:4px 0;color:#f3e0e0;}
 .rare-muted{text-align:center;color:#cfe2df;}
 .rare-source{margin:0;text-align:center;font:700 clamp(11px,1.3dvh,14px) 'House Sans',sans-serif;}
 .rare-source a{color:#f3d69b;text-decoration:underline;}
@@ -102,12 +95,6 @@
  .rare-answer-row{padding:6px 9px;}
  .rare-final-leaders{max-height:35dvh;}
 }
-@media(prefers-reduced-motion:no-preference){
- .phase-enter .rare-game[data-rare-phase="rare-reveal"] .rare-answer-row{animation:rare-reveal .48s ease-out both;}
- .phase-enter .rare-game[data-rare-phase="rare-reveal"] .rare-answer-row:nth-child(2){animation-delay:.11s;}
- .phase-enter .rare-game[data-rare-phase="rare-reveal"] .rare-answer-row:nth-child(3){animation-delay:.21s;}
-}
-@keyframes rare-reveal{from{opacity:.4;transform:translateY(7px)}to{opacity:1;transform:none}}
 
 /* The brass star is drawn here, not a picture.
    Its ornament stays the same for every category, including during private entry. */
@@ -163,10 +150,6 @@
 .game.host-screen[data-mode="rare"] .rare-game .rare-answer-row {
   background:var(--vault-enamel); border:1px solid #a78a5a; border-inline-start:4px solid #d9ae70; border-radius:3px 10px;
 }
-.rare-answer-row .rare-score-reason { color:#f3ddb0; font-size:clamp(13px,1.9vh,19px); }
-.rare-answer-row .rare-answer-name strong { color:#fff5de; font-size:clamp(17px,2.65vh,29px); }
-.rare-answer-score { padding-inline:.5em; font-variant-numeric:tabular-nums; }
-.rare-answer-score strong { font-size:clamp(23px,3.7vh,43px); }
 
 .game.player-only[data-mode="rare"] .rare-entry-form,
 .game.player-only[data-mode="rare"] .rare-game .rare-receipt {
@@ -188,7 +171,9 @@
 }
 .rare-receipt .rare-vault-seal { width:48px; height:48px; }
 .rare-receipt p { color:#f3e5cd; }
-.rare-result > strong { color:#bdf3cc; font-variant-numeric:tabular-nums; }
+.rare-receipt > strong { color:var(--vault-paper); }
+.rare-result > strong { color:var(--rare-gold); font-size:clamp(40px,7dvh,60px); line-height:1; font-variant-numeric:tabular-nums; }
+.rare-result > span { color:var(--vault-paper); }
 @media (min-width:700px) {
   .game.host-screen[data-mode="rare"] .rare-game .rare-cabinet:has(li:nth-child(7)) .face-wall > li > b > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 }

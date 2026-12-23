@@ -260,3 +260,5 @@ button.spotlight-choice:hover,button.spotlight-choice:focus-visible {background:
 .spotlight-final:has(.spotlight-final-ranking[data-crowd]) {gap:5px;}
 .spotlight-final:has(.spotlight-final-ranking[data-crowd]) > p:not(.spotlight-personal-final):not(.spotlight-along-note) {display:none;}
 @media (max-width:600px) {.spotlight-final-ranking[data-crowd] {grid-template-columns:minmax(0,1fr);}}
+/* On a short phone the answer page keeps the right answer and what the two people picked, so its buttons stay full size. */
+@media (max-height:620px) {.game.player-only[data-phase="spotlight-reveal"] .spotlight-choice:not(.is-correct):not(.is-contestant):not(.is-expert) {display:none;}}

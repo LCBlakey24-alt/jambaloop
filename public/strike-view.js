@@ -560,7 +560,7 @@ function results(strike, state, {canControl, icons}) {
   if (strike.mode === 'classic' && strike.cards.length <= CARD_ROWS) return `<div class="game-panel results strike-results"><h1>${safe(headline)}</h1>${scorecard(strike, {places: new Map(rows.map(row => [row.id, row.rank]))})}${replay}</div>`;
   const columns = rows.length > 36 ? 4 : rows.length > 24 ? 3 : rows.length > 12 ? 2 : 1, limit = 47;
   return `<div class="game-panel results dash-results strike-results"${columns > 1 ? ` data-columns style="--columns:${columns};--deep:${Math.ceil(Math.min(rows.length, limit + 1) / columns)}"` : ''}><h1>${safe(headline)}</h1>
-    <ol class="ranking">${rows.slice(0, limit).map(row => `<li><span>${teams ? boardWho(strike, row.id) : face(row)}${row.rank}. ${safe(row.name)}${row.members ? ` <small>${safe(row.members.join(', '))}</small>` : ''}</span><strong>${safe(row.finish ?? String(row.total))}</strong></li>`).join('')}${rows.length > limit ? `<li class="dash-more">and ${rows.length - limit} more. Your place is on your phone.</li>` : ''}</ol>${replay}</div>`;
+    <ol class="ranking">${rows.slice(0, limit).map(row => `<li><span>${teams ? boardWho(strike, row.id) : face(row)}${row.rank}. ${safe(row.name)}${teams ? '' : computerTag(row)}${row.members ? ` <small>${safe(row.members.join(', '))}</small>` : ''}</span><strong>${safe(row.finish ?? String(row.total))}</strong></li>`).join('')}${rows.length > limit ? `<li class="dash-more">and ${rows.length - limit} more. Your place is on your phone.</li>` : ''}</ol>${replay}</div>`;
 }
 
 function absentControls(strike, {host}) {

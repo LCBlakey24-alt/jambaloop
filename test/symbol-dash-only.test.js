@@ -148,12 +148,13 @@ test('a restored question race: one in the lobby starts as Symbol Dash, one unde
   assert.deepEqual([again.phase, again.raceStyle, again.category, again.raceQuestionSeconds], ['lobby', 'symbols', 'mixed', 4]);
 });
 
-test('the setup form asks nothing about questions, and offers the timer, the off switch and sixteen symbols', () => {
+test('the setup form asks nothing about questions or a track theme, and offers the timer, the off switch and sixteen symbols', () => {
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   const form = app.slice(app.indexOf('<fieldset id="race-setup"'), app.indexOf('</fieldset>', app.indexOf('<fieldset id="race-setup"')));
   assert.match(form, /<legend>Symbol Dash<\/legend>/);
   assert.doesNotMatch(form.replaceAll('raceQuestionSeconds', '').replace(/defaultRaceAnswerSeconds/g, ''), /raceStyle"|Race type|question|answer|quiz/i);
-  for (const name of ['raceDifficulty', 'raceTimerEnabled', 'raceQuestionSeconds', 'raceLength', 'raceTrack', 'raceLeague']) assert.match(form, new RegExp(`name="${name}"`));
+  for (const name of ['raceDifficulty', 'raceTimerEnabled', 'raceQuestionSeconds', 'raceLength', 'raceLeague']) assert.match(form, new RegExp(`name="${name}"`));
+  assert.doesNotMatch(form, /raceTrack|[Tt]rack theme/, 'there is one look: the lanes');
   assert.match(form, /'off','Off · race continues'/);
   assert.match(app, /categoryField\.hidden = \(!supportsCustom && !soClose && game !== 'edge'\)/, 'the topic is hidden for a race');
   assert.match(app, /christmasField\.hidden = race \|\|/);

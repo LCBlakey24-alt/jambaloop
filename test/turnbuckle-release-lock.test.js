@@ -1,5 +1,5 @@
 import {cupPresets, queuedSettings} from '../public/night-settings.js';
-import {flatViewsOnly, isComingSoon, isOpenGame, modes, openGameIds} from '../public/game-config.js';
+import {isComingSoon, isOpenGame, modes, openGameIds} from '../public/game-config.js';
 import {homeLauncherModes, launcherRoute} from '../public/home-launcher.js';
 import {carouselInfo} from '../public/game-carousel.js';
 import {cupSetup, presetLineup} from '../public/game-night.js';
@@ -105,7 +105,6 @@ test('in the public page the waiting games are last, marked Coming Soon and cann
       assert.doesNotMatch(carouselInfo(homeLauncherModes().find(([mode]) => mode === id)), /Host a|data-launcher-route/);
       assert.equal(groupLabel(id,4),'Coming Soon');
     }
-    assert.equal(flatViewsOnly(),true);
     assert.deepEqual([15,30,60].flatMap(minutes => presetLineup(minutes,6)).filter(id => !isOpenGame(id)),[]);
     assert.doesNotMatch(pickerPhone({picker:{mode:'classic'},players:[],playerCount:3},{escape:String,canDrive:true}),/After Hours/);
     assert.doesNotMatch(cupSetup(String,4),/Punchline Party|Coming Soon/);
@@ -113,7 +112,7 @@ test('in the public page the waiting games are last, marked Coming Soon and cann
   assert.equal(isComingSoon('tracks'),false,'previews and tests keep every game');
 });
 
-test('operator-controlled preview keeps every game and the 3D testing path', {timeout:15000}, async t => {
+test('operator-controlled preview keeps every game and the Marble Race test page', {timeout:15000}, async t => {
   const site = await launch(t,true);
   assert.match(await (await fetch(site)).text(), /<meta name="jambaloop-coming-soon" content="off">/);
   assert.equal((await client(site)('',queuedSettings('slamdeck','club'))).status,201);

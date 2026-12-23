@@ -1,5 +1,5 @@
 // Tumble Tray on the TV and phones. The TV carries the show: the question strip, then the drop order, the tray
-// itself (3D, or flat for reduced motion and screens without WebGL) and the scoreboard. A phone does one thing at a
+// itself (seen from above) and the scoreboard. A phone does one thing at a
 // time: answer, see what you earned, choose a chute when it is your drop, or watch. The drop timer's countdown is the
 // room clock (#timer, ticked by app.js); in Teams the TV shows team tallies and each phone shows its team.
 import {questionLevelBadge} from './question-level.js';
@@ -8,7 +8,6 @@ import {computerLevel, computerTag} from './player-face.js';
 import {replayButtons} from './game-night.js';
 import {traySvg} from './over-the-edge/flat.js';
 import {createEdgeStage} from './over-the-edge/stage.js';
-import {flatViewsOnly} from './game-config.js';
 
 const letters = ['A', 'B', 'C', 'D'];
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -364,7 +363,7 @@ export function syncEdgeStage(app, state, {host, reducedMotion = false} = {}) {
   const key = state ? state.code + '/' + state.game + '/' + reducedMotion : '';
   if (!container) { if (stage && (!state || state.mode !== 'edge' || state.phase === 'lobby')) { stage.dispose(); stage = null; stageKey = ''; } else stage?.detach(); return; }
   if (stage && stageKey !== key) { stage.dispose(); stage = null; }
-  if (!stage) { stage = createEdgeStage({reducedMotion, forceFlat: flatViewsOnly() || new URLSearchParams(location.search).has('flat')}); stageKey = key; }
+  if (!stage) { stage = createEdgeStage({reducedMotion}); stageKey = key; }
   stage.attach(container);
   stage.update(state.party);
 }

@@ -1,4 +1,4 @@
-// Drive from a real phone controller, reconnect, then keep playing after GPU loss.
+// Race from a real phone: touch the symbols, reconnect as the same racer, and reach every control on small screens.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
@@ -8,10 +8,10 @@ import { raceSymbols } from '../public/race-symbols.js';
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  args: ['--no-sandbox', '--disable-dev-shm-usage'],
 });
 const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
-const ready = '.race-driver-view[data-race3d="ready"] > canvas';
+const strip = '.race-phone .dash-near-row[data-own]';
 const answer = '.race-question [data-action="race-answer"]';
 const errors = [];
 const presence = new AbortController();
@@ -43,20 +43,20 @@ async function checkLayout(page, width, height, fixture) {
       const { x, y, width, height, right, bottom } = element.getBoundingClientRect();
       return { x, y, width, height, right, bottom };
     };
-    const driver = document.querySelector('.race-driver-view');
+    const strip = document.querySelector('.dash-near-rows');
     const controls = [...document.querySelectorAll('.race-question button, .race-pass, .race-powers button, .race-phone [data-action="clock"]')];
     const roomControls = [...document.querySelectorAll('.game-top :is([data-action="room-safety"], [data-action="leave"])')].map(element => {
       const box = rect(element);
       const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
       return {...box, reachable:hit === element || element.contains(hit)};
     });
-    return { driver: rect(driver), controls: controls.map(rect), roomControls, width: innerWidth, height: innerHeight,
-      scroll: document.documentElement.scrollWidth, canvas: driver.querySelector('canvas')?.clientWidth };
+    return { strip: rect(strip), rows: strip.children.length, controls: controls.map(rect), roomControls, width: innerWidth, height: innerHeight,
+      scroll: document.documentElement.scrollWidth };
   }, fixture);
   const suffix = fixture ? '-long-message' : '';
-  await page.screenshot({ path: 'browser-screenshots/race-driver-' + width + 'x' + height + suffix + '.png' });
+  await page.screenshot({ path: 'browser-screenshots/race-phone-' + width + 'x' + height + suffix + '.png' });
   assert.equal(layout.controls.length, 21, 'Sixteen symbols, pass, three powers and captain pause');
-  assert.ok(layout.driver.height > 0 && layout.canvas > 0, 'A real driver viewport occupies space');
+  assert.ok(layout.rows === 2 && layout.strip.width > 100 && layout.strip.height > 24, 'You and the racer next to you are on the phone: ' + JSON.stringify(layout.strip));
   assert.ok(layout.scroll <= width + 1);
   assert.equal(layout.roomControls.length, 2, 'Safety and Home remain available during the race');
   for (const control of layout.roomControls) {
@@ -86,9 +86,13 @@ try {
   await page.locator('.game.player-only').waitFor();
   const lobby = await request(path, room.host);
   await request(path + '/advance', room.host, { game: lobby.game, phase: lobby.phase, index: lobby.index, lobbyVersion: lobby.lobbyVersion });
-  await page.locator(ready).waitFor({ timeout: 25000 });
+  await page.locator(strip).waitFor({ timeout: 25000 });
   const initial = await request(path, racer.key);
-  // The symbol timer is off, so software rendering cannot run a symbol out before the touch lands.
+  // Phones no longer steer. The server still takes a line from a racer's own seat, for its own race, and from nobody else.
+  const steer = (key, data) => phone.request.post(site + '/api/rooms' + path + '/race-steer', { headers: { 'x-game-key': key }, data: { game: initial.game, ...data } });
+  assert.equal((await steer(room.host, { raceRound: 0, steer: -1 })).status(), 403);
+  assert.equal((await steer(racer.key, { raceRound: 5, steer: 1 })).status(), 409);
+  // The symbol timer is off, so a slow machine cannot run a symbol out before the touch lands.
   const chooseAnswer = async id => {
     const { race } = await request(path, racer.key);
     const question = race.own.question;
@@ -98,37 +102,19 @@ try {
   const after = await request(path, racer.key);
   assert.equal(after.race.own.correct + after.race.own.wrong, 1);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator(ready).waitFor({ timeout: 25000 });
+  await page.locator(strip).waitFor({ timeout: 25000 });
   assert.equal((await request(path, racer.key)).player.id, initial.player.id);
-  await page.locator(ready).evaluate(canvas => {
-    const gl = canvas.getContext('webgl2');
-    if (!gl) throw Error('No active WebGL2 context');
-    const extension = gl.getExtension('WEBGL_lose_context');
-    if (!extension) throw Error('The test browser does not expose real WebGL context loss');
-    extension.loseContext();
-  });
-  // An incoming race snapshot can replace the phone pane. Inspect the current
-  // connected fallback and its lost canvas in the same browser task.
-  await page.waitForFunction(() => {
-    const view = document.querySelector('.race-driver-view');
-    const flat = view?.querySelector('.race-driver-flat');
-    const canvas = view?.querySelector('.race-driver-canvas');
-    return flat && canvas && !view.hasAttribute('data-race3d') &&
-      canvas.getContext('webgl2')?.isContextLost() && getComputedStyle(canvas).visibility === 'hidden' &&
-      getComputedStyle(flat).visibility === 'visible' && flat.getBoundingClientRect().height > 0;
-  }, null, { timeout: 8000 });
   await touchRaceAnswer(page, chooseAnswer, first.id);
-  const fallback = await request(path, racer.key);
-  assert.equal(fallback.race.own.correct + fallback.race.own.wrong, 2);
-  await page.screenshot({ path: 'browser-screenshots/race-driver-after-gpu-loss.png' });
-  console.log('PASS: private answers, reconnect with the same racer, real GPU loss and a playable fallback');
-  // A new page gets a fresh working context for orientation and viewport checks.
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator(ready).waitFor({timeout:25000});
+  const again = await request(path, racer.key);
+  assert.equal(again.race.own.correct + again.race.own.wrong, 2);
+  assert.equal((await request(path, room.host)).race.own, undefined, 'the TV never has a phone’s own symbols');
+  assert.equal(await page.locator('.race-phone canvas').count(), 0);
+  assert.deepEqual(await page.evaluate(() => performance.getEntriesByType('resource').map(entry => entry.name).filter(name => /three|\.glb/.test(name))), [], 'the phone loads no 3D library or model');
+  console.log('PASS: private answers by touch, and reconnect with the same racer');
   for (const [width, height] of [[390,844],[360,640],[844,390]]) {
     const layout = await checkLayout(page, width, height);
-    console.log('PASS: live driver viewport ' + width + 'x' + height + ', camera ' +
-      Math.round(layout.driver.width) + 'x' + Math.round(layout.driver.height));
+    console.log('PASS: live race on a ' + width + 'x' + height + ' phone, the racers next to you in ' +
+      Math.round(layout.strip.width) + 'x' + Math.round(layout.strip.height));
   }
   const longest = raceSymbols.map(symbol => symbol.name).sort((a, b) => b.length - a.length)[0];
   for (const [width, height] of [[320,568],[360,640],[640,320]]) await checkLayout(page,width,height,{symbol:longest,alert:'🛡 Your shield stopped The Longest Racing Name!'});

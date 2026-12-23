@@ -1,7 +1,6 @@
 // Relic Riot fights on the TV (16 December 2026, owner direction record: "Relic Riot fights").
 // Loaded on demand by the Relic Riot TV only (public/relic-riot-view.js imports it when a TV is drawing a game with
-// fights switched on), so the home screen, the lobby and every phone never fetch it; three.js loads later still, and
-// only when this TV can draw 3D.
+// fights switched on), so the home screen, the lobby and every phone never fetch it.
 //
 // What it does: keeps one arena element alive across the screen's re-renders (the view draws an empty slot each time;
 // this moves the same arena into it), lays the seats out as standing card figures with their plate above, and when
@@ -11,8 +10,8 @@
 //    drawn as it stands; presence and count updates carry no new event and change nothing;
 //  - a new play while one is running jumps the running one to its end and starts the new one;
 //  - when no fight is running, figures and plates are drawn from the server's numbers and nothing else;
-//  - reduced motion: the flat picture, three still pictures per play and no movement;
-//  - no WebGL, a lost graphics context, a low graphics tier or frames that are far too slow: the flat picture.
+//  - reduced motion: three still pictures per play and no movement.
+// The arena is a flat 2D canvas (relic-fight-draw.js) with the plates laid over it in HTML.
 import {changeBadges, createFightTracker, openingLine, seatStats} from './relic-fight-events.js';
 import {STANDEE, cameraPose, fitCamera, frameAt, layoutSeats, makeProjector, scheduleSteps, scheduleStills, settledAt} from './relic-fight-motion.js';
 import {createFlat, prepareArt} from './relic-fight-draw.js';
@@ -21,28 +20,9 @@ const esc = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;', '<
 const sideName = side => side === 'heroes' ? 'Heroes' : 'Monsters';
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const now = () => performance.now() / 1000;
-// Too slow to be worth moving: the median gap between a fight's first 32 frames is longer than this.
-const SLOW_FRAME = .15;
 // From this many seats the plates stand in two staggered rows, so each can be twice as wide and keep its words.
 const TIERS_FROM = 7;
-// Set once per page: a TV that lost its graphics context or proved too slow stays flat until it reloads.
-let stickyFlat = null;
-
 let current = null;
-
-/** Can this TV draw the 3D arena? Returns null if it can, or the reason it cannot. */
-export function graphicsLimit() {
-  if (stickyFlat) return stickyFlat;
-  try {
-    const probe = document.createElement('canvas');
-    const gl = probe.getContext('webgl2') || probe.getContext('webgl');
-    if (!gl) return 'no-webgl';
-    const max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    if (!(max >= 2048)) return 'low-tier';
-    return null;
-  } catch { return 'no-webgl'; }
-}
 
 function createController() {
   const root = document.createElement('div');
@@ -54,8 +34,8 @@ function createController() {
     <div class="rf-stills" hidden><span>1 · Before</span><span>2 · The hit</span><span>3 · After</span></div>`;
   const ui = {plates:root.querySelector('.rf-plates'), badges:root.querySelector('.rf-badges'), tint:root.querySelector('.rf-tint'), stills:root.querySelector('.rf-stills')};
   const tracker = createFightTracker();
-  const state = {root, ui, tracker, scene:null, renderer:null, art:null, view:null, size:{w:0, h:0}, key:'', reduced:false, mode:'loading', reason:'',
-    raf:0, story:null, storyFull:'', building:null, frames:[], plates:{}, played:0, lastFrame:null, disposed:false, plateTop:0};
+  const state = {root, ui, tracker, scene:null, renderer:null, art:null, view:null, size:{w:0, h:0}, key:'', reduced:false,
+    raf:0, story:null, storyFull:'', building:null, plates:{}, played:0, lastFrame:null, disposed:false, plateTop:0};
   root.dataset.fightRender = 'loading';
   root.dataset.fightsPlayed = '0';
 
@@ -120,30 +100,16 @@ function createController() {
     return Number.isFinite(least) ? least : w / seats.length;
   }
 
-  function useRenderer(renderer, mode, reason) {
-    try { state.renderer?.dispose(); } catch { /* already gone */ }
-    // A canvas that held a WebGL context cannot be reused for 2D: always start the new picture on a fresh one.
-    const old = root.querySelector('.rf-canvas');
-    const fresh = document.createElement('canvas');
-    fresh.className = 'rf-canvas'; fresh.setAttribute('aria-hidden', 'true');
-    old.replaceWith(fresh);
-    state.renderer = renderer(fresh);
-    state.mode = mode; state.reason = reason ?? '';
-    root.dataset.fightRender = mode;
-    root.dataset.fightReason = state.reason;
+  function startDrawing() {
+    const flat = createFlat(root.querySelector('.rf-canvas'), state.art);
+    const ratio = Math.min(1.25, devicePixelRatio || 1);
+    state.renderer = {...flat, resize:(w, h) => flat.resize(Math.round(w * ratio), Math.round(h * ratio))};
+    root.dataset.fightRender = 'ready';
     state.renderer.resize(state.size.w || root.clientWidth || 1280, state.size.h || root.clientHeight || 540);
-    state.frames = [];
-  }
-  function goFlat(reason) {
-    if (!state.art) return;
-    useRenderer(canvas => {
-      const flat = createFlat(canvas, state.art);
-      return {...flat, resize:(w, h) => flat.resize(Math.round(w * Math.min(1.25, devicePixelRatio || 1)), Math.round(h * Math.min(1.25, devicePixelRatio || 1)))};
-    }, 'flat', reason);
     paint(now());
   }
 
-  async function build(table, reduced) {
+  async function build(table) {
     const seats = seatsOf(table);
     const layout = layoutSeats(seats);
     const colours = Object.fromEntries(table.players.map(player => [player.heroId ?? player.hero?.id, /^#[0-9a-f]{6}$/i.test(player.hero?.colour ?? '') ? player.hero.colour : '#eecb85']));
@@ -158,18 +124,7 @@ function createController() {
     if (state.scene !== scene || state.disposed) return;
     state.art = art;
     resize();
-    const limit = reduced ? 'reduced-motion' : graphicsLimit();
-    if (limit) { goFlat(limit); return; }
-    try {
-      const module = await import('./relic-fight-arena3d.js');
-      if (state.scene !== scene || state.disposed) return;
-      const ratio = Math.min(1.5, devicePixelRatio || 1);
-      useRenderer(canvas => module.createArena(canvas, scene, art, {pixelRatio:ratio, onLost:() => { stickyFlat = 'context-lost'; goFlat('context-lost'); }}), '3d', '');
-      resize();
-    } catch (error) {
-      console.warn('Relic Riot fights: 3D unavailable, drawing the flat arena.', error);
-      goFlat('3d-failed');
-    }
+    startDrawing();
   }
 
   /** Draws time T: figures, plates, badges and the story line. */
@@ -180,7 +135,7 @@ function createController() {
     state.lastFrame = F;
     const {w, h} = state.size;
     if (state.renderer) {
-      try { state.renderer.draw(F, scene, state.view); } catch (error) { console.warn('Relic Riot fights: drawing failed.', error); if (state.mode === '3d') { stickyFlat = 'draw-failed'; goFlat('draw-failed'); } return; }
+      try { state.renderer.draw(F, scene, state.view); } catch (error) { console.warn('Relic Riot fights: drawing failed.', error); return; }
     }
     const project = makeProjector(cameraPose(state.view, F), w, h);
     const byId = new Map(F.stats.map(seat => [seat.id, seat]));
@@ -240,13 +195,6 @@ function createController() {
     state.raf = 0;
     if (state.disposed || !state.scene) return;
     const T = now();
-    if (state.mode === '3d' && state.lastFrame?.current && !state.reduced) {
-      state.frames.push(T);
-      if (state.frames.length === 32) {
-        const gaps = state.frames.slice(1).map((t, i) => t - state.frames[i]).sort((a, b) => a - b);
-        if (gaps[Math.floor(gaps.length / 2)] > SLOW_FRAME) { stickyFlat = 'slow'; goFlat('slow'); }
-      }
-    }
     paint(T);
     const busy = T < settledAt(state.scene.steps);
     if (!busy) { state.scene.steps = []; paint(T); return; }
@@ -280,7 +228,7 @@ function createController() {
       if (rebuild) {
         state.key = key;
         state.renderer?.dispose?.(); state.renderer = null; state.art = null; state.view = null;
-        state.building = build(table, reducedMotion);
+        state.building = build(table);
       }
       const scene = state.scene;
       scene.current = seatStats(table.players);
@@ -294,12 +242,11 @@ function createController() {
         root.dataset.fightsPlayed = String(state.played);
         root.dataset.lastFight = seen.steps.at(-1).fight.id;
       } else if (seen.settle || rebuild) scene.steps = [];
-      state.frames = [];
       if (state.view) kick();
       return seen;
     },
     info() {
-      return {mode:state.mode, reason:state.reason, played:state.played, running:Boolean(state.lastFrame?.current), seats:state.scene?.seats.length ?? 0,
+      return {played:state.played, running:Boolean(state.lastFrame?.current), seats:state.scene?.seats.length ?? 0,
         renderer:state.renderer?.info?.() ?? null};
     },
     ready:() => state.building ?? Promise.resolve(),

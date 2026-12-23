@@ -3,9 +3,9 @@
 // module only shows the whitelist view it is given (s.mainEvent) and sends the player's own choice.
 //
 // TV: the pick board or the pack wheel, then the ring. Each update's stored events (the roll-off, who hit whom with
-// which named move and for how much, knockouts, tags, the Final Bell) become a short stage that the 3D ring or the
-// flat canvas acts out once. A reconnect or a repeated update shows the settled state and never replays a turn.
-// Reduced motion shows the last frame of each turn as a still; a device without WebGL gets the flat canvas.
+// which named move and for how much, knockouts, tags, the Final Bell) become a short stage that the ring, a flat
+// canvas, acts out once. A reconnect or a repeated update shows the settled state and never replays a turn.
+// Reduced motion shows the last frame of each turn as a still.
 // Phone: one current action at a time (pick or spin, a target, a move, an optional Brace/Counter), otherwise a
 // short waiting line. A phone's view carries only its own moves (the server sends `me` to that player alone).
 // Sound is opt-in and TV only: a bell made with Web Audio and the device's speech voice reading short lines.
@@ -563,8 +563,8 @@ export function mainEventAction(button) {
 
 // ---------- The ring on the TV ----------
 
-const ring = {el:null, renderer:null, mode:null, textures:{}, texturesFor:'', platesFor:'', overlay:null, plates:null, plateRows:new Map(),
-  queue:[], current:null, gameId:null, seenTurn:null, snapshot:null, raf:0, audioLast:-1, info:null};
+const ring = {el:null, renderer:null, textures:{}, texturesFor:'', platesFor:'', overlay:null, plates:null, plateRows:new Map(),
+  queue:[], current:null, gameId:null, seenTurn:null, snapshot:null, raf:0, audioLast:-1};
 const CARD_FACE = {w:512, h:768};
 
 function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -620,14 +620,12 @@ async function prepareTextures(view, el) {
     const small = makeCanvas(CARD_FACE.w, CARD_FACE.h);
     small.getContext('2d').drawImage(big, 0, 0, CARD_FACE.w, CARD_FACE.h);
     textures[key] = small;
-    if (!textures[`mask:${rarity}`]) textures[`mask:${rarity}`] = TT.drawFoilMask(makeCanvas(1, 1), rarity);
   }
   const back = TT.drawCardBack(makeCanvas(1, 1));
   const smallBack = makeCanvas(CARD_FACE.w, CARD_FACE.h);
   smallBack.getContext('2d').drawImage(back, 0, 0, CARD_FACE.w, CARD_FACE.h);
   textures.back = smallBack;
-  textures['mask:back'] = TT.drawBackMask(makeCanvas(1, 1));
-  // Same object, new contents: the ring and the flat canvas look textures up by key when a stage arrives.
+  // Same object, new contents: the ring looks textures up by key when a stage arrives.
   for (const key of Object.keys(ring.textures)) delete ring.textures[key];
   Object.assign(ring.textures, textures);
   ring.texturesFor = wanted;
@@ -1051,47 +1049,18 @@ function enqueue(item) {
   ring.queue.push(item);
 }
 
-async function mountRenderer(host) {
-  if (ring.renderer || ring.mounting) return;
-  ring.mounting = true;
-  const gl = ring.el.querySelector('canvas.me-gl');
-  const flat = ring.el.querySelector('canvas.me-flat');
-  const first = ring.pendingStage;
-  const el = ring.el;
-  const useFlat = why => {
-    if (ring.el !== el) return;
-    try { ring.renderer?.dispose?.(); } catch { /* already gone */ }
-    gl.hidden = true; flat.hidden = false;
-    ring.renderer = TT.createFlat(flat, ring.current?.S ?? first, {textures:ring.textures, reduced:reducedMotion()});
-    ring.mode = 'flat';
-    ring.el.dataset.renderer = 'flat';
-    if (why) ring.el.dataset.fallback = why;
-  };
-  let wantGl = !globalThis.__mainEventForceFlat;
-  try { wantGl &&= Boolean(makeCanvas(1, 1).getContext('webgl2') || makeCanvas(1, 1).getContext('webgl')); } catch { wantGl = false; }
-  if (wantGl && !reducedMotion()) {
-    try {
-      const module = await import('./main-event-ring.js');
-      if (ring.el !== el) return;
-      ring.renderer = module.createRing(gl, first, {textures:ring.textures, reduced:false, quality:host.lowPower ? 'low' : 'normal',
-        onLost:() => useFlat('WebGL context lost')});
-      gl.hidden = false; flat.hidden = true;
-      ring.mode = '3d';
-      ring.el.dataset.renderer = '3d';
-      ring.info = () => ring.renderer?.info?.();
-    } catch (error) {
-      useFlat(String(error?.message ?? error));
-    }
-  } else useFlat(reducedMotion() ? 'reduced motion' : 'no WebGL');
-  ring.mounting = false;
+function mountRenderer(S) {
+  if (ring.renderer) return;
+  ring.renderer = TT.createFlat(ring.el.querySelector('canvas.me-canvas'), S, {textures:ring.textures, reduced:reducedMotion()});
+  ring.el.dataset.renderer = 'ready';
 }
 
 function ensureStageEl() {
   if (ring.el) return ring.el;
   const el = document.createElement('div');
   el.className = 'me-stage';
-  el.innerHTML = `<div class="me-stage-inner"><canvas class="me-gl" width="1280" height="720" hidden></canvas>
-    <canvas class="me-flat" width="1280" height="720" hidden></canvas><div class="tt-overlay" data-me-overlay></div></div><div class="me-plates" data-me-plates></div>`;
+  el.innerHTML = `<div class="me-stage-inner"><canvas class="me-canvas" width="1280" height="720"></canvas>
+    <div class="tt-overlay" data-me-overlay></div></div><div class="me-plates" data-me-plates></div>`;
   ring.el = el;
   ring.overlay = el.querySelector('[data-me-overlay]');
   ring.plates = el.querySelector('[data-me-plates]');
@@ -1099,7 +1068,7 @@ function ensureStageEl() {
   return el;
 }
 
-/** Stop the ring and free WebGL (a new game, the lobby, or leaving the room). */
+/** Stop the ring (a new game, the lobby, or leaving the room). */
 export function disposeMainEvent() {
   cancelAnimationFrame(ring.raf);
   removeEventListener('resize', fitStage);
@@ -1107,8 +1076,8 @@ export function disposeMainEvent() {
   ring.textures = {};
   try { ring.renderer?.dispose?.(); } catch { /* already gone */ }
   ring.el?.remove();
-  Object.assign(ring, {el:null, renderer:null, mode:null, texturesFor:'', platesFor:'', overlay:null, plates:null, plateRows:new Map(), queue:[], current:null,
-    gameId:null, seenTurn:null, snapshot:null, info:null, pendingStage:null, mounting:false});
+  Object.assign(ring, {el:null, renderer:null, texturesFor:'', platesFor:'', overlay:null, plates:null, plateRows:new Map(), queue:[], current:null,
+    gameId:null, seenTurn:null, snapshot:null});
   if (voicesOn && globalThis.speechSynthesis) try { speechSynthesis.cancel(); } catch { /* nothing to stop */ }
 }
 
@@ -1149,19 +1118,11 @@ export function mainEventAfterRender(app, s, {host = false, offset = 0} = {}) {
     await ring.ready;
     if (ring.el !== el) return;
     const S = buildStage(view, before, view.lastTurn?.events ?? []);
-    ring.pendingStage = S;
-    if (!ring.renderer && !ring.mounting) ring.ready = mountRenderer({lowPower:/AFT|Silk|Fire TV/i.test(navigator.userAgent ?? '')});
-    await ring.ready;
-    if (ring.el !== el || !ring.renderer) return;
+    mountRenderer(S);
     // A reconnect, or an update whose show beat is already over, draws the settled picture only.
     enqueue({S, view, animate:Boolean(before) && (view.showUntil ?? 0) > now});
   };
   run().catch(error => { console.warn('Main Event ring:', error); });
-}
-
-/** The TV's measurements for the record (draw calls, texture megabytes). Read by scripts/main-event-browser.mjs. */
-export function mainEventStats() {
-  return {renderer:ring.mode, ...(ring.el?.dataset.fallback && {fallback:ring.el.dataset.fallback}), ...(ring.info?.() ?? {})};
 }
 
 // The phone and TV clocks tick once a second without a full render.

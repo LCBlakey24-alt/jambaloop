@@ -1,15 +1,15 @@
 // Symbol Dash on a phone and a TV: tap the match (a shape, a number or a letter), the grid reshuffles,
-// the kart speeds up on TV, and the driver's-eye view leaves the entire grid usable.
+// the kart pulls ahead in its lane on the TV, and the strip of racers next to you leaves the entire grid usable.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 const site=process.env.SITE||'http://127.0.0.1:32000';
-const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
 await mkdir('browser-screenshots',{recursive:true});
 const errors=[];
 const simulatorPresence=new AbortController();
 // Activate the actual button in the same browser task that reads the four-second
-// prompt. Native controller touches and context loss are covered in race-driver-browser.
+// prompt. Native controller touches are covered in race-phone-browser.mjs.
 async function activateSymbol(phone,correct,lastId=0){
   for(let tryCard=0;tryCard<6;tryCard++){
     const [response,selection]=await Promise.all([
@@ -53,7 +53,7 @@ try{
   assert.equal(bad.status(),400,'an unknown race type is refused');
   const {code,host}=await (await api.request.post(site+'/api/rooms',{data:{mode:'quizrace',category:'mixed',count:5,seconds:0,format:'choice',raceLength:'long',raceStyle:'symbols',raceDifficulty:'medium'}})).json();
   const players=[];for(const name of ['Ada','Bo','Cy'])players.push(await (await api.request.post(site+'/api/rooms/'+code+'/join',{data:{name}})).json());
-  // API racers stay connected while the TV and phone compile their first 3D scenes.
+  // API racers stay connected while the TV and phone open.
   for(const player of players.slice(1)) {
     const stream=await fetch(site+'/api/rooms/'+code+'/live',{
       headers:{'x-game-key':player.key},signal:simulatorPresence.signal,
@@ -62,8 +62,7 @@ try{
   }
   const snap=async key=>(await api.request.get(site+'/api/rooms/'+code,{headers:{'x-game-key':key}})).json();
   const open=async(key,isHost,options)=>{const ctx=await browser.newContext(options);await ctx.addInitScript(({code,key,isHost})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:isHost})),{code,key,isHost});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(site,{waitUntil:'domcontentloaded'});return p;};
-  // Drive on the phone before opening the live TV. A software GPU can take
-  // several question deadlines to build the TV's first full circuit.
+  // Race on the phone before opening the live TV, which then has to join a race that is under way.
   const phone=await open(players[0].key,false,{viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
   await phone.locator('.game.player-only').waitFor();
   const s=await snap(host);
@@ -72,9 +71,8 @@ try{
   await phone.locator('.race-symbol-grid [data-action="race-answer"]').first().waitFor({timeout:30000});
   assert.equal(await phone.locator('.race-symbol-grid [data-action="race-answer"]').count(),9,'a medium grid has nine squares');
   assert.equal(await phone.locator('[data-action="race-pass"]').count(),0);
-  const driver=phone.locator('.race-driver-view[data-race3d="ready"] > canvas');
-  await driver.waitFor({timeout:20000});
-  const initialCanvas=await driver.elementHandle();
+  const strip=phone.locator('.race-phone .dash-near-row[data-own]');
+  await strip.waitFor({timeout:20000});
   // Select the server's actual target on the current grid. Wait for its POST
   // before reading the next state. Each accepted input must be counted exactly once.
   let previous, hits=0;
@@ -83,7 +81,8 @@ try{
     const tap=await activateSymbol(phone,true,previous);
     previous=tap.id;hits++;kinds.add(tap.kind);
   }
-  assert.ok(await initialCanvas.evaluate(canvas=>canvas===document.querySelector('.race-driver-view canvas')),'new symbol questions retain the WebGL canvas');
+  assert.equal(await strip.count(),1,'you are still on the strip, once, after '+hits+' new grids');
+  await phone.waitForFunction(()=>document.querySelector('.dash-near-row[data-own] b')?.textContent==='1',null,{timeout:8000});
   assert.ok(kinds.size>=2,'grids change between shapes, numbers and letters: '+[...kinds]);
   const after=await snap(players[0].key);
   assert.equal(after.race.own.correct,hits,'the server counts every right touch');
@@ -103,8 +102,7 @@ try{
   const fit=await phone.evaluate(()=>{const g=document.querySelector('.race-symbol-grid').getBoundingClientRect();return {top:g.top,bottom:g.bottom,height:innerHeight};});
   await phone.screenshot({path:'browser-screenshots/symbol-race-phone-small.png'});
   assert.ok(fit.top>=0&&fit.bottom<=fit.height+1,'the whole grid is on screen at 360x640: '+JSON.stringify(fit));
-  // The TV joins this same in-progress room. Pause using its normal host API
-  // so shader compilation on a software renderer cannot finish the race first.
+  // The TV joins this same in-progress room, paused through its normal host API so that what it draws can be compared.
   const live=await snap(host);
   assert.equal(live.phase,'race');
   const paused=await api.request.post(site+'/api/rooms/'+code+'/pause',{headers:{'x-game-key':host},
@@ -112,24 +110,17 @@ try{
   assert.equal(paused.status(),204);
   const tv=await open(host,true,{viewport:{width:1280,height:720},deviceScaleFactor:0.5,reducedMotion:'reduce'});
   await tv.bringToFront();
-  const broadcast=tv.locator('.race-broadcast');
-  await broadcast.waitFor({timeout:30000});
-  assert.match(await broadcast.locator('.eyebrow').innerText(),/SYMBOL DASH/i);
-  const tvCanvas=broadcast.locator('.race-track-wrap[data-race3d="ready"] canvas');
-  try {
-    await tvCanvas.waitFor({timeout:45000});
-  } catch(error) {
-    console.error('Broadcast state at failure:', await tv.evaluate(()=>({
-      phase:document.querySelector('.game')?.dataset.phase, track:document.querySelector('.race-track-wrap')?.dataset.race3d,
-      canvas:document.querySelector('.race-track-wrap canvas')?.width,
-      fetched:performance.getEntriesByType('resource').map(r=>r.name.split('/').pop()).filter(n=>n.includes('three')||n==='race-3d.js'),
-    })), 'browser errors',errors);
-    throw error;
-  }
-  assert.ok(await tvCanvas.evaluate(canvas=>Boolean(canvas.getContext('webgl2'))),'TV also uses real WebGL');
-  assert.match(await broadcast.locator('.race-rank-row').filter({hasText:'Ada'}).innerText(),/1/);
-  console.log('PASS: same-room TV joined the racers with a working 3D broadcast');
+  await tv.locator('.dash-show .dash-lanes').waitFor({timeout:30000});
+  await tv.waitForFunction(()=>document.querySelector('.dash-lane .dash-place')?.textContent,null,{timeout:15000});
+  const lanes=await tv.locator('.dash-lane').evaluateAll(nodes=>nodes.map(node=>({name:node.querySelector('.dash-name').textContent,place:node.querySelector('.dash-place').textContent,
+    at:Number(/translate3d\(([\d.]+)%/.exec(node.querySelector('.dash-car').style.transform)[1]),height:node.getBoundingClientRect().height})));
+  assert.deepEqual(lanes.map(lane=>lane.name),['Ada','Bo','Cy'],'one lane each, in starting order');
+  assert.equal(lanes[0].place,'1');
+  assert.ok(lanes[0].at>lanes[1].at&&lanes[0].at>lanes[2].at,'the karts are drawn where the race has them: '+JSON.stringify(lanes));
+  assert.ok(lanes.every(lane=>lane.height>=90),'and three lanes are tall ones: '+JSON.stringify(lanes));
+  assert.equal(await tv.locator('.dash-show canvas').count(),0);
+  console.log('PASS: same-room TV joined the racers, each in a lane, Ada in front');
   await tv.screenshot({path:'browser-screenshots/symbol-race-tv.png'});
   assert.deepEqual(errors,[],'no page errors');
-  console.log('PASS: Symbol Dash: nine-tile grids of shapes, numbers and letters, a new grid on every tap, right taps lead, a wrong tap slows, and the compact phone viewport survives grid changes');
+  console.log('PASS: Symbol Dash: nine-tile grids of shapes, numbers and letters, a new grid on every tap, right taps lead, a wrong tap slows, and the compact phone screen survives grid changes');
 }finally{simulatorPresence.abort();await browser.close();}

@@ -50,7 +50,7 @@ import { bloodmoonBeat, commentaryMomentKey, gameSfx, gameSfxFor, momentFor, pot
 import { createPromptReader } from './prompt-reader.js';
 import { relicAllowedVariants } from './relic-riot-voice.js';
 import { musicFor, titleStingFor } from './game-media.js';
-import { playChiptune, playCue, playHeartbeat, playTick, playRulerTick, playTowerImpact } from './sound-cues.js';
+import { playChiptune, playCue, playHeartbeat, playTick, playRulerTick } from './sound-cues.js';
 import { dipMusic, heartbeats, musicIsDucked, paceMusic, playMusic, playSfx, preloadSfx, stopMusic, tensionRate } from './sfx.js';
 import { syncLoop } from './loop.js';
 import { gatherPhone, gatherTv, movePicker, pageClosedNote, paintSettingUp, pickerPhone, pickerTv, settingsSnapshot, showSettingsNote } from './lobby-picker.js';
@@ -68,7 +68,7 @@ import { demoView, explainer, practicePlan, practiceView, samples } from './lear
 import {rememberSound, soundWanted, wakeSound, hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPageLoad, rememberScreen, screenReport, setSubtitles, subtitlesButton, subtitlesOn } from './device.js';
 import { markAppReady } from './launch-signal.js';
 import { enableRemote } from './tv-remote.js';
-import { isComingSoon, isOpenGame, openFirst, flatViewsOnly, flatRace, cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
+import { isComingSoon, isOpenGame, openFirst, cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
 import { boardView, diceView, lobbySteps, lobbyView, pawnMarks, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard } from './game-views.js';
 import { assetUrl } from './asset-url.js';
 
@@ -119,7 +119,6 @@ const cardTableView = viewCall('card-table-view', 'cardTableView');
 const slamDeckView = viewCall('slam-deck-view', 'slamDeckView');
 const mainEventView = viewCall('main-event-view', 'mainEventView');
 const quizRaceView = viewCall('quiz-race-view', 'quizRaceView');
-const mountQuizRaceTrack = viewCall('quiz-race-track', 'mountQuizRaceTrack');
 const mountDashLanes = viewCall('dash-lanes', 'mountDashLanes');
 const updateDashNear = viewCall('dash-lanes', 'updateDashNear');
 const closingCall = viewCall('dash-lanes', 'closingCall');
@@ -201,7 +200,6 @@ const smallScreen = () => !isTvScreen() && (matchMedia('(max-width: 760px)').mat
 // on a phone (the same test as the phone layout, so never on a screen recognised as the TV); "See the games" shows
 // the full launcher instead until the home is opened again.
 let phoneBrowsing = false;
-if (flatViewsOnly()) document.documentElement.dataset.views = 'flat';
 const nameOfGame = id => id === 'marble' ? 'Marble Race' : modes.find(([key]) => key === id)?.[1] ?? 'That game';
 const phoneHomeWanted = () => !session && !phoneBrowsing && smallScreen() && document.documentElement.classList.contains('mobile-deck');
 function syncPhoneHome() {
@@ -286,14 +284,9 @@ const answerIsPending = s => Boolean(submittingAnswer && submittingAnswer.sessio
 const raceAnswerIsPending = s => Boolean(raceSending && raceSending.session === session
   && raceSending.game === s.game && raceSending.raceRound === (s.league?.round ?? 0) && raceSending.questionId === s.race?.own?.question?.id);
 let raceNotice;
-let raceTrackView;
-// Each screen keeps its own WebGL context across question and race updates.
-let race3d;
-let race3dLoading;
-let race3dFailed;
+let raceLanes;
 // The action replay on the TV: the recorded race (fetched once per race) and how its clock maps onto the race clock.
 let raceReplayData;
-let raceCameraShot = 'live';
 let raceReplayKey;
 let raceReplayLoading;
 let raceReplayRetry = { key: undefined, tries: 0, at: 0 };
@@ -317,7 +310,6 @@ function loadRaceReplay(s) {
     raceReplayRetry = { key, tries, at: tries >= 4 ? Infinity : Date.now() + 1000 * tries };
   }).finally(() => { if (raceReplayLoading === key) raceReplayLoading = undefined; });
 }
-function disposeRace3d() { race3d?.dispose(); race3d = undefined; race3dLoading = undefined; }
 let raceAnimationFrame = 0;
 let raceSnapshotLocal = 0;
 let sound;
@@ -343,8 +335,6 @@ let practice;
 // Browser storage is a convenience only. With cookies and site data blocked, reading it throws.
 const stored = key => { try { return localStorage.getItem(key); } catch { return null; } };
 const store = (key, value) => { try { localStorage.setItem(key, value); } catch { /* private mode */ } };
-let boardDisplay;
-let boardModule;
 let renderedPhase;
 let renderedBank;
 let renderedOffer;
@@ -417,85 +407,35 @@ const ceremonySounds = {intro:[['drumroll',.7]], list:[['card-slide',.9]], podiu
 // The screens already announced: a redraw part-way through a screen never plays its sound again.
 let ceremonyOpened = '', ceremonyLanded = '';
 
-function renderGraphics(s, previous, animateRoll) {
-  const current = app.querySelector('#board-stage, .wheel-frame');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const duration = () => reduced ? 0 : Math.max(0, (s.motion?.ends ?? 0) - Date.now() - offset);
-  if (previous && current) {
-    if (animateRoll) {
-      const canvas = previous.querySelector('canvas');
-      previous.replaceChildren(...current.childNodes, canvas);
-      previous.setAttribute('aria-label', current.getAttribute('aria-label'));
-      current.replaceWith(previous);
-      boardDisplay.update(s, duration());
-    } else current.replaceWith(previous);
-    return;
-  }
-  boardDisplay?.dispose();
-  boardDisplay = undefined;
-  if (current?.id !== 'board-stage') return;
-  // The public release draws the board and dice flat: the 3D table slowed the TV down.
-  if (flatViewsOnly()) { current.dataset.flat = 'true'; return; }
-  if (s.phase === 'rolling' && !reduced) current.dataset.pending = 'true';
-  boardModule ??= import('./board.js');
-  boardModule.then(({ mountTable }) => {
-    if (current.isConnected) boardDisplay = mountTable(current, s, duration(), hit => {
-      if (soundEnabled) playTowerImpact(sound, hit);
-    });
-  }).catch(() => {
-    // The HTML board stays playable if this browser cannot initialise WebGL.
-    current.dataset.flat = 'true';
-  }).finally(() => {
-    delete current.dataset.pending;
-  });
-}
-
-
-// A big field (more than twelve karts) lists only the top eight live on the TV.
-// data-off rather than hidden, so the TV legibility floor still sizes rows that come back into the top eight.
-function crowdRow(row,position){const hide=Boolean(row.parentElement?.hasAttribute('data-crowd'))&&position>8;if(row.hasAttribute('data-off')!==hide)row.toggleAttribute('data-off',hide);}
-
 function updateQuizRaceVisuals() {
   raceAnimationFrame = 0;
   if(!session || !state?.race || !['race-countdown','race','finished','race-standings'].includes(state.phase)) return;
   const snapshot=state.race;
-  // Action replay on the TV: the recorded race plays back on the same track, sped up, with the finish in slow motion.
-  // The camera jumps (rather than glides) to the start of a replay, and back to the finish afterwards.
-  const cameraShot=session.host&&replayPlaying(state)?'replay'+state.raceReplay.id:'live';
-  if(cameraShot!==raceCameraShot){raceCameraShot=cameraShot;race3d?.snapCamera?.();}
+  // Watching it again on the TV: the recorded race plays back in the same lanes.
   if(session.host&&replayPlaying(state)){
     const loaded=raceReplayData&&raceReplayKey===replayKeyFor(state)?raceReplayData:undefined;
     const play=Date.now()+offset-state.raceReplay.startedAt;
     if(!loaded){
       loadRaceReplay(state);
-      // Until the recording arrives (or if it cannot), the track shows where everyone finished.
-      raceTrackView?.update(snapshot.racers,snapshot.length,0,true,snapshot.time);
+      // Until the recording arrives (or if it cannot), the lanes show where everyone finished.
+      raceLanes?.update(snapshot.racers,snapshot.length,0,true,snapshot.time);
     }
     if(loaded){
       const {at,slow}=loaded.timeline.at(play);
       const racers=replayRacers(loaded.data,at);
       const reducedReplay=matchMedia('(prefers-reduced-motion: reduce)').matches;
-      raceTrackView?.update(racers,loaded.data.length,0,reducedReplay,at);
+      raceLanes?.update(racers,loaded.data.length,0,reducedReplay,at);
       const set=(selector,text)=>{const item=app.querySelector(selector);if(item&&item.textContent!==String(text))item.textContent=String(text);};
       set('[data-race-clock]',`${Math.floor(Math.max(0,at-3000)/60000)}:${String(Math.floor(Math.max(0,at-3000)/1000)%60).padStart(2,'0')}`);
       const bar=app.querySelector('[data-replay-progress]');if(bar)bar.style.width=Math.min(100,100*play/loaded.timeline.duration).toFixed(1)+'%';
       const slowBadge=app.querySelector('[data-replay-slow]');if(slowBadge&&slowBadge.hidden===slow)slowBadge.hidden=!slow;
-      const rows=new Map(Array.from(app.querySelectorAll('[data-race-rank]'),row=>[row.dataset.raceRank,row]));
-      racers.forEach(r=>{const row=rows.get(r.id);if(!row)return;
-        const rank=row.querySelector('.race-position');if(rank&&rank.textContent!==String(r.position))rank.textContent=r.position;
-        // The rows move into the order of that moment, so the replay does not give the result away.
-        if(row.style.order!==String(r.position))row.style.order=r.position;
-        crowdRow(row,r.position);
-        const percent=Math.min(100,Math.round(100*r.distance/loaded.data.length));
-        const text=row.querySelector('.race-rank-percent');if(text)text.textContent=percent+'%';
-        const meter=row.querySelector('.race-mini-track i');if(meter)meter.style.width=percent+'%';});
     }
     raceAnimationFrame=requestAnimationFrame(updateQuizRaceVisuals);
     return;
   }
   // The replay has just ended on this screen's clock: show the results even if the server's update is a moment late.
   // Marked as over here exactly as the server's update will mark it, so that update does not render the results a second time.
-  if(session.host&&app.querySelector('.race-replay-panel,.dash-replay')&&!replayPlaying(state)){
+  if(session.host&&app.querySelector('.dash-replay')&&!replayPlaying(state)){
     if(state.raceReplay?.playing)receive({...state,raceReplay:{...state.raceReplay,playing:false},now:Date.now()+offset},session);
     else render(state);
     return;
@@ -505,7 +445,7 @@ function updateQuizRaceVisuals() {
   const elapsed=snapshot.paused || state.phase !== 'race' || snapshot.time < 3000 ? 0 : Math.min(320,Math.max(0, Date.now()-raceSnapshotLocal));
   const sim=snapshot.time+(snapshot.paused?0:Math.max(0,Date.now()-raceSnapshotLocal));
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  raceTrackView?.update(snapshot.racers,snapshot.length,reduced?0:elapsed,reduced,sim);
+  raceLanes?.update(snapshot.racers,snapshot.length,reduced?0:elapsed,reduced,sim);
   const set=(selector,text)=>{const item=app.querySelector(selector);if(item&&item.textContent!==String(text))item.textContent=String(text);};
   set('[data-race-clock]',`${Math.floor(Math.max(0,sim-3000)/60000)}:${String(Math.floor(Math.max(0,sim-3000)/1000)%60).padStart(2,'0')}`);
   set('[data-race-countdown]',Math.max(1,Math.ceil((3000-sim)/1000)));
@@ -519,22 +459,9 @@ function updateQuizRaceVisuals() {
     set('[data-race-speed-value]',(current?.speed??1).toFixed(2)+'×');
     set('[data-race-position]',own.position+' / '+state.playerCount);
     set('[data-race-speed]',(current?.speed??1)>1.04?'BOOSTING':(current?.speed??1)<.96?'SLOWED':current?.slip?'SLIPSTREAM':'CRUISING');
-    if(own.question)set('[data-race-deadline]',own.question.deadline?Math.max(0,Math.ceil((own.question.deadline-sim)/1000))+'s':flatRace()?'':'No timer');
+    if(own.question?.deadline)set('[data-race-deadline]',Math.max(0,Math.ceil((own.question.deadline-sim)/1000))+'s');
   }
-  // Standings rows exist on the broadcast only; phones spend their frame budget on driving.
-  const rows=session.host ? app.querySelectorAll('[data-race-rank]') : [];
-  rows.forEach(row=>{const r=snapshot.racers.find(racer=>racer.id===row.dataset.raceRank);if(!r)return;
-    const rank=row.querySelector('.race-position');if(rank)rank.textContent=r.position;
-    if(row.style.order!==String(r.position))row.style.order=r.position;
-    crowdRow(row,r.position);
-    const percent=Math.min(100,Math.round(100*r.distance/snapshot.length));
-    const text=row.querySelector('.race-rank-percent');if(text)text.textContent=percent+'%';
-    const meter=row.querySelector('.race-mini-track i');if(meter)meter.style.width=percent+'%';
-    // Shield up, turbo just earned, tucked in a slipstream.
-    const status=row.querySelector('.race-rank-status'),badges=(r.shield?' 🛡':'')+(r.turbo?' 🚀':'')+(r.slip?' ≋':'');
-    if(status&&status.textContent!==badges)status.textContent=badges;
-  });
-  const headline=app.querySelector('.race-broadcast-head h1,.dash-call');
+  const headline=app.querySelector('.dash-call');
   // The race closes ten seconds after the first racer is home: the TV counts the others in.
   const left=state.phase==='race'&&snapshot.closesIn!==undefined?Math.ceil(Math.max(0,snapshot.closesIn-(snapshot.paused?0:Date.now()-raceSnapshotLocal))/1000):undefined;
   if(headline&&left!==undefined&&headline.dataset.left!==String(left)){
@@ -549,9 +476,7 @@ function renderHome() {
   raceSound?.stop();
   stopNarration();
   loadLiveArt();
-  boardDisplay?.dispose();
-  boardDisplay = undefined;
-  raceTrackView?.dispose(); raceTrackView = undefined; disposeRace3d();
+  raceLanes?.dispose(); raceLanes = undefined;
   cancelAnimationFrame(raceAnimationFrame); raceAnimationFrame = 0;
   app.innerHTML = home;
   renderedPhase = undefined;
@@ -906,9 +831,8 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
       <label>Symbol timer<select name="raceTimerEnabled">${selected([['on','On'],['off','Off · race continues']],raceSetup.raceQuestionSeconds===0?'off':'on')}</select></label>
       <label>Time per symbol<select name="raceQuestionSeconds">${selected(symbolDurations.map(n=>[n,n+' seconds']),raceSetup.raceQuestionSeconds || defaultRaceAnswerSeconds(offeredRaceStyle))}</select></label>
       <label>Race length<select name="raceLength">${selected([['short','Short · ~1 min'],['medium','Medium · ~2 min'],['long','Long · ~3 min']],raceSetup.raceLength ?? 'medium')}</select></label>
-      <label${flatRace() ? ' hidden' : ''}>Track theme<select name="raceTrack">${selected([['neon','Neon Circuit'],['desert','Desert Run'],['snow','Snow Circuit'],['jungle','Jungle Trail'],['space','Space Route']],raceSetup.raceTrack ?? 'neon')}</select></label>
       <label>Races<select name="raceLeague">${selected([['off','Single race'],['on','League · 3 races, points for every place']],raceSetup.raceLeague ? 'on' : 'off')}</select></label></div>
-      <small>2–30 racers. With the timer Off, match or pass at your own pace while the race carries on. ${flatRace() ? 'Above sixteen karts the leaders have a lane each and the rest share one.' : 'Above twelve karts the TV lists the top eight live and everyone at the finish.'}</small></fieldset>
+      <small>2–30 racers. With the timer Off, match or pass at your own pace while the race carries on. Above sixteen karts the leaders have a lane each and the rest share one.</small></fieldset>
     <fieldset id="potato-match" hidden><legend>Hot Potato match</legend>
       <label>How to pass<select name="potatoStyle">${selected(potatoStyles, configured && setupState.mode==='potato' ? setupState.potatoStyle??defaultPotatoStyle : defaultPotatoStyle)}</select></label>
       <label>Potatoes per game<select name="potatoRounds">${selected([[1,'One potato'],[3,'Three potatoes'],[5,'Five potatoes']], configured && setupState.mode==='potato' ? setupState.total : 1)}</select></label>
@@ -1558,9 +1482,7 @@ function startSession(next) {
   rememberPlayer(next);
   history.replaceState(null, '', '/');
   dialog.close();
-  boardDisplay?.dispose();
-  boardDisplay = undefined;
-  raceTrackView?.dispose(); raceTrackView = undefined; disposeRace3d();
+  raceLanes?.dispose(); raceLanes = undefined;
   cancelAnimationFrame(raceAnimationFrame); raceAnimationFrame = 0;
   const joining = !next.host ? pendingJoin ?? { name: next.name } : undefined;
   pendingJoin = undefined;
@@ -1595,7 +1517,7 @@ function leave() {
   session = undefined;
   tvFocus = false;
   submittingAnswer = undefined;
-  raceSending = undefined; raceTrackView?.dispose(); raceTrackView = undefined; disposeRace3d();
+  raceSending = undefined; raceLanes?.dispose(); raceLanes = undefined;
   cancelAnimationFrame(raceAnimationFrame);raceAnimationFrame=0;
   document.body.classList.remove('playing');
   syncRoomSign(); showCaptainNews();
@@ -1694,13 +1616,13 @@ document.addEventListener('submit', async event => {
   button.disabled = true;
   const openPage = ['configure-form', 'host-form'].includes(form.id) ? settingsPage : undefined;
   if (openPage) openPage.sending = true;
-  const { mode, theme, format, category, count, seconds, code, name, autoReveal, includeChristmas, afterDark, phoneView, quiz, teamCount, boardLength, playStyle, privateQuestions, difficulty, basePoints, speedPoints, doublePoints, boardSpeed, scoreInterval, raceLength, raceTrack, raceDifficulty, raceLeague } = Object.fromEntries(new FormData(form));
+  const { mode, theme, format, category, count, seconds, code, name, autoReveal, includeChristmas, afterDark, phoneView, quiz, teamCount, boardLength, playStyle, privateQuestions, difficulty, basePoints, speedPoints, doublePoints, boardSpeed, scoreInterval, raceLength, raceDifficulty, raceLeague } = Object.fromEntries(new FormData(form));
   try {
     if (isComingSoon(mode)) throw new Error(`${nameOfGame(mode)} is coming soon.`);
     const customQuiz = quiz && quiz !== 'current' ? savedQuizzes().find(entry => entry.id === quiz) : undefined;
     const curated = difficulty && difficulty !== 'standard';
     const scoring = basePoints ? { base: Number(basePoints), bonus: Number(speedPoints), doubles: doublePoints } : undefined;
-    const settings = { mode, questionDifficulty:form.elements.questionDifficulty?.disabled!==false?'mixed':form.elements.questionDifficulty.value, phaseTimers:readPhaseTimers(form,mode), sketchDifficulty:mode==='sketch'?form.elements.sketchDifficulty.value:undefined, raceQuestionSeconds:mode==='quizrace'?(form.elements.raceTimerEnabled.value==='off'?0:Number(form.elements.raceQuestionSeconds.value)):undefined, bluffDiscussion: mode==='bluff' ? form.elements.bluffDiscussion.value==='on' : undefined, classicRules: twistModes.includes(mode) ? form.elements.classicRules.value==='classic' : undefined, potatoRounds:mode==='potato'?Number(form.elements.potatoRounds.value):undefined, potatoSeconds:mode==='potato'?Number(form.elements.potatoSeconds.value):undefined, potatoStyle:mode==='potato'?form.elements.potatoStyle.value:undefined, moreLessStyle:mode==='moreless'?form.elements.moreLessStyle.value:undefined, moreLessDifficulty:mode==='moreless'?form.elements.moreLessDifficulty.value:undefined, rareScoring:mode==='rare'?form.elements.rareScoring.value:undefined, edgeStyle:mode==='edge'?form.elements.edgeStyle.value:undefined, playStyle, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: raceLeague === 'on', raceStyle: mode === 'quizrace' ? offeredRaceStyle : undefined, scoring, scoreInterval: scoreInterval === undefined ? undefined : Number(scoreInterval), boardSpeed: boardSpeed === undefined ? undefined : Number(boardSpeed), format: curated ? 'choice' : format, category: curated ? 'mixed' : category, phoneView, teamCount: Number(teamCount), boardLength: Number(boardLength), customQuiz, useRoomQuiz: quiz === 'current', count: Number(count), privateQuestions: privateQuestions === 'on', seconds: Number(seconds), autoReveal: autoReveal === 'on', includeChristmas: includeChristmas === 'on', afterDark: afterHoursModes.includes(mode) && afterDark === 'on' };
+    const settings = { mode, questionDifficulty:form.elements.questionDifficulty?.disabled!==false?'mixed':form.elements.questionDifficulty.value, phaseTimers:readPhaseTimers(form,mode), sketchDifficulty:mode==='sketch'?form.elements.sketchDifficulty.value:undefined, raceQuestionSeconds:mode==='quizrace'?(form.elements.raceTimerEnabled.value==='off'?0:Number(form.elements.raceQuestionSeconds.value)):undefined, bluffDiscussion: mode==='bluff' ? form.elements.bluffDiscussion.value==='on' : undefined, classicRules: twistModes.includes(mode) ? form.elements.classicRules.value==='classic' : undefined, potatoRounds:mode==='potato'?Number(form.elements.potatoRounds.value):undefined, potatoSeconds:mode==='potato'?Number(form.elements.potatoSeconds.value):undefined, potatoStyle:mode==='potato'?form.elements.potatoStyle.value:undefined, moreLessStyle:mode==='moreless'?form.elements.moreLessStyle.value:undefined, moreLessDifficulty:mode==='moreless'?form.elements.moreLessDifficulty.value:undefined, rareScoring:mode==='rare'?form.elements.rareScoring.value:undefined, edgeStyle:mode==='edge'?form.elements.edgeStyle.value:undefined, playStyle, theme, difficulty, raceLength, raceDifficulty, raceLeague: raceLeague === 'on', raceStyle: mode === 'quizrace' ? offeredRaceStyle : undefined, scoring, scoreInterval: scoreInterval === undefined ? undefined : Number(scoreInterval), boardSpeed: boardSpeed === undefined ? undefined : Number(boardSpeed), format: curated ? 'choice' : format, category: curated ? 'mixed' : category, phoneView, teamCount: Number(teamCount), boardLength: Number(boardLength), customQuiz, useRoomQuiz: quiz === 'current', count: Number(count), privateQuestions: privateQuestions === 'on', seconds: Number(seconds), autoReveal: autoReveal === 'on', includeChristmas: includeChristmas === 'on', afterDark: afterHoursModes.includes(mode) && afterDark === 'on' };
     if (mode === 'gridgambit') Object.assign(settings, partySettings(mode, theme), {phoneView:'full'});
     if (mode === 'bank') Object.assign(settings, partySettings(mode, theme), {
       bankTarget:Number(form.elements.bankTarget.value), bankJokerCount:Number(form.elements.bankJokerCount.value),
@@ -2055,12 +1977,6 @@ function prefetchGameViews(s) {
 
 // Nothing to download or subscribe to on a TV or on the home shelf.
 let handset;
-function steer(direction, toggle = false) {
-  if (!session || session.host || reconnecting || state?.mode !== 'quizrace') return;
-  gameViews.module('quiz-race-view')?.sendRaceSteer?.(direction, {
-    session, state, api, toggle, current:() => ({session, state}),
-  });
-}
 /** Games whose phone results are the shared one-screen page. Catch Up keeps its own: a side wins it, not a player. */
 const onePageResults = s => onStage(s.mode) && s.mode !== 'catchup' && Number.isInteger(s.rank);
 
@@ -2075,7 +1991,7 @@ function allResultsView(s) {
 let lobbyPage = '';
 
 function syncHandset(s, host) {
-  if (host || s.pausedAt || !app.querySelector('[data-motion], .board-turn [data-action="roll"], [data-bank-own-turn], .potato-choice, .me-moves, .sd-sig-use')) {
+  if (host || s.pausedAt || !app.querySelector('.board-turn [data-action="roll"], [data-bank-own-turn], .potato-choice, .me-moves, .sd-sig-use')) {
     handset?.resetHandset();
     return;
   }
@@ -2084,7 +2000,7 @@ function syncHandset(s, host) {
   const mount = mod => {
     if (screen !== app.firstElementChild) return;
     handset = mod;
-    mod.bindHandset(screen, steer, valid);
+    mod.bindHandset(screen, valid);
   };
   if (handset) mount(handset);
   else import('./handset-controls.js').then(mount).catch(() => {}); // Touch still works offline.
@@ -2194,7 +2110,7 @@ function render(s) {
     const action = 'Roll the dice';
     const twisting = twistLive(s);
     const title = board ? `${escape(team.name)}’s turn` : twisting ? rolling && !host ? 'Watch the TV!' : 'Bank or ride?' : 'Roll for points';
-    const status = twisting ? '' : rolling ? (board ? 'Watch the die drop through the tower.' : 'Rolling the dice…')
+    const status = twisting ? '' : rolling ? (board ? 'Rolling the die…' : 'Rolling the dice…')
       : board ? needsPath ? (s.playStyle === 'individual' ? 'This piece is on the junction. Choose a lane, then roll.' : 'Your team is on the junction. Choose a lane, then roll.') : 'The die sets the move, base points, and question level. ' + (s.playStyle === 'individual' ? 'Everyone answers' : 'Every team answers') + ' the landing square’s genre.' : 'The dice set the multiplier for everyone’s correct answers.';
     body = `<div class="game-panel turn-panel board-turn">
       ${host ? (board ? boardView(s) : diceView(s)) : ''}
@@ -2370,11 +2286,10 @@ function render(s) {
   if (enter) playSting(stingKind, s, { reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
     // The title card plays the game's own musical sting; the last round has its sound with every other round (soundMoments).
     onStart: () => { if (stingKind === 'title') playMoment(s.mode, 'start'); } });
-  const animateRoll = Boolean(boardDisplay && s.phase === 'rolling' && renderedPhase === `${s.code}/${s.game}/${s.index}/ready`);
   renderedPhase = phaseKey;
   // The same wheel carries on from the thumb that flicked it into the server's spin.
   const sameWheel = s.mode === 'wheel' && s.phase === 'rolling' && Boolean(app.querySelector('.wheel-turn'));
-  const stage = enter && !animateRoll && !sameWheel ? null : app.querySelector('#board-stage, .wheel-frame');
+  const stage = enter && !sameWheel ? null : app.querySelector('#board-stage, .wheel-frame');
   const backdrop = enter ? null : app.querySelector('.scene-backdrop');
   const focused = document.activeElement;
   const liveControls = !enter && captureLiveControls(app, s, host);
@@ -2486,7 +2401,9 @@ function render(s) {
     // can share the same phase and still needs its own background.
     if (backdrop.dataset.motif === nextBackdrop.dataset.motif) nextBackdrop.replaceWith(backdrop);
   }
-  renderGraphics(s, stage, animateRoll);
+  // Somebody joining or coming back redraws the page: the board, dice or wheel already on screen stays, so what it is
+  // doing carries on instead of starting again.
+  if (stage) app.querySelector('#board-stage, .wheel-frame')?.replaceWith(stage);
   driveWheel(app, s, { now: () => Date.now() + offset, audio: () => session?.host && soundEnabled && !reconnecting && !document.hidden ? sound : undefined });
   // Bank's event effects follow accepted server revisions, never a receipt,
   // presence update or the first snapshot after opening/rejoining a room.
@@ -2542,14 +2459,13 @@ function render(s) {
   if(s.mode==='sketch')paintSketchBoard(s.party);
   if (host) showAnswerPage(app, {measure:true});
   syncRoomSign(s); syncLoop();
-  // Tumble Tray: the TV's tray (3D, or flat for reduced motion) lives across renders and replays each stored drop.
+  // Tumble Tray: the TV's tray lives across renders and replays each stored drop.
   if (s.mode === 'edge' || gameViews.module('over-the-edge-view')) syncEdgeStage(app, s, { host, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
   // Hot Potato: the potato arcs from the old holder's seat to the new one.
   animatePotato(host?app:null, s.code+'/'+s.game, matchMedia('(prefers-reduced-motion: reduce)').matches);
   // Someone who joined part-way through waits for the next lobby: their phone draws no race, and never fetched
-  // the race view's code, so there is no track to mount.
+  // the race view's code, so there are no lanes to mount.
   const racing = s.mode === 'quizrace' && s.race && s.phase !== 'waiting';
-  if (!racing && (race3d || race3dLoading)) disposeRace3d();
   // Pinfall Party: the TV's alley and animation, the phone's meters (public/strike-view.js).
   gameViews.module('strike-view')?.strikeAfterRender(app, s, {host, offset, audio: () => session?.host && soundEnabled && !reconnecting && !document.hidden ? sound : null});
   // Turnbuckle Tussle · Main Event: the TV's ring and house collection, the phone's clock (public/main-event-view.js).
@@ -2558,60 +2474,13 @@ function render(s) {
     const houseSession = session;
     gameViews.module('main-event-view')?.mainEventLobby(s, (path, command) => api('/' + houseSession.code + path, command, houseSession.key));
   }
-  if (racing && flatRace()) {
-    // Symbol Dash in two dimensions: nothing of the 3D track is loaded.
-    raceTrackView?.dispose();
-    if (!host) updateRacePowers(app, s);
-    raceTrackView = mountDashLanes(app);
-    raceSnapshotLocal = Date.now();
-    if (!raceAnimationFrame) raceAnimationFrame = requestAnimationFrame(updateQuizRaceVisuals);
-  } else if (racing) {
-    raceTrackView?.dispose();
-    const svgTrack=mountQuizRaceTrack(app);
+  if (racing) {
+    raceLanes?.dispose();
     // A tap redraws the phone between two room updates: fill in the power notes now, not with the next one.
     if (!host) updateRacePowers(app, s);
-    const stageSelector=host ? '.race-track-wrap' : '.race-driver-view';
-    const stage=app.querySelector(stageSelector);
-    const course=s.race.course??s.raceLength;
-    const raceKey=[s.code,s.game,course,s.race.track,host?'broadcast':s.player?.id].join('/');
-    if(!stage||race3d?.key!==raceKey&&race3dLoading!==raceKey) disposeRace3d();
-    if(stage&&!race3d&&race3dLoading!==raceKey&&race3dFailed!==raceKey){
-      race3dLoading=raceKey;
-      const loader=host ? import('./race-3d.js').then(module=>module.mountRace3D)
-                        : import('./race-driver.js').then(module=>module.mountRaceDriver);
-      loader.then(mount=>{
-        const activeStage=app.querySelector(stageSelector);
-        if(race3dLoading!==raceKey||race3d||!activeStage)return;
-        race3d=mount({key:raceKey,track:s.race.track,course,playerId:s.player?.id,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});
-        race3d.attach(activeStage);
-      }).catch(()=>{
-        if(race3dLoading!==raceKey)return;
-        disposeRace3d();
-        race3dFailed=raceKey; // Unsupported graphics: keep the fallback and all answer controls.
-      });
-    }
-    race3d?.attach(stage);
-    // The TV holds its branded loading view until the first real 3D frame.
-    // A failed import or a lost GPU can still show the playable SVG fallback.
-    if (host && stage) stage.dataset.raceVisual=stage.dataset.race3d==='ready'?'ready':race3dFailed===raceKey || race3d?.ready===false?'fallback':'loading';
-    raceTrackView={update:(...args)=>{
-      if(!host) return race3d?.update(...args)||svgTrack.update(...args);
-      if(!stage) return;
-      try {
-        if(race3d?.update(...args)) {
-          if(stage.dataset.raceVisual!=='ready')stage.dataset.raceVisual='ready';
-          return;
-        }
-      } catch {
-        disposeRace3d(); race3dFailed=raceKey;
-      }
-      if(race3dFailed===raceKey || race3d?.ready===false){
-        if(stage.dataset.raceVisual!=='fallback')stage.dataset.raceVisual='fallback';
-        svgTrack.update(...args);
-      }
-    },dispose:()=>svgTrack.dispose()};
-    raceSnapshotLocal=Date.now();
-    if(!raceAnimationFrame) raceAnimationFrame=requestAnimationFrame(updateQuizRaceVisuals);
+    raceLanes = mountDashLanes(app);
+    raceSnapshotLocal = Date.now();
+    if (!raceAnimationFrame) raceAnimationFrame = requestAnimationFrame(updateQuizRaceVisuals);
   }
   updateCeremony();
   updateScoreBreak(app, Date.now() + offset);
@@ -4246,10 +4115,6 @@ document.addEventListener('click', async event => {
     delete button.dataset.sending;
     if (session === activeSession) await refresh();
     return;
-  }
-  if (action === 'race-steer') {
-    handset?.disarm();
-    return steer(Number(button.dataset.steer), true);
   }
   if (action === 'race-answer' || action === 'race-pass') {
     if (!session || !state?.race?.own?.question || raceAnswerIsPending(state)) return;

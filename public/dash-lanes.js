@@ -1,6 +1,6 @@
 /* Symbol Dash in two dimensions (owner, 23 December 2026: "turned from 3D to 2D … could massively help with the
    processing of it"). One straight lane per player, first to the flag. Everything that moves is a transform the TV can
-   slide on its own, so there is no 3D library, no canvas and no layout work while the race runs.
+   slide on its own, so there is no canvas and no layout work while the race runs.
    The server decides who wins; this only draws where it says everyone is. */
 import { face } from './player-face.js';
 import { raceStuntPose } from './race-stunts.js';
@@ -158,7 +158,7 @@ export function dashView(s, { canControl, icons, replayButtons, replaying = fals
   if (replaying && (over || s.phase === 'race-standings')) return racing('Watch it again',
     canControl ? `<button type="button" class="button outline small" data-action="replay-skip">Skip ${icons('arrow-right')}</button>` : '',
     `<p class="dash-round dash-slow" data-replay-slow hidden>Slow motion</p><i class="dash-replay" aria-hidden="true"><b data-replay-progress></b></i>`);
-  if (!over && s.phase !== 'race-standings') return racing(race.closesIn !== undefined ? closingCall(Math.ceil(race.closesIn / 1000)) : race.finalSprint ? 'Final sprint!' : 'Tap the matching symbol!',
+  if (!over && s.phase !== 'race-standings') return racing(race.closesIn !== undefined ? closingCall(Math.ceil(race.closesIn / 1000)) : race.finalSprint ? 'Final sprint!' : race.style === 'quiz' ? 'Answer on your phone!' : 'Tap the matching symbol!',
     canControl ? `<button class="button outline small" data-action="clock">${s.pausedAt ? 'Resume race' : 'Pause race'}</button>` : '',
     s.phase === 'race-countdown' ? '<div class="dash-countdown" data-race-countdown aria-live="polite">3</div>' : '');
 

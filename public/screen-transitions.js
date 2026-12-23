@@ -37,7 +37,7 @@ export function homeScreenKey({tab = 'games', view = 'tiles', selected, group, p
   return JSON.stringify(['home', tab, ...(tab === 'topics' ? [categoryGroup] : [view, selected, group, page, carouselIndex])]);
 }
 
-const protectedSurface = 'canvas, #board-stage, .wheel-frame, .race-track-wrap, .race-driver-view, .sketch-frame';
+const protectedSurface = 'canvas, #board-stage, .wheel-frame, .dash-lanes, .dash-near, .sketch-frame';
 
 function gameTargets(root, state, {host = false} = {}) {
   const game = root.querySelector('.game');
@@ -58,9 +58,8 @@ function gameTargets(root, state, {host = false} = {}) {
     ? '.bank-finale-heading, .bank-personal-finish'
     : '.bank-card, .bank-headline, .bank-phone-cardline > div');
   if (state.cardTable) return find(state.phase === 'finished' ? '.ct-finale-title' : '.ct-stage-heading');
-  if (state.mode === 'quizrace' && state.race) return find(host
-    ? '.race-broadcast-head > div:first-child, .race-finish-panel > h1'
-    : '.race-question, .race-phone-intro, .race-phone-finish > h1, .race-personal-finish');
+  if (state.mode === 'quizrace' && state.race) return host ? []
+    : find('.race-question, .race-phone-intro, .race-phone-finish > h1, .race-personal-finish');
   if (state.mode === 'potato' && state.phase === 'party-potato') return find(host
     ? '.potato-circle-stage > .eyebrow'
     : state.party?.holding ? '.potato-question' : '.potato-panel > h1, .party-holder');

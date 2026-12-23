@@ -51,13 +51,13 @@ test('when the module arrives the screen is told, and the next draw uses it', as
 });
 
 test('a mode with two modules is drawn only once both are here', async () => {
-  const view = deferredImporter(), track = deferredImporter();
-  const loader = createViewLoader({'quiz-race-view': view.importer, 'quiz-race-track': track.importer}, {quizrace: ['quiz-race-view', 'quiz-race-track']});
+  const view = deferredImporter(), lanes = deferredImporter();
+  const loader = createViewLoader({'quiz-race-view': view.importer, 'dash-lanes': lanes.importer}, {quizrace: ['quiz-race-view', 'dash-lanes']});
   assert.equal(loader.need('quizrace'), false);
   view.calls[0].resolve({});
   await tick();
-  assert.equal(loader.need('quizrace'), false, 'still waiting for the track');
-  track.calls[0].resolve({});
+  assert.equal(loader.need('quizrace'), false, 'still waiting for the lanes');
+  lanes.calls[0].resolve({});
   await tick();
   assert.equal(loader.need('quizrace'), true);
 });
@@ -203,11 +203,11 @@ test('the home screen and lobby do not load any game view; the import map still 
     assert.equal(eager.has(unused), false, unused + ' is not loaded with the home screen');
   // Their own private helpers stay out too (round two: So Close's scale, the host-call passes, the recorded-prompt
   // and debate tables and the guide's script).
-  for (const helper of ['relic-riot-view.js', 'card-table-moments.js', 'bloodmoon-challenge-view.js', 'shade-grid.js', 'fork-cards.js', 'race-course.js', 'race-symbols.js', 'race-audio.js',
+  for (const helper of ['relic-riot-view.js', 'card-table-moments.js', 'bloodmoon-challenge-view.js', 'shade-grid.js', 'fork-cards.js', 'race-symbols.js', 'race-audio.js',
     'so-close-scale.js', 'host-calls-2026-12-01.js', 'host-calls-2026-12-01b.js', 'host-calls-2026-12-26.js', 'prompt-recordings.js',
     'prompt-recordings-2026-12-01.js', 'debate-recordings.js', 'debate-recordings-2026-12-01.js', 'guide-scripts.js',
-    // Relic Riot's TV fights (16 December 2026): fetched only by a Relic Riot TV, three.js later still.
-    'relic-fights.js', 'relic-fight-events.js', 'relic-fight-motion.js', 'relic-fight-draw.js', 'relic-fight-arena3d.js',
+    // Relic Riot's TV fights (16 December 2026): fetched only by a Relic Riot TV, never by a phone.
+    'relic-fights.js', 'relic-fight-events.js', 'relic-fight-motion.js', 'relic-fight-draw.js',
     // The voices (off since 23 December 2026): voices.js fetches the player and its buttons only while they are on.
     'narrator.js', 'voice-controls.js', 'narration-scripts.js', 'duo-intros.js', 'outdated-recordings.js'])
     assert.equal(eager.has(helper), false, helper + ' is not loaded with the home screen');
@@ -223,9 +223,9 @@ test('the home screen and lobby do not load any game view; the import map still 
   const html = await (await fetch(`http://127.0.0.1:${server.address().port}/`)).text();
   const imports = JSON.parse(html.match(/<script type="importmap">(.*?)<\/script>/)[1]).imports;
   const preloaded = new Set([...html.matchAll(/<link rel="modulepreload" href="(\/[^"?]+)/g)].map(match => match[1]));
-  for (const key of [...Object.keys(viewImporters), ...Object.keys(featureImporters), 'relic-riot-view', 'race-course', 'race-audio', 'so-close-scale',
+  for (const key of [...Object.keys(viewImporters), ...Object.keys(featureImporters), 'relic-riot-view', 'race-symbols', 'race-audio', 'so-close-scale',
     'host-calls-2026-12-01', 'prompt-recordings-2026-12-01', 'debate-recordings-2026-12-01',
-    'relic-fights', 'relic-fight-events', 'relic-fight-motion', 'relic-fight-draw', 'relic-fight-arena3d']) {
+    'relic-fights', 'relic-fight-events', 'relic-fight-motion', 'relic-fight-draw']) {
     assert.match(imports[`/${key}.js`] ?? '', /\?v=[\w-]{12}$/, key + ' resolves to its versioned, year-cached address');
     assert.equal(preloaded.has(`/${key}.js`), false, key + ' is not preloaded');
   }

@@ -232,8 +232,6 @@ body:not(.playing) .mode-card[data-mode="tracks"] { --tint: #c4e7ce; }
     radial-gradient(ellipse at 50% 55%,color-mix(in srgb,var(--pink) 11%,transparent),transparent 67%),
     linear-gradient(160deg,#ffffff08,transparent 48%);
 }
-.board-stage canvas { z-index: 1; }
-.board-stage:not([data-rendered]) canvas { visibility: hidden; }
 .wheel-disk {
   border-color: #edc695;
   box-shadow: inset 0 0 0 3px #fff4dc8f,inset 0 0 42px #290f2c46,

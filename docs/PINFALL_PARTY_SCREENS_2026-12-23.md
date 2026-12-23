@@ -17,6 +17,24 @@ Coming Soon** until the owner has seen it. Not yet played by a real group, or on
 - **Finish:** the podium builds up from last to first like the other games, then the results. Classic shows the full
   scorecards, best first, for up to eight.
 
+## Sound and movement
+
+- **Real recordings** of a bowling alley take over from the made-up noise: the release and roll, the crash, pins
+  knocking pins, a lone pin, the gutter. All CC0 from Freesound; sources in `docs/BRANDING_ASSETS.md`. The first crash
+  is as big as the throw, the rumble stops as the ball lands, and the room cheers a strike or a winning ball
+  (`public/bowling-sound.js`). Checked by measurement and by test, not yet by ear on a television.
+- **Pins jump, twist and roll** when they are hit hard, and only tip over when they are nudged (`pinTumble` in
+  `public/strike-render.js`). This is the picture only: which pins fall, and where they stop, is still the server's.
+
+## Free things looked at and not used
+
+- **Rapier**, a free physics engine (Apache 2.0) that gives the same answer on every machine. The lab in #336 already
+  tried it: every throw settled, at about 22 ms each, but a perfectly timed ball struck only 6 times in 55. It would need
+  balancing before it could decide a score, and it handles ten pins, not a hundred. Worth another look for Classic only.
+- **Poly Haven and ambientCG** wood and floor pictures (CC0): the lane is drawn in code already, which is lighter on a
+  TV stick.
+- **Ready-made pin and ball models:** none found with a licence that could be confirmed. Ours follow the real outline.
+
 ## Fairer when everyone throws at once
 
 Pin Storm gives a pin, and the chain it starts, to the ball that got there first. Simulated, 40 throws of

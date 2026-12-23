@@ -5,7 +5,7 @@
 // Stage 2: the main lane can be extra wide (Pin Storm, Last Pin Standing, Final Pin), with bumper rails in Last Pin
 // Standing; pins are one instanced mesh (up to 128, so a hundred-pin rack is a single draw call on a Fire TV) and
 // any number of balls, each in its bowler's or team's colour.
-import {alleyBuffer, compactAlley, CLASSIC_REPLAY_EYE, PIN_PROFILE, pinPose} from './strike-render.js';
+import {alleyBuffer, compactAlley, CLASSIC_REPLAY_EYE, PIN_PROFILE, pinPose, pinTumble} from './strike-render.js';
 import * as THREE from '/vendor/three.module.js';
 import {frameAt, LANE, laneFor, BALL_RADIUS} from './strike-sim.js';
 
@@ -278,15 +278,16 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
 
   // Sim space → world: x across the lane, y down the lane (into the screen).
   const place = (object, x, y, lift = 0) => object.position.set(x, lift, -y);
-  function placePin(n, x, y, down, tilt, fx, fy) {
+  function placePin(n, x, y, down, tilt, fx, fy, ticks = Infinity, kick = 0) {
     const slot = slotOf(n);
     shown.add(slot);
     if (y >= LANE_END + 0.2) { pinSet.setMatrixAt(slot, hidden); return; }
     place(holder, x, y);
     if (down) {
-      const {pitch, yaw, lift} = pinPose(tilt, fx, fy);
-      holder.rotation.set(pitch, yaw, 0, 'YXZ');
-      holder.position.y = lift;
+      const {pitch, yaw, lift} = pinPose(tilt, fx, fy), {hop, slew, roll, dx, dy} = pinTumble(ticks, kick, n, fx, fy);
+      holder.rotation.set(pitch, yaw + slew, 0, 'YXZ');
+      holder.rotateY(roll);
+      place(holder, x + dx, y + dy, lift + hop);
     } else holder.rotation.set(0, 0, 0);
     holder.updateMatrix();
     pinSet.setMatrixAt(slot, holder.matrix);
@@ -368,7 +369,8 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
         const tilt = stored ? 1 : down ? Math.min(1, (play.tick - play.sim.down[index]) / 50) : 0;
         // A Final Pin rack sweeps fallen pins away once the ball has settled.
         if (final && down && play.sweep) return;
-        placePin(pin.n, x, y, Boolean(down), tilt, (stored ?? result).fx, (stored ?? result).fy);
+        placePin(pin.n, x, y, Boolean(down), tilt, (stored ?? result).fx, (stored ?? result).fy,
+          stored ? Infinity : play.tick - play.sim.down[index], play.sim.kicks[index]);
       });
       const ids = play.ballIds;
       let lead = 0, leadX = 0;

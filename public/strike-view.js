@@ -15,6 +15,7 @@ import {mountBowlLane, phoneAimX, phoneLane} from './bowl-lane.js';
 import {looksLikeTvBrowser} from './device.js';
 import {replayButtons} from './game-night.js';
 import {frameAt, laneFor, LANE, rackPins, simulate, TICKS_PER_SECOND} from './strike-sim.js';
+import {pinKicks} from './strike-render.js';
 import {aimAt, aimTarget, pickAims, pickPower, powerAt, round3, spotName, strikeStyleIds, strikeStyles, zoneFor} from './strike-meters.js';
 import {aimSpreadFor, BALL_COLOURS as SEAT_COLOURS, FINAL_PIN_MARKS, STORM_THROWS, stormRack, strikeModeOf} from './strike-modes.js';
 
@@ -271,7 +272,7 @@ export function simFor(last) {
   let replayFrom = 0;
   if (last.mode === 'lastpin') replayFrom = Math.max(0, (last.touch?.tick ?? result.ticks) - 190);
   else if (!isWide(last)) replayFrom = result.frames.find(frame => frame.balls[0][1] >= LANE.headY - 1.4)?.t ?? Math.max(0, result.ticks - 200);
-  const sim = {...result, down, replayFrom};
+  const sim = {...result, down, replayFrom, kicks: pinKicks(result.frames, down)};
   if (sims.size > 6) sims.delete(sims.keys().next().value);
   sims.set(last.throwId, sim);
   return sim;

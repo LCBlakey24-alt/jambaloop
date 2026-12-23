@@ -12,11 +12,14 @@ const browser=await chromium.launch({
 await mkdir('browser-screenshots',{recursive:true});
 
 async function checkPhoneControls(page, selector, count) {
-  const hitTargets=await page.locator(selector).evaluateAll(buttons=>buttons.map(button=>{
+  const hits=()=>page.locator(selector).evaluateAll(buttons=>buttons.map(button=>{
     const rect=button.getBoundingClientRect();
     const centre=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
     return rect.height>=44 && rect.left>=0 && rect.right<=innerWidth && rect.top>=0 && rect.bottom<=innerHeight && button.contains(centre);
   }));
+  // A turned phone, or a longer card, is fitted to the screen again on the next frame or two: judge where it settles.
+  let hitTargets=await hits();
+  for(let wait=0;wait<15&&!hitTargets.every(Boolean);wait++){ await page.waitForTimeout(100); hitTargets=await hits(); }
   assert.equal(hitTargets.length,count);
   if(!hitTargets.every(Boolean)) await page.screenshot({path:'browser-screenshots/fork-failed-'+page.viewportSize().width+'.png',fullPage:true});
   assert.ok(hitTargets.every(Boolean),'Every phone action must be visible and directly tappable before scrolling');

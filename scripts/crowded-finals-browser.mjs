@@ -72,7 +72,11 @@ const readRows=wanted=>{
   const shown=new Set(),cut=[],small=[];
   for(const row of document.querySelectorAll('.host-screen :is(ol,ul) > li, .host-screen .fork-individual-results > div')) {
     if(row.closest('.night-panel,details:not([open])')) continue;
-    const name=wanted.find(value=>row.textContent.replace(/\s+/g,' ').includes(value+' ')||row.textContent.includes(value)&&!wanted.some(other=>other!==value&&other.startsWith(value)&&row.textContent.includes(other)));
+    // Each piece of text on its own: "Bartholomew 1" beside "0 points" must not read as "Bartholomew 10 points".
+    const words=document.createTreeWalker(row,NodeFilter.SHOW_TEXT),pieces=[];
+    while(words.nextNode()) pieces.push(words.currentNode.data.replace(/\s+/g,' ').trim());
+    const text=pieces.filter(Boolean).join(' · ')+' ';
+    const name=wanted.find(value=>text.includes(value+' ')||text.includes(value)&&!wanted.some(other=>other!==value&&other.startsWith(value)&&text.includes(other)));
     const box=row.getBoundingClientRect();
     if(!name||!box.height) continue;
     let top=0,bottom=innerHeight,left=0,right=innerWidth;

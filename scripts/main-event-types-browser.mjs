@@ -432,6 +432,14 @@ async function checkMatchSettings(tv) {
   await form.waitFor({state:'hidden'});
 }
 
+/** After the last hold the places are counted down; Skip goes straight to the results. A calm TV has no countdown. */
+async function toResults(tv) {
+  await tv.locator('[data-action="ceremony-skip"], .me-results').filter({visible:true}).first().waitFor({timeout:40000});
+  const skip = tv.locator('[data-action="ceremony-skip"]');
+  if (await skip.isVisible()) await skip.click({timeout:5000}).catch(() => {});
+  await tv.waitForSelector('.me-results', {timeout:10000});
+}
+
 try {
   // ---------------- 1. Battle Royal: eight seats on the Fire TV, three real phones ----------------
   if (!process.env.ME_ONLY || process.env.ME_ONLY === 'royal') {
@@ -492,7 +500,7 @@ try {
     }});
     assert.ok(taps['lock-in'] >= 3, 'the phones locked in moves');
     assert.ok(buttonsKept, 'the phone kept its buttons while other wrestlers locked in');
-    await tv.waitForSelector('.me-results', {timeout:40000});
+    await toResults(tv);
     await tvFitsBoth(tv, 'Battle Royal results');
     await placesVisible(tv, 'Battle Royal results 1280×720');
     await shot(tv, 'types-tv-battle-royal-results');
@@ -550,7 +558,7 @@ try {
         }
       }
     }});
-    await tv.waitForSelector('.me-results', {timeout:40000});
+    await toResults(tv);
     await tvFitsBoth(tv, 'Gauntlet results');
     await shot(tv, 'types-tv-gauntlet-results');
     const done = await api(gauntlet.path, gauntlet.host);
@@ -587,7 +595,7 @@ try {
     }});
     assert.ok(taps.call >= 1 && shots.call, 'a phone made a ringside call');
     assert.ok(bracketShot, 'the TV showed the bracket during a later bout');
-    await tv.waitForSelector('.me-results', {timeout:40000});
+    await toResults(tv);
     await tvFitsBoth(tv, 'Tournament results');
     await shot(tv, 'types-tv-tournament-results');
     assert.equal(await tv.evaluate(async () => (await import('/main-event-view.js')).mainEventStats().renderer), 'flat', 'the no-WebGL TV drew the flat ring');
@@ -641,7 +649,7 @@ try {
         ringShot = true;
       }
     }});
-    await tv.waitForSelector('.me-results', {timeout:40000});
+    await toResults(tv);
     await tvFitsBoth(tv, 'Big group results');
     await placesVisible(tv, 'Big group results 1280×720');
     await shot(tv, 'types-tv-big-results');

@@ -57,7 +57,7 @@ export function partySettings(mode, theme, players = 0) {
 export function replayButtons(state, icons) {
   if (state.cup?.status === 'active') return '';
   // After a game (owner, 23 December 2026): the same again, the same game set up differently, or back to choose another.
-  return `<button class="button ${state.night.queue.length ? 'outline' : 'primary'}" data-action="quick-replay">${icons('rotate-ccw')} Play again, same settings</button>
+  return `<button class="button ${state.night.queue.length ? 'outline' : 'primary'}" data-action="quick-replay">${icons('rotate-ccw')} Play again${state.night.queue.length ? '' : ', same settings'}</button>
     <button class="button outline" data-action="again">${icons('settings')} New settings</button>
     <button class="button outline" data-action="choose-game">${icons('layout-grid')} Back to lobby</button>`;
 }
@@ -105,10 +105,10 @@ export function gameNightView(state, { canControl, escape, icons, host = false }
       ${queue.length && modesById.has(upcomingMode) ? `<small class="night-settings-summary">${escape(nightSettingsSummary(upcoming, pace))}</small>` : ''}
     </div></div>
     ${queue.length > 1 ? `<ol class="night-preview" aria-label="Later games">${queue.slice(1).map(id => `<li>${escape(nameOf(id))}</li>`).join('')}</ol>` : ''}
-    ${standings.length ? `<div class="night-standings"><div><span class="eyebrow">GAME NIGHT STANDINGS</span><small>3 / 2 / 1 stars for a podium place · ties share stars</small></div>
+    ${standings.length ? `<div class="night-standings"><div><span class="eyebrow">GAME NIGHT STANDINGS</span>${leaders ? `<strong class="night-crown">${nightCup}${leaders.shared ? 'Joint winners' : 'Winner of the night'}: ${escape(leaders.title)}</strong>` : ''}<small>3 / 2 / 1 stars for a podium place · ties share stars</small></div>
       <ol>${standings.slice(0, 5).map((player, index) => `<li${player.rank === 1 && player.stars > 0 ? ' data-night-first' : ''}><b>${player.rank ?? index + 1}</b><span>${escape(player.name)}</span><strong>${player.stars} ★</strong><small>${player.wins} ${player.wins === 1 ? 'win' : 'wins'}</small></li>`).join('')}</ol></div>` : ''}
     ${canControl || hasRecap ? `<div class="actions">
-      ${canControl && finished && queue.length ? `<button class="button primary" data-action="night-next" ${upcomingIssue ? 'disabled' : ''}>Load next game ${icons('arrow-right')}</button>` : ''}
+      ${canControl && finished && queue.length ? `<button class="button primary" data-action="night-next" ${upcomingIssue ? 'disabled' : ''}>Next: ${escape(nameOf(upcomingMode))} ${icons('arrow-right')}</button>` : ''}
       ${canControl ? `<button class="button outline small" data-action="night">${icons('list-ordered')} ${queue.length ? 'Edit playlist' : 'Build a playlist'}</button>` : ''}
       ${hasRecap ? `<button class="button outline small" data-action="night-recap">${icons('trophy')} View recap</button>` : ''}
     </div>` : ''}</section>`;

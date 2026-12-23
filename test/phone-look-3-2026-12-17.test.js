@@ -182,7 +182,8 @@ test('Grid Gambit: another phone’s reveal shows the question only once it is p
 
   const css = cssRules(batch3('public/grid-gambit.css'));
   assert.ok(css.some(rule => /gg-reveal-prompt/.test(rule.selector) && declaration(rule, 'display') === 'none' && !rule.media), 'hidden unless the phone is tall');
-  const art = css.filter(rule => /::before/.test(rule.selector));
+  // Every picture drawn there: a rule that only puts a decoration away draws nothing.
+  const art = css.filter(rule => /::before/.test(rule.selector) && declaration(rule, 'display') !== 'none');
   assert.ok(art.length && art.every(rule => /data-gg-phase="grid-reveal"/.test(rule.selector) && /var\(--id-cover/.test(rule.body) && !/position:\s*absolute/.test(rule.body)), 'the game’s cover, in the flow');
 });
 

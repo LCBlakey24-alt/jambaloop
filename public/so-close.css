@@ -163,6 +163,14 @@
 .ruler-wheel .ruler-ticks { grid-column: 1; grid-row: 1; }
 .ruler-wheel .ruler-rows { grid-column: 2; grid-row: 1; }
 .ruler-wheel .ruler-number.current { font-size: clamp(19px, 6vw, 27px); }
+/* Ten digits and more: the number is drawn as large as its column allows, so none of it is cut off. */
+.game.player-only [data-editor="estimate"] .ruler-rows { container-type: inline-size; }
+.game.player-only [data-editor="estimate"] .ruler-number.is-wide {
+  padding-inline-start: 4px;
+  font-family: var(--body), sans-serif;
+  font-size: 14px;
+  font-size: clamp(12px, calc((100cqw - 6px) / var(--ruler-chars) / .63), 20px);
+}
 
 /* Portrait controllers reserve the input and lock/captain buttons first.
    A fixed five-row ruler pushed Lock below a 320×568 timed phone. Crop the

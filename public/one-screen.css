@@ -11,10 +11,16 @@ html.mobile-deck body.playing #app > .game.one-screen {
   overflow:hidden; scale:var(--fit,1); transform-origin:0 0;
 }
 html.mobile-deck body.playing #app > .game.one-screen[data-fit="scroll"] { overflow-y:auto; overscroll-behavior:contain; }
+/* A page drawn smaller still keeps its number box and its Pass button a thumb's height. */
+html.mobile-deck #app > .game.player-only.one-screen :is(.so-close-editor > label > input,.danger-pass-button) { min-height:calc(45px / var(--fit,1)); }
 html.mobile-deck body.playing #app > .one-screen > * { flex:0 0 auto; }
 html.mobile-deck body.playing #app > .one-screen > .scene-backdrop { flex:none; }
 html.mobile-deck body.playing #app > .one-screen > .game-top { position:static; margin-bottom:0; }
 html.mobile-deck body.playing #app > .one-screen > .error:empty { display:none; }
+/* A phone on its side has little height, so the page shrinks: the answers keep a comfortable size on the glass. */
+@media (orientation:landscape) and (min-height:360px) {
+  html.mobile-deck body.playing #app > .one-screen .question-panel .answers > .answer { min-height:max(60px, calc(56px / var(--fit,1))); }
+}
 /* The page's main panel: the last one, after any notice above it. */
 html.mobile-deck body.playing #app > .one-screen > :is(.game-panel,.tv-round):not(.night-panel,.cup-panel) { flex:1 0 auto; box-sizing:border-box; margin-bottom:0; }
 
@@ -150,4 +156,5 @@ html.mobile-deck #app .one-screen .spotlight-nameplate strong { max-width:100%; 
   html.mobile-deck #app .one-screen > .wheel-turn > .wheel-handset { width:min(230px,66dvh); height:auto; aspect-ratio:1; margin:0; }
   html.mobile-deck #app .one-screen .so-close-editor { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-auto-rows:auto; gap:8px 14px; align-items:center; }
   html.mobile-deck #app .one-screen .so-close-editor > * { grid-column:2; margin:0; } html.mobile-deck #app .one-screen .so-close-editor > .so-close-wheel { grid-column:1; grid-row:1/5; align-self:stretch; }
+  html.mobile-deck #app .one-screen .so-close-editor > .so-close-wheel > .ruler-wheel { align-self:center; }
 }

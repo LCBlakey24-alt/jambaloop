@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { keepTestSeatsOnline } from './keep-test-seats.mjs';
+import { openAllResults } from './settings-helpers.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome',
@@ -51,7 +52,9 @@ try {
   assert.equal(state.phase,'finished');
   for (const [index,page] of pages.entries()) {
     const tvPage = index===0;
-    await page.locator('[data-action=night-recap]').first().click();
+    // A phone's results are one screen: the recap is under "All results", after any award of its own.
+    if (!tvPage) await openAllResults(page);
+    await page.locator((tvPage ? '' : '#dialog ') + '[data-action=night-recap]').first().click();
     const turn = await page.locator('.night-honours .night-cup').evaluate(async cup => {
       const style = getComputedStyle(cup,'::before');
       const img = new Image();

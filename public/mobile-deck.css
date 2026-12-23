@@ -225,8 +225,9 @@ html.mobile-deck body:not(.playing) .header .nav, html.mobile-deck body.playing 
 
 /* Every live player phase is one continuous controller surface. Never clip a
    private action behind a second Back/Next page; when large text, a keyboard
-   or a long ballot requires more room, scroll vertically within this view. */
-html.mobile-deck #app:has(.game.player-only:not([data-phase="lobby"]):not([data-phase="waiting"])) {
+   or a long ballot requires more room, scroll vertically within this view.
+   The one-screen pages (one-screen.css) are locked and do their own fitting. */
+html.mobile-deck #app:has(> .game.player-only:not(.one-screen):not([data-phase="lobby"]):not([data-phase="waiting"])) {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior-y: contain;

@@ -91,6 +91,7 @@ try{
   assert.equal(await tv.locator('.answers[data-stage="drumroll"]').count(),1,'TV drum-roll');
   assert.equal(await tv.locator('.answers .answer.correct').count(),0,'TV holds the right answer back');
   assert.equal(await tv.locator('.lock-rail[data-verdicts="hold"]').count(),1,'stamps hold their verdicts');
+  assert.equal(await tv.locator('.answers .stage-crowd:visible').count(),0,'nobody stands on the right answer before it is shown');
   assert.equal(await phone.locator('.game[data-verdict-hold]').count(),1,'phone holds its verdict');
   assert.equal(await phone.locator('.answers .answer.correct').count(),0,'phone holds the right answer back');
   await tv.screenshot({path:'browser-screenshots/moments-2-drumroll.png'});
@@ -116,8 +117,12 @@ try{
   assert.equal(await phone.locator('.answers .answer.correct').count(),1,'phone shows the right answer after the beat');
   await pause(400);
   await tv.screenshot({path:'browser-screenshots/moments-4-flare.png'});
-  await tv.locator('.lock-rail[data-verdicts="on"]').waitFor({timeout:3000});
+  // On the stage the stamps give way to the people themselves: whoever was right stands on the right answer, and nobody else.
+  await tv.locator('.lock-rail[data-verdicts="on"]').waitFor({state:'attached',timeout:3000});
   assert.equal(await tv.locator('.lock-stamp[data-verdict]').count(),3,'every stamp gets a verdict');
+  const right=await tv.locator('.lock-stamp[data-verdict="won"]').evaluateAll(stamps=>stamps.length);
+  assert.equal(await tv.locator('.answers .answer.correct .stage-crowd .stage-man:visible').count(),right,'everyone who was right stands on the right answer');
+  assert.equal(await tv.locator('.answers .answer:not(.correct) .stage-crowd').count(),0,'nobody stands on a wrong answer');
   await pause(1500);
   await tv.screenshot({path:'browser-screenshots/moments-5-standings.png'});
   await phone.screenshot({path:'browser-screenshots/moments-phone-verdict.png'});

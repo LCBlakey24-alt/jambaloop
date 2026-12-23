@@ -129,8 +129,8 @@ export function pickerTv(state, { escape, canDrive }) {
     </div>
     <div class="picker-footer">
       <div class="picker-centre" aria-live="polite">${centreInfo(chosen, escape, count, state.afterHoursNight)}</div>
-      <div class="picker-act">${canDrive ? `${chooseButton(chosen, count)}${settingsButton(chosen)}` : ''}${nightSwitch(state, canDrive)}
-        ${pickerHint(state, state.playerCount ? `${captain} can choose on their phone` : 'Waiting for players to join', 'tv', escape)}</div>
+      <div class="picker-act">${canDrive ? `${chooseButton(chosen, count)}${settingsButton(chosen)}` : ''}${nightSwitch(state, canDrive)}</div>
+      ${pickerHint(state, state.playerCount ? `${captain} can choose on their phone` : 'Waiting for players to join', 'tv', escape)}
       <div class="picker-room" role="group" aria-label="In the room">${roomFaces(state, escape, true)}</div>
       <div class="picker-join"><div><div class="eyebrow">ROOM CODE</div><div class="room-code">${escape(state.code)}</div></div>
         ${state.qr ? `<img class="qr" src="${state.qr}" alt="QR code to join room ${escape(state.code)}">` : ''}</div>

@@ -27,7 +27,7 @@ import { avatarDataUrl, squareSelfie } from './selfie.js';
 
 // A redeploy restarts the server with new game files: reload once to fetch them (see app-build.js).
 const watchBuild = buildWatcher();
-import { awardView, currentFrame, frameRemaining, frameView, revealFrames, showdownFrames, scoreReveal } from './ceremony.js';
+import { awardMoment, awardView, currentFrame, finalePhone, finaleStage, frameView, ownAwardShelf, revealFrames, showdownFrames, scoreReveal } from './ceremony.js';
 import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues } from './scoring.js';
 import { cupSetup, cupView, cupMaxGames, gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, surpriseLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
 import { cloneNightEntries, settingsForNightEntry, currentNightEntry, nightEntryMode } from './night-settings.js';
@@ -187,6 +187,9 @@ function bindImmersiveChrome() {
 }
 const home = app.innerHTML;
 const dialog = document.querySelector('#dialog');
+// A player's own award, full screen on their phone until they put it away.
+const awardDialog = document.querySelector('#award-moment');
+awardDialog.addEventListener('click', event => { if (event.target.closest('[data-award-close]')) { awardDialog.close(); updateCeremony(); } });
 /** A phone or small tablet: fine as a controller, too small to be the room's main screen. */
 // A phone or small tablet: never the TV. A Fire TV Stick reports a small, coarse-pointer screen too, but it has no
 // touchscreen and is recognised as a TV (see device.js), so it hosts like any other big screen.
@@ -392,9 +395,11 @@ let reconnecting = false;
 let lastPoll = 0;
 let ceremonyFrames = [];
 // Next on the TV moves its own reveal on; the room does not need to know.
-let ceremonyNudge = {key:'', ms:0};
-const ceremonyElapsed = s => Date.now() + offset - s.ceremony.starts + (ceremonyNudge.key === s.code + '/' + s.game ? ceremonyNudge.ms : 0);
-const ceremonySounds = {intro:['drumroll',.7], list:['card-slide',.7], podium:['reveal',.8], winner:['fanfare',.95], award:['correct',.7]};
+// What the TV plays as each screen of the results opens, and as its name or award is read out.
+const ceremonySounds = {intro:[['drumroll',.7]], list:[['card-slide',.7]], podium:[['drumroll',.4]], winner:[['drumroll',.8]], award:[['whoosh',.5]]};
+const ceremonyLands = {podium:[['reveal',.8]], winner:[['fanfare',.95],['cheer',.7]], award:[['correct',.7],['cheer',.35]]};
+// The screens already announced: a redraw part-way through a screen never plays its sound again.
+let ceremonyOpened = '', ceremonyLanded = '';
 
 function setTheme(id) {
   document.body.dataset.theme = themes.some(([theme]) => theme === id) ? id : defaultTheme;
@@ -1841,10 +1846,12 @@ function celebrateMoment(s, host, enter, result, held = 0) {
   // During a race's action replay the results are not on screen yet: the celebration waits for them.
   if (replayPlaying(s)) return;
   if (s.phase === 'finished') {
+    // A winner's phone keeps the secret until the TV has named them.
+    if (!host && finaleStage(s.finale, Date.now() + offset) === 'wait') return;
     if (enter) countUp(view);
     if (host && !document.querySelector('#post-ceremony[hidden]')) celebrate(key + '/finale', { source: view, origin: 'sides' });
     const teamWin = s.teams?.length && s.teamWinners?.includes(s.player?.team);
-    if (!host && enter && (s.rank === 1 || teamWin)) celebrate(key + '/finale/player', { source: view, intensity: .45 });
+    if (!host && (s.rank === 1 || teamWin)) celebrate(key + '/finale/player', { source: view, intensity: .45 });
   } else if (!host && enter && result === 'win' && !held) {
     celebrate(`${key}/${s.index}/round`, { source: view, intensity: .22 });
   }
@@ -2061,6 +2068,7 @@ function render(s) {
       ${board ? teamList(s, ownTeam?.id, true) : s.teams.length ? teamScoreboard(s.teams, ownTeam?.id) : ''}
       ${s.teams.length && (host || s.playerCount <= s.players.length) ? '<h2>Individual scores</h2>' : ''}
       ${host ? `<div class="podium">${standings(s.players)}</div>` : ''}
+      ${host ? '' : ownAwardShelf(s.ownAwards, icons)}
       ${!host ? `<dl class="personal-scorecard"><div><dt>Rounds won</dt><dd>${s.player.wins} / ${s.index + 1}</dd></div><div><dt>Best streak</dt><dd>${s.player.bestStreak}</dd></div><div><dt>${ownTeam ? 'Your own rank' : 'Final rank'}</dt><dd>#${s.rank}</dd></div></dl>` : ''}
       ${!host && s.playerCount > s.players.length ? `<h2>${s.teams.length ? 'Top 10 players' : 'Top 10'}</h2>` : ''}${fullLeaderboard(s.players, 'Full standings')}${s.review.length ? reviewView(s.review, escape, formatNumber) : ''}<div class="actions">${canControl ? replayButtons(s, icons) : `<button class="button outline" data-action="leave">Back to home ${icons('arrow-right')}</button>`}</div>
       ${canControl ? '' : '<p class="status">Stay here if the captain or host starts a rematch.</p>'}</div>`;
@@ -2153,7 +2161,13 @@ function render(s) {
   }
   // Let the winner play out in the ring before the next game's controls occupy the TV.
   const finishingMainEvent = s.mainEvent?.phase === 'finished' && s.mainEvent.showUntil > Date.now() + offset;
-  if (s.phase === 'finished' && !replayPlaying(s) && !finishingMainEvent) {
+  const finale = !host && s.phase === 'finished' ? finaleStage(s.finale, Date.now() + offset) : 'full';
+  if (finale !== 'full') {
+    // The TV is still counting down: this phone gives nothing away before it does.
+    finaleShown = `${s.code}/${s.game}/${finale}`;
+    body = finalePhone(s, finale, { escape, icons, canControl, finish: playerFinish(s, escape) });
+  } else if (s.phase === 'finished' && !replayPlaying(s) && !finishingMainEvent) {
+    if (!host) finaleShown = `${s.code}/${s.game}/full`;
     // Phones keep the end short: the awards and Game Night planning are on the TV; a captain still gets
     // "Load next game" when a playlist is queued.
     const nextUp = gameNightView(s, { canControl, escape, icons, host });
@@ -2163,7 +2177,9 @@ function render(s) {
     if (s.ceremony && host) {
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       ceremonyFrames = showdown ? showdownFrames(s.teams, s.awards) : revealFrames(s.players, s.awards);
-      const playing = !reduced && !s.ceremony.skipped && currentFrame(ceremonyFrames, ceremonyElapsed(s)) >= 0;
+      const playing = !reduced && !s.ceremony.skipped && currentFrame(s.ceremony, Date.now() + offset) >= 0;
+      // A TV that shows no countdown lets the phones go straight to their results too.
+      if (reduced && !s.ceremony.skipped && currentFrame(s.ceremony, Date.now() + offset) >= 0) api('/' + s.code + '/ceremony', { game: s.game }).catch(() => {});
       body = scoreReveal(playing, s) + `<div id="post-ceremony" ${playing ? 'hidden' : ''}>${showNextFirst ? upper : ''}
         ${body}${awardView(s.awards, escape, icons)}${showNextFirst ? '' : upper}</div>`;
     } else {
@@ -2324,17 +2340,17 @@ function render(s) {
   if (host && soundEnabled && bankMoment?.cardChanged && ['correct', 'replaced'].includes(bankMoment.kind))
     playSfx(sound, 'card-slide', {volume:0.2});
   // Reveal beat: TV drum-roll and flare; phones hold their verdict to match.
-  const held = stageReveal(app, s, { host, enter, onFlare: verdict => {
+  const held = stageReveal(app, s, { host, enter, ...(host && soundEnabled ? {
+    onDrop: () => playSfx(sound, 'whoosh', { volume: 0.4 }), onFinalTwo: () => playSfx(sound, 'drumroll', { volume: 0.55 }) } : {}), onFlare: verdict => {
     if (host) { if (soundEnabled) { playSfx(sound, 'reveal', { volume: 0.5 }); playSfx(sound, 'correct', { volume: 0.35, at: 0.15 }); hostReaction(s, 1500); } }
     else if (verdict === 'win') celebrate(`${s.code}/${s.game}/${s.index}/round`, { source: app.querySelector('.game'), intensity: .22 });
   } });
   // Knockout: a held breath, then the hearts break on the TV and on each phone together. The answers come after.
   if (s.phase === 'hearts') playHearts(app, s, { enter, ...(host && soundEnabled ? {
     onHold: () => playSfx(sound, 'drumroll', { volume: 0.5 }),
-    onHit: () => playChiptune(sound, 'hit'),
+    onHit: order => { if (order < 8) playChiptune(sound, 'hit'); },
     onKo: () => { playChiptune(sound, 'ko'); playSfx(sound, 'bell', { volume: 0.5, at: 0.9 }); hostReaction(s, 1500); },
     onSafe: () => playSfx(sound, 'correct', { volume: 0.4 }) } : {}) });
-  if (host && held && soundEnabled) playSfx(sound, 'drumroll', { volume: 0.45 });
   if (host && enter && soundEnabled && s.phase === 'question') hostReaction(s, 600);
   celebrateMoment(s, host, enter, result, held);
   // Sofa distance: no in-game TV text below the height-relative floor.
@@ -2505,24 +2521,65 @@ function updateSoCloseReveal(s=state){
 }
 
 function updateCeremony() {
+  if (!session?.host) return updateFinale();
   const frame = document.querySelector('#ceremony-frame');
   if (!frame || frame.parentElement.hidden || !state?.ceremony) return;
-  const index = currentFrame(ceremonyFrames, ceremonyElapsed(state));
-  if (index < 0) {
+  const now = Date.now() + offset, index = currentFrame(state.ceremony, now), shown = ceremonyFrames[index];
+  if (index < 0 || !shown) {
     frame.parentElement.hidden = true;
     document.querySelector('#post-ceremony').hidden = false;
     return;
   }
+  const key = `${state.code}/${state.game}/${index}`;
+  const elapsed = now - state.ceremony.starts - (state.ceremony.steps[index - 1] ?? 0);
   if (frame.dataset.index !== String(index)) {
     frame.dataset.index = index;
-    frame.innerHTML = frameView(ceremonyFrames[index], escape, icons);
-    const [effect, volume] = ceremonySounds[ceremonyFrames[index].sound] ?? [];
-    if (soundEnabled && effect) playSfx(sound, effect, {volume});
-    if (ceremonyFrames[index].rows[0]?.rank === 1) {
-      if (soundEnabled) { playCue(sound, state.mode, 'finished'); playSfx(sound, 'cheer', {volume:.7}); }
-      celebrate(`${state.code}/${state.game}/finale`, { source: frame.closest('.game'), origin: 'sides' });
-    }
+    frame.dataset.stage = shown.hold && elapsed < shown.hold ? 'hold' : 'told';
+    frame.innerHTML = frameView(shown, escape, icons);
+    if (soundEnabled && ceremonyOpened !== key) for (const [effect, volume] of ceremonySounds[shown.sound] ?? []) playSfx(sound, effect, {volume});
+    ceremonyOpened = key;
   }
+  if (elapsed < (shown.hold ?? 0)) return;
+  frame.dataset.stage = 'told';
+  if (ceremonyLanded === key) return;
+  ceremonyLanded = key;
+  if (soundEnabled) for (const [effect, volume] of ceremonyLands[shown.sound] ?? []) playSfx(sound, effect, {volume});
+  if (shown.sound === 'winner') {
+    if (soundEnabled) playCue(sound, state.mode, 'finished');
+    celebrate(`${state.code}/${state.game}/finale`, { source: frame.closest('.game'), origin: 'sides' });
+  }
+}
+
+/**
+ * A phone at the end of a game: it redraws when the TV reads out this player's place and again when the winner is
+ * named, and each award opens full screen as the TV gives it. An award waits until its winner puts it away.
+ */
+let finaleShown = '';
+const awardsOpened = new Set();
+const awardKey = award => `${state.code}/${state.game}/${award.id}`;
+function updateFinale() {
+  if (state?.phase !== 'finished') {
+    if (awardDialog.open) awardDialog.close();
+    return;
+  }
+  const now = Date.now() + offset, stage = finaleStage(state.finale, now);
+  if (finaleShown !== `${state.code}/${state.game}/${stage}`) { finaleShown = `${state.code}/${state.game}/${stage}`; render(state); return; }
+  if (awardDialog.open || document.querySelector('dialog[open]')) return;
+  const live = state.finale && !state.finale.skipped;
+  const due = (state.ownAwards ?? []).filter(award => !awardsOpened.has(awardKey(award)) && (live ? now - state.finale.starts >= award.at : stage === 'full'));
+  if (due.length) openAward(due[0], due.length - 1);
+}
+function openAward(award, left = 0) {
+  awardsOpened.add(awardKey(award));
+  awardDialog.dataset.award = award.id;
+  awardDialog.dataset.mode = state.mode;
+  // The dialog sits outside the game's page, so it takes the game's own colours and fonts with it.
+  const look = getComputedStyle(app.querySelector('.game') ?? app);
+  awardDialog.style.cssText = modeVariables(state.mode);
+  for (const name of ['--st-ink', '--st-trim', '--st-text', '--st-weight', '--id-bg1', '--id-bg2']) awardDialog.style.setProperty(name, look.getPropertyValue(name));
+  awardDialog.innerHTML = awardMoment(award, state.player, { escape, icons, left });
+  awardDialog.showModal();
+  if (navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.([60, 50, 60, 50, 180]); } catch {}
 }
 
 /**
@@ -4443,9 +4500,11 @@ document.addEventListener('click', async event => {
       });
       if (session === current) await refresh();
     } else if (action === 'ceremony-next') {
-      const key = state.code + '/' + state.game;
-      if (state.ceremony) ceremonyNudge = {key, ms:(ceremonyNudge.key === key ? ceremonyNudge.ms : 0) + frameRemaining(ceremonyFrames, ceremonyElapsed(state))};
-      updateCeremony();
+      await api('/' + current.code + '/ceremony', { game: state.game, next: true });
+      await refresh();
+    } else if (action === 'award-open') {
+      const award = state.ownAwards?.find(entry => entry.id === button.dataset.award);
+      if (award) openAward(award);
     } else if (action === 'ceremony-skip') {
       await api('/' + current.code + '/ceremony', { game: state.game });
       await refresh();

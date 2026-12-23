@@ -12,7 +12,8 @@ import { estimateStage, clearEstimateTimers, scheduleEstimateStages } from './es
 import { answerPicks, armHearts, clearHearts, heartsBoard, openHearts } from './knockout-hearts.js';
 import { soClosePoints } from './so-close-scoring.js';
 import { estimateFloor, ESTIMATE_LIMIT } from './public/answer-controls.js';
-import { deskAwards } from './awards.js';
+import { deskAwards, nextCeremonyStep, openCeremony, ownFinale } from './awards.js';
+import { revealFrames, showdownFrames } from './public/ceremony.js';
 import { twistModes, usesTwists, rideStake, classicStake, drawWheelTwist, canPass, diceChoices as diceChoiceIds } from './public/quiz-twists.js';
 import { answerStake, publicTwist, rideResult, scoreDanger, scoreSteal } from './quiz-twists-room.js';
 import { answerValue, boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues, roundMultiplier } from './public/scoring.js';
@@ -862,8 +863,10 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
       entries: isHost ? scoreBreak.entries : undefined,
       own: ownCheckpoint,
     } : undefined,
-    ceremony: isHost && phase === 'finished' ? room.ceremony : undefined,
-    awards: !waiting && phase === 'finished' ? room.awards : undefined,
+    ceremony: isHost && phase === 'finished' && room.ceremony ? { starts: room.ceremony.starts, skipped: room.ceremony.skipped, steps: room.ceremony.steps } : undefined,
+    awards: isHost && phase === 'finished' ? room.awards?.map(({ winners, ...award }) => award) : undefined,
+    // A phone hears of its own place and awards only, at the moment the TV gets to them; at once when there is no TV.
+    ...(player && !waiting && phase === 'finished' ? ownFinale(tvAway(room) ? { awards: room.awards } : room, player) : undefined),
     mode: room.mode, bluffDiscussion: room.bluffDiscussion, moreLessStyle:room.moreLessStyle, moreLessDifficulty:room.mode==='moreless'?(room.moreLessDifficulty ?? defaultMoreLessDifficulty):undefined, rareScoring:room.rareScoring, edgeStyle:room.mode==='edge'?(room.edgeStyle ?? 'counters'):undefined, playStyle: room.playStyle, privateQuestions: room.privateQuestions, party: waiting ? undefined : publicParty(room, key), whoIsIn: waiting ? undefined : partyWhoIsIn(room), race: room.mode === 'quizrace' && room.race ? publicRaceState(room.race, key, isHost) : undefined, raceLength: room.raceLength, raceTrack: room.raceTrack, raceDifficulty: room.raceDifficulty, raceLeague: room.raceLeague || undefined,
     // `playing` flips when the replay ends, so every screen's state changes and the results come up everywhere at once.
     raceReplay: room.mode === 'quizrace' && room.replayShow && ['finished', 'race-standings'].includes(room.phase) ? { ...room.replayShow, playing: Date.now() < room.replayShow.until } : undefined,
@@ -2163,9 +2166,11 @@ app.post('/api/rooms/:code/advance', (req, res) => {
   } else if (room.phase === 'reveal') {
     if (finalTurn(room)) {
       room.phase = 'finished';
-      room.ceremony = { starts: Date.now(), skipped: false };
       // Awards are for people: computer players never take Quick Draw, On a Roll or any other award.
       room.awards = deskAwards([...room.players.values()].filter(player => !isComputer(player)));
+      const ranked = rankings(room), ranks = finishRanks(room, ranked, comparePlayers);
+      room.ceremony = openCeremony(room.mode === 'showdown' ? showdownFrames(room.teams, room.awards)
+        : revealFrames(ranked.map(player => ({ id: player.id, score: player.score, lives: player.lives, rank: ranks.get(player.id) })), room.awards));
       publish(room);
     } else if (scoreCheckpointDue(room)) {
       openScoreBreak(room);
@@ -2417,7 +2422,9 @@ app.post('/api/rooms/:code/ceremony', (req, res) => {
   const { room, key } = res.locals;
   if (!controlsRoom(room, key)) return res.status(403).json({ error: 'Only the captain or TV host can control the score reveal.' });
   if (room.phase !== 'finished' || req.body?.game !== room.game || !room.ceremony) return res.status(409).json({ error: 'There is no score reveal in progress.' });
-  room.ceremony.skipped = true;
+  // Next moves every screen on together; anything else goes straight to the full results.
+  if (req.body?.next === true) nextCeremonyStep(room.ceremony);
+  else room.ceremony.skipped = true;
   publish(room);
   res.sendStatus(204);
 });

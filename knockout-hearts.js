@@ -2,13 +2,14 @@
 // breaks one for each wrong answer. Only then does the reveal show who picked what and which answer was right.
 // It is a phase of its own ("hearts"), so nothing about the answer is in any screen's state until it ends.
 import {roomTask} from './room-clock.js';
+import {heartsBeats} from './public/knockout-ladder.js';
 
 /** The most players drawn on the TV at once. In a bigger room, those who lost a heart come first. */
 export const HEARTS_SHOWN = 24;
 
 /** How long the scene stays up by itself: a held breath, the breaks, and time to read the result. */
 export function heartsDuration({lost = 0, out = 0} = {}) {
-  return 1900 + Math.min(lost, HEARTS_SHOWN) * 140 + (lost ? 3400 : 2300) + (out ? 1800 : 0);
+  return heartsBeats(Math.min(lost, HEARTS_SHOWN), out).total;
 }
 
 /** Everyone who was still in when the question closed, in the order they joined, for the TV only. */

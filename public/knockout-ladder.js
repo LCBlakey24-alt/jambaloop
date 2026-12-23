@@ -30,7 +30,16 @@ function hearts(row) {
     .map(i => pixelHeart(i < row.lives ? 'full' : row.lost && i === row.lives ? 'breaking' : 'empty')).join('')}</span>`;
 }
 
-const HOLD = 1900, EACH = 140;
+/**
+ * The scene's beats, in milliseconds, for the TV, the phones and the server alike: a held breath, the hearts breaking
+ * one after another (faster when many go at once), a pause before anyone is knocked out, then time to read the result.
+ */
+export function heartsBeats(lost = 0, out = 0) {
+  const hold = 2800, each = lost > 1 ? Math.min(480, 3000 / (lost - 1)) : 0;
+  const broken = lost ? hold + (lost - 1) * each + 760 : hold;
+  const ko = broken + 700, told = out ? ko + 300 : broken;
+  return { hold, each, ko, told, total: Math.round(told + (out ? 4700 : 3800)) };
+}
 
 /** What the hearts say once they have settled. */
 export function heartsVerdict(state) {
@@ -80,20 +89,20 @@ export function playHearts(root, state, {enter, onHold, onHit, onKo, onSafe}) {
   panel.dataset.stage = 'hold';
   onHold?.();
   if (panel.classList.contains('hearts-phone')) {
-    at(HOLD, () => { panel.dataset.stage = 'told'; shatterPhoneHeart(root, state); });
+    at(heartsBeats().hold, () => { panel.dataset.stage = 'told'; shatterPhoneHeart(root, state); });
     return;
   }
   const hits = [...panel.querySelectorAll('li[data-lost]')], outs = hits.filter(row => row.hasAttribute('data-out-now'));
-  hits.forEach((row, i) => at(HOLD + i * EACH, () => {
+  const beats = heartsBeats(hits.length, outs.length);
+  hits.forEach((row, i) => at(beats.hold + i * beats.each, () => {
     const heart = row.querySelector('[data-heart="breaking"]');
     heart?.classList.add('is-shattering');
     row.classList.add('is-hit');
-    if (i === 0) onHit?.();
-    at(760, () => heart?.setAttribute('data-heart', 'empty'));
+    onHit?.(i);
+    at(760, () => { heart?.setAttribute('data-heart', 'empty'); heart?.classList.remove('is-shattering'); });
   }));
-  const settled = HOLD + (hits.length ? hits.length * EACH + 500 : 0);
-  if (outs.length) at(settled, () => { outs.forEach(row => row.classList.add('is-ko')); onKo?.(); });
-  at(settled, () => { panel.dataset.stage = 'told'; if (!hits.length) onSafe?.(); });
+  if (outs.length) at(beats.ko, () => { outs.forEach(row => row.classList.add('is-ko')); onKo?.(); });
+  at(beats.told, () => { panel.dataset.stage = 'told'; if (!hits.length) onSafe?.(); });
 }
 
 /** Your pixel hearts on your phone during Knockout. */
@@ -113,5 +122,5 @@ function shatterPhoneHeart(root, state) {
   heart.classList.add('is-shattering');
   // Browsers only allow a buzz after the player has touched the page.
   if (navigator.userActivation?.hasBeenActive) try { navigator.vibrate?.(state.knockedOut ? [90, 60, 90, 60, 260] : [70, 40, 120]); } catch {}
-  setTimeout(() => heart.isConnected && heart.setAttribute('data-heart', 'empty'), 760);
+  setTimeout(() => { heart.setAttribute('data-heart', 'empty'); heart.classList.remove('is-shattering'); }, 760);
 }

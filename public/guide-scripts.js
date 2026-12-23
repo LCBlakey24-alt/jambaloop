@@ -136,7 +136,7 @@ export const gameGuides = {
     ["baz", "[shouting] Thank you, Poppy! Here is how it works. Every player starts with three hearts.", "hearts"],
     ["clive", "[gruff] Question comes up, you answer on your phone. Get it wrong, or run out of time, and you lose a heart.", "answer"],
     ["baz", "[excited] Lose all three and you are out of the fight! You can still watch, but your night is done.", "out"],
-    ["clive", "[gruff] There are six levels, ten questions in each, and every level is harder than the last.", "levels"],
+    ["clive", "[gruff] There are six rounds, five questions in each, and every round is harder than the last.", "levels"],
     ["baz", "Last player standing takes the belt. In team play, keep someone on your side in the fight!", "win"],
     ["clive", "[gruff] And if a few of you survive the lot, one closest-number question settles it.", "number"],
     ["baz", "[shouting] Seconds out! Round one!", "go"],

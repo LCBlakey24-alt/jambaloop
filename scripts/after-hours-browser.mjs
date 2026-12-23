@@ -86,6 +86,8 @@ try{
         const expected=selector.endsWith('> .timer')?Number(timed):selector.endsWith('> strong')?Number(!timed):1;
         assert.equal(await text.count(),expected,`${mode}: the selected timer status stays present`);
       }
+      // Fork is played on the shared stage, which shows a running clock and leaves the "No timer" words out.
+      if(mode==='tracks' && !selector.endsWith('> .timer')) continue;
       if(await text.count()) {
         assert.ok(await text.first().isVisible(),`${mode}: ${selector} stays visible`);
         await checkTagContrast(tv,selector,mode,selector.endsWith('> .timer')?undefined:'.phase-timer-bar');

@@ -133,7 +133,7 @@ export function partyView(state, { host, canControl, escape, reply, icons, pause
   if (state.mode === 'brain') return brainLadderView(state,{host,canControl,escape,icons});
   if (state.mode === 'spotlight') return spotlightView(state,{host,canControl,escape,icons});
   if (state.mode === 'samepage') return samePageView(state,{host,canControl,escape,icons,reply});
-  if (state.mode === 'tracks') return forkView(state,{host,canControl,escape,icons,replayButtons});
+  if (state.mode === 'tracks') return forkView(state,{host,canControl,escape,icons,replayButtons,reply});
   if (socialModes.includes(state.mode)) return socialView(state, { host, canControl, escape, reply, icons });
   const party = state.party;
   const finished = state.phase === 'finished';

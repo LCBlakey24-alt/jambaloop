@@ -39,7 +39,7 @@ export const modes = [
   ['wheel', 'Spin the Wheel', 'Spin for a topic and a twist: Double, Steal, Danger or Straight.', 'disc-3', '#c6b1f4'],
   ['board', 'Board Race', 'Roll the die and race around the trivia board.', 'dice-5', '#a7dfc5'],
   ['dice', 'Dice Rally', 'Bank a safe ×1 or ride two dice for double, treble or nothing.', 'dices', '#f6cc8b'],
-  ['knockout', 'Knockout', 'Three lives, six levels that get harder. Last one standing wins.', 'heart', '#f0a8a9'],
+  ['knockout', 'Knockout', 'Three hearts, six rounds that get harder. Last one standing wins.', 'heart', '#f0a8a9'],
   ['punchline', 'Punchline Party', 'Write a funny reply, then vote for your favourite.', 'message-circle', '#f6c9ac'],
   ['cards', 'Fill the Blank', 'Play a silly phrase from your private hand.', 'layers', '#c9dcf5'],
   ['tracks', 'Fork in the Tracks', 'Two teams build ridiculous tracks; every player gets a turn driving the trolley.', 'git-fork', '#c4e7ce'],
@@ -335,7 +335,7 @@ export const cardTableModes = Object.freeze(['relicriot', 'colourcircuit']);
 export const partyModes = [...cardTableModes,'bank','strike','offer','edge','slamdeck','gridgambit','moreless','debate','bluff', 'bloodmoon', 'catchup', 'shade', 'dontlook', 'potato', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', ...socialModes];
 export const scoreIntervals = [0, 1, 3, 5];
 export const defaultScoreInterval = 3;
-export const supportsScoreCheckpoints = mode => mode !== 'quizrace' && !isEstimateShow(mode) && modes.some(([id]) => id === mode) && !partyModes.includes(mode);
+export const supportsScoreCheckpoints = mode => !['quizrace', 'knockout'].includes(mode) && !isEstimateShow(mode) && modes.some(([id]) => id === mode) && !partyModes.includes(mode);
 export const minimumPlayers = mode => mode === 'debate' ? 4 : [...cardTableModes,'bank','offer','slamdeck','quizrace','soclose','gridgambit'].includes(mode) ? 2 : mode === 'wayoff' ? 3 : ['bluff', 'punchline', 'cards', 'samepage', 'spotlight', 'topanswers', 'rare', 'sketch'].includes(mode) ? 3
   : mode === 'brain' ? 2
   : mode === 'bloodmoon' ? 5

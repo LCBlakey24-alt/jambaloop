@@ -349,14 +349,14 @@ export function lobbyView(state, { host, escape, icons, modeName, page = '' }) {
 }
 
 export function teamScoreboard(teams, personalId) {
-  const ordered = [...teams].sort((a, b) => b.score - a.score);
+  const ordered = [...teams].sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0) || b.score - a.score);
   const scale = Math.max(1, ordered[0]?.score ?? 0);
   return `<ol class="team-scoreboard">${ordered.map(team => {
-    const rank = ordered.findIndex(entry => entry.score === team.score) + 1;
-    return `<li style="--team:${team.color};--share:${100 * team.score / scale}%">
+    const rank = team.rank ?? ordered.findIndex(entry => entry.score === team.score) + 1;
+    return `<li style="--team:${team.color};--share:${team.finish ? team.rank === 1 ? 100 : 0 : 100 * team.score / scale}%">
       <span class="scoreboard-rank">#${rank}</span>
       <div><strong>Team ${safeName(team.name)}${team.id === personalId ? ' · your team' : ''}</strong><small>${team.captain ? 'Captain ' + safeName(team.captain) + ' · ' : ''}${team.size} ${team.size === 1 ? 'player' : 'players'}</small></div>
-      <div class="team-points"><strong>${team.score.toLocaleString()} ${team.captain ? (team.score === 1 ? 'round win' : 'round wins') : 'pts'}</strong>${team.roundPoints ? `<small>+${team.roundPoints.toLocaleString()} last round</small>` : ''}</div>
+      <div class="team-points"><strong>${team.finish ?? `${team.score.toLocaleString()} ${team.captain ? (team.score === 1 ? 'round win' : 'round wins') : 'pts'}`}</strong>${team.roundPoints ? `<small>+${team.roundPoints.toLocaleString()} last round</small>` : ''}</div>
     </li>`;
   }).join('')}</ol>`;
 }

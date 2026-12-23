@@ -28,7 +28,7 @@ import { chosenMascot, markTakenMascots, mascotName, mascotPicker, mascotUrl, re
 // A redeploy restarts the server with new game files: reload once to fetch them (see app-build.js).
 const watchBuild = buildWatcher();
 import { awardMoment, awardView, currentFrame, finalePhone, finaleStage, frameView, ownAwardShelf, revealFrames, showdownFrames, scoreReveal } from './ceremony.js';
-import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues } from './scoring.js';
+import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, heartsOnly, pointValues } from './scoring.js';
 import { cupSetup, cupView, cupMaxGames, gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, surpriseLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
 import { cloneNightEntries, settingsForNightEntry, currentNightEntry, nightEntryMode } from './night-settings.js';
 import { bindNightPoster, gameNightRecapView } from './game-night-recap.js';
@@ -1213,7 +1213,7 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
         ? 'Choose Power Lane for double points on its special tiles, or Question Trail for four extra question spaces. The die sets movement and question level.'
         : game === 'wheel' ? 'The wheel picks a different category until it has used them all' + (form.elements.classicRules.value === 'classic' ? '. ' : ', and a twist for each question. ') + scoringNote
         : game === 'dice' ? (form.elements.classicRules.value === 'classic' ? 'Two dice set the points multiplier for each question. ' : 'Each player banks ×1 or rides the dice before every roll. ') + scoringNote
-        : game === 'knockout' ? 'Wrong or missed answers cost a life. Six levels of ten questions that get harder; it runs until one player is left, with a closest-number decider after question 60.'
+        : game === 'knockout' ? 'Wrong or missed answers cost a life. Six rounds of five questions that get harder; it runs until one player is left, with a closest-number decider after question 30.'
         : game === 'showdown' && style === 'teams' ? 'Highest average per player wins one round point. A tie earns none.' : scoringNote;
       updateSupply();
     };
@@ -1656,7 +1656,7 @@ document.addEventListener('submit', async event => {
   }
   if (form.id === 'bluff-form') {
     event.preventDefault();
-    if (await sendParty({ action: 'write', text: form.elements.reply.value }, form.querySelector('button'))) dropReplyDraft();
+    if (await sendParty({ action: 'write', text: form.elements.reply.value, ...(state.party.type === 'fork' ? { step: state.party.step } : {}) }, form.querySelector('button'))) dropReplyDraft();
     return;
   }
   if (form.id === 'captain-form') {
@@ -1787,7 +1787,7 @@ const teamTag = player => {
 };
 // In the crowded full list a long name is cut short, so the team's mark goes in front of it.
 const leaderboard = (players, {markFirst = false} = {}) => `<ol class="ranking">${players.map(player => `<li><span>${avatarView(player, escape)}${rankOf(players, player)}. ${markFirst ? teamTag(player) : ''}${escape(player.name)}${computerTag(player)}${markFirst ? '' : teamTag(player)}</span>
-  <strong>${player.lives === undefined ? '' : lifeLabel(player.lives) + ' · '}${player.score.toLocaleString()} pts</strong></li>`).join('')}</ol>`;
+  <strong>${player.finish ?? `${player.lives === undefined ? '' : lifeLabel(player.lives) + ' · '}${player.score.toLocaleString()} pts`}</strong></li>`).join('')}</ol>`;
 
 function fullLeaderboard(players, title) {
   if (players.length <= 12) return leaderboard(players);
@@ -1798,7 +1798,7 @@ function standings(players) {
   return players.slice(0, 3).map(player => {
     const rank = rankOf(players, player);
     return `<div class="podium-place place-${rank}"><span>${rank === 1 ? '★ #1' : '#' + rank}</span>
-      <strong>${escape(player.name)}</strong><small data-count-up>${player.score.toLocaleString()} pts</small></div>`;
+      <strong>${escape(player.name)}</strong>${player.finish ? `<small>${player.finish}</small>` : `<small data-count-up>${player.score.toLocaleString()} pts</small>`}</div>`;
   }).join('');
 }
 
@@ -1807,7 +1807,7 @@ function responseTarget(state) {
 }
 
 function showsScoresEachQuestion(s) {
-  return (s.scoreInterval ?? 1) === 1;
+  return !heartsOnly(s.mode) && (s.scoreInterval ?? 1) === 1;
 }
 
 function nextQuestionLabel(s) {
@@ -1851,13 +1851,14 @@ function phaseCaption(s) {
     reveal: 'Answer revealed',
     hearts: 'Checking the hearts',
     'score-break': 'Leaderboard checkpoint',
+    'party-teams': 'Find your team',
     'party-build': 'Build your track',
-    'party-placed': 'Cards revealed on the tracks',
+    'party-placed': 'A new prompt on the track',
     'party-judge': 'Driver chooses track',
     'party-write': s.mode === 'cards' ? 'Choose a card' : s.mode === 'samepage' ? 'Write your matching answer' : 'Write a reply',
     'bluff-discuss': 'Discuss the replies',
     'party-vote': 'Voting open',
-    'party-reveal': s.mode === 'samepage' ? 'Matching answers revealed' : s.mode === 'bluff' ? 'The bluff is revealed' : 'Votes revealed',
+    'party-reveal': s.mode === 'tracks' ? 'The trolley has gone' : s.mode === 'samepage' ? 'Matching answers revealed' : s.mode === 'bluff' ? 'The bluff is revealed' : 'Votes revealed',
     'spotlight-ready': 'Contestant enters the spotlight',
     'spotlight-expert': 'Expert advice in progress',
     'spotlight-answer': 'Contestant final answer',
@@ -2049,7 +2050,7 @@ const onePageResults = s => onStage(s.mode) && s.mode !== 'catchup' && Number.is
 /** Everything the one-screen results leave out: this player's own figures, the whole table and the answers. */
 function allResultsView(s) {
   const own = s.player && s.phase === 'finished' ? `<dl class="personal-scorecard"><div><dt>Rounds won</dt><dd>${s.player.wins} / ${s.index + 1}</dd></div><div><dt>Best streak</dt><dd>${s.player.bestStreak}</dd></div><div><dt>${s.teams.length ? 'Your own rank' : 'Final rank'}</dt><dd>#${s.rank}</dd></div></dl>` : '';
-  return `<div class="eyebrow">FINAL RESULTS</div><h2>${s.playerCount > s.players.length ? 'Top 10' : 'Everyone’s scores'}</h2>${s.teams.length && s.mode !== 'board' ? teamScoreboard(s.teams, s.player?.team) : ''}
+  return `<div class="eyebrow">FINAL RESULTS</div><h2>${s.playerCount > s.players.length ? 'Top 10' : heartsOnly(s.mode) ? 'Everyone' : 'Everyone’s scores'}</h2>${s.teams.length && s.mode !== 'board' ? teamScoreboard(s.teams, s.player?.team) : ''}
     ${leaderboard(s.players)}${own}${s.review?.length ? reviewView(s.review, escape, formatNumber) : ''}${gameNightView(s, { canControl: s.isCaptain, escape, icons, host: false })}`;
 }
 
@@ -2216,7 +2217,7 @@ function render(s) {
       ${['knockout','wayoff'].includes(s.mode) ? '<p class="status">Places follow survival. Players out together share a place.</p>'
         : speedBrokeTie(s.players) && !(host && !s.teams.length && speedBrokeTie(s.players.slice(0, 2))) ? '<p class="status">Level on points? The faster average places higher.</p>' : ''}
       ${board ? teamList(s, ownTeam?.id, true) : s.teams.length ? teamScoreboard(s.teams, ownTeam?.id) : ''}
-      ${s.teams.length && (host || s.playerCount <= s.players.length) ? '<h2>Individual scores</h2>' : ''}
+      ${s.teams.length && (host || s.playerCount <= s.players.length) ? `<h2>${heartsOnly(s.mode) ? 'Every player' : 'Individual scores'}</h2>` : ''}
       ${host ? `<div class="podium">${standings(s.players)}</div>` : ''}
       ${host ? '' : ownAwardShelf(s.ownAwards, icons)}
       ${!host ? `<dl class="personal-scorecard"><div><dt>Rounds won</dt><dd>${s.player.wins} / ${s.index + 1}</dd></div><div><dt>Best streak</dt><dd>${s.player.bestStreak}</dd></div><div><dt>${ownTeam ? 'Your own rank' : 'Final rank'}</dt><dd>#${s.rank}</dd></div></dl>` : ''}
@@ -2291,7 +2292,7 @@ function render(s) {
         ${revealed && won && showLiveScores && s.earned ? `<b class="points-pop" aria-hidden="true">+${s.earned.toLocaleString()}</b>` : ''}
       </div>` : '';
     body = `${host ? '<div class="tv-round' + (showdown ? ' showdown-round' : '') + '">' : ''}<div class="game-panel question-panel ${revealed ? 'is-reveal' : ''}" data-question-version="${s.questionVersion ?? 0}">
-      <div class="eyebrow round-kicker"><span>${knockout && s.playerCount > 1 ? (s.decider ? 'THE DECIDER' : `LEVEL ${s.level} OF 6 · QUESTION ${s.index + 1}`) : `${board ? 'TURN' : 'QUESTION'} ${s.index + 1} OF ${s.total}`}</span>
+      <div class="eyebrow round-kicker"><span>${knockout && s.playerCount > 1 ? (s.decider ? 'THE DECIDER' : `ROUND ${s.level} OF 6 · QUESTION ${s.index + 1}`) : `${board ? 'TURN' : 'QUESTION'} ${s.index + 1} OF ${s.total}`}</span>
         <span>${escape(s.quizTitle || categoryName(question.category))}</span>${host ? '' : questionLevelBadge(question.difficulty)}</div>
       ${board || rally ? rollRecap(s) : ''}${board ? boardPrediction(s, host) : ''}${scoringLine}${twistQuestionBanner(s, { host })}${lifeInfo}
       ${ownTeam && s.playStyle === 'teams' ? `<p class="your-team" style="--team:${ownTeam.color}">Team ${escape(ownTeam.name)}${showdown ? ' · Captain ' + escape(ownTeam.captain) : ''}${showLiveScores ? ' · ' + ownTeam.score.toLocaleString() + (showdown ? (ownTeam.score === 1 ? ' round win' : ' round wins') : ' pts') : ''}</p>` : ''}
@@ -2348,7 +2349,7 @@ function render(s) {
   } else if (s.cup && ['lobby', 'waiting'].includes(s.phase)) {
     body += cupView(s, {canControl:canControl && s.phase === 'lobby',escape});
   } else if (['lobby', 'waiting'].includes(s.phase) && !s.picker && host) body += gameNightView(s, { canControl, escape, icons, host });
-  const phaseKey = `${s.code}/${s.game}/${s.index}/${s.phase}${replayPlaying(s) ? '/replay' + s.raceReplay.id : ''}${s.pausedAt ? '/paused' : ''}${s.party?.holding || s.party?.type === 'fork' ? '/' + s.party.step : ''}`;
+  const phaseKey = `${s.code}/${s.game}/${s.index}/${s.phase}${replayPlaying(s) ? '/replay' + s.raceReplay.id : ''}${s.pausedAt ? '/paused' : ''}${s.party?.holding || s.party?.type === 'fork' ? '/' + s.party.step : ''}${s.party?.showing === undefined ? '' : '/' + s.party.showing}`;
   const enter = renderedPhase !== phaseKey;
   // TV broadcast stings: the show's title card at kick-off, a band before the last round.
   const stingKind = enter ? stingFor(renderedPhase, s, host) : null;
@@ -2403,7 +2404,7 @@ function render(s) {
   const captainSelect = !enter && focused?.matches('#captain-form select') ? focused.value : undefined;
   const writing = !enter && focused?.matches('#bluff-form textarea')
     ? [focused.selectionStart, focused.selectionEnd] : undefined;
-  const showProgress = ['sketch-draw','sketch-reveal','ready', 'rolling', 'question', 'hearts', 'reveal', 'score-break', 'party-build', 'party-placed', 'party-judge', 'party-write', 'party-vote', 'party-reveal', 'spotlight-ready', 'spotlight-expert', 'spotlight-answer', 'spotlight-reveal', 'brain-question', 'brain-reveal', 'top-poll', 'top-guess', 'top-reveal', 'rare-write', 'rare-review', 'rare-reveal'].includes(s.phase) && s.total > 1;
+  const showProgress = ['sketch-draw','sketch-reveal','ready', 'rolling', 'question', 'hearts', 'reveal', 'score-break', 'party-teams', 'party-build', 'party-placed', 'party-judge', 'party-write', 'party-vote', 'party-reveal', 'spotlight-ready', 'spotlight-expert', 'spotlight-answer', 'spotlight-reveal', 'brain-question', 'brain-reveal', 'top-poll', 'top-guess', 'top-reveal', 'rare-write', 'rare-review', 'rare-reveal'].includes(s.phase) && s.total > 1;
   const caption = phaseCaption(s);
   const boost = s.boost > 1 && ['ready', 'rolling', 'question', 'reveal'].includes(s.phase)
     ? `<span class="score-boost">${icons('zap')} Double points</span>` : '';
@@ -2411,9 +2412,9 @@ function render(s) {
   const result = !host && s.phase === 'reveal' && !isEstimateShow(s.mode) ? won ? 'win' : s.selection !== undefined ? 'miss' : 'skip'
     : !host && s.phase === 'question' && s.selection !== undefined ? 'locked' : '';
   const completed = ['reveal', 'score-break', 'party-reveal','sketch-reveal'].includes(s.phase) ? s.index + 1 : s.index;
-  // Knockout shows its six levels rather than sixty dots.
+  // Knockout shows its six rounds rather than thirty dots.
   const levels = s.mode === 'knockout' && s.level;
-  const track = showProgress ? levels ? `<div class="round-track" role="img" aria-label="Level ${s.level} of 6">
+  const track = showProgress ? levels ? `<div class="round-track" role="img" aria-label="Round ${s.level} of 6">
     ${Array.from({ length: 6 }, (_, index) => `<i class="${index < s.level - 1 ? 'done' : index === s.level - 1 ? 'current' : ''}"></i>`).join('')}</div>`
     : `<div class="round-track" role="img" aria-label="${completed} of ${s.total} rounds completed">
     ${Array.from({ length: s.total }, (_, index) => `<i class="${index < completed ? 'done' : index === s.index ? 'current' : ''}"></i>`).join('')}</div>` : '';
@@ -2887,7 +2888,7 @@ function receive(next, current) {
   if (current.host) finishLaunch(next, current);
   if (dialog.open && dialog.classList.contains('relic-guide-dialog') && (next.mode !== 'relicriot' || next.phase !== 'card-table' || state?.cardTable?.phase !== next.cardTable?.phase)) dialog.close();
   refreshPlaylistSize(next);
-  if (state?.game !== next.game || state?.index !== next.index || next.phase === 'lobby') partyReply = '';
+  if (state?.game !== next.game || state?.index !== next.index || next.phase === 'lobby' || next.party?.type === 'fork' && state?.party?.step !== next.party.step) partyReply = '';
   syncReplyDraft(next);
   // A game chosen from the lobby carousel: the TV introduces it out loud.
   const introduce = current.host && state?.phase === 'lobby' && state.picker && !next.picker && next.phase === 'lobby'
@@ -2940,7 +2941,7 @@ function receive(next, current) {
     raceStable.party={...raceStable.party,strokes:undefined};
   }
   // A phone that may be typing a reply is not redrawn when someone else replies (typing-progress.js).
-  const nextSignature = JSON.stringify({ ...withoutReplyCounts(raceStable, current.host), raceSignature, lobbyStatus,
+  const nextSignature = JSON.stringify({ ...withoutReplyCounts(raceStable, current.host, Boolean(app.querySelector('.fork-pick[data-writing]'))), raceSignature, lobbyStatus,
     prediction: next.phase === 'ready' && current.host ? undefined : next.prediction });
   if (signature !== nextSignature) {
     signature = nextSignature;
@@ -4310,6 +4311,13 @@ document.addEventListener('click', async event => {
     return;
   }
   if (action === 'fork-card') return sendParty({ action: 'card', step: Number(button.dataset.forkStep), option: Number(button.dataset.option) }, button);
+  if (action === 'fork-own') {
+    // Between the cards and "write your own": the page keeps which one is open, and the redraw reads it back.
+    button.closest('.fork-pick')?.toggleAttribute('data-writing');
+    render(state);
+    app.querySelector('#bluff-form textarea')?.focus({ preventScroll: true });
+    return;
+  }
   if (action === 'fork-judge') return sendParty({ action: 'judge', track: Number(button.dataset.track) }, button);
   if (action === 'rare-review-approve' || action === 'rare-review-reject') return sendParty({
     action:'review',decision:action === 'rare-review-approve'?'approve':'reject',
@@ -4738,6 +4746,7 @@ document.addEventListener('click', async event => {
     } else if (action === 'advance') {
       await api('/' + current.code + '/advance', { phase: state.phase, index: state.index, game: state.game, lobbyVersion: state.lobbyVersion, clockVersion:state.clockVersion,
         ...(state.mode === 'punchline' ? {punchlineVersion:state.party?.show?.version} : {}),
+        ...(state.party?.showing === undefined ? {} : { showing: state.party.showing }),
       });
       await refresh();
     } else if (['answer', 'submit-special'].includes(action) && !answerIsPending(state) && state.phase === 'question' && state.selection === undefined) {

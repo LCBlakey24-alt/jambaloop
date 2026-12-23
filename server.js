@@ -16,7 +16,7 @@ import { deskAwards, nextCeremonyStep, openCeremony, ownFinale } from './awards.
 import { revealFrames, showdownFrames } from './public/ceremony.js';
 import { twistModes, usesTwists, rideStake, classicStake, drawWheelTwist, canPass, diceChoices as diceChoiceIds } from './public/quiz-twists.js';
 import { answerStake, publicTwist, rideResult, scoreDanger, scoreSteal } from './quiz-twists-room.js';
-import { answerValue, boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues, roundMultiplier } from './public/scoring.js';
+import { answerValue, boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, heartsOnly, pointValues, roundMultiplier } from './public/scoring.js';
 import { prepareNightPlaylist, prepareNightNext, publicNight } from './game-night-settings.js';
 import { cupActive, cupLineup, createCup, recordCupResult, publicCup } from './cup-results.js';
 import { queuedSettings as cupSettings, nightEntryIssue as cupEntryIssue } from './public/night-settings.js';
@@ -779,7 +779,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
   const visible = !waiting && (phase === 'question' || phase === 'reveal');
   const hiddenScores = room.scoreInterval !== 1 && !['lobby', 'finished'].includes(phase);
   const publicPlayer = ({ rounds, fastest, slowest, misses, comebacks, lifeLostAt, outAt, returning, rightTime, rights, freeMissUsed, freeMissAt, quietQuestions, ...entry }) => phase === 'lobby' && isHost
-    ? { ...entry, connected: counts.ids.has(entry.id) } : entry;
+    ? { ...entry, connected: counts.ids.has(entry.id) } : phase === 'finished' && heartsOnly(room.mode) ? { ...entry, finish: heartsFinish({ ...entry, outAt }) } : entry;
   const revealed = phase === 'reveal';
   // Knockout's hearts come before its answers: who lost one is out from the hearts scene on, the answer only after it.
   const heartsOut = room.mode === 'knockout' && !waiting && (phase === 'hearts' || revealed);
@@ -890,7 +890,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     computers: phase === 'lobby' && !waiting && !room.marble && controlsRoom(room, key) ? lobbyComputers(room) : undefined,
     includeChristmas: room.includeChristmas, afterDark: room.afterDark || undefined, afterHoursNight: room.afterHoursNight || undefined, autoReveal: room.autoReveal, theme: room.theme, format: room.format, motion: room.motion, activeTeam,
     showdownRound: publicShowdownRound(room, hiddenScores),
-    teams: hiddenScores ? room.teams.map(team => ({ ...team, score: room.lastScoreBreak.get(team.id)?.row.score ?? 0, roundPoints: undefined })) : room.teams,
+    teams: hiddenScores ? room.teams.map(team => ({ ...team, score: room.lastScoreBreak.get(team.id)?.row.score ?? 0, roundPoints: undefined })) : phase === 'finished' && heartsOnly(room.mode) ? teamsByHearts(room) : room.teams,
     lastTurn: revealed && !holdOutcome && finalTurn(room), teamWinners: phase === 'finished' && room.teams.length ? winningTeams(room) : undefined, teamCount: room.teamCount, boardLength: room.boardLength,
     teamPreview: phase === 'lobby' && room.players.size &&
       (room.playStyle === 'teams' || (room.mode === 'board' && room.players.size <= 4)) ?
@@ -1148,7 +1148,16 @@ function sendState(room, key, client, ranked, counts) {
   client.write(JSON.stringify(roomState(room, key, ranked, counts)) + '\n');
 }
 
+/** Times the end-of-game show, so the TV and every phone are at the same place in it. Games with an engine of their own only say that it has begun. */
+function timeFinale(room) {
+  if (room.phase !== 'finished' || !room.ceremony || room.ceremony.steps) return;
+  const { starts, skipped } = room.ceremony, ranked = rankings(room), ranks = finishRanks(room, ranked, comparePlayers);
+  room.ceremony = { ...openCeremony(room.mode === 'showdown' ? showdownFrames(room.teams, room.awards)
+    : revealFrames(ranked.map(player => ({ id: player.id, score: player.score, lives: player.lives, rank: ranks.get(player.id) })), room.awards), starts), skipped };
+}
+
 function publish(room, hostOnly = false) {
+  timeFinale(room);
   syncPartyTimer(room,publish);
   recordNightResult(room);
   room.revision++;
@@ -1451,21 +1460,36 @@ app.post('/api/rooms/:code/punchline-show', (req, res) => {
   res.sendStatus(status);
 });
 
-// A Knockout team can have the most points and still lose all its hearts.
+// Knockout teams are placed by hearts: the most players still standing wins.
 // Use the same survival result on the TV and when awarding Games Night stars.
 function finalTeamOrder(room) {
   const comparePoints = compareTeams(room.mode, room.boardLength);
   if (room.mode !== 'knockout') return comparePoints;
-  const living = new Map();
+  const living = new Map(), lasted = new Map();
   for (const player of room.players.values()) {
     if (player.lives > 0) living.set(player.team, (living.get(player.team) ?? 0) + 1);
+    else lasted.set(player.team, Math.max(lasted.get(player.team) ?? -1, player.outAt ?? -1));
   }
   return (a, b) => {
     const aliveA = living.get(a.id) ?? 0;
     const aliveB = living.get(b.id) ?? 0;
     if (aliveA || aliveB) return aliveB - aliveA;
-    return comparePoints(a, b);
+    // Both teams are out: the one that lasted longer places higher.
+    return (lasted.get(b.id) ?? -1) - (lasted.get(a.id) ?? -1);
   };
+}
+
+/** How a Knockout player's game ended, shown wherever other games show points. */
+const heartsFinish = player => player.lives > 0 ? `${player.lives} ${player.lives === 1 ? 'heart' : 'hearts'} left`
+  : Number.isSafeInteger(player.outAt) ? `Out on question ${player.outAt + 1}` : 'Out';
+
+/** Knockout's teams at the end, best first, with their place and how many are still standing. */
+function teamsByHearts(room) {
+  const compare = finalTeamOrder(room), rows = [...room.teams].sort(compare), ranks = placementRanks(rows, compare);
+  return room.teams.map(team => {
+    const standing = [...room.players.values()].filter(player => player.team === team.id && player.lives > 0).length;
+    return { ...team, rank: ranks.get(team.id), finish: standing ? `${standing} still standing` : 'All out' };
+  });
 }
 
 function winningTeams(room) {
@@ -1478,11 +1502,11 @@ function winningTeams(room) {
   return ordered.filter(team => compare(team, ordered[0]) === 0).map(team => team.id);
 }
 
-// Knockout: six levels of ten questions, each level harder than the last, and
+// Knockout: six rounds of five questions, each round harder than the last, and
 // play continues until one player (or one team) is left standing. If more
-// than one survives all sixty, a closest-number decider settles it.
-// Ten per level in play; tests shorten it.
-const KNOCKOUT_PER_LEVEL = Math.max(1, Number(process.env.KNOCKOUT_PER_LEVEL) || 10);
+// than one survives all thirty, a closest-number decider settles it.
+// Five per round in play (owner, 23 December 2026: it was ten); tests shorten it.
+const KNOCKOUT_PER_LEVEL = Math.max(1, Number(process.env.KNOCKOUT_PER_LEVEL) || 5);
 const KNOCKOUT_LEVELS = 6;
 const KNOCKOUT_QUESTIONS = KNOCKOUT_PER_LEVEL * KNOCKOUT_LEVELS;
 const KNOCKOUT_DECIDER_LIMIT = 10;
@@ -2137,6 +2161,8 @@ app.post('/api/rooms/:code/advance', (req, res) => {
   if (room.mode === 'punchline' && (room.party?.show?.enabled || room.party?.show?.version > 0)
       && req.body?.punchlineVersion !== room.party.show.version) return res.sendStatus(204);
   if(req.body?.clockVersion!==undefined && req.body.clockVersion!==room.clockVersion)return res.sendStatus(204);
+  // Fork in the Tracks shows one new prompt at a time: a second tap on Track A's must not skip Track B's.
+  if(room.mode==='tracks' && req.body?.showing!==undefined && req.body.showing!==room.party?.showing)return res.sendStatus(204);
   // The captain's phone is the remote control: it moves every step on that the TV can, except the few
   // listed in public/captain-controls.js. Checked after the stale-request guard above, so a tap that
   // arrives just after the game has moved on into one of those steps is ignored, not refused.
@@ -2203,9 +2229,7 @@ app.post('/api/rooms/:code/advance', (req, res) => {
       room.phase = 'finished';
       // Awards are for people: computer players never take Quick Draw, On a Roll or any other award.
       room.awards = deskAwards([...room.players.values()].filter(player => !isComputer(player)));
-      const ranked = rankings(room), ranks = finishRanks(room, ranked, comparePlayers);
-      room.ceremony = openCeremony(room.mode === 'showdown' ? showdownFrames(room.teams, room.awards)
-        : revealFrames(ranked.map(player => ({ id: player.id, score: player.score, lives: player.lives, rank: ranks.get(player.id) })), room.awards));
+      room.ceremony = { starts: Date.now(), skipped: false };
       publish(room);
     } else if (scoreCheckpointDue(room)) {
       openScoreBreak(room);
@@ -3037,6 +3061,7 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
 }
 
 function resumeTimers(room, now = Date.now()) {
+  timeFinale(room); // a room kept by a server from before the shared running order
   const live = !['lobby', 'finished'].includes(room.phase);
   if (room.ends && !room.pausedAt && live && (room.phase === 'question' || partyModes.includes(room.mode)))
     watchDeadline(room, () => room.phase === 'question' ? reveal(room) : expireParty(room, publish));

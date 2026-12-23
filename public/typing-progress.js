@@ -12,8 +12,19 @@ export function typingScreen(state, host) {
   return !host && Boolean(state?.party) && typingModes.includes(state.mode) && typingPhases.includes(state.phase);
 }
 
-/** The update as far as redrawing is concerned: the same, minus the counts that move as other players reply. */
-export function withoutReplyCounts(state, host) {
+/** Fork in the Tracks: this phone's player is choosing with their team, and may be writing a prompt of their own. */
+const forkChoosing = (state, host) => !host && state?.party?.type === 'fork' && state.phase === 'party-build' && Array.isArray(state.party.hand);
+
+/**
+ * The update as far as redrawing is concerned: the same, minus the counts that move as other players reply.
+ * `writing`: a Fork player has their own prompt open, so what teammates vote for can wait until they go back to the cards.
+ */
+export function withoutReplyCounts(state, host, writing = false) {
+  if (forkChoosing(state, host)) {
+    const { submissions, responseTarget, ...party } = state.party;
+    if (writing) for (const key of ['ideas', 'tally', 'waitingFor', 'pick', 'voted']) delete party[key];
+    return { ...state, party, whoIsIn: undefined };
+  }
   if (!typingScreen(state, host)) return state;
   const { submissions, responseTarget, ...party } = state.party;
   return { ...state, party, whoIsIn: undefined };
@@ -48,7 +59,9 @@ function promptTag(text) {
 
 /** Which round and prompt a half-typed reply belongs to: room, game, round and prompt. Undefined when no box. */
 export function replyDraftKey(code, state) {
-  if (!code || !typingScreen(state, false)) return undefined;
+  if (!code) return undefined;
+  if (forkChoosing(state, false)) return [code, state.game, state.index, 'fork', state.party.step].join('|');
+  if (!typingScreen(state, false)) return undefined;
   // The bluffer has no prompt, only the hint; either names this round's question.
   return [code, state.game, state.index, promptTag(state.party.prompt ?? state.party.hint ?? '')].join('|');
 }

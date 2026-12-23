@@ -47,6 +47,7 @@ try{
   // A game with fixed types has no picker, and going to look at it leaves nothing behind.
   const openPage=async mode=>{
     await setup.locator('[data-settings-back]').click();
+    await setup.locator('#game-preview [data-action="close-preview"]').click();
     await setup.locator('.game-tile[data-mode="'+mode+'"]').click();
     await setup.locator('#game-preview [data-action="party"]').click();
     form=await settingsPage(setup);

@@ -165,10 +165,12 @@ html #dialog.settings-page .big-group-tip { align-items: center; }
 .lobby-setting-up { margin: 6px auto; width: fit-content; max-width: 100%; }
 .lobby-setting-up[hidden], .picker-controls [data-action="picker-settings"][hidden], .picker-room-actions [data-action="picker-settings"][hidden] { display: none !important; }
 .host-screen .lobby-game-copy > .lobby-detail { display: none !important; }
-/* The name, the one line of settings under it, then anything the room must know (18+, too few players) beside each other. */
+/* Two rows, so it fits the fullest room: the name with anything the room must know beside it (18+, too few players,
+   when the facts were checked), then the one line of settings. */
+html body.playing .host-screen[data-phase="lobby"] .lobby .roster-panel .lobby-game { column-gap: 12px; }
 html body.playing .host-screen[data-phase="lobby"] .lobby .roster-panel .lobby-game .lobby-game-copy { flex-flow: row wrap; justify-content: flex-start; align-content: center; gap: 1px 18px !important; }
-html body.playing .host-screen[data-phase="lobby"] .lobby .roster-panel .lobby-game .lobby-game-copy > * { width: auto !important; }
-html body.playing .host-screen[data-phase="lobby"] .lobby .roster-panel .lobby-game .lobby-game-copy > :is(strong, .lobby-settings-line) { width: 100% !important; order: 0; }
+html body.playing .host-screen[data-phase="lobby"] .lobby .roster-panel .lobby-game .lobby-game-copy > * { width: auto !important; order: 0 !important; }
+html body.playing .host-screen[data-phase="lobby"] .lobby .roster-panel .lobby-game .lobby-game-copy > .lobby-settings-line { width: 100% !important; order: 1 !important; }
 .phone-lobby-notes .lobby-settings-line { font-weight: 650; }
 html body.playing .game .button.change-settings { border: 2px solid #ffd23f !important; }
 @media (min-width: 360px) { html body.playing .game.player-only .button.change-settings { white-space: nowrap !important; padding-inline: 6px !important; gap: 7px; font-size: 16px !important; } }

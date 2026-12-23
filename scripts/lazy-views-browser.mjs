@@ -15,6 +15,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {minimumPlayers, questionCounts} from '../public/game-config.js';
 import {featureImporters, viewImporters} from '../public/view-loader.js';
+import {settingsPage, showMoreOptions} from './settings-helpers.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const browser = await chromium.launch({headless:true, executablePath:process.env.CHROME_BIN || '/usr/bin/google-chrome', args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -256,6 +257,8 @@ try {
     await page.waitForTimeout(2000);
     assert.equal(scripts.includes('/quiz-editor.js'), false, 'the editor is not fetched with the lobby');
     await page.evaluate(() => document.querySelector('[data-action="configure"]')?.click());
+    await settingsPage(page);
+    await showMoreOptions(page);
     await page.locator('#app-dialog [data-action="library"], dialog [data-action="library"]').first().click();
     await page.locator('#quiz-library .saved-quizzes, #quiz-library form, #quiz-library button').first().waitFor();
     for (let i = 0; i < 50 && !scripts.includes('/quiz-editor.js'); i++) await page.waitForTimeout(100);

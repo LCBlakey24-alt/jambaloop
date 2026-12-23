@@ -8,6 +8,10 @@ on:
       - 'public/game-views.js'
       - 'public/host-viewport.css'
       - 'scripts/host-lobby-fit-browser.mjs'
+      - 'public/settings-page.*'
+      - 'public/play-controls-form.js'
+      - 'scripts/settings-helpers.mjs'
+      - 'scripts/settings-page-browser.mjs'
       - 'scripts/house-audio-browser.mjs'
       - 'scripts/symbol-dash-compact-browser.mjs'
       - 'scripts/host-question-fit-browser.mjs'
@@ -390,7 +394,7 @@ jobs:
           - group: Living room
             suites: strike-budget house-audio race-scenery-budget race-start collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell
           - group: Controllers
-            suites: lobby-picker welcome-show host-reactions stale-narration subtitles phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
+            suites: lobby-picker settings-page welcome-show host-reactions stale-narration subtitles phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

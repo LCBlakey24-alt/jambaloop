@@ -7,12 +7,12 @@
 :root {
   --answer-a:#c8203f; --answer-a-ink:#ffffff;
   --answer-b:#1d5fd0; --answer-b-ink:#ffffff;
-  --answer-c:#f2b01e; --answer-c-ink:#1b1206;
+  --answer-c:#f2b01e; --answer-c-ink:#1b1206; --answer-c-letter:#7a4b00; /* amber on the white letter disc is too pale to read */
   --answer-d:#0d8250; --answer-d-ink:#ffffff;
 }
 :is(.answers > .answer, .brain-answers > .brain-answer, .spotlight-options > .spotlight-choice, .top-options > .top-option):nth-child(4n+1) { --solid:var(--answer-a); --solid-ink:var(--answer-a-ink); }
 :is(.answers > .answer, .brain-answers > .brain-answer, .spotlight-options > .spotlight-choice, .top-options > .top-option):nth-child(4n+2) { --solid:var(--answer-b); --solid-ink:var(--answer-b-ink); }
-:is(.answers > .answer, .brain-answers > .brain-answer, .spotlight-options > .spotlight-choice, .top-options > .top-option):nth-child(4n+3) { --solid:var(--answer-c); --solid-ink:var(--answer-c-ink); }
+:is(.answers > .answer, .brain-answers > .brain-answer, .spotlight-options > .spotlight-choice, .top-options > .top-option):nth-child(4n+3) { --solid:var(--answer-c); --solid-ink:var(--answer-c-ink); --solid-letter:var(--answer-c-letter); }
 :is(.answers > .answer, .brain-answers > .brain-answer, .spotlight-options > .spotlight-choice, .top-options > .top-option):nth-child(4n+4) { --solid:var(--answer-d); --solid-ink:var(--answer-d-ink); }
 
 /*
@@ -31,7 +31,7 @@ body .game.player-only :is(.answers > .answer, .brain-answers > .brain-answer, .
 }
 /* Letter discs (answer text elements keep the plain coloured block). */
 body .game :is(:is(.answers > .answer, .brain-answers > .brain-answer) > strong, .spotlight-choice-letter, .top-option-letter) {
-  background:#ffffff !important; color:var(--solid) !important; border:0 !important; border-radius:50% !important;
+  background:#ffffff !important; color:var(--solid-letter,var(--solid)) !important; border:0 !important; border-radius:50% !important;
   clip-path:none !important; transform:none !important; display:inline-grid; place-items:center;
   font-weight:900; box-shadow:0 2px 0 #0003; text-shadow:none !important;
 }

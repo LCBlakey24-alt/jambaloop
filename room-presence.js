@@ -75,17 +75,24 @@ export function captainCovers(room, key, now = Date.now()) {
 // promised (a page from before 23 December 2026) is judged by its stream alone. `room.heard` belongs to this server
 // only. It is not a sign of taking part, so it changes nothing about answers, free misses or how long a room is kept.
 export const quietPhoneMs = 7500;
+// Its last word came a little before it went: about this long.
+const lastWordMs = 2000;
 export function noteHere(room, key, now = Date.now()) {
   if (room.players.has(key) || room.waiting.has(key)) (room.heard ??= new Map()).set(key, now);
 }
 
+const quietFor = (room, key, now) => now - Math.max(room.lastSeen?.get(key) ?? 0, room.heard?.get(key) ?? 0);
+
 /** True once a phone has been gone for `ms`: no live stream, or an open one gone silent. Never a computer player. */
 export function phoneGone(room, key, ms, now = Date.now()) {
   if (isComputerKey(key)) return false;
-  const here = room.heard?.get(key);
-  const quiet = now - Math.max(room.lastSeen?.get(key) ?? 0, here ?? 0);
-  if (liveConnection(room, key)) return here !== undefined && quiet >= Math.max(ms, quietPhoneMs);
-  return quiet >= ms;
+  if (liveConnection(room, key)) return Boolean(room.heard?.has(key)) && quietFor(room, key, now) >= Math.max(ms + lastWordMs, quietPhoneMs);
+  return quietFor(room, key, now) >= ms;
+}
+
+/** True as soon as a phone may have gone: its stream is closed, or it has missed saying "here". */
+export function phoneInDoubt(room, key, now = Date.now()) {
+  return !isComputerKey(key) && (!liveConnection(room, key) || Boolean(room.heard?.has(key)) && quietFor(room, key, now) >= 4500);
 }
 
 // How long the captain's phone must have been gone before somebody else is made captain (owner, 23 December 2026).

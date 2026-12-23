@@ -413,7 +413,7 @@ async function classicNight() {
   const left = Date.now();
   await tv.locator('#captain-news').waitFor({ timeout: 25000 });
   const took = Date.now() - left;
-  assert.ok(took > 8000 && took < 19000, 'the captain changed after ' + took + ' ms');
+  assert.ok(took > 8000 && took < 17000, 'the captain changed after ' + took + ' ms');
   const captain = (await room.view()).captainName;
   assert.ok(['Sam', 'Robin'].includes(captain));
   const [now, other] = captain === 'Sam' ? [sam, robin] : [robin, sam];
@@ -477,7 +477,7 @@ async function newCaptain() {
   line.lose();
   await two.locator('.captain-notice').waitFor({ timeout: 25000 });
   const took = Date.now() - left;
-  assert.ok(took > 8000 && took < 19000, 'the captain changed after ' + took + ' ms');
+  assert.ok(took > 8000 && took < 17000, 'the captain changed after ' + took + ' ms');
   assert.match(await two.locator('.captain-notice').innerText(), /You are the captain now\. The last captain’s phone has gone\./);
   await tv.locator('#captain-news').waitFor({ timeout: 3000 });
   assert.equal(await tv.locator('#captain-news').textContent(), '★ Sam is the captain now');

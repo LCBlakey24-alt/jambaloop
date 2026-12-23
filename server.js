@@ -22,7 +22,7 @@ import { cupActive, cupLineup, createCup, recordCupResult, publicCup } from './c
 import { queuedSettings as cupSettings, nightEntryIssue as cupEntryIssue } from './public/night-settings.js';
 import { recordNightResult as storeNightResult, publicNightResults } from './game-night-results.js';
 import { captainMayMove, tvStepNote, tvStepWhenGone } from './public/captain-controls.js';
-import { captainAwayMs, captainCovers, isConnected, liveConnection, longAway, noteHere, phoneGone, presentDuringQuestion, responseTarget, spendFreeMiss, touchPlayer, trackConnection, tvGone, watchQuestionPresence } from './room-presence.js';
+import { captainAwayMs, captainCovers, isConnected, liveConnection, longAway, noteHere, phoneGone, phoneInDoubt, presentDuringQuestion, responseTarget, spendFreeMiss, touchPlayer, trackConnection, tvGone, watchQuestionPresence } from './room-presence.js';
 import { boardLengths, boardRoute, boardPath, boardPathChoices, boardFork, boardFinish, boardMappedPosition, boardRequiresChoice, boardStopsAtFork, boardCornerPower, boardPowers, compareBoardTeams } from './public/board-route.js';
 import { teamPlayModes, defaultPlayStyle, defaultTeamCount, validPlayStyle, requiredPlayers, teamAssignments } from './public/team-play.js';
 import { partyModes, startParty, advanceParty, advancePartyWhenReady, expireParty, rescuePotato, submitParty, publicParty, partyWhoIsIn, armBluffUnmask, syncPartyTimer } from './party-games.js';
@@ -704,12 +704,13 @@ function setCaptain(room, key, reason, by) {
  * When the whole room drops at once (the Wi-Fi), the first phone back must not take the role from a captain a second
  * behind it: `captainAwaySince` counts only while somebody else is here. Returns true when the role moved.
  */
-const captainSettleMs = Math.min(captainAwayMs, 6000);
+// Two of the checks 3 seconds apart, with a little to spare.
+const captainSettleMs = Math.min(captainAwayMs, 5500);
 function passCaptainIfAway(room, now = Date.now()) {
   const captain = room.captain;
   const order = [...room.players.keys()];
   const since = key => room.connectedSince?.get(key) ?? Infinity;
-  const others = captain === undefined || !room.players.has(captain) || !phoneGone(room, captain, 0, now) ? []
+  const others = captain === undefined || !room.players.has(captain) || !phoneInDoubt(room, captain, now) ? []
     : order.filter(key => key !== captain && !isComputerKey(key));
   const live = others.filter(key => liveConnection(room, key) && !phoneGone(room, key, 0, now));
   // A phone that cannot hold a live stream asks every few seconds instead: it is here too, but comes second.

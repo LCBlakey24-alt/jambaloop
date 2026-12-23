@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { setTimeout as pause } from 'node:timers/promises';
 import { test } from 'node:test';
 import { decodeRoom, encodeRoom } from '../room-handover.js';
-import { noteHere, phoneGone, quietPhoneMs } from '../room-presence.js';
+import { noteHere, phoneGone, phoneInDoubt, quietPhoneMs } from '../room-presence.js';
 import { awayPeople, awaySeatNamed, carryOn, forgetSeat, openSeat, seatAwayMs } from '../seat-rejoin.js';
 import { openGameIds } from '../public/game-config.js';
 import { onStage } from '../public/live-art.js';
@@ -66,9 +66,14 @@ test('a phone that goes silent has gone, even if its stream still looks open; on
   assert.deepEqual([...room.heard.keys()], ['a'], 'players only');
   assert.equal(phoneGone(room, 'a', 0, now + 3000 + quietPhoneMs - 1), false, 'one late word is allowed for');
   assert.equal(phoneGone(room, 'a', 0, now + 3000 + quietPhoneMs), true);
-  assert.equal(phoneGone(room, 'a', 10_000, now + 3000 + quietPhoneMs), false);
+  assert.equal(phoneGone(room, 'a', 10_000, now + 3000 + 11_999), false, 'its last word came about two seconds before it went');
+  assert.equal(phoneGone(room, 'a', 10_000, now + 3000 + 12_000), true);
   assert.equal(phoneGone(room, 'b', 0, now + 600_000), false);
-  assert.deepEqual(awayPeople(room, now + 3000 + quietPhoneMs).map(seat => seat.name), ['Alex']);
+  assert.deepEqual(awayPeople(room, now + 3000 + quietPhoneMs).map(seat => seat.name), []);
+  assert.deepEqual(awayPeople(room, now + 3000 + 8000).map(seat => seat.name), ['Alex']);
+  // One missed word is enough to start the wait before a new captain, and no more than that.
+  assert.deepEqual([4499, 4500].map(quiet => phoneInDoubt(room, 'a', now + 3000 + quiet)), [false, true]);
+  assert.equal(phoneInDoubt(room, 'b', now + 600_000), false);
   // A new stream starts afresh, and anything else the phone asks for counts as well.
   room.lastSeen.set('a', now + 12_000);
   assert.equal(phoneGone(room, 'a', 0, now + 13_000), false);

@@ -63,7 +63,7 @@ async function api(path, key, body, status = body === undefined ? 200 : 204) {
  */
 async function watchPhone(page) {
   await page.addInitScript(() => {
-    const watch = window.__meWatch = {rebuilds:[], revision:-1};
+    const watch = window.__meWatch = {rebuilds:[], changes:[], revision:-1};
     new MutationObserver(list => {
       for (const change of list) for (const node of change.addedNodes) {
         if (node.nodeType === 1 && node.matches('section.game')) watch.rebuilds.push(Math.round(performance.now()));
@@ -86,7 +86,13 @@ async function watchPhone(page) {
           while ((at = buffer.indexOf('\n')) >= 0) {
             const line = buffer.slice(0, at);
             buffer = buffer.slice(at + 1);
-            try { const revision = JSON.parse(line).mainEvent?.revision; if (Number.isFinite(revision)) watch.revision = revision; } catch { /* a keep-alive */ }
+            try { const state = JSON.parse(line), before = watch.state ?? {};
+              // What changed in each update, by name: a rebuild that should not have happened is explained by the last one.
+              const changed = (was, is, path) => [...new Set([...Object.keys(was ?? {}), ...Object.keys(is ?? {})])].filter(key => JSON.stringify(was?.[key]) !== JSON.stringify(is?.[key])).map(key => path + key);
+              watch.changes.push({at:Math.round(performance.now()), keys:changed(before, state, '').flatMap(key => key === 'mainEvent' ? changed(before.mainEvent, state.mainEvent, 'me.') : key)});
+              watch.changes.splice(0, watch.changes.length - 12);
+              watch.state = state;
+              const revision = state.mainEvent?.revision; if (Number.isFinite(revision)) watch.revision = revision; } catch { /* a keep-alive */ }
           }
         }
       })().catch(() => {});
@@ -98,7 +104,7 @@ async function watchPhone(page) {
 const rebuildReport = page => !page ? Promise.resolve('no page') : page.evaluate(() => {
   const now = performance.now();
   const recent = (window.__meWatch?.rebuilds ?? []).filter(at => now - at < 10000);
-  return `${recent.length} screen rebuilds in the last 10 s; latest revision ${window.__meWatch?.revision}`;
+  return `${recent.length} screen rebuilds in the last 10 s; latest revision ${window.__meWatch?.revision}; now ${Math.round(now)}, rebuilt at ${recent.join(', ')}; updates ${(window.__meWatch?.changes ?? []).map(change => change.at + ': ' + change.keys.join(' ')).join(' | ')}`;
 }).catch(() => 'no report');
 /**
  * A phone's tap (or wait) for one step of the match. The step has its own clock (seven seconds for a round here), and

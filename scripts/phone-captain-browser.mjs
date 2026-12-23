@@ -70,5 +70,31 @@ try{
     assert.ok(fit.fits, `Fork step is clipped or covered on the captain's phone: ${fit.name}`);
   }
   console.log('PASS: the captain\'s phone settings open and close with no film, and Fork\'s written steps fit the phone');
+  // The captain is told who could take over from them, and whether each phone is here. That must not redraw the buttons
+  // they are about to tap when somebody else's phone sleeps or comes back (it did, in every game, until 23 December 2026).
+  const quiz = await room({mode:'classic', category:'mixed', count:5, seconds:60, format:'choice'});
+  const mine = await open(quiz.code, quiz.captain.key, {width:390, height:664});
+  const other = quiz.players.find(player => player !== quiz.captain);
+  const theirs = await open(quiz.code, other.key, {width:390, height:664});
+  // The TV stays on: a room whose TV has gone rightly gives the captain extra buttons.
+  const tv = await browser.newContext({viewport:{width:1280, height:720}});
+  await tv.addInitScript(({code, host}) => sessionStorage.setItem('quizmas-session', JSON.stringify({code, key:host, host:true})), quiz);
+  const screen = await tv.newPage();
+  await screen.goto(site+'/?tv');
+  await screen.locator('.host-screen').waitFor({timeout:20000});
+  const start = await quiz.snap(quiz.host);
+  await api.request.post(site+'/api/rooms/'+quiz.code+'/advance', {headers:{'x-game-key':quiz.host}, data:{game:start.game, phase:start.phase, index:start.index, lobbyVersion:start.lobbyVersion}});
+  await mine.locator('.answer:not([disabled]), [data-answer]:not([disabled])').first().waitFor({timeout:20000});
+  await theirs.locator('.answer:not([disabled]), [data-answer]:not([disabled])').first().waitFor({timeout:20000});
+  const here = async () => (await (await api.request.get(site+'/api/rooms/'+quiz.code, {headers:{'x-game-key':quiz.captain.key}})).json()).captainChoices.filter(person => person.here).length;
+  const gone = async wanted => { for (let i = 0; i < 80; i++) { if (await here() === wanted) return; await new Promise(done => setTimeout(done, 250)); } assert.fail('the other phone was never seen to '+(wanted ? 'come back' : 'go')); };
+  await gone(1);
+  await mine.waitForTimeout(400);
+  await mine.evaluate(() => { document.querySelector('section.game').dataset.kept = 'yes'; });
+  await theirs.context().close();
+  await gone(0);
+  await mine.waitForTimeout(600);
+  assert.equal(await mine.evaluate(() => document.querySelector('section.game')?.dataset.kept), 'yes', 'the captain\'s question must not be redrawn when another phone goes');
+  console.log('PASS: another phone going does not redraw the captain\'s buttons');
   assert.deepEqual(errors,[],'no page errors');
 }finally{await browser.close();}

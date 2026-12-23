@@ -39,11 +39,10 @@ const rosterSize = mode => {
 async function createRoom(settings, playerCount = 5) {
   const room = await request('', undefined, { mode: 'classic', category: 'mixed', count: 5, seconds: 0, ...settings }, 201);
   const path = '/' + room.code;
-  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0xff, 0xd9]);
-  const captain = await request(path + '/join', undefined, { name: 'Morgan', avatar: 'data:image/jpeg;base64,' + jpeg.toString('base64') }, 201);
+  const captain = await request(path + '/join', undefined, { name: 'Morgan', mascot: 'owl' }, 201);
   const guests = await Promise.all(['Jo', 'Val', 'Sam', 'Kit'].slice(0, playerCount - 1).map(name =>
     request(path + '/join', undefined, { name }, 201)));
-  return { ...room, path, captain: captain.key, guest: guests[0].key, jpeg, playerCount,
+  return { ...room, path, captain: captain.key, guest: guests[0].key, playerCount,
     state: (key = room.host) => request(path, key) };
 }
 
@@ -118,9 +117,7 @@ for (const [index, mode] of releasedGameIds.entries()) {
     assert.ok(reconnected.isCaptain);
     assert.equal(reconnected.player.id, lobby.captainId);
     assert.deepEqual(reconnected.night.standings, finished.night.standings);
-    const photo = await fetch(origin + reconnected.player.avatar, { headers: { 'x-game-key': room.guest } });
-    assert.equal(photo.status, 200);
-    assert.deepEqual(Buffer.from(await photo.arrayBuffer()), room.jpeg);
+    assert.equal(reconnected.player.avatar, '/mascots/owl.svg', 'the mascot stays for the night');
     await advance(room, key, next);
     let live = await room.state(room.guest);
     assert.equal(live.mode, mode);

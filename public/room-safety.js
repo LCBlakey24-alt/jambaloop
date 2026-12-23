@@ -1,5 +1,5 @@
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[character]);
-const reasons = {language:'Offensive language',image:'Inappropriate photo or drawing',bullying:'Bullying or harassment','personal-info':'Personal information',other:'Something else'};
+const reasons = {language:'Offensive language',image:'Inappropriate drawing',bullying:'Bullying or harassment','personal-info':'Personal information',other:'Something else'};
 
 function reportContext(report) {
   const game = Number.isSafeInteger(report?.game) && report.game > 0 ? `Game ${report.game}` : 'Earlier report';
@@ -79,7 +79,7 @@ export function openRoomSafety({api, onChange = () => {}}) {
       ...(details.targets?.drawing ? [['drawing','The current drawing']] : []),
       ...(details.targets?.customQuiz ? [['custom-quiz','The custom quiz']] : [])];
     const reports = safety.canManage && Array.isArray(safety.reports) ? safety.reports : [];
-    content.innerHTML = `<p>Reports go to this room’s TV host and captain. They can remove a photo or clear the game’s content. Reports are not sent to an outside moderation team.</p>
+    content.innerHTML = `<p>Reports go to this room’s TV host and captain. They can remove a player or clear the game’s content. Reports are not sent to an outside moderation team.</p>
       <p class="safety-problem">Something not working, like a frozen screen or a game that won’t start? <button type="button" class="safety-link-button" data-action="report-problem">Report a problem</button></p>
       <p class="safety-message" role="status">${escape(message || (ownReports ? 'Your report has been shared with the room controllers.' : ''))}</p>
       <form class="safety-report-form"><label>What would you like to report?<select name="target">${options.map(([value,label]) => `<option value="${escape(value)}">${escape(label)}</option>`).join('')}</select></label>
@@ -89,7 +89,7 @@ export function openRoomSafety({api, onChange = () => {}}) {
         const player = players.find(item => item.id === report.playerId);
         const target = report.target === 'player' ? player?.name ?? 'A player who has left' : report.target === 'drawing' ? 'Reported drawing' : report.target === 'custom-quiz' ? 'Reported custom quiz' : 'Reported game content';
         const context = reportContext(report) + (report.game !== details.game ? ` · Earlier game; current game: ${details.game}` : '');
-        return `<li><strong>${escape(target)}</strong><p class="safety-small" data-report-context>${escape(context)}</p><p>${escape(reasons[report.reason] ?? 'Something else')}</p><div class="safety-actions" data-report-id="${escape(report.id)}">${report.target === 'player' && player?.hasPhoto ? '<button type="button" class="safety-button" data-safety-action="remove-photo">Remove current photo</button>' : ''}${report.target === 'player' && player ? '<button type="button" class="safety-button" data-safety-action="remove-player">Remove player and reset</button>' : ''}<button type="button" class="safety-button" data-safety-action="clear-game">Clear current game</button><button type="button" class="safety-button" data-safety-action="dismiss">Dismiss report</button></div></li>`;
+        return `<li><strong>${escape(target)}</strong><p class="safety-small" data-report-context>${escape(context)}</p><p>${escape(reasons[report.reason] ?? 'Something else')}</p><div class="safety-actions" data-report-id="${escape(report.id)}">${report.target === 'player' && player ? '<button type="button" class="safety-button" data-safety-action="remove-player">Remove player and reset</button>' : ''}<button type="button" class="safety-button" data-safety-action="clear-game">Clear current game</button><button type="button" class="safety-button" data-safety-action="dismiss">Dismiss report</button></div></li>`;
       }).join('')}</ul>` : '<p>No open reports in this room.</p>'}<p class="safety-small">Clearing the current game or removing a player ends the game now running and clears the current Game Night’s scores, lineup and recap. Everyone else returns to a family lobby.</p></section>` : ''}
       <p class="safety-error" role="alert"></p><nav class="safety-links" aria-label="Help and privacy"><a href="/support.html">Help and support</a><a href="/privacy.html">Privacy</a><a href="/terms">Terms</a></nav>`;
   }
@@ -152,13 +152,13 @@ export function openRoomSafety({api, onChange = () => {}}) {
         const report = details.contentSafety?.reports?.find(item => item.id === reportId);
         const context = `Report context: ${reportContext(report)}. `;
         const accepted = await confirmChoice({title:action === 'remove-player' ? 'Remove this player and reset?' : 'Clear the current game?',
-          explanation:context + (action === 'remove-player' ? `This removes the player and their photo, ends current game ${game}, and clears the current Game Night’s scores, lineup and recap. Other players return to a family lobby. The removed player could join again using the room code.` : `This ends current game ${game} and clears its submitted answers, drawing, custom quiz, and the current Game Night’s scores, lineup and recap. Players stay together in a family lobby; their photos are kept.`),
+          explanation:context + (action === 'remove-player' ? `This removes the player, ends current game ${game}, and clears the current Game Night’s scores, lineup and recap. Other players return to a family lobby. The removed player could join again using the room code.` : `This ends current game ${game} and clears its submitted answers, drawing, custom quiz, and the current Game Night’s scores, lineup and recap. Players stay together in a family lobby.`),
           accept:action === 'remove-player' ? 'Remove player and reset' : 'Clear current game and reset',cancel:'Keep playing'});
         if (!accepted || !dialog.open) return;
       }
       await api('/content-resolve', {game,reportId,action});
       await onChange();
-      await load(action === 'remove-photo' ? 'The player’s photo was removed.' : action === 'dismiss' ? 'Report dismissed.' : 'Game content cleared. The room is back in a family lobby.');
+      await load(action === 'dismiss' ? 'Report dismissed.' : 'Game content cleared. The room is back in a family lobby.');
     } catch (error) { showError(error); }
     finally { if (button.isConnected) button.disabled = false; }
   });

@@ -35,7 +35,7 @@ test('final standings on a phone let the name shrink so the score stays inside t
 });
 
 test('join and settings controls on a phone are at least 44px tall', () => {
-  for (const pattern of [/join-photo-option summary/, /join-scan-button/, /join-room-submit/, /photo-privacy a/, /#configure-form select/]) {
+  for (const pattern of [/join-scan-button/, /join-room-submit/, /join-privacy a/, /#configure-form select/]) {
     const rules = rulesWith('public/phone-simple.css', pattern, 'min-height');
     assert.ok(rules.some(rule => px(declaration(rule, 'min-height')) >= 44), `${pattern} is thumb-sized`);
   }

@@ -118,7 +118,7 @@ try {
   await tv.locator('.players .computer-tag').nth(1).waitFor();
   // Each bot's card on the TV carries its own Remove button.
   assert.equal(await tv.locator('.players [data-action="computer-remove"]').count(), 2, 'each bot card has Remove on the TV');
-  assert.equal(await tv.locator('.players img.computer-avatar').count(), 2, 'the TV shows two robot faces');
+  assert.equal(await tv.locator('.players li:has(.computer-level) img.player-avatar').count(), 2, 'the TV shows two computer players with mascots');
   assert.match(await tv.locator('.players .computer-tag').first().innerText(), /Computer/);
   await noSideScroll(tv, 'TV lobby');
   // People and computer players are counted apart, and the TV says in words that bots never earn stars.
@@ -136,7 +136,7 @@ try {
     return { text: button.textContent.trim(), ok: box.width >= 44 && box.height >= 44 && box.right <= innerWidth + 1 && box.left >= -1 };
   }));
   assert.ok(sizes.length >= 2 && sizes.every(entry => entry.ok), 'phone computer buttons fit at 320px: ' + JSON.stringify(sizes));
-  assert.equal(await phone.locator('.computer-players-list img.computer-avatar').count(), 2);
+  assert.equal(await phone.locator('.computer-players-list img.player-avatar').count(), 2);
   await noSideScroll(phone, '320px captain lobby');
   await phone.locator('.computer-players').scrollIntoViewIfNeeded();
   await phone.screenshot({ path: `${output}/computer-players-phone-lobby-320.png`, animations: 'disabled' });
@@ -318,7 +318,7 @@ try {
   await until(async () => (await api(path, host)).phase === 'question', 'the So Close question');
   const board = await until(async () => { const state = await api(path, host); return (state.liveGuesses?.rows ?? []).filter(row => botIds.has(row.id) && row.locked).length === 2 && state; }, 'both bots to lock in a guess', 30_000);
   assert.equal((await api(path, ada)).liveGuesses, undefined, 'Ada\'s phone gets no live guesses');
-  await tv.locator('[data-live-guesses] img.computer-avatar').first().waitFor({ timeout: 10_000 });
+  await tv.locator('[data-live-guesses] img.player-avatar').first().waitFor({ timeout: 10_000 });
   await noSideScroll(tv, 'TV So Close live board');
   await tv.screenshot({ path: `${output}/computer-players-tv-soclose-live.png`, animations: 'disabled' });
   assert.ok(board.liveGuesses.rows.every(row => Number.isSafeInteger(row.value)));

@@ -59,23 +59,24 @@ test('join screen collects only a room code and nickname as required fields', as
   assert.match(section, /id="join-room-code"/);
   assert.match(section, /pattern="\[0-9\]\{6\}"/);
   assert.match(section, /id="join-player-name"/);
-  assert.match(section, /<details class="join-photo-option"/);
+  assert.match(section, /\$\{mascotPicker\(\)\}/, 'a mascot is picked on the same screen');
+  assert.doesNotMatch(section, /type="file"|capture=/, 'no photo can be added');
   // The camera scanner is an extra way to fill in the code, never a requirement.
   assert.match(section, /data-action="scan-start"/);
-  assert.match(section, /canScan\(\) \?/, 'the scan button only appears where a camera can be used');
+  assert.match(section, /canScan\(\) && !roomCode \?/, 'the scan button only appears where a camera can be used and the room is not known yet');
   assert.match(app, /if \(!code\) \{ status\.textContent = 'That is not a Jambaloop room code/, 'anything that is not a room code is ignored');
   assert.match(section, /class="button primary join-room-submit" type="submit"/);
   assert.match(app, /document\.addEventListener\('paste', event =>/);
 });
 
-test('a player’s selfie follows them: the roster gives every view a face for a name or an id', async () => {
+test('a player’s mascot follows them: the roster gives every view a face for a name or an id', async () => {
   const { face, setRoster } = await import('../public/player-face.js');
-  setRoster([{ id: 'p1', name: 'Maya', avatar: '/api/rooms/123456/avatar/p1' }, { id: 'p2', name: 'Bo' }]);
+  setRoster([{ id: 'p1', name: 'Maya', avatar: '/mascots/fox.svg' }, { id: 'p2', name: 'Bo' }]);
   // Known by name only, by id only, or already carrying an avatar.
-  assert.match(face('Maya'), /data-room-avatar="\/api\/rooms\/123456\/avatar\/p1"/);
+  assert.match(face('Maya'), /data-room-avatar="\/mascots\/fox\.svg"/);
   assert.match(face({ id: 'p1' }), /data-room-avatar=/);
   assert.match(face({ name: 'Zed', avatar: '/x' }), /data-room-avatar="\/x"/);
-  // No selfie: the initial, never a broken image.
+  // No mascot: the initial, never a broken image.
   assert.doesNotMatch(face('Bo'), /data-room-avatar/);
   assert.match(face('Bo'), />B<\/span>$/);
   assert.match(face('Stranger'), />S<\/span>$/);

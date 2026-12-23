@@ -58,7 +58,7 @@ test('targets must exist and report actions use the stored target rather than ca
   assert.equal(submitContentReport(current, 'private-player-key', {...report, game: 2}).status, 409);
   const {reportId} = submitContentReport(current, 'private-player-key', report);
   let applied;
-  const action = {game: 1, reportId, action: 'remove-photo', playerId: 'captain-id'};
+  const action = {game: 1, reportId, action: 'remove-player', playerId: 'captain-id'};
   assert.equal(resolveContentReport(current, 'private-player-key', action, data => {applied = data; return true;}).status, 403);
   assert.equal(applied, undefined);
   assert.equal(resolveContentReport(current, 'private-captain-key', action, data => {applied = data; return true;}).status, 204);
@@ -71,7 +71,7 @@ test('targets must exist and report actions use the stored target rather than ca
 test('a failed removal leaves its report open and dismissing does not call a removal callback', () => {
   const current = room();
   const {reportId} = submitContentReport(current, 'private-player-key', report);
-  const action = {game: 1, reportId, action: 'remove-photo'};
+  const action = {game: 1, reportId, action: 'remove-player'};
   assert.equal(resolveContentReport(current, 'private-host-key', action, () => false).status, 409);
   assert.equal(publicContentSafety(current, 'private-host-key').openReports, 1);
   assert.equal(resolveContentReport(current, 'private-host-key', {...action, action: 'dismiss'}, () => assert.fail()).status, 204);

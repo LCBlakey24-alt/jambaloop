@@ -1,5 +1,7 @@
 # Computer players, phases 1, 2 and 3: build record
 
+**Update, 23 December 2026:** the single robot face (`public/computer-player.svg`) is gone. Computer players now take free mascots like everyone else and are told apart by their "Computer · Level" label.
+
 **13 December 2026 · owner approved the build the same day · branch `claude/computer-players` only**
 
 ## Status

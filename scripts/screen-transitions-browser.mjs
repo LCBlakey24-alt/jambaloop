@@ -57,7 +57,7 @@ async function screen(room, key, host, viewport = host ? {width:1280,height:720}
       const element = event.target;
       const entry = {name:event.animationName, id:element.id, cycle:element.dataset.screenCycle,
         classes:String(element.className), phase:element.closest('.game')?.dataset.phase,
-        card:element.dataset.bankCard, question:element.dataset.questionId};
+        card:element.dataset.bankCard, question:element.closest('[data-question-id]')?.dataset.questionId};
       window.__screenAnimationEvents.push({...entry, elapsed:event.elapsedTime});
       // A same-cycle DOM replacement continues from a negative delay; it is
       // still one entrance, not a new animation from the beginning.
@@ -84,7 +84,7 @@ async function screen(room, key, host, viewport = host ? {width:1280,height:720}
         const animation = getComputedStyle(element).animationName;
         if (!animation.startsWith('screen-')) continue;
         window.__screenMarks.push({animation, classes:String(element.className),
-          cycle:element.dataset.screenCycle, question:element.dataset.questionId});
+          cycle:element.dataset.screenCycle, question:element.closest('[data-question-id]')?.dataset.questionId});
         if (window.__pauseEntrance && element.matches(window.__pauseEntrance)) holdAtMidpoint(element);
       }
       const click = window.__clickDuringEntrance;
@@ -120,7 +120,7 @@ async function arrived(page, phase, selectorClass) {
     entry.phase === phase && entry.classes.includes(selectorClass)), {phase, selectorClass}, {timeout:15000});
 }
 async function noCanvasMotion(page) {
-  assert.equal(await page.locator('[data-screen-enter] canvas, canvas[data-screen-enter], #board-stage[data-screen-enter], .race-track-wrap[data-screen-enter]').count(), 0,
+  assert.equal(await page.locator('[data-screen-enter] canvas, canvas[data-screen-enter], #board-stage[data-screen-enter], .dash-lanes[data-screen-enter], .dash-near[data-screen-enter]').count(), 0,
     'No new entrance transforms a canvas or one of its parents');
 }
 async function closeScreens(...pages) {
@@ -244,7 +244,7 @@ try {
   await closeScreens(bankTv, ...bankPhones);
   console.log('PASS: a new Bank card enters on TV and phone without keeping an old card');
 
-  // Symbol Dash: each phone's next symbols enter by themselves, while the live TV canvas stays owned by the renderer.
+  // Symbol Dash: each phone's next symbols enter by themselves, while the live lanes on the TV stay as they are.
   const race = await room('quizrace', ['Ada', 'Bo'], {raceLength:'long', raceQuestionSeconds:0});
   await keepTestSeatsOnline(site, race.code, [race.players[1]], streams.signal);
   const raceTv = await screen(race, race.host, true);
@@ -252,9 +252,10 @@ try {
   await racer.locator('.game[data-phase="lobby"]').waitFor();
   await race.advance();
   await racer.locator('.race-question[data-question-id]').waitFor({timeout:20000});
-  await raceTv.locator('.race-track-wrap canvas').waitFor({timeout:30000});
-  await raceTv.evaluate(() => { window.__keptRaceCanvas = document.querySelector('.race-track-wrap canvas'); });
-  await arrived(racer, 'race', 'race-question');
+  await raceTv.locator('.dash-lanes').waitFor({timeout:30000});
+  await raceTv.evaluate(() => { window.__keptLanes = document.querySelector('.dash-lanes'); });
+  await arrived(racer, 'race', 'race-symbol-target');
+  await arrived(racer, 'race', 'race-symbol-grid');
   const firstQuestion = await racer.locator('.race-question').getAttribute('data-question-id');
   await clearEntries(racer);
   await racer.locator('[data-action="race-pass"]').click();
@@ -262,19 +263,19 @@ try {
     const question = document.querySelector('.race-question');
     return question && question.dataset.questionId !== first;
   }, firstQuestion, {timeout:15000});
-  // A software-rendered 3D TV plus phone can consume the short paint window on
+  // A busy TV plus phone can consume the short paint window on
   // CI. Check that the actual next question received the real CSS entrance;
   // the earlier cases separately verify animation frames and mid-motion input.
   await racer.waitForFunction(first => window.__screenMarks.some(entry =>
-    entry.animation === 'screen-content-in' && entry.classes.includes('race-question') && entry.question !== first), firstQuestion);
+    entry.animation === 'screen-content-in' && entry.classes.includes('race-symbol-grid') && entry.question !== first), firstQuestion);
   assert.equal(await racer.locator('.race-question').count(), 1, 'No old phone question is retained');
-  assert.equal(await raceTv.evaluate(() => document.querySelector('.race-track-wrap canvas') === window.__keptRaceCanvas), true,
-    'Phone question transitions preserve the live TV canvas');
+  assert.equal(await raceTv.evaluate(() => document.querySelector('.dash-lanes') === window.__keptLanes), true,
+    'Phone question transitions preserve the live TV lanes');
   await noCanvasMotion(raceTv);
   await noCanvasMotion(racer);
   await racer.screenshot({path:'browser-screenshots/transitions-quizrace-next-question.png'});
   await closeScreens(raceTv, racer);
-  console.log('PASS: private race symbols enter independently and the live TV canvas is preserved');
+  console.log('PASS: private race symbols enter independently and the live TV lanes are preserved');
   assert.deepEqual(errors, [], 'No browser runtime errors');
 } finally {
   streams.abort();

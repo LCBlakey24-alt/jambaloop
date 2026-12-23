@@ -58,8 +58,9 @@ function gameTargets(root, state, {host = false} = {}) {
     ? '.bank-finale-heading, .bank-personal-finish'
     : '.bank-card, .bank-headline, .bank-phone-cardline > div');
   if (state.cardTable) return find(state.phase === 'finished' ? '.ct-finale-title' : '.ct-stage-heading');
+  // The symbol and the grid, not the wrapper round them: a phone lays that out with display:contents, so it cannot move.
   if (state.mode === 'quizrace' && state.race) return host ? []
-    : find('.race-question, .race-phone-intro, .race-phone-finish > h1, .race-personal-finish');
+    : find('.race-question > .race-symbol-target, .race-question > .race-symbol-grid, .race-phone-intro, .race-phone-finish > h1, .race-personal-finish');
   if (state.mode === 'potato' && state.phase === 'party-potato') return find(host
     ? '.potato-circle-stage > .eyebrow'
     : state.party?.holding ? '.potato-question' : '.potato-panel > h1, .party-holder');

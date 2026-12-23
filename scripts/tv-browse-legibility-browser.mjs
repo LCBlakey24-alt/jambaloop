@@ -188,6 +188,8 @@ for (const [width, height] of sizes) {
     await next.click();
   }
   assert.deepEqual([...tiled].sort(), [...expectedModes].sort(), 'the pages of tiles hold every game once');
+  // And back to the first page, by Previous.
+  while (await page.locator('#mode-pager [data-direction="-1"]:enabled').count()) await page.locator('#mode-pager [data-direction="-1"]').click();
   await page.locator('#mode-list .game-tile').first().click();
   await page.locator('#game-preview:not([hidden])').waitFor();
   await check(page, 'home game details', width, height, { root: 'body', noScroll: true, controls: ['#game-preview .preview-actions [data-action="party"]', '#game-preview [data-action="close-preview"]', '#game-preview [data-action="narrator-toggle"]'] });

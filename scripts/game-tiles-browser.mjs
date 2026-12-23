@@ -124,7 +124,8 @@ try {
       // Nothing on the page may cover or cut a tile either.
       const covered = await page.evaluate(() => [...document.querySelectorAll('.game-tile')].filter(tile => {
         const box = tile.getBoundingClientRect();
-        return !(box.width > 0) || [[box.left + box.width / 2, box.bottom - 4], [box.left + box.width / 2, box.top + 4]].some(([x, y]) => !tile.contains(document.elementFromPoint(x, y)));
+        const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+        return !(box.width > 0) || [[x, box.top + 4], [x, box.bottom - 4], [box.left + 4, y], [box.right - 4, y]].some(([x, y]) => !tile.contains(document.elementFromPoint(x, y)));
       }).map(tile => tile.dataset.mode));
       assert.deepEqual(covered, [], `whole tiles on screen: ${name}, page ${number}`);
       if (name.startsWith('TV')) assert.ok(await page.evaluate(() => [...document.querySelectorAll('.tile-release-status,.page-turn,.mode-pagination output')].filter(line => line.getClientRects().length).every(line => parseFloat(getComputedStyle(line).fontSize) >= Math.min(16, innerHeight * .022))), 'the small lines are readable: ' + name);

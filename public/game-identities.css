@@ -190,8 +190,8 @@ body .game[data-mode="dice"] { background:repeating-conic-gradient(from -90deg a
   background:var(--id-cover) center top / auto min(62cqmin,116%) no-repeat;
 }
 .tile-wordmark {
-  display:grid; justify-items:center; margin:0 0 2.5cqmin;
-  font:var(--id-weight) calc(var(--id-lettering) * 1cqmin)/1 var(--id-display),var(--head),sans-serif;
+  display:grid; justify-items:center; margin:0 0 3.5cqmin;
+  font:var(--id-weight) calc(var(--id-lettering) * 1cqmin)/1 var(--id-display),'House Sans',sans-serif;
   text-transform:var(--id-case); letter-spacing:0; white-space:nowrap;
 }
 .tile-wordmark > span { display:block; }

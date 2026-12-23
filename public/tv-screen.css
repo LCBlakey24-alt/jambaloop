@@ -73,7 +73,7 @@ html.tv-screen :focus-visible { outline: 4px solid #ffd34d !important; outline-o
 @media (min-width:901px) and (min-height:501px) {
   html.tv-screen body .home-shell .mode-list {
     --tile-gap:clamp(8px,1.1vh,14px);
-    --tile-edge:min(calc((100dvh - var(--tv-tiles-above) - var(--tile-gap))/2),calc((100vw - 4 * var(--tv-floor) - 5 * var(--tile-gap) - 8px)/6),300px) !important;
+    --tile-edge:min(calc((100dvh - var(--tv-tiles-above) - var(--tile-gap))/2),calc((min(1760px,100vw - 4 * var(--tv-floor)) - 5 * var(--tile-gap) - 8px)/6),300px) !important;
     grid-template-columns:repeat(6,minmax(0,var(--tile-edge))) !important;
     grid-template-rows:none !important; grid-auto-rows:var(--tile-edge); gap:var(--tile-gap) !important;
   }

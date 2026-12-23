@@ -63,6 +63,12 @@ try{
       const badge = screen.locator(`.game[data-mode="${mode}"] .screen-mode-icon`);
       assert.equal(await screen.locator(`.game[data-mode="${mode}"] .scene-backdrop`).getAttribute('data-motif'), modeStyle(mode).motif,
         'browsing updates the background on both the TV and phones');
+      // Marble Race once took the typeface off every name on the shelf while it was browsed (23 December 2026).
+      const faces = await screen.locator('.carousel-card:not([aria-hidden="true"]) .tile-wordmark').evaluateAll(names => names.map(name => {
+        const style = getComputedStyle(name), art = name.parentElement.getBoundingClientRect();
+        return style.fontFamily.includes(style.getPropertyValue('--id-display').replace(/['"]/g, '').trim()) && parseFloat(style.fontSize) > 9 && art.width > 0;
+      }));
+      assert.ok(faces.length && faces.every(Boolean), 'every tile keeps its own typeface while ' + mode + ' is browsed');
       const art = await badge.evaluate(el => getComputedStyle(el,'::after').backgroundImage);
       assert.ok(art.includes('/covers/'+mode+'.svg'), 'room header follows the browsed poster on every screen');
     }

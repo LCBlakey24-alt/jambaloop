@@ -18,7 +18,7 @@ const call = async (path, key, body) => {
   return response.status === 204 ? undefined : response.json();
 };
 
-test('the knockout ladder shows lives to the TV only, and who fell only after the reveal', async () => {
+test('Knockout: hearts first on the TV only, then who picked what; phones hear about themselves alone', async () => {
   const quiz = { title: 'Ladder', questions: Array.from({ length: 4 }, (_, i) => ({ type: 'boolean', prompt: 'Ladder ' + i, correct: 0 })) };
   const { code, host } = await call('', undefined, { mode: 'knockout', category: 'mixed', count: 4, seconds: 0, customQuiz: quiz });
   const path = '/' + code;
@@ -29,20 +29,28 @@ test('the knockout ladder shows lives to the TV only, and who fell only after th
   for (let round = 0; round < 3; round++) {
     for (const [player, option] of [[ada, 0], [bo, 1]]) { const s = await state(player.key); await call(path + '/answer', player.key, { game: s.game, index: s.index, option }); }
     const question = await state(host);
-    assert.ok(question.knockout.survivors.every(row => !row.lost && !row.outNow), 'nothing is marked before the reveal');
-    assert.ok(!/option|selection|won|elapsed|points|key/.test(JSON.stringify(question.knockout)), 'no answers, results or keys');
-    assert.equal((await state(ada.key)).knockout, undefined, 'phones never get the ladder');
+    assert.deepEqual([question.hearts, question.picks], [undefined, undefined], 'nothing is shown while the question is open');
     await advance();
-    const reveal = await state(host);
-    const boRow = [...reveal.knockout.survivors, ...reveal.knockout.out].find(row => row.name === 'Bo');
-    assert.equal(boRow.lost, true, `round ${round + 1}: Bo lost a heart`);
-    assert.equal(boRow.lives, 2 - round);
+    const hearts = await state(host);
+    assert.equal(hearts.phase, 'hearts');
+    assert.deepEqual(hearts.hearts.players.map(row => [row.name, row.lives, row.lost, row.outNow]),
+      [['Ada', 3, undefined, undefined], ['Bo', 2 - round, true, round === 2 ? true : undefined]], `round ${round + 1}: Bo lost a heart`);
+    assert.ok(!/option|selection|correct|won|elapsed|points|key/.test(JSON.stringify(hearts.hearts)), 'no answers, results or keys');
+    // The right answer and everyone's picks stay on the server until the hearts have been seen.
+    assert.deepEqual([hearts.picks, hearts.question?.correct, hearts.answer], [undefined, undefined, undefined]);
+    for (const player of [ada, bo]) {
+      const phone = await state(player.key);
+      assert.deepEqual([phone.phase, phone.hearts, phone.picks, phone.question?.correct, phone.answerCorrect], ['hearts', undefined, undefined, undefined, undefined], 'a phone sees its own hearts only');
+    }
     assert.equal((await state(bo.key)).lostLife, true, 'Bo’s own phone knows');
     assert.equal((await state(ada.key)).lostLife, undefined, 'Ada’s phone does not hear about Bo');
-    if (round === 2) {
-      assert.deepEqual(reveal.knockout.out.map(row => [row.name, row.outNow]), [['Bo', true]]);
-      assert.equal((await state(bo.key)).knockedOut, true);
-    } else await advance();
+    if (round === 2) assert.equal((await state(bo.key)).knockedOut, true);
+    await advance();
+    const reveal = await state(host);
+    assert.equal(reveal.phase, 'reveal');
+    assert.deepEqual(reveal.picks.map(pick => pick.people.map(row => row.name)), [['Ada'], ['Bo']], 'the TV stands everyone on their answer');
+    assert.equal((await state(ada.key)).picks, undefined, 'phones are never told what anyone else picked');
+    if (round < 2) await advance();
   }
 });
 
@@ -87,6 +95,8 @@ test('Knockout runs six levels and never stops at a tie', async () => {
       // free miss, 5 December 2026); Ada and Bo are always right.
       await room.answer(0, 0); await room.answer(1, 0); if (index < 3) await room.answer(2, 1);
       await room.advance();
+      assert.equal((await room.state()).phase, 'hearts');
+      await room.advance();
       const revealed = await room.state();
       assert.equal(revealed.lastTurn, false, 'two players standing: never the last turn');
       assert.equal(revealed.remaining, index < 2 ? 3 : 2);
@@ -102,15 +112,14 @@ test('Knockout runs six levels and never stops at a tie', async () => {
     // Nobody guesses: nobody is out and the decider is played again.
     await room.advance();
     const blank = await room.state();
-    assert.equal(blank.remaining, 2);
-    assert.equal(blank.knockoutNote, 'noguess');
-    await room.advance();
+    assert.deepEqual([blank.phase, blank.remaining, blank.knockoutNote], ['hearts', 2, 'noguess']);
+    await room.advance(); await room.advance();
     const again = await room.state();
     assert.equal(again.decider, true);
     assert.notEqual(again.question.prompt, decider.question.prompt);
     // Both guess; the closer one wins outright, whatever hearts they had.
     await room.answer(0, 1); await room.answer(1, 1e9);
-    await room.advance();
+    await room.advance(); await room.advance();
     const settled = await room.state();
     assert.equal(settled.remaining, 1);
     assert.equal(settled.lastTurn, true);
@@ -132,12 +141,12 @@ test('Knockout draws harder questions each level and spares the last players sta
     assert.equal(first.level, 1);
     assert.ok(['choice', 'boolean'].includes(first.question.type));
     // Nobody ever answers: hearts drop together, and the last heart is spared.
-    for (let i = 0; i < 4; i++) { await room.advance(); if ((await room.state()).phase === 'reveal') await room.advance(); }
+    for (let i = 0; i < 4; i++) { await room.advance(); while (['hearts', 'reveal'].includes((await room.state()).phase)) await room.advance(); }
     const later = await room.state();
     assert.equal(later.phase, 'question', 'the game is still going');
     assert.equal(later.remaining, 3, 'a question that would knock everyone out knocks out nobody');
     // One player alone gets question one right while two others are wrong three times: a first-round win needs all others out.
-    assert.equal(reactionForKnockout({ mode: 'knockout', phase: 'reveal', quickWin: true, lockIns: [] }), 'firstround');
+    assert.equal(reactionForKnockout({ mode: 'knockout', phase: 'hearts', quickWin: true, hearts: { outNowCount: 2 } }), 'firstround');
     assert.equal(reactionForKnockout({ mode: 'knockout', phase: 'question', index: 59, total: 60, lockIns: [] }), undefined, 'no "final question" call in Knockout');
   } finally { room.server.kill(); }
 });

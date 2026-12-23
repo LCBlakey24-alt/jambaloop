@@ -6,63 +6,57 @@ import { once } from 'node:events';
 import { get } from 'node:http';
 import { setTimeout as pause } from 'node:timers/promises';
 import { test } from 'node:test';
+import { mascotOf } from '../public/mascots.js';
 import { decodeRoom, encodeRoom, keepRoom, openKept, sealingKey } from '../room-handover.js';
 
 const secret = 'test-room-seal-key-0123456789';
-const selfie = 'data:image/jpeg;base64,' + 'A'.repeat(4000);
-// A tiny real JPEG shape: start and end markers around some bytes, as the server checks.
-const jpegBytes = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(3000, 7), Buffer.from([0xff, 0xd9])]);
-const jpeg = 'data:image/jpeg;base64,' + jpegBytes.toString('base64');
+const mascot = '/mascots/fox.svg';
 
-test('a room copy brings back Maps, Sets, shared and circular parts, undefined and selfies exactly', () => {
-  const player = { id: 'p1', name: 'Ada', score: 3, avatar: selfie, team: undefined };
+test('a room copy brings back Maps, Sets, shared and circular parts, undefined and mascots exactly', () => {
+  const player = { id: 'p1', name: 'Ada', score: 3, avatar: mascot, team: undefined };
   const room = { code: '123456', host: 'h', players: new Map([['k1', player]]), seen: new Set(['q1', 'q2']), ends: 0,
     answers: new Map([['k1', { option: [2, 0, 1], elapsed: 1200 }]]), clients: new Map([[{}, 'h']]), deadline: setTimeout(() => {}, 1),
     lastSeen: new Map([['k1', 1]]), list: [undefined, NaN, Infinity, -0], when: new Date(5) };
   room.party = { owner: player, roles: new Map([['k1', 'oracle']]), back: room };
-  room.wayOut = [{ id: 'p1', avatar: selfie }];
-  room.avatars = new Map([['p1', jpegBytes]]);
+  room.wayOut = [{ id: 'p1', avatar: mascot }];
   clearTimeout(room.deadline);
-  const { data, images, skipped } = encodeRoom(room);
+  const { data, skipped } = encodeRoom(room);
   assert.deepEqual(skipped, [], 'nothing but timers and connections is left out');
-  assert.equal(images.length, 2, 'one copy of each selfie, however often it appears');
-  assert.ok(!JSON.stringify(data).includes('AAAA'), 'selfies travel separately');
-  const back = decodeRoom(JSON.parse(JSON.stringify(data)), images);
+  const back = decodeRoom(JSON.parse(JSON.stringify(data)));
   assert.equal(back.clients, undefined);
   assert.equal(back.deadline, undefined);
   assert.ok(back.players instanceof Map && back.seen instanceof Set);
   assert.equal(back.party.owner, back.players.get('k1'), 'shared parts stay shared');
   assert.equal(back.party.back, back, 'circular parts come back');
-  assert.equal(back.players.get('k1').avatar, selfie);
-  assert.equal(back.wayOut[0].avatar, selfie);
-  assert.ok(Buffer.isBuffer(back.avatars.get('p1')) && back.avatars.get('p1').equals(jpegBytes), 'selfie bytes come back');
+  assert.equal(back.players.get('k1').avatar, mascot);
+  assert.equal(back.wayOut[0].avatar, mascot);
   assert.ok('team' in back.players.get('k1') && back.players.get('k1').team === undefined);
   assert.deepEqual(back.list.slice(0, 3), [undefined, NaN, Infinity]);
   assert.equal(back.when.getTime(), 5);
   assert.deepEqual([...back.answers.get('k1').option], [2, 0, 1]);
   assert.equal(back.party.roles.get('k1'), 'oracle');
-  assert.equal(decodeRoom(data, []).players.get('k1').avatar, undefined, 'without its selfies the room still comes back');
+  // A copy sealed before photos were removed: its picture parts are dropped, and the rest still comes back.
+  const old = JSON.parse(JSON.stringify(data).replaceAll(JSON.stringify(mascot), '["i",0]'));
+  assert.equal(decodeRoom(old).players.get('k1').avatar, undefined);
+  assert.equal(decodeRoom(old).players.get('k1').name, 'Ada');
 });
 
 test('a copy only opens with the server key, unaltered, and while it is fresh', () => {
   const key = sealingKey(secret);
   assert.equal(sealingKey(''), undefined);
   assert.equal(sealingKey('short'), undefined);
-  const room = { code: '654321', host: 'host-key', players: new Map([['k1', { id: 'p1', role: 'vampire', avatar: selfie }]]), waiting: new Map() };
+  const room = { code: '654321', host: 'host-key', players: new Map([['k1', { id: 'p1', role: 'vampire', avatar: mascot }]]), waiting: new Map() };
   const kept = keepRoom(key, room, { now: 1000 });
   assert.ok(!kept.room.includes('vampire') && !kept.room.includes('host-key'), 'the TV cannot read it');
-  const opened = openKept(key, kept.room, kept.faces, { now: 2000 });
+  const opened = openKept(key, kept.room, { now: 2000 });
   assert.equal(opened.code, '654321');
   assert.equal(opened.host, 'host-key');
   assert.equal(opened.room.players.get('k1').role, 'vampire');
-  assert.equal(opened.room.players.get('k1').avatar, selfie);
-  assert.equal(keepRoom(key, room, { previousFaces: kept.digest }).faces, undefined, 'unchanged selfies are not sent again');
-  assert.throws(() => openKept(sealingKey('another-secret-entirely'), kept.room, kept.faces, { now: 2000 }), { status: 400 });
+  assert.equal(opened.room.players.get('k1').avatar, mascot);
+  assert.throws(() => openKept(sealingKey('another-secret-entirely'), kept.room, { now: 2000 }), { status: 400 });
   const altered = kept.room.slice(0, -4) + (kept.room.endsWith('AAAA') ? 'BBBB' : 'AAAA');
-  assert.throws(() => openKept(key, altered, kept.faces, { now: 2000 }), { status: 400 });
-  assert.throws(() => openKept(key, kept.room, kept.faces, { now: 1000 + 21 * 60 * 1000 }), { status: 410 });
-  const other = keepRoom(key, { ...room, code: '111111', players: new Map([['k1', { id: 'p1', avatar: selfie.replace('A', 'B') }]]) });
-  assert.equal(openKept(key, kept.room, other.faces, { now: 2000 }).room.players.get('k1').avatar, undefined, 'another room\'s selfies are not used');
+  assert.throws(() => openKept(key, altered, { now: 2000 }), { status: 400 });
+  assert.throws(() => openKept(key, kept.room, { now: 1000 + 21 * 60 * 1000 }), { status: 410 });
 });
 
 // ---- Real servers ----
@@ -124,12 +118,12 @@ async function until(check, what, timeout = 8000) {
   }
 }
 
-test('a quiz carries on after the server restarts: same question, answers, selfies and the clock', async t => {
+test('a quiz carries on after the server restarts: same question, answers, mascots and the clock', async t => {
   const first = await startServer();
   t.after(first.stop);
   let api = client(first.origin);
   const { body: { code, host } } = await api('', { body: { mode: 'classic', category: 'mixed', count: 5, seconds: 30 } });
-  const ada = (await api('/' + code + '/join', { body: { name: 'Ada', avatar: jpeg, seenQuestions: [] } })).body.key;
+  const ada = (await api('/' + code + '/join', { body: { name: 'Ada', mascot: 'fox', seenQuestions: [] } })).body.key;
   const bo = (await api('/' + code + '/join', { body: { name: 'Bo', seenQuestions: [] } })).body.key;
   const tv = openLive(first.origin, code, host);
   t.after(tv.close);
@@ -142,9 +136,9 @@ test('a quiz carries on after the server restarts: same question, answers, selfi
   assert.equal((await api('/' + code + '/answer', { key: ada, body: { option: 0, index: state.index, game: state.game } })).status, 204);
 
   // The TV asks for its copy, as the app does every few seconds; asking again unchanged costs nothing.
-  const kept = (await api('/' + code + '/keep?revision=&faces=', { key: host })).body;
-  assert.ok(kept.room && kept.faces && kept.digest);
-  assert.equal((await api('/' + code + '/keep?revision=' + kept.revision + '&faces=' + kept.digest, { key: host })).status, 204);
+  const kept = (await api('/' + code + '/keep?revision=', { key: host })).body;
+  assert.deepEqual(Object.keys(kept).sort(), ['code', 'revision', 'room']);
+  assert.equal((await api('/' + code + '/keep?revision=' + kept.revision, { key: host })).status, 204);
   assert.equal((await api('/' + code + '/keep', { key: ada })).status, 404, 'only the TV holds the copy');
 
   // Shutting down hands the TV a final copy down its stream and ends it.
@@ -162,20 +156,17 @@ test('a quiz carries on after the server restarts: same question, answers, selfi
   assert.equal(waiting.body.restoring, true);
   assert.equal((await api('/' + code, {})).status, 404, 'a stranger still sees no room');
 
-  assert.equal((await api('/restore', { key: ada, body: { room: final.room, faces: final.faces } })).status, 403, 'only the TV can bring it back');
-  const restored = await api('/restore', { key: host, body: { room: final.room, faces: final.faces } });
+  assert.equal((await api('/restore', { key: ada, body: { room: final.room } })).status, 403, 'only the TV can bring it back');
+  const restored = await api('/restore', { key: host, body: { room: final.room } });
   assert.equal(restored.status, 201, JSON.stringify(restored.body));
-  assert.equal((await api('/restore', { key: host, body: { room: final.room, faces: final.faces } })).body.restored, false, 'twice is harmless');
+  assert.equal((await api('/restore', { key: host, body: { room: final.room } })).body.restored, false, 'twice is harmless');
 
   const after = (await api('/' + code, { key: bo })).body;
   assert.equal(after.phase, 'question');
   assert.equal(after.index, before.index);
   assert.equal(after.answered, 1, "Ada's answer is still in");
   assert.ok(after.ends >= before.ends, 'the clock did not run while the room was away');
-  const face = after.roster.find(entry => entry.name === 'Ada').avatar;
-  const picture = await fetch(second.origin + face, { headers: { 'x-game-key': bo } });
-  assert.equal(picture.status, 200, 'selfie kept');
-  assert.ok(Buffer.from(await picture.arrayBuffer()).equals(jpegBytes));
+  assert.equal(after.roster.find(entry => entry.name === 'Ada').avatar, mascot, 'mascot kept');
   const hostView = (await api('/' + code, { key: host })).body;
   assert.ok(hostView.qr?.startsWith('data:image/png'), 'the join code is drawn again');
 
@@ -187,6 +178,34 @@ test('a quiz carries on after the server restarts: same question, answers, selfi
   assert.equal(revealed.answered, 2);
 });
 
+test('a room sealed while photos were still allowed comes back with mascots', async t => {
+  const first = await startServer();
+  t.after(first.stop);
+  let api = client(first.origin);
+  const { body: { code, host } } = await api('', { body: { mode: 'classic', category: 'mixed', count: 5, seconds: 30 } });
+  const ada = (await api('/' + code + '/join', { body: { name: 'Ada', seenQuestions: [] } })).body.key;
+  const bo = (await api('/' + code + '/join', { body: { name: 'Bo', mascot: 'owl', seenQuestions: [] } })).body.key;
+  const { room } = openKept(sealingKey(secret), (await api('/' + code + '/keep', { key: host })).body.room);
+  await first.stop();
+  // Ada's room as the older server kept it: a photo address, its bytes, and a copy in the last results.
+  const player = room.players.get(ada), photo = `/api/rooms/${code}/avatar/${player.id}`;
+  player.avatar = photo;
+  room.players.get(bo).avatar = undefined;
+  room.avatars = new Map([[player.id, 'bytes']]);
+  room.lastResults = [{ id: player.id, name: 'Ada', avatar: photo }, { id: 'left', name: 'Gone', avatar: '/api/rooms/1/avatar/left' }];
+  const second = await startServer();
+  t.after(second.stop);
+  api = client(second.origin);
+  assert.equal((await api('/restore', { key: host, body: { room: keepRoom(sealingKey(secret), room).room, faces: 'an old picture copy' } })).status, 201);
+  const { roster } = (await api('/' + code, { key: ada })).body;
+  assert.deepEqual(roster.map(entry => Boolean(mascotOf(entry.avatar))), [true, true]);
+  assert.notEqual(roster[0].avatar, roster[1].avatar);
+  const again = openKept(sealingKey(secret), (await api('/' + code + '/keep', { key: host })).body.room).room;
+  assert.equal(again.avatars, undefined);
+  assert.equal(again.lastResults[0].avatar, again.players.get(ada).avatar, 'every copy follows');
+  assert.equal(again.lastResults[1].avatar, undefined);
+});
+
 test('an expired sealed room is refused without exposing or recreating its private state', async t => {
   const first = await startServer();
   t.after(first.stop);
@@ -195,8 +214,8 @@ test('an expired sealed room is refused without exposing or recreating its priva
   const joined = await original('/' + code + '/join', { body: { name: 'Ada' } });
   const current = (await original('/' + code, { key: host })).body;
   await original('/' + code + '/advance', { key: host, body: { game: current.game, phase: current.phase, index: current.index, lobbyVersion: current.lobbyVersion } });
-  const kept = (await original('/' + code + '/keep?revision=&faces=', { key: host })).body;
-  const opened = openKept(sealingKey(secret), kept.room, kept.faces);
+  const kept = (await original('/' + code + '/keep?revision=', { key: host })).body;
+  const opened = openKept(sealingKey(secret), kept.room);
   assert.equal(opened.room.players.get(joined.body.key).name, 'Ada');
 
   // Seal a valid copy with a timestamp beyond the documented 20-minute restore window.
@@ -206,7 +225,7 @@ test('an expired sealed room is refused without exposing or recreating its priva
   const replacement = await startServer();
   t.after(replacement.stop);
   const restoredApi = client(replacement.origin);
-  const rejected = await restoredApi('/restore', { key: host, body: { room: expired.room, faces: expired.faces } });
+  const rejected = await restoredApi('/restore', { key: host, body: { room: expired.room } });
   assert.equal(rejected.status, 410);
   assert.match(rejected.body.error, /expired/i);
   assert.doesNotMatch(JSON.stringify(rejected.body), /vampire|oracle|warden|villager|Ada|host-key/i);
@@ -316,7 +335,7 @@ test('every game comes back mid-game on a new server, with nothing left out of i
     // room now, and compare the new server to the exact phase the TV held.
     const copy = await api('/' + code + '/keep', { key: host });
     assert.equal(copy.status, 200, mode);
-    const captured = openKept(sealingKey(secret), copy.body.room, copy.body.faces).room;
+    const captured = openKept(sealingKey(secret), copy.body.room).room;
     assert.notEqual(captured.phase, 'lobby', mode + ' captured during play');
     assert.equal(captured.game, playing.game, mode + ' captured in the same game');
     kept.push({ mode, code, host, phase: captured.phase, game: captured.game, copy: copy.body });
@@ -372,7 +391,7 @@ test('Showdown preserves its captains, round win and private phone seat across a
   const second = await startServer();
   t.after(second.stop);
   api = client(second.origin);
-  assert.equal((await api('/restore',{key:host,body:{room:copy.room,faces:copy.faces}})).status,201);
+  assert.equal((await api('/restore',{key:host,body:{room:copy.room}})).status,201);
   const restored = await snap(host);
   assert.deepEqual(restored.showdownRound,ended.showdownRound);
   assert.deepEqual(restored.teams,ended.teams);

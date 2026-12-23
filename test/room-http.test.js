@@ -4,11 +4,11 @@ import {once} from 'node:events';
 import {test} from 'node:test';
 import {makeQuestions} from '../questions.js';
 import {questionHistoryId} from '../public/question-history.js';
+import {isMascot} from '../public/mascots.js';
 import {requestBudget} from '../room-http.js';
 import {drawDebateScenario} from '../debate.js';
 import {debateScenarios} from '../debate-scenarios.js';
 
-const jpeg = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAACAAIDAREAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAAB//EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAVAQEBAAAAAAAAAAAAAAAAAAAGCP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AFAwQU//2Q==';
 const settings = {mode: 'classic', category: 'mixed', count: 5, seconds: 0};
 
 async function start(t, overrides = {}, clock = false) {
@@ -48,27 +48,34 @@ async function start(t, overrides = {}, clock = false) {
   };
 }
 
-test('photo reads require room membership and disguised non-images are rejected', async t => {
+test('a join takes a mascot by id; the room settles clashes and never keeps a picture', async t => {
   const {origin, post, room} = await start(t);
   const current = await room();
-  const other = await room();
-  const invalid = await post(current.path + '/join', {name: 'Fake Photo', avatar: 'data:image/jpeg;base64,QUJD', seenQuestions: []});
-  assert.equal(invalid.status, 400);
-  const joined = await post(current.path + '/join', {name: 'Real Photo', avatar: 'data:image/jpeg;base64,' + jpeg, seenQuestions: []});
-  assert.equal(joined.status, 201);
-  const {key} = await joined.json();
-  const {players: [{avatar}]} = await current.state();
-  for (const outsider of [undefined, other.host]) {
-    const response = await fetch(origin + avatar, {headers: outsider ? {'x-game-key': outsider} : undefined});
-    assert.equal(response.status, 403);
+  const join = async (name, extra = {}) => {
+    const response = await post(current.path + '/join', {name, seenQuestions: [], ...extra});
+    assert.equal(response.status, 201);
+    return response.json();
+  };
+  const taken = async () => (await fetch(origin + current.path + '/mascots')).json();
+  assert.deepEqual(await taken(), {taken: []});
+  assert.equal((await join('Ada', {mascot: 'lion'})).mascot, 'lion');
+  assert.equal((await join('Bo', {mascot: 'lion'})).mascot, 'robot', 'the next free one along');
+  assert.deepEqual(await taken(), {taken: ['lion', 'robot']}, 'ids only, never who has them');
+  // Anything that is not one of ours counts as no choice, and an old page's picture is not stored.
+  for (const [index, extra] of [{mascot: '../server'}, {mascot: ['fox']}, {mascot: 'constructor'}, {avatar: 'data:image/jpeg;base64,QUJD'}].entries()) {
+    assert.ok(isMascot((await join('Guest ' + index, extra)).mascot));
   }
-  for (const member of [current.host, key]) {
-    const response = await fetch(origin + avatar, {headers: {'x-game-key': member}});
-    assert.equal(response.status, 200);
-    assert.match(response.headers.get('content-type'), /^image\/jpeg/);
-    assert.equal(response.headers.get('cross-origin-resource-policy'), 'same-origin');
-    assert.deepEqual(Buffer.from(await response.arrayBuffer()), Buffer.from(jpeg, 'base64'));
+  const {players} = await current.state();
+  assert.equal(new Set(players.map(player => player.avatar)).size, players.length, 'everyone looks different');
+  for (const player of players) {
+    const picture = await fetch(origin + player.avatar);
+    assert.equal(picture.status, 200);
+    assert.match(picture.headers.get('content-type'), /^image\/svg/);
   }
+  // The same join sent twice (its reply was lost) keeps the same seat and mascot.
+  const attempt = {mascot: 'yeti', attempt: 'a'.repeat(32)};
+  const first = await join('Cy', attempt);
+  assert.deepEqual(await join('Cy', attempt), first);
 });
 
 test('nicknames reject controls and compare equivalent Unicode spellings', async t => {

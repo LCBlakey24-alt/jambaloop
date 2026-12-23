@@ -297,7 +297,7 @@ The fights arena on the Relic Riot TV ([build note](RELIC_RIOT_FIGHTS_BUILD_2026
 
 The 1440 px TV WebP is approximately 165 KiB. The 560 px handset derivative at `public/live-art/phone/gridgambit.webp` is approximately 21 KiB; it uses the same scenery without loading the TV image. Both are static, decorative backgrounds. Grid-specific rules in `public/live-art/trivia.css` keep questions on solid ink, preserve the existing fonts, leave the forced-colour UI intact and use six compact topic rows at widths of 480 px and below so topic words stay readable. No gameplay, audio, video or third-party artwork was changed.
 
-The computer player robot face (`public/computer-player.svg`, 13 December 2026) is original vector art drawn for Jambaloop, with no third-party source. It marks a computer player everywhere it appears ([build record](COMPUTER_PLAYERS_BUILD_2026-12-13.md)).
+The computer player robot face (`public/computer-player.svg`, 13 December 2026, replaced by the mascots below on 23 December 2026) was original vector art drawn for Jambaloop, with no third-party source ([build record](COMPUTER_PLAYERS_BUILD_2026-12-13.md)).
 
 ## Pinfall Party
 
@@ -376,3 +376,7 @@ Lagoon's sea-green ribbon, Apricot's glazed stripes and Onyx's cut diamonds and 
 ### Original instrumental beds for the four unvoiced games
 
 The 21 December drafts add `game-strike.mp3` (bowling-alley lounge), `game-offer.mp3` (soft mystery), `game-edge.mp3` (boardwalk arcade) and `game-slamdeck.mp3` (arena pulse, for private preview only while the mode is locked). They are original hand-arranged synthesized instrumentals from `scripts/render-house-audio.py`, with no sampled recordings, voice generation, paid credits or third-party assets. Source and seed are in the repository; recreate from the root with Python 3 and FFmpeg. The game keeps TV music under the existing opt-in Sound toggle and quiet playback mix. Phones, Marble Race, title stings, narrated guides and the Turnbuckle lock are unchanged.
+
+### Player mascots, 23 December 2026
+
+The 24 mascots in `public/mascots/` replace player photos. They are original vector artwork drawn by hand in code for Jambaloop: no image generator, stock art, font, photograph or third-party source was used, and none is based on an existing character or brand. Each is a flat SVG under 1.5 KB with a transparent background, a thick ink outline and no text or gradients. They are drawn to sit on a cream circle. The set is Fox, Frog, Octopus, Lion, Robot, Cat, Toast, Shark, Cactus, Rabbit, Alien, Bear, Penguin, Dragon, Unicorn, Parrot, Pineapple, Elephant, Hedgehog, Cloud, Owl, Moose, Panda and Yeti. Names and order are in `public/mascots.js`.

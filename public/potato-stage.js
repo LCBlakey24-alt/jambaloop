@@ -1,4 +1,4 @@
-// Hot Potato on the TV: everyone sits in a circle (their selfie, or an initial)
+// Hot Potato on the TV: everyone sits in a circle (their mascot, or an initial)
 // and a pulsing, ticking potato sits in front of whoever holds it. When the
 // holder answers correctly the server picks the next holder; the potato then
 // arcs across the circle to them. Presentation only: the server decides who

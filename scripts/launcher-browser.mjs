@@ -324,7 +324,8 @@ try {
       assert.equal(await page.locator('#dialog').evaluate(el=>el.open),true,'Player join should open as a dialog');
       assert.equal(await page.locator('#join-room-code').getAttribute('inputmode'),'numeric');
       assert.equal(await page.locator('#join-player-name').getAttribute('required'),'');
-      assert.equal(await page.locator('.join-photo-option').getAttribute('open'),null,'Photo upload must be optional and collapsed');
+      assert.equal(await page.locator('#join-form input[name="mascot"]:checked').count(),1,'A mascot is already chosen');
+      assert.equal(await page.locator('#join-form input[type="file"]').count(),0,'No photo can be added');
       const fit=await page.evaluate(()=>{
         const box=document.querySelector('#dialog').getBoundingClientRect();
         return {left:box.left,right:box.right,top:box.top,bottom:box.bottom};

@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 
 export const reportReasons = Object.freeze(['language', 'image', 'bullying', 'personal-info', 'other']);
 export const reportTargets = Object.freeze(['room', 'player', 'drawing', 'custom-quiz']);
-export const reportActions = Object.freeze(['dismiss', 'remove-photo', 'clear-game', 'remove-player']);
+export const reportActions = Object.freeze(['dismiss', 'clear-game', 'remove-player']);
 export const maxOpenReports = 20;
 const maxStoredReports = 40;
 const reportWindowMs = 5 * 60_000;
@@ -82,7 +82,7 @@ export function contentSafetyDetails(room, key) {
     game: room.game,
     contentSafety,
     players: [...room.players.values(), ...room.waiting.values()].map(player => ({
-      id: player.id, name: player.name, hasPhoto: Boolean(room.avatars?.has(player.id)),
+      id: player.id, name: player.name,
     })),
     targets: {drawing: room.mode === 'sketch' && Boolean(room.party?.strokes), customQuiz: Boolean(room.customQuiz)},
   };
@@ -126,7 +126,7 @@ export function resolveContentReport(room, key, data, applyAction, now = Date.no
   if (!reportActions.includes(data?.action)) return fail(400, 'Choose a report action.');
   const report = room.contentSafetyState?.reports.find(entry => entry.id === data.reportId && entry.resolvedAt === undefined);
   if (!report) return fail(409, 'This report has already been reviewed or is no longer available.');
-  if (['remove-photo', 'remove-player'].includes(data.action) && (report.target !== 'player' || !findPlayer(room, report.playerId))) {
+  if (data.action === 'remove-player' && (report.target !== 'player' || !findPlayer(room, report.playerId))) {
     return fail(409, 'This report does not identify a player who is still in the room.');
   }
   if (data.action !== 'dismiss') {

@@ -15,6 +15,7 @@ import { publicParty } from './party-games.js';
 import { canPass, usesTwists } from './public/quiz-twists.js';
 import { publicRaceState } from './quiz-race.js';
 import { roomTask } from './room-clock.js';
+import { seatMascot } from './mascot-room.js';
 import { publicStrike, submitStrike } from './strike-room.js';
 import { publicOffer, submitOffer } from './offer-room.js';
 import { publicSlam, slamStepFor, submitSlam } from './slam-room.js';
@@ -22,7 +23,7 @@ import { liveMainEvent, mainEventStep, publicMainEvent, submitMainEvent } from '
 import { TRAY } from './public/over-the-edge/pusher.js';
 import { ROSTER } from './public/slam-deck-roster.js';
 import {
-  COMPUTER_AVATAR, COMPUTER_KEY_PREFIX, COMPUTER_LEVELS, COMPUTER_LIMIT, answerDelay, bankMove, boardLane, bowlShot, bowlView, brainAnswer,
+  COMPUTER_KEY_PREFIX, COMPUTER_LEVELS, COMPUTER_LIMIT, answerDelay, bankMove, boardLane, bowlShot, bowlView, brainAnswer,
   brainQuestionLevel, brokerMove, chooseAnswer, circuitMove, computerLevelName, computerName, dangerPass, diceChoice, gridPick,
   computerModes, isComputer, isComputerKey, mainEventMove, moreLessVote, randomSource, slamSignature, slamStat, supportsComputers, symbolDelay, symbolTap,
   timeScale, trayChute, turnDelay,
@@ -46,7 +47,7 @@ export function addComputer(room, level, { newId, resetPlayer }) {
   if (!name) return [409, 'No more computer players can join this room.'];
   seedRoom(room);
   const id = newId();
-  const player = { id, name, ready: true, returning: true, avatar: COMPUTER_AVATAR, computer: { level } };
+  const player = { id, name, ready: true, returning: true, avatar: seatMascot(room), computer: { level } };
   resetPlayer(player);
   room.players.set(COMPUTER_KEY_PREFIX + id, player);
   return [204];
@@ -101,7 +102,7 @@ export function makeRoomForPerson(room, { full }) {
 
 /** The lobby control's data, for the TV and the captain only. */
 export function publicComputers(room, { fits }) {
-  const seated = computerEntries(room).map(([, player]) => ({ id: player.id, name: player.name, level: player.computer.level }));
+  const seated = computerEntries(room).map(([, player]) => ({ id: player.id, name: player.name, avatar: player.avatar, level: player.computer.level }));
   const benched = room.computerBench?.size ?? 0;
   const supported = supportsComputers(room.mode);
   const total = seated.length + benched;

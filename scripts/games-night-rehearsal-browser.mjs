@@ -17,7 +17,6 @@ const out='browser-screenshots/games-night-rehearsal';
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
 const errors=[];
-const tinyJpeg='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAACAAIDAREAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAAB//EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAVAQEBAAAAAAAAAAAAAAAAAAAGCP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AFAwQU//2Q==';
 const quiz={title:'Rehearsal questions',questions:[
   {type:'boolean',prompt:'REHEARSAL_PRIVATE_ANGLE: A triangle has three sides.',correct:0},
   {type:'boolean',prompt:'REHEARSAL_PRIVATE_ANGLE: A square has four sides.',correct:0},
@@ -165,7 +164,7 @@ async function rehearsal(size,teamCount=2){
  room.path='/'+room.code;room.seats=[];room.state=(key=room.host)=>api(room.path,key);
  const controllers=[];const streams=[];
  try{
-  for(let i=0;i<size;i++)room.seats.push(await api(room.path+'/join',null,{name:'Rehearsal '+String(i+1).padStart(2,'0'),...(i===0?{avatar:'data:image/jpeg;base64,'+tinyJpeg}:{})},201));
+  for(let i=0;i<size;i++)room.seats.push(await api(room.path+'/join',null,{name:'Rehearsal '+String(i+1).padStart(2,'0')},201));
   room.tv=await screen(room.code,room.host,true,{width:1280,height:720});controllers.push(room.tv);
   room.captain=await screen(room.code,room.seats[0].key,false,{width:390,height:844});controllers.push(room.captain);
   room.ordinary=await screen(room.code,room.seats[1].key,false,{width:320,height:568});controllers.push(room.ordinary);

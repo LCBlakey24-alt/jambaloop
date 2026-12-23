@@ -263,7 +263,7 @@ test('a Marble lobby opened from a thirty-seat game keeps its limit, with driver
   for (let i=1;i<=22;i++) assert.equal((await join('Driver '+i)).status,201);
   assert.equal((await call('/marble',host)).body.playerCount,30);
   assert.equal((await join('Ada')).status,409);
-  assert.equal((await call('/join',null,{name:'Bad avatar',avatar:'bad'})).status,400);
+  assert.equal((await call('/join',null,{name:'Bad\u202ename'})).status,400);
   assert.equal((await call('/join',null,{name:'Bad history',seenQuestions:[false]})).status,400);
   assert.equal((await call('/marble',host)).body.playerCount,30,'a rejected join cannot remove a computer player');
   for (let i=23;i<=29;i++) assert.equal((await join('Driver '+i)).status,201);
@@ -361,27 +361,24 @@ test('sealed marble grids, coupled heats and finish results resume on a new serv
     const {path,host,members} = room;
     const firstCopy = await old.api(path+'/keep',host);
     assert.equal(firstCopy.status,200);
-    const {faces,digest} = firstCopy.body;
     let copy = firstCopy.body;
     // A presence update can publish between HTTP requests even with physics held.
     // Follow an explicitly newer revision, just as the TV does, then require a cache hit.
     for (let poll=0; ; poll++) {
       for (const key of [host,...members]) assert.ok(!JSON.stringify(copy).includes(key));
-      const conditional = await old.api(path+'/keep?revision='+copy.revision+'&faces='+digest,host);
+      const conditional = await old.api(path+'/keep?revision='+copy.revision,host);
       if (conditional.status === 204) break;
       assert.equal(conditional.status,200);
       assert.ok(conditional.body.revision > copy.revision,'replacement copy must be newer');
-      assert.equal(conditional.body.digest,digest);
-      assert.equal(conditional.body.faces,undefined,'unchanged portraits stay cached');
       assert.ok(poll < 2,'the settled room must return 204 for its current revision');
       copy = conditional.body;
     }
     const sealed = copy.room;
     assert.equal((await old.api(path+'/keep',members[0])).status,404);
     assert.equal((await fresh.api(path+'/marble',members[1])).body.restoring,true);
-    assert.equal((await fresh.api('/restore',members[0],{room:sealed,faces})).status,403);
-    assert.equal((await fresh.api('/restore',host,{room:sealed,faces})).status,201);
-    assert.equal((await fresh.api('/restore',host,{room:sealed,faces})).body.restored,false);
+    assert.equal((await fresh.api('/restore',members[0],{room:sealed})).status,403);
+    assert.equal((await fresh.api('/restore',host,{room:sealed})).status,201);
+    assert.equal((await fresh.api('/restore',host,{room:sealed})).body.restored,false);
   }
 
   const lobby = await grid();
@@ -399,9 +396,8 @@ test('sealed marble grids, coupled heats and finish results resume on a new serv
   assert.equal((await old.api(path+'/boost',driver,{heat:1,remaining:3})).status,400);
   const initial = (await old.api(heat.path+'/keep',heat.host)).body;
   await old.clock(32013);
-  const continuing = await old.api(heat.path+'/keep?revision='+initial.revision+'&faces='+initial.digest,heat.host);
+  const continuing = await old.api(heat.path+'/keep?revision='+initial.revision,heat.host);
   assert.equal(continuing.status,200,'the rolling field earns a fresh checkpoint without another input');
-  assert.equal(continuing.body.faces,undefined,'unchanged portraits are not resent');
   const before = (await old.api(path,driver)).body;
   await fresh.clock(241);
   await carry(heat);
@@ -440,11 +436,11 @@ test('sealed marble grids, coupled heats and finish results resume on a new serv
   const quiet = await grid();
   const held = (await old.api(quiet.path+'/keep',quiet.host)).body;
   await old.clock({wallOffset:11*60000});
-  const renewed = await old.api(quiet.path+'/keep?revision='+held.revision+'&faces='+held.digest,quiet.host);
+  const renewed = await old.api(quiet.path+'/keep?revision='+held.revision,quiet.host);
   assert.equal(renewed.status,200,'the open TV refreshes a quiet starting grid before the copy expires');
   await fresh.clock({wallOffset:21*60000});
-  assert.equal((await fresh.api('/restore',quiet.host,{room:held.room,faces:held.faces})).status,410);
-  assert.equal((await fresh.api('/restore',quiet.host,{room:renewed.body.room,faces:held.faces})).status,201);
+  assert.equal((await fresh.api('/restore',quiet.host,{room:held.room})).status,410);
+  assert.equal((await fresh.api('/restore',quiet.host,{room:renewed.body.room})).status,201);
 });
 
 // The heat cut-off (17 December 2026) across the sealed room handover: a heat that is between the winner

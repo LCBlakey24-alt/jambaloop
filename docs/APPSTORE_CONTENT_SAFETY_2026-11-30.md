@@ -1,5 +1,7 @@
 # Jambaloop: content controls for Amazon release preparation
 
+**Update, 23 December 2026:** player photos were removed. Everyone now plays as one of 24 drawn mascots, and the server stores only the mascot's address. There is no image upload, avatar route or `remove-photo` action any more. Joining ignores any image sent to it. Statements about photos below are historical; name, answer and drawing safety are unchanged.
+
 > **Update 13 December 2026:** the store questionnaire answers and the open owner decisions now live in [the Amazon submission pack](appstore/SUBMISSION_PACK_2026-12-13.md). This file remains the record of how the content controls work.
 
 Status: implementation and local verification, 30 November 2026. This document is not an Amazon approval or a statement that all content-policy requirements have been satisfied.

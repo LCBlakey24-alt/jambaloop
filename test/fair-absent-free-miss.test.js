@@ -121,10 +121,13 @@ describe('Knockout and Way Off on a real server', { concurrency: true }, () => {
     assert.equal((await g.state(di)).phase, 'question');
     for (const key of [ada, bo]) assert.equal((await g.answer(key, 0, at)).status, 204);
     assert.equal((await g.press(g.host, at)).status, 204);
+    const hearts = await g.state();
+    assert.equal(hearts.phase, 'hearts', 'the hearts come before the answers');
+    assert.deepEqual(hearts.freeMisses.map(row => row.name), ['Cy'], 'the TV names who was away');
+    assert.equal(hearts.hearts.players.find(row => row.name === 'Cy').freeMiss, true);
+    assert.equal((await g.press(g.host, hearts)).status, 204);
     const tv = await g.state();
     assert.equal(tv.phase, 'reveal');
-    assert.deepEqual(tv.freeMisses.map(row => row.name), ['Cy'], 'the TV names who was away');
-    assert.equal(tv.knockout.survivors.find(row => row.name === 'Cy').freeMiss, true);
     const cyView = await g.state(cy);
     assert.deepEqual([cyView.freeMiss, cyView.player.lives, cyView.lostLife], [true, 3, undefined], 'Cy kept the heart and is told why');
     assert.equal(cyView.freeMisses, undefined, 'only the TV gets the list');
@@ -192,8 +195,9 @@ test('sealed copy mid-question: who was here and who has used their free miss bo
     for (const key of [ada, bo, di, ei]) assert.equal((await g.answer(key, 0, at)).status, 204);
     if ((await g.state()).phase === 'question') assert.equal((await g.press(g.host, at)).status, 204);
     assert.deepEqual((await g.state()).freeMisses.map(row => row.name), ['Cy']);
-    const livesBefore = Object.fromEntries((await g.state()).knockout.survivors.map(row => [row.name, row.lives]));
-    assert.equal((await g.press()).status, 204);
+    const livesBefore = Object.fromEntries((await g.state()).hearts.players.map(row => [row.name, row.lives]));
+    assert.equal((await g.press()).status, 204, 'to the answers');
+    assert.equal((await g.press()).status, 204, 'to the next question');
     // Question 2: Di's phone is seen once (and never answers or comes back); Ei and Cy are away.
     at = await g.state();
     assert.equal(at.phase, 'question');
@@ -212,9 +216,9 @@ test('sealed copy mid-question: who was here and who has used their free miss bo
     for (const key of [ada, bo]) assert.equal((await h.answer(key, 0, back)).status, 204);
     assert.equal((await h.press(h.host, back)).status, 204);
     const tv = await h.state();
-    assert.equal(tv.phase, 'reveal');
+    assert.equal(tv.phase, 'hearts');
     assert.deepEqual(tv.freeMisses.map(row => row.name), ['Ei'], 'Ei was away for the whole question, before and after the restart');
-    const lives = Object.fromEntries(tv.knockout.survivors.map(row => [row.name, row.lives]));
+    const lives = Object.fromEntries(tv.hearts.players.map(row => [row.name, row.lives]));
     assert.equal(lives.Ei, livesBefore.Ei, 'Ei keeps the heart');
     assert.equal(lives.Cy, livesBefore.Cy - 1, 'Cy had already used the free miss before the restart');
     assert.equal(lives.Di, livesBefore.Di - 1, 'Di was seen before the restart, so gets no free miss after it');

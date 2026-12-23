@@ -14,13 +14,16 @@
 import { prefersReducedMotion } from './motion.js';
 import { isEstimateShow } from './game-config.js';
 
-const DRUMROLL = 900;
-const DROP_GAP = 330;
-const FLARE = 150;
+// Owner, 23 December 2026: "give enough time for a dramatic reveal". Wrong answers go one at a time until two are
+// left; those two are held through the drum-roll, and then the last wrong one falls as the right one rises.
+const FIRST_OUT = 1500;
+const DROP_GAP = 800;
+const FINAL_TWO = 2600;
 let stageToken = 0;
 
-/** When the right answer appears; phones use the same clock as the TV. */
-export const flareDelay = wrongCount => DRUMROLL + wrongCount * DROP_GAP + FLARE;
+const outAt = order => FIRST_OUT + order * DROP_GAP;
+/** When the right answer appears; phones use the same clock as the TV. The drum-roll is 2.6 seconds long and ends here. */
+export const flareDelay = wrongCount => (wrongCount > 1 ? outAt(wrongCount - 2) + 200 : 0) + FINAL_TWO;
 
 /** A round with A–D style buttons the TV can choreograph. */
 export const stageable = s => s.phase === 'reveal' && !s.privateQuestions && !isEstimateShow(s.mode)
@@ -95,7 +98,7 @@ const shuffle = items => items.map(item => [Math.random(), item]).sort((a, b) =>
  * Run the reveal on a freshly rendered screen. `enter` is true only on the
  * render that opened the reveal; later re-renders show the final state.
  */
-export function stageReveal(root, s, { host, enter, onFlare }) {
+export function stageReveal(root, s, { host, enter, onFlare, onDrop, onFinalTwo }) {
   const token = ++stageToken;
   const view = root.querySelector('.game');
   const rail = root.querySelector('[data-lock-rail]');
@@ -114,8 +117,9 @@ export function stageReveal(root, s, { host, enter, onFlare }) {
     // Hold back the highlight: without `.correct` nothing is dimmed or ringed yet.
     correct.classList.remove('correct');
     answers.dataset.stage = 'drumroll';
-    shuffle([...answers.querySelectorAll('.answer')].filter(button => button !== correct)).forEach((button, order) =>
-      after(DRUMROLL + order * DROP_GAP, () => button.classList.add('is-out')));
+    const wrong = shuffle([...answers.querySelectorAll('.answer')].filter(button => button !== correct));
+    wrong.slice(0, -1).forEach((button, order) => after(outAt(order), () => { button.classList.add('is-out'); onDrop?.(); }));
+    after(hold - FINAL_TWO, () => onFinalTwo?.());
     after(hold, () => {
       answers.dataset.stage = 'flare';
       answers.querySelectorAll('.is-out').forEach(button => button.classList.remove('is-out'));

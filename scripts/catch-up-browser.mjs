@@ -12,19 +12,9 @@ try {
   const created = await api.request.post(site + '/api/rooms', { data: { mode: 'catchup', category: 'mixed', count: 1, seconds: 0, playStyle: 'individual' } });
   assert.equal(created.status(), 201, await created.text());
   const { code, host } = await created.json();
-  const maker = await api.newPage();
-  const selfie = await maker.evaluate(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 32;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#6078ab';
-    ctx.fillRect(0, 0, 32, 32);
-    return canvas.toDataURL('image/jpeg');
-  });
-  await maker.close();
   const players = [];
   for (const name of ['Maya', 'Oliver', 'Priya', 'Sam']) {
-    const joined = await api.request.post(`${site}/api/rooms/${code}/join`, {data:{name, avatar:name === 'Maya' ? selfie : undefined}});
+    const joined = await api.request.post(`${site}/api/rooms/${code}/join`, {data:{name}});
     players.push({name, ...await joined.json()});
   }
   const snap = async key => (await api.request.get(`${site}/api/rooms/${code}`, { headers: { 'x-game-key': key } })).json();
@@ -41,10 +31,10 @@ try {
   await tv.locator('.game.host-screen').waitFor({ timeout: 15000 });
   await advance();
   await tv.locator('.catch-game[data-catch="ready"]').waitFor({ timeout: 15000 });
-  const photo = tv.locator('.catch-crew img.player-avatar');
-  await photo.waitFor();
-  assert.equal(await photo.evaluate(el => getComputedStyle(el).objectFit), 'cover');
-  assert.equal(await tv.locator('.catch-crew .avatar-initial').count(), 3);
+  const mascots = tv.locator('.catch-crew img.player-avatar');
+  await mascots.first().waitFor();
+  assert.equal(await mascots.count(), 4, 'every player has a mascot');
+  assert.notEqual(await mascots.first().evaluate(el => getComputedStyle(el).objectFit), 'fill');
   for (const player of players) player.side = (await snap(player.key)).party.side;
   const first = (await snap(host)).party.turn;
   const runner = players.find(player => player.side === first), chaser = players.find(player => player.side !== first);

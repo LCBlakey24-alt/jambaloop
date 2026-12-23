@@ -1,5 +1,7 @@
 # Rooms survive a deploy or restart (issue #41), 29 November 2026
 
+**Update, 23 December 2026:** player photos were removed. Everyone now plays as one of 24 drawn mascots, and the server stores only the mascot's address. The separate sealed copy of the selfies is gone; statements about selfies below are historical. A room kept by an older server still comes back: photos in it are dropped and each of those players gets a free mascot.
+
 Before this change every room lived only in the server's memory. A deploy, a crash or a Render restart ended every game in progress, and phones were sent back to the join screen. Now the game carries on: the same players, scores, question or round, answers, roles, selfies and clock.
 
 ## Why the TV holds the copy

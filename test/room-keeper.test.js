@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRoomKeeper} from '../public/room-keeper.js';
 
-const sealedCopy = {room:'fixture-room',faces:'fixture-photo-data'};
+const sealedCopy = {room:'fixture-room'};
 const confirmationRequired = (scope = 'group') => new Response(JSON.stringify({adultConfirmationRequired:scope,error:'Confirm After Hours.'}), {status:409});
 const settle = () => new Promise(resolve => setImmediate(resolve));
 const deferred = () => { let resolve; const promise = new Promise(done => { resolve = done; }); return {promise,resolve}; };
@@ -18,7 +18,7 @@ function fixture(t, confirmAdultAccess) {
   let current = {host:true,code:'123456',key:'fixture-host'};
   const responses = [];
   const keeper = createRoomKeeper(() => current, response => responses.push(response), confirmAdultAccess);
-  keeper.hold(current.code, {code:current.code,revision:1,digest:'test',...sealedCopy});
+  keeper.hold(current.code, {code:current.code,revision:1,...sealedCopy});
   return {keeper,responses,storage,get host() { return current; },set host(value) { current = value; }};
 }
 
@@ -30,10 +30,10 @@ test('a TV waits between temporary restore failures without losing its held copy
   t.mock.timers.enable({apis:['Date'], now:10000});
   const host = {host:true, code:'123456', key:'fixture-host'};
   const keeper = createRoomKeeper(() => host);
-  keeper.hold(host.code,{code:host.code,revision:1,room:'fixture-room',faces:'fixture-photo-data',digest:'test'});
+  keeper.hold(host.code,{code:host.code,revision:1,room:'fixture-room'});
   let attempts = 0;
   t.mock.method(globalThis, 'fetch', async (_url, request) => {
-    assert.deepEqual(JSON.parse(request.body),{room:'fixture-room',faces:'fixture-photo-data'});
+    assert.deepEqual(JSON.parse(request.body),{room:'fixture-room'});
     return ++attempts === 1 ? new Response(null,{status:503,headers:{'retry-after':'5'}}) : new Response(null,{status:201});
   });
   const restore = () => new Promise(resolve => assert.equal(keeper.restore(host,resolve),true));
@@ -127,7 +127,7 @@ test('an in-flight declaration cannot restore a replaced session, even with the 
   assert.equal(room.keeper.restore(original, result => results.push(result)), true);
   await prompted.promise;
   room.host = {...original,key:'replacement-host'};
-  room.keeper.hold(room.host.code, {code:room.host.code,revision:2,room:'replacement-copy',digest:'new'});
+  room.keeper.hold(room.host.code, {code:room.host.code,revision:2,room:'replacement-copy'});
   choice.resolve(true);
   await settle();
   assert.equal(requests.length, 1);
@@ -147,7 +147,7 @@ test('a declaration cannot acknowledge a newer sealed copy in the same session',
   });
   assert.equal(keeper.restore(host, result => results.push(result)), true);
   await prompted.promise;
-  keeper.hold(host.code, {code:host.code,revision:2,room:'newer-copy',digest:'new'});
+  keeper.hold(host.code, {code:host.code,revision:2,room:'newer-copy'});
   choice.resolve(true);
   await settle();
   assert.equal(requests.length, 1);
@@ -219,7 +219,7 @@ test('a room recovered by another TV releases its old paused recovery after a fr
   let requests = 0;
   t.mock.method(globalThis, 'fetch', async (url, request) => {
     if (++requests === 1) return confirmationRequired();
-    if (url.includes('/keep?')) return new Response(JSON.stringify({code:host.code,revision:2,room:'restored-copy',digest:'new'}));
+    if (url.includes('/keep?')) return new Response(JSON.stringify({code:host.code,revision:2,room:'restored-copy'}));
     assert.deepEqual(JSON.parse(request.body), {room:'restored-copy'});
     return new Response(null, {status:201});
   });
@@ -241,7 +241,7 @@ test('a keep request started before a declined declaration cannot resume automat
   });
   const asking = keeper.ask();
   assert.equal(await restore(keeper, host), 'confirmation-required');
-  oldKeep.resolve(new Response(JSON.stringify({code:host.code,revision:1,digest:'test',...sealedCopy})));
+  oldKeep.resolve(new Response(JSON.stringify({code:host.code,revision:1,...sealedCopy})));
   await asking;
   assert.equal(keeper.confirmationPaused(host), true);
   assert.equal(await restore(keeper, host), 'confirmation-required');

@@ -108,6 +108,8 @@ describe('Knockout and Board Race teams on a real server', { concurrency: true }
       }
     }
     if ((await g.state()).phase === 'question') assert.equal((await g.press(g.host, at)).status, 204);
+    // Knockout shows the hearts first; one more press brings its answers.
+    if ((await g.state()).phase === 'hearts') assert.equal((await g.press()).status, 204);
     const tv = await g.state();
     assert.equal(tv.phase, 'reveal');
     for (const [team, keys] of members.entries()) for (const [seat, key] of keys.entries()) {

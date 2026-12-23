@@ -1,6 +1,5 @@
 /* Computer players (phase 1, 13 December 2026): the lobby control and the "Computer" label beside a bot's name. */
 .computer-tag{display:inline-block;margin-left:.4em;padding:.05em .45em;border-radius:999px;border:1px solid currentColor;font-size:.72em;font-weight:700;letter-spacing:.02em;line-height:1.4;white-space:nowrap;vertical-align:middle;opacity:.9}
-.computer-avatar{object-fit:cover;background:#2b2f4a}
 .computer-players{margin:10px 0;padding:10px 12px;border-radius:14px;border:2px dashed color-mix(in srgb,var(--ink) 35%,transparent);background:color-mix(in srgb,var(--panel) 85%,transparent);color:var(--ink)}
 .computer-players>p{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;line-height:1.35;overflow-wrap:anywhere}
 .computer-players>p span{opacity:.8;font-size:.92em}

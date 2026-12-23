@@ -4,19 +4,17 @@ import { avatarView } from './party-views.js';
 
 const awardIcons = { fast: 'zap', slow: 'hourglass', correct: 'trophy', wrong: 'target', streak: 'flame', comeback: 'trending-up' };
 
-// Owner, 22 December 2026: the awards and podium went by too fast to read. Each screen now stays long enough to read
-// everything on it aloud, and Next moves on early.
-const introTime = 2600;
-const podiumTime = 4500;
-const winnerTime = 7000;
-const awardsPerSlide = 2;
-const listTime = rows => 3000 + rows * 420;
-const awardTime = awards => 2800 + awards * 2000;
-/** The honours, two to a screen, so each name and its reason can be read from the sofa. */
-const awardFrames = awards => Array.from({length: Math.ceil(awards.length / awardsPerSlide)}, (_, slide) => {
-  const shown = awards.slice(slide * awardsPerSlide, (slide + 1) * awardsPerSlide);
-  return { awards: shown, rows: [], milliseconds: awardTime(shown.length), sound: 'award' };
-});
+// Owner, 22 and 23 December 2026: the awards and podium went by too fast, so each screen builds up, lands, and then
+// stays long enough to read aloud and admire. `hold` is how long a screen teases before it tells; phones are told at
+// the same moment. The TV's Next moves on early.
+const introTime = 3200;
+const podiumHold = 1600, podiumTime = 6200;
+const winnerHold = 3000, winnerTime = 11000;
+const awardHold = 2400, awardTime = 8400;
+const listTime = rows => 3600 + rows * 450;
+/** One award to a screen: what it is for, a held breath, then who won it. */
+const awardFrames = awards => awards.map((award, index) => (
+  { awards: [award], number: index + 1, of: awards.length, rows: [], hold: awardHold, milliseconds: awardTime, sound: 'award' }));
 
 export function scoreReveal(phase, room) {
   if (!room.ceremony) return '';
@@ -45,9 +43,12 @@ export function revealFrames(players, awards = []) {
     const rows = remaining.slice(index, index + 12);
     frames.push({ label: 'The countdown begins', rows, milliseconds: listTime(rows.length), sound: 'list' });
   }
-  for (const row of leading) {
-    frames.push({ label: row.rank === 1 ? 'The top score' : 'On the podium', rows: [row],
-      milliseconds: row.rank === 1 ? winnerTime : podiumTime, sound: row.rank === 1 ? 'winner' : 'podium' });
+  const joint = leading.filter(row => row.rank === 1).length > 1;
+  for (const [index, row] of leading.entries()) {
+    const first = row.rank === 1;
+    // The podium fills up: those already named stay standing on it.
+    frames.push({ label: first ? joint ? 'Sharing first place…' : 'And the winner is…' : 'On the podium', rows: [row], stand: leading.slice(0, index + 1), places: leading.length,
+      hold: first ? winnerHold : podiumHold, milliseconds: first ? winnerTime : podiumTime, sound: first ? 'winner' : 'podium' });
   }
   frames.push(...awardFrames(awards));
   return frames;
@@ -65,32 +66,19 @@ export function showdownFrames(teams, awards = []) {
   for (const rows of podium.reverse()) {
     const first = rows[0].rank === 1;
     frames.push({label:first ? (rows.length === 1 ? 'Winning team' : 'Shared victory') : 'Team standings', rows,
-      milliseconds:first ? winnerTime : podiumTime + (rows.length - 1) * 800, sound:first ? 'winner' : 'podium'});
+      hold:first ? winnerHold : podiumHold, milliseconds:first ? winnerTime : podiumTime + (rows.length - 1) * 800, sound:first ? 'winner' : 'podium'});
   }
   frames.push(...awardFrames(awards));
   return frames;
 }
 
-/** How much of the reveal is left on the frame showing now: Next moves on by this much. */
-export function frameRemaining(frames, elapsed) {
-  for (const frame of frames) {
-    elapsed -= frame.milliseconds;
-    if (elapsed < 0) return -elapsed;
-  }
-  return 0;
-}
-
-export function currentFrame(frames, elapsed) {
-  for (const [index, frame] of frames.entries()) {
-    elapsed -= frame.milliseconds;
-    if (elapsed < 0) return index;
-  }
-  return -1;
-}
+/** The step showing now, by the server's own clock for this show; -1 once it is over. */
+export const currentFrame = (ceremony, now) => ceremony.steps.findIndex(end => now - ceremony.starts < end);
 
 export function frameView(frame, escape, icons) {
-  if (frame.awards) return `<div class="ceremony-slide ceremony-awards">${awardView(frame.awards, escape, icons)}</div>`;
+  if (frame.awards) return awardSlide(frame, escape, icons);
   if (!frame.rows.length) return `<div class="ceremony-slide ceremony-intro"><span aria-hidden="true">✦</span><h1>${frame.label}</h1></div>`;
+  if (frame.stand) return standView(frame, escape);
   const rows = frame.rows.map(({ player, team, rank }, index) => team ? `<li style="--appear:${index}">
     <span class="ceremony-rank">#${rank}</span><strong>Team ${escape(team.name)}</strong>
     <span>Captain ${escape(team.captain)}</span><span>${team.score} round ${team.score === 1 ? 'win' : 'wins'}</span></li>` : `<li style="--appear:${Math.min(index, 9)}">
@@ -98,6 +86,60 @@ export function frameView(frame, escape, icons) {
     <span>${player.score.toLocaleString()} pts</span></li>`).join('');
   return `<div class="ceremony-slide ${frame.rows.length === 1 ? 'ceremony-spotlight' : ''} ${frame.rows[0].rank === 1 ? 'ceremony-winner' : ''}">
     <h2>${frame.label}</h2><ol class="ceremony-ranks">${rows}</ol></div>`;
+}
+
+const place = rank => ['1st', '2nd', '3rd'][rank - 1] ?? `${rank}th`;
+
+/** The podium: third on the right, second on the left, the winner in the middle. A block waits empty until its name is read. */
+function standView(frame, escape) {
+  // Countdown order is third, second, first; a two-player game has no third block.
+  const spots = ['third', 'second', 'first'].slice(3 - frame.places);
+  return `<div class="ceremony-slide ceremony-podium${frame.sound === 'winner' ? ' ceremony-winner' : ''}">
+    <h2>${frame.label}</h2><ol class="ceremony-stand" data-places="${frame.places}">${spots.map((spot, index) => {
+      const row = frame.stand[index], fresh = index === frame.stand.length - 1;
+      return `<li data-spot="${spot}"${row ? fresh ? ' data-fresh' : ' data-named' : ' data-empty'}>${row ? `<span class="stand-player">${avatarView(row.player, escape)}
+        <strong>${escape(row.player.name)}</strong><span class="stand-score">${row.player.score.toLocaleString('en-GB')} pts</span></span><b class="stand-rank">${place(row.rank)}</b>` : '<b class="stand-rank" aria-hidden="true">?</b>'}</li>`;
+    }).join('')}</ol></div>`;
+}
+
+/** One award on the TV: its name and reason first, then who won it. */
+function awardSlide({ awards: [award], number, of }, escape, icons) {
+  const extra = award.tied - award.people.length;
+  return `<div class="ceremony-slide ceremony-award" data-award="${award.id}"><p class="award-count">Award ${number} of ${of}</p>
+    <span class="award-medal" aria-hidden="true">${icons(awardIcons[award.id])}</span><h1>${award.title}</h1><p class="award-reason">${award.label}</p>
+    <div class="award-people" data-count="${award.people.length}">${award.people.map(person => `<span class="award-person">${avatarView(person, escape)}<strong>${escape(person.name)}</strong></span>`).join('')}${
+      extra > 0 ? `<span class="award-more">and ${extra} more</span>` : ''}</div>
+    <p class="award-value">${escape(award.value)}</p></div>`;
+}
+
+/**
+ * What a phone shows while the TV gives the results: eyes up until its own place is read out, then that place on its
+ * own, then (once the TV has named the winner) everything.
+ */
+export function finaleStage(finale, now) {
+  if (!finale || finale.skipped) return 'full';
+  const elapsed = now - finale.starts;
+  return elapsed >= finale.scores ? 'full' : elapsed >= finale.place ? 'place' : 'wait';
+}
+export function finalePhone(state, stage, { escape, icons, finish, canControl }) {
+  return `<section class="game-panel finale-phone" data-finale="${stage}">${avatarView(state.player, escape)}
+    ${stage === 'wait' ? '<h1 role="status">Eyes on the TV!</h1><p>The final scores are being read out.</p>'
+      // The server gives a winner their place only as the TV names them, so "You won!" is never early.
+      : `<h1 role="status"${state.rank === 1 ? ' class="you-won"' : ''}>${state.rank === 1 ? 'You won!' : escape(state.player.name)}</h1>${finish}${state.rank === 1 ? '' : '<p>Now watch who wins…</p>'}`}
+    ${canControl ? `<div class="actions"><button class="button outline" data-action="ceremony-skip">Skip to full results ${icons('arrow-right')}</button></div>` : ''}</section>`;
+}
+
+/** This player's own awards, kept on their results page. */
+export const ownAwardShelf = (awards, icons) => awards?.length ? `<section class="own-awards" aria-label="Your awards"><h2>Your ${awards.length === 1 ? 'award' : 'awards'}</h2>
+  ${awards.map(award => `<button type="button" class="own-award" data-action="award-open" data-award="${award.id}"><span class="award-medal" aria-hidden="true">${icons(awardIcons[award.id])}</span>
+    <span><strong>${award.title}</strong><small>${award.label} · ${award.value}</small></span></button>`).join('')}</section>` : '';
+
+/** An award landing on its winner's phone, full screen, until they put it away. */
+export function awardMoment(award, player, { escape, icons, left = 0 }) {
+  return `<div class="award-moment-card"><p class="award-count">You won an award!</p><span class="award-medal" aria-hidden="true">${icons(awardIcons[award.id])}</span>
+    <h1 id="award-moment-title">${award.title}</h1><p class="award-reason">${award.label}</p><p class="award-value">${escape(award.value)}</p>
+    <p class="award-winner">${avatarView(player, escape)}<strong>${escape(player.name)}</strong></p>${award.tied > 1 ? `<p class="award-shared">Shared with ${award.tied - 1} ${award.tied === 2 ? 'other' : 'others'}</p>` : ''}
+    <button type="button" class="button primary" data-award-close>${left ? 'Next award' : 'Lovely, thanks!'}</button></div>`;
 }
 
 export function awardView(awards, escape, icons) {

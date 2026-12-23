@@ -34,12 +34,3 @@ export function normaliseNickname(value){
  if(!name||[...name].length>24||/[\p{Cc}\p{Bidi_Control}]/u.test(name))return '';
  return name;
 }
-export function readAvatar(value){
- if(typeof value!=='string'||value.length>14_000)return;
- const match=/^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
- if(!match)return;
- const bytes=Buffer.from(match[1],'base64');
- if(bytes.length<8||bytes.toString('base64')!==match[1])return;
- if(bytes[0]!==0xff||bytes[1]!==0xd8||bytes[2]!==0xff||bytes.readUInt16BE(bytes.length-2)!==0xffd9)return;
- return bytes;
-}

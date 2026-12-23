@@ -45,8 +45,8 @@ Your choices:
 
 | Option | What you would tell Amazon | Consequences |
 |---|---|---|
-| **1. General / family audience, not directed at children** (only if accurate) | The app is for groups and families, hosted by an adult; not designed for children to use on their own. | Honest only if you are not marketing it to children. An adult host is recommended. Players provide nicknames and may share photos and text. |
-| 2. Directed at children (including mixed audience) | Children are part of the intended audience. | COPPA obligations apply. The optional photo and free-text answers from children would need a parental-consent approach, and the 18+ After Hours mode would sit badly in a child-directed app. Expect much stricter review. |
+| **1. General / family audience, not directed at children** (only if accurate) | The app is for groups and families, hosted by an adult; not designed for children to use on their own. | Honest only if you are not marketing it to children. An adult host is recommended. Players provide nicknames and may share text and drawings. No player photos are taken. |
+| 2. Directed at children (including mixed audience) | Children are part of the intended audience. | COPPA obligations apply. Free-text answers and drawings from children would need a parental-consent approach, and the 18+ After Hours mode would sit badly in a child-directed app. Expect much stricter review. |
 | 3. Adults only | 18+. | Would contradict the family defaults and the family listing copy. |
 
 Keep target audience, privacy answers and rating consistent with the actual audience and features.
@@ -61,7 +61,7 @@ Amazon asks for a support email, and the privacy notice needs a working contact.
 
 ### D. Lawful basis (UK GDPR) and rights wording
 
-The privacy notice says what is used and why ("only to run the game you have chosen to play, keep it working and keep rooms safe"), and covers rights and complaints in general terms. It does **not** name a lawful basis for each purpose, because that is a business decision. A common approach for a game like this is *legitimate interests* for running rooms and stopping abuse, and *consent* for the optional photo, but a solicitor or the ICO's guidance should confirm it. Document the decision on the privacy page.
+The privacy notice says what is used and why ("only to run the game you have chosen to play, keep it working and keep rooms safe"), and covers rights and complaints in general terms. It does **not** name a lawful basis for each purpose, because that is a business decision. A common approach for a game like this is *legitimate interests* for running rooms and stopping abuse, and *consent* for anything optional, but a solicitor or the ICO's guidance should confirm it. Document the decision on the privacy page.
 
 ### E. Amazon's age-verification expectation for user-generated content
 
@@ -134,7 +134,7 @@ Turn your Fire TV into a game show with 35 games. Scan the QR code to join with 
 Who can spot a vampire, defend a terrible joke or hold their nerve on the next card? Bring everyone round the TV for 35 games from Jambaloop.
 
 HOW TO PLAY
-Choose Host a party with your Fire TV remote. Each player scans the QR code or types the six-digit room code at the address on screen. Pick a nickname and join. A photo is optional.
+Choose Host a party with your Fire TV remote. Each player scans the QR code or types the six-digit room code at the address on screen. Pick a nickname and a mascot, then join.
 
 The TV shows the action and the scores. Your phone gives you the controls when it's your turn. In crew games your crew shares a seat and takes turns making the calls.
 
@@ -208,11 +208,11 @@ Answer for **everything reachable** in the app, including After Hours. Use the n
 | Intolerance | None | Slurs and jokes about groups are banned in every mode. |
 | Profanity / crude humour | **Mild crude humour** (After Hours only) | No strong swear words in the written decks; players' typed text passes a filter. |
 | Academic | Owner's call; suggested **No** | Trivia for fun, not curriculum learning. |
-| Personal information collected / account creation | **No accounts. Yes, limited personal information** | Typed nickname, optional photo and typed answers are used inside a room; see section 7. |
+| Personal information collected / account creation | **No accounts. Yes, limited personal information** | Typed nickname and typed answers are used inside a room; see section 7. |
 | Advertisements | **No** | |
 | Gambling | **No real-money gambling** (see decision F for simulated gambling) | Points only; nothing to buy or win. |
 | Location detection | **No** | |
-| User-generated content / user-to-user communication | **Yes** | Nicknames, typed answers and replies, drawings, optional photos and custom quizzes are shown to the other people in the same private room. Controls: text filter, Room safety report, host removal of a photo, game or player, 18+ self-declaration for After Hours. No chat, no public feed. |
+| User-generated content / user-to-user communication | **Yes** | Nicknames, typed answers and replies, drawings and custom quizzes are shown to the other people in the same private room. Controls: text filter, Room safety report, host removal of a game or player, 18+ self-declaration for After Hours. No chat, no public feed. |
 
 ---
 
@@ -228,7 +228,7 @@ Check these data flows in both the Fire TV app and the companion website. Use th
 |---|---|---|---|---|
 | Nickname | Yes (no real name required) | Show who is playing | With the room | Other players in the room |
 | Email, phone, address, date of birth | No | | | |
-| Photos | Optional small avatar | Show a player's face in the room | With the room; removable by host | Other players in the room |
+| Photos | None. Players pick a drawn mascot | Not collected | Not collected | Nobody |
 | User content (answers, replies, drawings, custom quizzes) | Yes | Run the game | Room data expires with the room. Quiz authors can keep local copies. | Visible according to the rules, including shared crew hands |
 | QR camera on phone | Optional local code scan | Join a room | Frames discarded | Only the code is used |
 | Tilt and shake on phone | Optional local readings | Steering and rolling | Raw readings discarded | Game actions only |
@@ -243,13 +243,13 @@ Check these data flows in both the Fire TV app and the companion website. Use th
 | Encryption in transit | Yes (HTTPS only; the TV app refuses plain HTTP) | | | |
 | Deletion | Rooms are deleted from memory automatically; players can clear device data; requests to the contact address (decision C) | | | |
 
-The Fire TV APK requests internet access and network state for connectivity checks. Camera, microphone and motion options belong to the phone browser. Players can type a code, skip the photo and use touch controls. Motion Lab is a separate activity on the phone and does not count towards the TV game total.
+The Fire TV APK requests internet access and network state for connectivity checks. Camera, microphone and motion options belong to the phone browser. Players can type a code and use touch controls. No player photos are taken. Motion Lab is a separate activity on the phone and does not count towards the TV game total.
 
 ---
 
 ## 8. Children / COPPA answers
 
-Resolve decision A before answering. A nickname, optional photo, free text or drawing may identify a child. There is no age collection during ordinary joining. The host's 18+ confirmation for After Hours is a self-declaration and cannot verify the age of individual players. Compare the actual audience, consent process, user content controls and optional phone features with current policy and applicable law. Review the privacy notice and listing together if the audience changes.
+Resolve decision A before answering. A nickname, free text or drawing may identify a child. There is no age collection during ordinary joining. The host's 18+ confirmation for After Hours is a self-declaration and cannot verify the age of individual players. Compare the actual audience, consent process, user content controls and optional phone features with current policy and applicable law. Review the privacy notice and listing together if the audience changes.
 
 ---
 
@@ -270,7 +270,7 @@ Check the actual signed package before using these update notes. The [native sou
 Use these instructions after verifying the candidate on a physical Fire TV.
 
 ```
-Use an internet-connected Fire TV and one phone with a browser. No login, payment, photo or special test account is required. For extra players use separate devices or independent browser profiles so players keep separate sessions.
+Use an internet-connected Fire TV and one phone with a browser. No login, payment or special test account is required. For extra players use separate devices or independent browser profiles so players keep separate sessions.
 
 1. Open Jambaloop. Use the remote arrows and Select to choose Host a party. Look for the QR code and six-digit room code.
 2. Scan the QR code on your phone, or open the address shown on the TV and enter the room code under Join a game. Enter a nickname and tap Join.
@@ -317,7 +317,7 @@ Leave Vega OS unselected for this Android APK. Vega OS needs a separate VPKG. Le
 1. Run `node scripts/check-appstore-listing.mjs` in the candidate checkout. Use `node scripts/check-appstore-listing.mjs --json` to export the checked fields for review. These are local checks and send nothing to Amazon.
 2. The TV count covers [room games](../../released-games.js) plus [Marble Race](../../public/game-carousel.js). Confirm the served build offers the same games. Check 13 players in Bank (six crews), 9 in Turnbuckle Tussle (eight stables), 13 in Tumble Tray (Teams required) and 24 racers in Marble Race. Record hardware, OS, build, player count and results. Configured limits alone do not prove real-device performance.
 3. Compare every screenshot with the candidate. Rebuild stale images with section 5, check safe areas and text at TV distance, and ensure the visible address and QR code use the release origin and a disposable room. The automated check inspects headers and dimensions only.
-4. Confirm the live support address, privacy notice and terms. Resolve every owner placeholder. Test joining with the camera declined, skipping a photo, touch-only play and declining the phone microphone. Recheck the rating and privacy answers against all reachable games, including adult options.
+4. Confirm the live support address, privacy notice and terms. Resolve every owner placeholder. Test joining with the camera declined, touch-only play and declining the phone microphone. Recheck the rating and privacy answers against all reachable games, including adult options.
 5. Verify the signed artifact and physical test record in [RELEASE.md](../../fire-tv-app/RELEASE.md). Keep the APK and web build identifiers together. Obtain explicit release approval before submission.
 
 ## 15. Files and owner placeholders

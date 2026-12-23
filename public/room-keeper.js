@@ -13,8 +13,7 @@ export function createRoomKeeper(getSession, onResponse = () => {}, confirmAdult
     const previous = heldFor(code);
     // A slow poll can complete after the final copy delivered over the TV stream.
     if (previous && previous.revision > body.revision) return;
-    held = { code, room:body.room, revision:body.revision, digest:body.digest,
-      faces:body.faces ?? (previous?.digest === body.digest ? previous?.faces : undefined) };
+    held = { code, room:body.room, revision:body.revision };
     saveRoomKeep(held);
   }
 
@@ -26,7 +25,7 @@ export function createRoomKeeper(getSession, onResponse = () => {}, confirmAdult
     askedAt = Date.now();
     const previousPause = confirmationPause;
     const previous = heldFor(current.code);
-    const query = new URLSearchParams({ revision:String(previous?.revision ?? ''), faces:previous?.faces ? previous.digest : '' });
+    const query = new URLSearchParams({ revision:String(previous?.revision ?? '') });
     try {
       const response = await fetch('/api/rooms/' + current.code + '/keep?' + query, {
         headers:{'x-game-key':current.key}, signal:AbortSignal.timeout(8000), cache:'no-store',
@@ -58,7 +57,7 @@ export function createRoomKeeper(getSession, onResponse = () => {}, confirmAdult
     const approved = () => adultApproval?.session === current && adultApproval.room === copy.room;
     const send = adultConfirmed => fetch('/api/rooms/restore', {
       method:'POST', headers:{'content-type':'application/json','x-game-key':current.key},
-      body:JSON.stringify({room:copy.room,faces:copy.faces,...(adultConfirmed ? {adultConfirmed:true} : {})}),
+      body:JSON.stringify({room:copy.room,...(adultConfirmed ? {adultConfirmed:true} : {})}),
       signal:AbortSignal.timeout(15000),
     });
     const pauseConfirmation = () => {

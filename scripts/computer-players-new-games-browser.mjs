@@ -229,7 +229,7 @@ try {
       assert.ok(await tv.locator('.me-results .computer-tag:visible').count(), 'final standings label computer seats');
     }
     assert.ok(tally.labelled, label + ': the TV labelled a computer player during the game or on its final standings');
-    assert.ok(await tv.locator('img.computer-avatar, [data-room-avatar="/computer-player.svg"]').count() > 0 || tally.labelled, label + ': robot faces on the TV');
+    assert.ok(await tv.locator('img.player-avatar[src*="/mascots/"]').count() > 0 || tally.labelled, label + ': mascots on the TV');
     console.log(`PASS: ${label}: a whole game with three computer players (Ada: ${tally.phone} phone taps, ${tally.request} requests)`);
   }
 

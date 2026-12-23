@@ -17,7 +17,7 @@ async function start(t, environment = {}) {
 }
 
 // The live site answered every request with "X-Powered-By: Express" and let browsers guess a file's type.
-// Player photos already carried nosniff; pages, scripts, the room API and error replies now do too.
+// Pages, scripts, the room API and error replies now do too.
 // (The privacy and support pages are also served wherever the checkout lives: under a dot-directory they were 404.)
 test('no reply names the server software, and every reply tells the browser not to guess its type', async t => {
   const origin = await start(t);

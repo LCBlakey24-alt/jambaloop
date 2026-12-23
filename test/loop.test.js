@@ -8,7 +8,7 @@ import { isOpenGame, modes } from '../public/game-config.js';
 
 const escape = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // Every other game is Coming Soon on the public site (the preview switch opens them under test).
-const open = ['classic', 'wheel', 'board', 'dice', 'knockout', 'potato', 'showdown', 'spotlight', 'brain', 'rare', 'soclose', 'wayoff', 'catchup', 'moreless', 'gridgambit', 'edge'];
+const open = ['classic', 'wheel', 'board', 'dice', 'knockout', 'potato', 'showdown', 'spotlight', 'brain', 'rare', 'soclose', 'wayoff', 'catchup', 'moreless', 'gridgambit', 'edge', 'quizrace'];
 const css = readFileSync(new URL('../public/loop.css', import.meta.url), 'utf8');
 const words = html => html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
 
@@ -41,6 +41,8 @@ test('the lines follow the settings that change the rules', () => {
   assert.doesNotMatch(says({ mode: 'classic', scoring: { base: 100, bonus: 0 } }), /quick/);
   assert.match(says({ mode: 'catchup', phaseTimers: { turn: 90 } }), /90 seconds/);
   assert.doesNotMatch(says({ mode: 'knockout' }), /point/, 'Knockout has no points');
+  assert.match(says({ mode: 'quizrace', raceLeague: true }), /Three races/);
+  assert.match(says({ mode: 'quizrace' }), /First over the line/);
 });
 
 test('one line is on show at a time, and the page drawing again does not start Loop over', () => {

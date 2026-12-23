@@ -89,7 +89,7 @@ Counts below are levels 1 / 2 / 3 / 4 / 5 / 6, all four formats together, includ
 
 | Topic | Before | Total | After | Total | New |
 |---|---|---:|---|---:|---:|
-| General Knowledge | 41 / 40 / 44 / 73 / 91 / 32 | 321 | 40 / 57 / 67 / 77 / 61 / 27 | 329 | 100 |
+| General Knowledge | 41 / 40 / 44 / 73 / 91 / 32 | 321 | 40 / 58 / 66 / 77 / 61 / 27 | 329 | 100 |
 | History | 25 / 56 / 56 / 75 / 91 / 29 | 332 | 41 / 59 / 69 / 68 / 64 / 29 | 330 | 78 |
 | World News | 16 / 59 / 50 / 81 / 79 / 31 | 316 | 40 / 64 / 68 / 74 / 57 / 27 | 330 | 32 |
 | Christmas | 29 / 54 / 48 / 80 / 76 / 31 | 318 | 40 / 63 / 62 / 72 / 63 / 28 | 328 | 66 |
@@ -116,7 +116,7 @@ Counts below are levels 1 / 2 / 3 / 4 / 5 / 6, all four formats together, includ
 | Disney & Pixar | 32 / 47 / 47 / 40 / 42 / 24 | 232 | 39 / 50 / 37 / 41 / 40 / 29 | 236 | 33 |
 | Superheroes | 28 / 51 / 42 / 43 / 39 / 28 | 231 | 41 / 41 / 42 / 42 / 43 / 28 | 237 | 32 |
 
-Multiple choice alone went from 468 / 588 / 859 / 1001 / 1084 / 412 to 582 / 797 / 928 / 957 / 693 / 341 in the main bank. The old target of exactly 50 facts at every level is replaced by this rule: at least 12 choice rows and 4 of every other format at each level of each topic, and no step under a quarter of the fullest one. `test/question-ladder-2026-12-23.test.js` checks it.
+Multiple choice alone went from 468 / 588 / 859 / 1001 / 1084 / 412 to 582 / 798 / 927 / 957 / 693 / 341 in the main bank. The old target of exactly 50 facts at every level is replaced by this rule: at least 12 choice rows and 4 of every other format at each level of each topic, and no step under a quarter of the fullest one. `test/question-ladder-2026-12-23.test.js` checks it.
 
 ## How it works in the code
 
@@ -144,3 +144,4 @@ Every page named in a new row was opened on 23 December 2026 and searched for th
 - Play a real game night and record how many people get each question right. Then move the rows the room disagrees with.
 - `so-close-bank.js`, More or Less and Rare Find have their own banks. They were not re-levelled here.
 - The recorded Grid Gambit guide film shows a question that is now retired as too easy ("How many corners does a square have?").
+- About 15 facts are asked in two different topics in almost the same words (Scrooge's first name is in both Christmas and Books). A quiz that mixes topics can ask both. Add those pairs to `related-trivia-facts.js`, which already links rewordings.

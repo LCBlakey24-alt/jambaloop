@@ -92,9 +92,9 @@ export const levelMovesEveryday1 = {
       ],
       '5 to 2': [
         'On high-speed roads in dry conditions, what gap does the Highway Code say to leave behind the vehicle in front?',
+        'How many bones does a typical adult human have?',
       ],
       '5 to 3': [
-        'How many bones does a typical adult human have?',
         'In the phonetic alphabet used by pilots, which word stands for the letter Q?',
         'What is the Mohs scale used to measure?',
         'On the Beaufort scale used in Met Office marine forecasts, what is force 8 called?',

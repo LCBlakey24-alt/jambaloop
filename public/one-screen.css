@@ -11,6 +11,8 @@ html.mobile-deck body.playing #app > .game.one-screen {
   overflow:hidden; scale:var(--fit,1); transform-origin:0 0;
 }
 html.mobile-deck body.playing #app > .game.one-screen[data-fit="scroll"] { overflow-y:auto; overscroll-behavior:contain; }
+/* A page drawn smaller still keeps its number box a thumb's height. */
+html.mobile-deck #app > .game.player-only.one-screen .so-close-editor > label > input { min-height:calc(45px / var(--fit,1)); }
 html.mobile-deck body.playing #app > .one-screen > * { flex:0 0 auto; }
 html.mobile-deck body.playing #app > .one-screen > .scene-backdrop { flex:none; }
 html.mobile-deck body.playing #app > .one-screen > .game-top { position:static; margin-bottom:0; }
@@ -154,4 +156,5 @@ html.mobile-deck #app .one-screen .spotlight-nameplate strong { max-width:100%; 
   html.mobile-deck #app .one-screen > .wheel-turn > .wheel-handset { width:min(230px,66dvh); height:auto; aspect-ratio:1; margin:0; }
   html.mobile-deck #app .one-screen .so-close-editor { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-auto-rows:auto; gap:8px 14px; align-items:center; }
   html.mobile-deck #app .one-screen .so-close-editor > * { grid-column:2; margin:0; } html.mobile-deck #app .one-screen .so-close-editor > .so-close-wheel { grid-column:1; grid-row:1/5; align-self:stretch; }
+  html.mobile-deck #app .one-screen .so-close-editor > .so-close-wheel > .ruler-wheel { align-self:center; }
 }

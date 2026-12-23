@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
+import {openMore,closeMore} from './settings-helpers.mjs';
 import {questionCounts} from '../public/game-config.js';
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',
@@ -34,11 +35,20 @@ try {
       const tv=await tvctx.newPage();
       await tv.goto(site,{waitUntil:'domcontentloaded'});
       const sound=tv.locator('[data-action="sound"]');
-      await sound.waitFor();
+      const looping=()=>tv.waitForFunction(()=>window.roomAudio.some(a=>a.currentTime>0&&!a.paused&&a.loop),null,{timeout:12000});
+      await tv.locator('.ready-tv').waitFor();
       assert.equal(await sound.getAttribute('aria-pressed'),'false');
       assert.ok(await tv.evaluate(()=>window.roomAudio.every(a=>a.paused)),'silent before a user gesture');
+      // The ready screen has no Sound button of its own: the TV's first press brings the sound on, and More has the switch.
+      await openMore(tv);
+      await tv.waitForFunction(()=>document.querySelector('[data-action="sound"]')?.getAttribute('aria-pressed')==='true');
+      await looping();
       await sound.click();
-      await tv.waitForFunction(()=>window.roomAudio.some(a=>a.currentTime>0&&!a.paused&&a.loop),null,{timeout:12000});
+      await tv.waitForFunction(()=>window.roomAudio.every(a=>a.paused),null,{timeout:8000});
+      assert.equal(await sound.getAttribute('aria-pressed'),'false','the switch on More turns the sound off');
+      await sound.click();
+      await looping();
+      await closeMore(tv);
       const s=await (await req(base,null,host)).json();
       const go=await req(base+'/advance',{game:s.game,phase:s.phase,index:s.index,lobbyVersion:s.lobbyVersion},host);
       assert.equal(go.status(),204,await go.text());

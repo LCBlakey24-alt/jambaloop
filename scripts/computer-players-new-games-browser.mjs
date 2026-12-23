@@ -78,7 +78,7 @@ try {
   for (const level of ['easy', 'medium', 'hard']) await api(path + '/computer', host, { game: 1, action: 'add', level });
   const tv = await screen(code, host, 'tv');
   const phone = await screen(code, ada, 'phone');
-  await tv.locator('.players .computer-tag').first().waitFor({ timeout: 20_000 });
+  await tv.locator('.ready-tv .ready-faces .computer-tag').first().waitFor({ timeout: 20_000 });
   const botIds = new Set((await api(path, host)).roster.filter(entry => entry.computer).map(entry => entry.id));
   assert.equal(botIds.size, 3);
 

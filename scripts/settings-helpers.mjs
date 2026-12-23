@@ -55,6 +55,16 @@ export async function fullResults(tv) {
   return tv.locator('.results > .ranking > li');
 }
 
+/** Wait for the fonts and every entrance animation, so that a page is measured where it comes to rest. */
+export async function settled(page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    const ending = animation => { const end = animation.effect?.getComputedTiming().endTime; return Number.isFinite(end) && end <= 3000; };
+    await Promise.race([Promise.all(document.getAnimations().filter(ending).map(animation => animation.finished.catch(() => {}))),
+      new Promise(done => setTimeout(done, 3500))]);
+  });
+}
+
 /** Put away this player's own awards, which open over their results one at a time. */
 export async function putAwayAwards(phone, wait = 2500) {
   const award = phone.locator('#award-moment[open] [data-award-close]');

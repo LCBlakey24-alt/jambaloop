@@ -2,6 +2,7 @@
 // and the recorded captain exchange on the TV.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
+import { soundOn } from './sound-on.mjs';
 import { chromium } from 'playwright';
 import { keepTestSeatsOnline } from './keep-test-seats.mjs';
 
@@ -36,12 +37,12 @@ try {
   const open = async (key, isHost, viewport) => {
     const ctx = await browser.newContext({viewport, reducedMotion:'reduce', isMobile:!isHost, hasTouch:!isHost});
     await ctx.addInitScript(session => sessionStorage.setItem('quizmas-session', JSON.stringify(session)), {code,key,host:isHost});
-    // The hosts' words are only on screen with subtitles on; these checks read them there.
+    // Even a browser that once asked for subtitles is shown none.
     if (isHost) await ctx.addInitScript(() => localStorage.setItem('jambaloop-subtitles','1'));
     const page = await ctx.newPage(), calls = [];
     sources.set(page, calls);
     page.on('pageerror', e => errors.push(e.message));
-    page.on('request', req => { const path = new URL(req.url()).pathname; if (path.startsWith('/audio/duo/react-rivalry-')) calls.push(path); });
+    page.on('request', req => { const path = new URL(req.url()).pathname; if (path.startsWith('/audio/')) calls.push(path); });
     await page.goto(site,{waitUntil:'domcontentloaded'});
     return page;
   };
@@ -55,8 +56,7 @@ try {
   };
   const tv = await open(host, true, {width:1280,height:720});
   await phase(tv, 'lobby');
-  const toggle = tv.locator('[data-action="sound"]');
-  if (await toggle.getAttribute('aria-pressed') !== 'true') await toggle.click();
+  await soundOn(tv);
   const phone = await open(players[3].key, false, {width:390,height:844});
   await phase(phone, 'lobby');
   await advance();
@@ -97,11 +97,15 @@ try {
   await advance();
   await phase(tv, 'reveal');
   await phase(phone, 'reveal');
-  await panels.getByText('No correct answers · no round point').waitFor();
+  // The round's verdict is on the plate the question stands on, over the teams' podiums.
+  await tv.locator('.question-panel').getByText('No correct answers · no round point').waitFor();
+  assert.equal(await panels.locator('li[data-round]').count(),0,'no team rises when nobody was right');
   await phone.getByText('No correct answers · no round point', {exact:true}).first().waitFor();
-  await tv.locator('.duo-caption[data-host="poppy"]').filter({hasText:'That question caught every team.'}).waitFor();
-  await tv.locator('.duo-caption[data-host="max"]').filter({hasText:'Nobody takes the point.'}).waitFor();
-  assert.ok(sources.get(tv).includes('/audio/duo/react-rivalry-empty-1.mp3'));
+  // Voices are off (23 December 2026): the moment has its sound, and nobody talks over it.
+  await tv.waitForTimeout(1500);
+  assert.equal(await tv.locator('.duo-caption').count(),0,'no spoken line, so no caption');
+  assert.deepEqual(sources.get(tv).filter(path=>/\/audio\/(duo|narrator|prompts|debate)\//.test(path)),[],'no recorded voice is fetched');
+  assert.ok(sources.get(tv).length>0,'the TV still plays its music and effects');
   assert.deepEqual(sources.get(phone), []);
   await tv.screenshot({path:out+'/tv-round-result.png'});
   for (let step = 0; step < 10 && (await state(host)).phase !== 'finished'; step++) await advance();

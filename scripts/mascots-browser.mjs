@@ -44,7 +44,7 @@ try {
     assert.equal(await form.locator('input[name="mascot"]:checked').getAttribute('value'), 'cat');
     await form.locator('input[name="name"]').fill('Ada');
     await page.locator('.join-room-submit').tap();
-    await page.locator('.phone-welcome').waitFor({ timeout: 15000 });
+    await page.locator('.hand-lobby .hand-you').waitFor({ timeout: 15000 });
     assert.match(await page.locator('.game.player-only img.player-avatar').first().getAttribute('src'), /\/mascots\/cat\.svg/);
     // Another room: this phone's last mascot is ready again.
     const next = await post('', { mode: 'classic', category: 'mixed', count: 5, seconds: 30, format: 'choice' });
@@ -61,8 +61,8 @@ try {
   const tv = await context.newPage();
   watch(tv, 'tv');
   await tv.goto(site + '/?tv');
-  await tv.waitForFunction(() => document.querySelectorAll('.players img.player-avatar').length === 24 && [...document.querySelectorAll('.players img.player-avatar')].every(image => image.naturalWidth));
-  const faces = await tv.locator('.players img.player-avatar').evaluateAll(images => images.map(image => ({ src: image.getAttribute('src').split('?')[0], fit: getComputedStyle(image).objectFit })));
+  await tv.waitForFunction(() => document.querySelectorAll('.ready-faces img.player-avatar').length === 24 && [...document.querySelectorAll('.ready-faces img.player-avatar')].every(image => image.naturalWidth));
+  const faces = await tv.locator('.ready-faces img.player-avatar').evaluateAll(images => images.map(image => ({ src: image.getAttribute('src').split('?')[0], fit: getComputedStyle(image).objectFit })));
   assert.equal(new Set(faces.map(face => face.src)).size, 24, 'the first 24 players all look different');
   assert.ok(faces.every(face => face.fit === 'contain'), 'whole mascots, never cropped or stretched');
   await tv.screenshot({ path: 'browser-screenshots/mascots-tv-24.png' });

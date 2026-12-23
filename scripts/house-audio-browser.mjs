@@ -33,11 +33,15 @@ try {
       },{code,host});
       const tv=await tvctx.newPage();
       await tv.goto(site,{waitUntil:'domcontentloaded'});
+      // The ready screen is kept simple: Sound is behind More, and the first press of anything starts it.
       const sound=tv.locator('[data-action="sound"]');
-      await sound.waitFor();
+      await sound.waitFor({state:'attached'});
       assert.equal(await sound.getAttribute('aria-pressed'),'false');
       assert.ok(await tv.evaluate(()=>window.roomAudio.every(a=>a.paused)),'silent before a user gesture');
-      await sound.click();
+      await tv.locator('[data-action="lobby-page"][data-page="more"]').click();
+      await sound.waitFor();
+      if(await sound.getAttribute('aria-pressed')==='false') await sound.click();
+      assert.equal(await sound.getAttribute('aria-pressed'),'true');
       await tv.waitForFunction(()=>window.roomAudio.some(a=>a.currentTime>0&&!a.paused&&a.loop),null,{timeout:12000});
       const s=await (await req(base,null,host)).json();
       const go=await req(base+'/advance',{game:s.game,phase:s.phase,index:s.index,lobbyVersion:s.lobbyVersion},host);

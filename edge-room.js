@@ -48,7 +48,7 @@
 import {createHmac, randomBytes} from 'node:crypto';
 import {makeQuestions} from './questions.js';
 import {rememberTriviaFact, triviaFactId} from './related-trivia-facts.js';
-import {clockExpired, stopDeadline, watchDeadline} from './room-clock.js';
+import {clockExpired, stopDeadline, watchDeadline, questionLead } from './room-clock.js';
 import {captainCovers, isConnected, responseTarget} from './room-presence.js';
 import {phaseSeconds} from './public/play-controls.js';
 import {CHUTES, LANDING_SPREAD, TICK_HZ, createTray, returnToTray, runDrop, scoreEvents, seededRandom, trayPicture} from './public/over-the-edge/pusher.js';
@@ -435,7 +435,8 @@ function openClock(room, publish, id = 'drop') {
   stopDeadline(room);
   const seconds = phaseSeconds(room, id);
   room.pausedAt = 0;
-  room.opened = Date.now();
+  // Pot mode's question stands alone first, as every question does; a drop's clock starts at once.
+  room.opened = Date.now() + (id === 'pot' ? questionLead() : 0);
   room.ends = seconds ? room.opened + Math.round(seconds * 1000 * dropScale()) : 0;
   room.clockVersion = (room.clockVersion ?? 0) + 1;
   if (room.ends) watchDeadline(room, () => expireEdge(room, publish));

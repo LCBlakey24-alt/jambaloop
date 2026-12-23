@@ -27,6 +27,7 @@ import { chosenMascot, markTakenMascots, mascotName, mascotPicker, mascotUrl, re
 
 // A redeploy restarts the server with new game files: reload once to fetch them (see app-build.js).
 const watchBuild = buildWatcher();
+import { syncLead } from './question-lead.js';
 import { awardMoment, awardView, currentFrame, finalePhone, finaleStage, frameView, ownAwardShelf, revealFrames, showdownFrames, scoreReveal, sharedFinales } from './ceremony.js';
 import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, heartsOnly, pointValues } from './scoring.js';
 import { cupSetup, cupView, cupMaxGames, gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, surpriseLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
@@ -2238,8 +2239,8 @@ function render(s) {
     timer = !revealed && s.ends ? '<div class="tv-clock"><span class="timer" id="timer"></span><small>TIME LEFT</small></div>' : '';
     const response = !revealed ? `<progress id="response-progress" class="response-progress" value="${s.answered}" max="${Math.max(1, responseTarget(s))}" aria-label="Players who answered"></progress>` : '';
     body = `<div class="tv-round ${showdown ? 'showdown-round showdown-private' : ''}"><div class="game-panel question-panel">
-      <div class="eyebrow">PRIVATE QUESTIONS · ROUND ${s.index + 1} OF ${s.total}</div>
-      <h2>${revealed ? 'Round complete' : 'Questions are on your phones'}</h2>
+      <div class="eyebrow">ROUND ${s.index + 1} OF ${s.total}</div>
+      <h2>${revealed ? escape(s.showdownRound ? showdownRoundCopy(s) : 'Round complete') : 'Your question is on your phone'}</h2>
       <p>${showdown ? 'Answer privately. The side with the best average wins the round.' : 'Each player gets a different question on their phone.'}</p>
         ${s.boost > 1 ? '<p class="round-value"><strong>×2 this round</strong></p>' : ''}
       <div class="round-footer">${pauseButton}<button class="button primary" data-action="advance">${nextQuestionLabel(s)}</button></div>
@@ -2645,6 +2646,8 @@ function render(s) {
   }
   // Run after the existing caret, private-panel and live-canvas restoration.
   screenTransitions.game(app, s, {host, replaying:replayPlaying(s)});
+  // A fresh question stands alone for a few seconds before its answers (question-lead.js).
+  updateLead();
   // Last of all: the whole page on this phone's screen.
   if (!host) fitPhone();
 }
@@ -2761,12 +2764,17 @@ function potatoTension() {
   for (const left of heartbeats(from, to)) playHeartbeat(sound, { at: remaining - left, tension: 1 - left / 30, quiet: musicIsDucked() });
 }
 
+function updateLead() {
+  if (syncLead(app, state, Date.now() + offset) === 'opened' && session?.host && soundEnabled) playSfx(sound, 'card-place-1', { volume: 0.7 });
+}
+
 function updateTimer() {
   if (session?.host && soundEnabled) potatoTension();
   const timer = document.querySelector('#timer');
   if (!timer || !state) return;
   if(!state.ends){timer.textContent='No timer';timer.classList.remove('urgent');return;}
-  const remaining = Math.max(0, state.ends - (state.pausedAt || Date.now() + offset));
+  // The clock is not running yet while the question stands alone: it waits at its full time.
+  const remaining = Math.min(state.ends - state.opened, Math.max(0, state.ends - (state.pausedAt || Date.now() + offset)));
   const secondsLeft = Math.ceil(remaining / 1000);
   const timeLabel = state.phase === 'party-potato'
     ? Math.floor(secondsLeft / 60) + ':' + String(secondsLeft % 60).padStart(2, '0')
@@ -5021,6 +5029,7 @@ setInterval(() => {
   askForKeep();
 }, 1000);
 setInterval(() => {
+  updateLead();
   updateTimer();
   updateCeremony();
   updateSoCloseReveal();

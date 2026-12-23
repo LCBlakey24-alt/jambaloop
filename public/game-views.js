@@ -397,7 +397,7 @@ export function showdownRoundCopy(state) {
 export function showdownPanels(state, showScores) {
   return `<section class="game-panel showdown-captains" aria-label="Team captains">
     <div class="eyebrow">${showScores ? 'ROUND WINS' : 'TEAM CAPTAINS'}</div>
-    <ul>${state.teams.map(team => `<li style="--team:${team.color}"><span><b>${safeName(team.name)}</b><small>Captain ${safeName(team.captain)}</small></span>${showScores ? `<strong aria-label="${team.score} round wins">${team.score}</strong>` : ''}</li>`).join('')}</ul>
+    <ul>${state.teams.map(team => `<li style="--team:${team.color}"${state.showdownRound?.winner !== undefined && state.showdownRound?.winner !== null ? ` data-round="${state.showdownRound.winner === team.id ? 'won' : 'lost'}"` : ''}><span><b>${safeName(team.name)}</b><small>Captain ${safeName(team.captain)}</small></span>${showScores ? `<strong aria-label="${team.score} round wins">${team.score}</strong>` : ''}</li>`).join('')}</ul>
     ${state.showdownRound ? `<p class="showdown-verdict" role="status">${safeName(showdownRoundCopy(state))}</p>` : ''}
   </section>`;
 }

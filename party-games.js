@@ -1,7 +1,8 @@
 import {defaultPotatoSeconds,phaseTimerField,phaseSeconds,potatoGridSize} from './public/play-controls.js';
 import {advanceGridGambit, expireGridQuestion, publicGridGambit, startGridGambit, submitGridGambit} from './grid-gambit.js';
 import {startMoreLess,advanceMoreLess,voteMoreLess,publicMoreLess,moreLessReady} from './more-less.js';
-import { clockExpired, stopDeadline, watchDeadline } from './room-clock.js';
+import { clockExpired, stopDeadline, watchDeadline, questionLead } from './room-clock.js';
+import { hasLead } from './public/question-lead.js';
 import { captainCovers, connectedPlayers, holdUnlessReady, holdWhileShortHanded, isConnected, responseTarget, shortHandedCount } from './room-presence.js';
 import { lockPotatoEntrants, potatoContenders, potatoEntrant } from './potato-results.js';
 import { randomInt } from 'node:crypto';
@@ -363,7 +364,7 @@ export function syncPartyTimer(room, publish) {
   room.phaseClock=marker;
   room.pausedAt=0;
   room.clockVersion=(room.clockVersion??0)+1;
-  room.opened=Date.now();
+  room.opened=Date.now()+(hasLead(room.phase)?questionLead():0);
   const seconds=phaseSeconds(room,field.id);
   room.ends=seconds?room.opened+seconds*1000:0;
   watchDeadline(room,()=>expireParty(room,publish));

@@ -4,7 +4,7 @@ import {settingsOptions} from './settings-options.js';
 import {publicInfo} from './public-info.js';
 import {textSafetyIssue, customQuizSafetyIssue, ensureContentSafety, publicContentSafety, contentSafetyDetails, submitContentReport, resolveContentReport} from './content-safety.js';
 import {scoreShowdownRound, publicShowdownRound} from './public/showdown.js';
-import { clockExpired, roomTask, setClockPaused, stopDeadline, watchDeadline } from './room-clock.js';
+import { clockExpired, roomTask, setClockPaused, stopDeadline, watchDeadline, questionLead } from './room-clock.js';
 import { caughtLast, finishRanks as orderedFinishRanks, placementRanks, survivalOrder } from './result-ranks.js';
 import { potatoCaughtId, potatoContenders, potatoOrder, potatoPlacings } from './potato-results.js';
 import { estimateRevealVersion } from './public/so-close-reveal.js';
@@ -13,6 +13,7 @@ import { answerPicks, armHearts, clearHearts, heartsBoard, openHearts } from './
 import { soClosePoints } from './so-close-scoring.js';
 import { estimateFloor, ESTIMATE_LIMIT } from './public/answer-controls.js';
 import { deskAwards, nextCeremonyStep, openCeremony, ownFinale } from './awards.js';
+import { hasLead } from './public/question-lead.js';
 import { revealFrames, sharedFinales, showdownFrames } from './public/ceremony.js';
 import { twistModes, usesTwists, rideStake, classicStake, drawWheelTwist, canPass, diceChoices as diceChoiceIds } from './public/quiz-twists.js';
 import { answerStake, publicTwist, rideResult, scoreDanger, scoreSteal } from './quiz-twists-room.js';
@@ -1446,6 +1447,7 @@ app.post('/api/rooms/:code/party', (req, res) => {
   if (typeof req.body?.text === 'string') req.body.text = req.body.text.replace(/[\r\n\t]+/g, ' ');
   const issue = textSafetyIssue(req.body?.text, {family: !res.locals.room.afterDark});
   if (issue) return res.status(400).json({error: issue.message, code: issue.code});
+  if (leadHeld(res.locals.room)) return res.status(409).json({error: notYet});
   const [status, message] = submitParty(res.locals.room, res.locals.key, req.body, publish, notifyPlayers);
   if (message) return res.status(status).json({ error: message });
   if (status === 204 && ['party-write', 'party-vote'].includes(res.locals.room.phase)) {
@@ -1819,7 +1821,8 @@ function openQuestion(room, { replacement = false } = {}) {
   // Who is here during this question: a phone away for all of it may be given a free miss, and team averages
   // count only the members who were here. A replacement Board Race card keeps the same record.
   if (!replacement || !(room.questionPresence instanceof Set)) watchQuestionPresence(room);
-  room.opened = Date.now();
+  // The question alone first: its answers open, and its timer starts, a few seconds from now (question-lead.js).
+  room.opened = Date.now() + questionLead();
   room.ends = room.seconds ? room.opened + room.seconds * 1000 : 0;
   if (room.privateQuestions) {
     // Select unseen facts first, then oldest repeats across both formats.
@@ -1841,6 +1844,18 @@ function openQuestion(room, { replacement = false } = {}) {
   watchDeadline(room, () => reveal(room));
   publish(room);
 }
+
+const notYet = 'The answers open in a moment.';
+/** Whether the question is still on its own. A phone whose clock runs a touch fast may be a moment early. */
+const leadHeld = room => hasLead(room.phase) && Date.now() < (room.opened ?? 0) - 400;
+function openAnswersNow(room) {
+  const early = room.opened - Date.now();
+  room.opened -= early;
+  if (room.ends) room.ends -= early;
+  room.clockVersion = (room.clockVersion ?? 0) + 1;
+  watchRoomClock(room);
+}
+const watchRoomClock = room => watchDeadline(room, () => room.phase === 'question' ? reveal(room) : expireParty(room, publish));
 
 function readyTurn(room) {
   room.answers.clear();
@@ -2137,7 +2152,7 @@ app.post('/api/rooms/:code/pause', (req, res) => {
   clearTimeout(room.autoTimer);
   room.autoTimer = undefined;
   if (!paused) {
-    watchDeadline(room, () => room.phase === 'question' ? reveal(room) : expireParty(room, publish));
+    watchRoomClock(room);
     scheduleReveal(room);
   }
   publish(room);
@@ -2171,6 +2186,12 @@ app.post('/api/rooms/:code/advance', (req, res) => {
   if (key !== room.host && !captainMayMove(room.mode, room.phase, tvAway(room), tvGone(room)))
     return res.status(403).json({ error: tvStepNote(room.mode, room.phase) });
   if (room.pausedAt) return res.status(409).json({ error: 'Resume the timer before advancing.' });
+  // While the question stands alone, Next brings its answers in at once; it never skips the question.
+  if (leadHeld(room)) {
+    openAnswersNow(room);
+    publish(room);
+    return res.sendStatus(204);
+  }
   if (room.phase === 'lobby') {
     if (isGameComingSoon(room.mode)) return res.status(409).json({error:comingSoonMessage(room.mode)});
     if (room.picker) return res.status(409).json({ error: 'Choose a game from the carousel first.' });
@@ -2346,7 +2367,7 @@ app.post('/api/rooms/:code/draft', (req, res) => {
   const { value, index, game, questionVersion = 0 } = req.body ?? {};
   if (!player) return res.status(403).json({ error: 'Join the room to answer.' });
   const question = room.questions[index];
-  const open = room.phase === 'question' && game === room.game && index === room.index && questionVersion === room.questionVersion && !clockExpired(room) && !room.pausedAt;
+  const open = room.phase === 'question' && game === room.game && index === room.index && questionVersion === room.questionVersion && !clockExpired(room) && !room.pausedAt && !leadHeld(room);
   if (!open || room.privateQuestions || question?.type !== 'estimate' || player.lives === 0 || room.answers.has(key)
     || !Number.isSafeInteger(value) || value < estimateFloor(question) || value > ESTIMATE_LIMIT) return res.sendStatus(204);
   room.drafts ??= new Map();
@@ -2379,6 +2400,7 @@ function submitAnswer(room, key, body) {
   if (!player) return [403, 'Join the room to answer.'];
   if (room.phase !== 'question' || game !== room.game || index !== room.index || questionVersion !== room.questionVersion || clockExpired(room)) return [409, 'This question has closed.'];
   if (room.pausedAt) return [409, 'The timer is paused. Try again when it resumes.'];
+  if (leadHeld(room)) return [409, notYet];
   const question = room.privateRound?.get(key) ?? room.questions[index];
   // Estimates show no range while guessing, so any whole number is a fair guess.
   const valid = question.type === 'estimate' ? Number.isSafeInteger(option) && option >= estimateFloor(question) && option <= ESTIMATE_LIMIT
@@ -2412,6 +2434,7 @@ function passQuestion(room, key, body) {
   if (room.phase !== 'question' || game !== room.game || index !== room.index || questionVersion !== room.questionVersion || clockExpired(room)) return [409, 'This question has closed.'];
   if (!canPass(room.mode, room.classicRules, room.motion)) return [409, 'Pass is only for Danger questions.'];
   if (room.pausedAt) return [409, 'The timer is paused. Try again when it resumes.'];
+  if (leadHeld(room)) return [409, notYet];
   if (player.lives === 0) return [409, 'You’re out of lives for this game.'];
   // An answer locks in on the first tap, as everywhere else: a pass can become an answer, never the reverse.
   if (room.answers.has(key) && !room.answers.get(key).pass) return [409, 'Your answer is already locked in.'];
@@ -3066,7 +3089,7 @@ function resumeTimers(room, now = Date.now()) {
   timeFinale(room); // a room kept by a server from before the shared running order
   const live = !['lobby', 'finished'].includes(room.phase);
   if (room.ends && !room.pausedAt && live && (room.phase === 'question' || partyModes.includes(room.mode)))
-    watchDeadline(room, () => room.phase === 'question' ? reveal(room) : expireParty(room, publish));
+    watchRoomClock(room);
   if (room.phase === 'rolling' && room.motion) {
     room.timer = setTimeout(() => roomTask(room, 'roll', () => openQuestion(room)), Math.max(0, (room.motion.ends ?? now) - now));
   }

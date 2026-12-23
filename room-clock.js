@@ -1,3 +1,15 @@
+import { QUESTION_LEAD_MS } from './public/question-lead.js';
+
+/**
+ * How long a question stands alone before its answers open. JAMBALOOP_QUESTION_LEAD_MS is for test servers only; Node's
+ * own test workers go straight to the answers unless a test sets it.
+ */
+export function questionLead(env = process.env) {
+  const chosen = env.JAMBALOOP_QUESTION_LEAD_MS;
+  if (chosen !== undefined && chosen !== '' && Number(chosen) >= 0) return Number(chosen);
+  return env.NODE_TEST_CONTEXT ? 0 : QUESTION_LEAD_MS;
+}
+
 export function stopDeadline(room) {
   clearTimeout(room.deadline);
   room.deadline = undefined;

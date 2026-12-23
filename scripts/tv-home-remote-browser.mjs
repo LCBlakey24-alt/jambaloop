@@ -1,5 +1,5 @@
 // The Fire TV remote on the home screen (owner report, 29 November 2026). Left and right used to spin the game
-// shelf wherever the highlight was, so the Topics, My quizzes and Styles tabs and Host a party could not be
+// shelf wherever the highlight was, so the Topics, and My quizzes tabs and Host a party could not be
 // reached. Now left and right turn the shelf only while a game on it is highlighted, and move between the
 // tabs and buttons everywhere else. And browsing the shelf keeps the Jambaloop home background for every game:
 // a game's own design starts once it is opened. From 23 December 2026 the TV opens on a front page with one button,
@@ -33,7 +33,7 @@ try {
   assert.equal(await focused(), 'See the games');
   const bar = [await focused()];
   for (let i = 0; i < 4; i++) { await press('ArrowRight'); bar.push(await focused()); }
-  assert.deepEqual(bar.slice(0, 4), ['See the games', 'How to play', 'Styles', 'Join a game']);
+  assert.deepEqual(bar.slice(0, 3), ['See the games', 'How to play', 'Join a game']);
   assert.match(bar[4], /^Sound/, 'the sound button ends the bar');
   await press('ArrowUp');
   assert.equal(await focused(), 'Start a party', 'up returns to it');

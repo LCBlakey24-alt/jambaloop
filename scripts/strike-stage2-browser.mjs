@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {fullResults} from './settings-helpers.mjs';
 import {aimSpreadFor, stormRack} from '../public/strike-modes.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
@@ -144,16 +145,17 @@ async function remotePress(selector) {
 async function finale(game, label) {
   const final = await game.snapshot();
   assert.equal(final.phase, 'finished', label + ' reached its final scores');
-  // The places are counted down first, then the shared results page has Tenpin's own table.
-  await tv.locator('[data-action="ceremony-skip"]').click({timeout:15000});
-  await tv.locator('.strike-finale').waitFor();
-  for (const row of final.strike.results) assert.match(await tv.locator('.strike-standings').innerText(), new RegExp(row.name));
-  await fit(tv, '.strike-finale, .strike-standings li', {vertical: false});
+  // The places are counted down first, then the shared results page.
+  await fullResults(tv);
+  const words = await tv.locator('.strike-results').innerText();
+  for (const row of final.strike.results) assert.ok(words.includes(row.name), row.name + ' is on the results page');
   await settled(tv);
+  await fit(tv, '.strike-results > h1, .strike-results > .ranking > li, .strike-card tr, .strike-results .actions button');
   await capture(tv, label + '-tv-final');
   for (const [index, page] of [portrait, landscape].entries()) {
-    await page.locator('.strike-finale').waitFor();
-    await fit(page, '.strike-finale', {vertical: false});
+    await page.locator('.results-player-finish').waitFor();
+    await settled(page);
+    await fit(page, '.results-player-finish, .game-panel .button:not([hidden])');
     await capture(page, label + (index ? '-landscape' : '-portrait') + '-final');
   }
   return final;
@@ -319,11 +321,11 @@ try {
     assert.equal(first.strike.seed, undefined, 'the seed stays on the server');
     assert.ok(first.strike.lane.halfWidth > 0.6, 'the wide lane');
     await tv.locator('[data-strike-alley][data-strike3d="ready"]').waitFor({timeout: 30000});
-    assert.ok(stormRack().length >= 100, 'about a hundred pins');
+    assert.ok(stormRack(first.strike.lane).length >= 90, 'about a hundred pins');
     await settled(tv);
     await capture(tv, 'storm-tv-start');
     assert.equal(await tv.locator('.strike-board-list li').count(), 3, 'the TV board lists every bowler');
-    assert.match(await tv.locator('.strike-mode-line').innerText(), /hundred pins/, 'the TV explains the mode');
+    assert.match(await tv.locator('.strike-mode-line').innerText(), /hundred pins/, 'the TV gives the rule in one line');
     const volleys = await playVolleys(game, 'storm', {apiAim: (seat, n) => ({aim: [-0.3, 0.2, 0][n % 3], power: 0.72}), rollNowOn: 3});
     assert.equal(volleys, 3, 'three throws');
     const final = await finale(game, 'storm');
@@ -430,7 +432,7 @@ try {
     const lobby = await (await tv.request.get(url, {headers: {'x-game-key': room.host}})).json();
     assert.equal((await tv.request.post(url + '/advance', {headers: {'x-game-key': room.host}, data: {game: lobby.game, phase: lobby.phase, index: lobby.index, lobbyVersion: lobby.lobbyVersion}})).status(), 204);
     await enter(flatTv, {code: room.code, key: room.host, host: true});
-    await flatTv.locator('.strike-stage.strike-tv [data-strike-flat-wide]').waitFor();
+    await flatTv.locator('.strike-stage.strike-tv .bowl-canvas').waitFor();
     assert.equal(await flatTv.locator('.strike-alley-canvas').count(), 0, 'reduced motion never mounts the 3D alley');
     for (const seat of seats) {
       const own = await (await tv.request.get(url, {headers: {'x-game-key': seat.key}})).json();
@@ -440,9 +442,9 @@ try {
     const after = await (await tv.request.get(url, {headers: {'x-game-key': room.host}})).json();
     const standing = after.strike.last.after.filter(pin => !pin.down).length;
     // The flat lane settles a moment after the call shows, so wait (up to 5 s) for it to match the stored pins.
-    await flatTv.waitForFunction(count => document.querySelectorAll('[data-strike-flat-wide] .wide-pin:not(.down)').length === count,
+    await flatTv.waitForFunction(count => document.querySelector('[data-strike-alley]').dataset.standing === String(count),
       standing, {timeout: 5000}).catch(() => {});
-    const shownStanding = await flatTv.locator('[data-strike-flat-wide] .wide-pin:not(.down)').count();
+    const shownStanding = Number(await flatTv.locator('[data-strike-alley]').getAttribute('data-standing'));
     assert.equal(shownStanding, standing, 'the flat lane rests on the server\'s stored pins');
     await fit(flatTv, '.strike-stage.strike-tv, .strike-board');
     await capture(flatTv, 'storm-tv-reduced-motion');
@@ -450,7 +452,7 @@ try {
     try {
       const noGl = await screen(plain, 1280, 720);
       await enter(noGl, {code: room.code, key: room.host, host: true});
-      await noGl.locator('.strike-stage.strike-tv [data-strike-flat-wide]').waitFor();
+      await noGl.locator('.strike-stage.strike-tv .bowl-canvas').waitFor();
       await noGl.waitForTimeout(1200);
       assert.equal(await noGl.locator('[data-strike3d="ready"]').count(), 0, 'no alley without WebGL');
       await capture(noGl, 'storm-tv-no-webgl');

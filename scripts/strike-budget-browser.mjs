@@ -49,7 +49,7 @@ try {
   assert.equal(start.status(),204);
   const started = Date.now();
   await tv.goto(site,{waitUntil:'domcontentloaded'});
-  const canvas = tv.locator('[data-strike3d="ready"] canvas');
+  const canvas = tv.locator('[data-strike3d="ready"] .strike-alley-canvas');
   await canvas.waitFor({timeout:60000});
   const read = () => canvas.evaluate(c=>({width:c.width,height:c.height,displayWidth:c.clientWidth,displayHeight:c.clientHeight,
     ticks:window.alleyFrames, pins:window.pinInstances.at(-1)}));
@@ -79,9 +79,9 @@ try {
   assert.ok(resized.width*resized.height <= 960*540);
   assert.ok(Math.abs(resized.width/resized.height-resized.displayWidth/resized.displayHeight)<0.01);
   await canvas.evaluate(c => c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
-  await tv.locator('[data-strike-flat]').waitFor({state:'visible'});
+  await tv.locator('.bowl-canvas').waitFor({state:'visible'});
   await tv.waitForFunction(t=>window.alleyFrames > t,resized.ticks);
-  assert.equal(await canvas.count(),0,'lost WebGL gives way to a readable live SVG');
+  assert.equal(await canvas.count(),0,'lost WebGL gives way to the flat lane');
   assert.deepEqual(errors,[]);
   console.log('PASS compact TV render, idle sleep, resize and context loss');
 } finally {

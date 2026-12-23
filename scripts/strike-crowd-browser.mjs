@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
+import {fullResults} from './settings-helpers.mjs';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
@@ -112,15 +113,16 @@ try {
         }
         await tv.waitForTimeout(4000);
       }
-      await tv.locator('.strike-finale .strike-standings').waitFor({timeout:120000});
+      await tv.locator('.host-screen[data-phase="finished"]').waitFor({timeout:120000});
+      await fullResults(tv);
       for (const [width,height] of [[1280,720],[1920,1080]]) {
         await tv.setViewportSize({width,height});
         await tv.waitForTimeout(700);
         const finale = await tv.evaluate(()=>{
-          const rows=[...document.querySelectorAll('.strike-finale .strike-standings li')];
+          const rows=[...document.querySelectorAll('.strike-results > .ranking > li')];
           const box=r=>r.getBoundingClientRect();
           return {rows:rows.length, offscreen:rows.filter(r=>box(r).bottom>innerHeight+1||box(r).right>innerWidth+1).length,
-            minFont:Math.min(...rows.map(r=>parseFloat(getComputedStyle(r.querySelector('.name')).fontSize)))};
+            minFont:Math.min(...rows.map(r=>parseFloat(getComputedStyle(r.querySelector('span')).fontSize)))};
         });
         console.log('finale',strikeMode,width+'x'+height,JSON.stringify(finale));
         await tv.screenshot({path:`browser-screenshots/strike-crowd-${strikeMode}-${size}-finale-${height}.png`});

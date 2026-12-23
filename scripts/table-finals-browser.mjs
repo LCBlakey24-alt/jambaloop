@@ -74,7 +74,7 @@ async function check({players,mode='strike',...settings}) {
     await tv.goto(site+'/?tv',{waitUntil:'domcontentloaded'});
     // Tumble Tray ends on the shared results page, after the places are counted down: everybody up to twelve, and
     // above that the teams or the top ten, with "Full standings" one press away.
-    if(mode==='edge') await fullResults(tv); else await tv.locator('.strike-standings').waitFor();
+    await fullResults(tv);
     const everyone=tv.locator('.results > .full-standings > summary'),drawer=mode==='edge'&&await everyone.count()>0;
     const all=mode==='edge'?players:settings.strikeTeams||players, first=state.party?.teams?.length||10;
     for(const [width,height,wanted] of [[1280,720],[1920,1080]].flatMap(size=>drawer?[[...size,first],[...size,all]]:[[...size,all]])) {
@@ -93,14 +93,14 @@ async function check({players,mode='strike',...settings}) {
             }
             return !box.height||box.bottom>bottom+2||box.right>right+2||box.top<-2||box.left<-2;
           };
-          const rows=[...document.querySelectorAll('.strike-standings > li, .results > :is(.ranking,.team-scoreboard) > li, .results > .full-standings[open] .ranking > li')].filter(row=>row.checkVisibility());
+          const rows=[...document.querySelectorAll('.strike-results .strike-card tbody tr, .results > :is(.ranking,.team-scoreboard) > li, .results > .full-standings[open] .ranking > li')].filter(row=>row.checkVisibility());
           const nameOf=row=>row.querySelector('.name')??row;
           return {
             rows:rows.length, cutRows:rows.filter(cut).map(row=>nameOf(row).textContent),
             small:rows.map(row=>parseFloat(getComputedStyle(nameOf(row)).fontSize)).filter(size=>size<15.9*innerHeight/720),
-            card:[...document.querySelectorAll('.strike-finale .strike-card')].filter(cut).length,
-            spilled:[...document.querySelectorAll('.strike-finale td.frame')].filter(cell=>Math.min(...[...cell.querySelectorAll('.boxes > *')].map(box=>box.getBoundingClientRect().left))<cell.getBoundingClientRect().left-1).length,
-            buttons:[...document.querySelectorAll('.strike-replay button, .results > .actions button')].filter(button=>button.checkVisibility()).map(button=>({label:button.textContent.trim(),cut:cut(button)})),
+            card:[...document.querySelectorAll('.strike-results .strike-card')].filter(cut).length,
+            spilled:[...document.querySelectorAll('.strike-results td.frame')].filter(cell=>Math.min(...[...cell.querySelectorAll('.boxes > *')].map(box=>box.getBoundingClientRect().left))<cell.getBoundingClientRect().left-1).length,
+            buttons:[...document.querySelectorAll('.results > .actions button')].filter(button=>button.checkVisibility()).map(button=>({label:button.textContent.trim(),cut:cut(button)})),
           };
         });
         if(!seen.cutRows.length&&!seen.small.length&&!seen.card&&!seen.spilled&&!seen.buttons.some(button=>button.cut)) break;

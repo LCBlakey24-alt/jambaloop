@@ -1,6 +1,7 @@
-// Pinfall Party in two dimensions (owner, 23 December 2026: "remove all 3D elements"): the lane as the bowler sees it,
-// from behind the ball, with pins that stand up and topple. The TV draws it on one small canvas; the phone's aiming
-// picture is the same lane as an SVG. Nothing here decides anything: both only draw what strike-sim.js worked out.
+// Pinfall Party's lane without 3D. The TV's own lane is 3D (strike-alley.js; the owner kept it, 23 December 2026: "it'll
+// work best"). This one takes over where that cannot run: no WebGL, reduced motion, or a TV stick too slow to keep up.
+// The phone's aiming picture is the same lane as an SVG. Nothing here decides anything: both only draw what
+// strike-sim.js worked out.
 import {looksLikeTvBrowser} from './device.js';
 import {BALL_RADIUS, frameAt, LANE, TICKS_PER_SECOND} from './strike-sim.js';
 

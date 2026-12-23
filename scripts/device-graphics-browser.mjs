@@ -1,12 +1,11 @@
-// Real WebGL stages are the default, including on returning TVs with an older preference.
-// Use the actual no-WebGL fallback on the second pass and compare the dice to the server.
+// Every game but the bowling is a flat picture on every TV: one with WebGL, one without it, and one that still
+// remembers the old 3D setting. The dice on the board and in Dice Rally are compared with the server's.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
-// CI runners have no GPU. Chrome no longer falls back to software WebGL by
-// itself, so ask for SwiftShader explicitly, as the other 3D checks do.
+// CI runners have no GPU, so ask for software WebGL explicitly: the first pass is a TV that could draw 3D.
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome',
   args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
@@ -40,39 +39,44 @@ async function game(mode) {
 
 try {
   await mkdir('browser-screenshots',{recursive:true});
-  await page.addInitScript(()=>localStorage.setItem('jambaloop-2d-graphics','1'));
+  // What a TV that used the old switch still has saved.
+  await page.addInitScript(()=>localStorage.setItem('jambaloop-2d-graphics','0'));
   await page.goto(site,{waitUntil:'domcontentloaded'});
-  for (const mode of ['board','dice','quizrace']) {
-    await game(mode);
-    const canvas = mode==='quizrace' ? '.race-track-wrap[data-race3d="ready"] canvas' : '#board-stage[data-rendered="true"] canvas';
-    await page.locator(canvas).waitFor({timeout:30000});
-    assert.ok(await page.locator(canvas).evaluate(node => node.width > 0 && node.height > 0));
-    if (mode==='board') await page.screenshot({path:'browser-screenshots/board-3d-show-table.png'});
-    console.log('PASS: a returning TV opens the real 3D scene for '+mode);
-  }
-
-  await page.addInitScript(()=>{
-    const original=HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext=function(type,...args) {
-      return /^webgl|experimental-webgl/i.test(type) ? null : original.call(this,type,...args);
-    };
-  });
-  for (const mode of ['board','dice']) {
-    const room=await game(mode);
-    await page.locator('#board-stage[data-flat="true"]').waitFor();
-    await page.locator('.turn-copy [data-action="roll"]').click();
-    const stage=page.locator('.game[data-phase="rolling"] #board-stage[data-flat]');
-    await stage.waitFor();
-    const label=await stage.getAttribute('aria-label');
-    const state=await request('/'+room.code,room.host);
-    if(mode==='board'){
-      assert.ok(await stage.locator('.fallback-tile[data-landing="true"]').count());
-      assert.equal(label,'Race board, rolled '+state.motion.die+', landing on space '+state.motion.to);
-    } else {
-      assert.equal(label,'Rolled '+state.motion.dice.join(' and '));
+  const flat = async label => assert.deepEqual(await page.evaluate(() => performance.getEntriesByType('resource')
+    .map(entry => entry.name).filter(name => /three|\.glb/i.test(name))), [], label + ': no 3D files fetched');
+  for (const webgl of [true,false]) {
+    const on = webgl ? 'with WebGL' : 'without WebGL';
+    if (!webgl) await page.addInitScript(()=>{
+      const original=HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext=function(type,...args) {
+        return /^webgl|experimental-webgl/i.test(type) ? null : original.call(this,type,...args);
+      };
+    });
+    for (const mode of ['board','dice']) {
+      const room=await game(mode);
+      await page.locator('#board-stage').waitFor();
+      if (webgl && mode==='board') await page.screenshot({path:'browser-screenshots/board-show-table.png'});
+      await page.locator('.turn-copy [data-action="roll"]').click();
+      const stage=page.locator('.game[data-phase="rolling"] #board-stage');
+      await stage.waitFor();
+      const label=await stage.getAttribute('aria-label');
+      const state=await request('/'+room.code,room.host);
+      if(mode==='board'){
+        assert.ok(await stage.locator('.fallback-tile[data-landing="true"]').count());
+        assert.equal(label,'Race board, rolled '+state.motion.die+', landing on space '+state.motion.to);
+      } else {
+        assert.equal(label,'Rolled '+state.motion.dice.join(' and '));
+      }
+      assert.ok(await stage.locator('.die-badge').first().isVisible());
+      assert.equal(await stage.locator('canvas').count(),0,'the flat picture has no canvas');
+      await flat(mode);
+      console.log('PASS: '+mode+' shows the rolled value '+on);
     }
-    assert.ok(await stage.locator('.die-badge').first().isVisible());
-    console.log('PASS: '+mode+' shows the rolled value when WebGL cannot initialise');
+    await game('quizrace');
+    await page.locator('.dash-lanes').waitFor();
+    await page.waitForFunction(()=>{ const box=document.querySelector('.dash-lanes').getBoundingClientRect(); return box.width>innerWidth*.6 && box.height>innerHeight*.3; });
+    await flat('quizrace');
+    console.log('PASS: Symbol Dash shows its lanes '+on);
   }
   assert.deepEqual(errors,[]);
 } finally {

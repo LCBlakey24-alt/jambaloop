@@ -1,10 +1,10 @@
 // Relic Riot fights on the TV (16 December 2026) in real browsers: a real room through the ordinary authenticated
-// API: four players, three of them on phones (the fourth plays through the same API), and four TVs watching the same game (a 1280×720 TV and a 1920×1080 TV drawing the 3D
-// arena, a TV that prefers reduced motion and a TV with no WebGL). It plays until it has seen a shield steal, a
+// API: four players, three of them on phones (the fourth plays through the same API), and four TVs watching the same game (a 1280×720 TV, a 1920×1080
+// TV, a TV that prefers reduced motion and a TV with no WebGL). It plays until it has seen a shield steal, a
 // guard, a knock-out and the lap storm, and checks after every play:
 //  - each TV fits with no page scroll, and every word on it is at least the TV text floor;
 //  - once each fight's hit has landed, every plate shows the server's numbers (health, shield, cards, guard, out);
-//  - the reduced-motion and no-WebGL TVs draw the flat arena, and the reduced one shows still pictures;
+//  - every TV draws the same flat arena, and the reduced-motion one shows still pictures;
 //  - a reload part-way through shows the table as it is and does not replay the last fight.
 //   SITE=http://127.0.0.1:35501 CHROME_BIN=/opt/pw-browsers/chromium node scripts/relic-riot-fights-browser.mjs
 //   RELIC_FIGHT_SCREENSHOTS=<folder> keeps pictures (default: browser-screenshots).
@@ -61,7 +61,7 @@ async function mount(page, room, seat) {
   return state;
 }
 // The arena has finished building (fonts, faces and the renderer) on this TV.
-const arenaReady = page => page.waitForFunction(() => ['3d', 'flat'].includes(document.querySelector('.rf-arena')?.dataset.fightRender), null, {timeout:30000});
+const arenaReady = page => page.waitForFunction(() => document.querySelector('.rf-arena')?.dataset.fightRender === 'ready', null, {timeout:30000});
 const arena = page => page.evaluate(() => ({...document.querySelector('.rf-arena')?.dataset}));
 
 // Every plate shows the server's numbers once its fight has landed (a slow CI TV can take several seconds to play one).
@@ -202,11 +202,9 @@ try {
   for (const [, page] of tvs) { await mount(page, room); await arenaReady(page); }
   for (const [index, seat] of room.seats.slice(0, 3).entries()) await mount(phones[index], room, seat);
 
-  // The renderers: 3D where WebGL works; the flat picture with reduced motion or no WebGL.
-  assert.equal((await arena(tv)).fightRender, '3d', 'the 1280 TV draws the 3D arena');
-  assert.equal((await arena(big)).fightRender, '3d', 'the 1920 TV draws the 3D arena');
-  assert.deepEqual([(await arena(still)).fightRender, (await arena(still)).fightReason], ['flat', 'reduced-motion']);
-  assert.deepEqual([(await arena(flat)).fightRender, (await arena(flat)).fightReason], ['flat', 'no-webgl']);
+  // One flat picture on every TV: nothing of a 3D library is fetched.
+  for (const [name, page] of tvs) assert.deepEqual(await page.evaluate(() => performance.getEntriesByType('resource')
+    .map(entry => entry.name).filter(file => /three|\.glb/i.test(file))), [], name + ': no 3D files');
   for (const [name, page] of tvs) {
     assert.equal((await arena(page)).fightsPlayed, '0', `${name}: the table at the start is drawn as it stands`);
     assert.equal(await page.locator('.rf-plate').count(), 4);
@@ -309,8 +307,7 @@ try {
     assert.equal(await page.evaluate(() => typeof window.__relicFights?.info), 'function');
   }
   assert.ok(Number((await arena(tv)).fightsPlayed) > 0, 'the reloaded TV plays new fights');
-  const info = await tv.evaluate(() => window.__relicFights.info());
-  console.log(`Relic Riot fights: ${plays} plays in ${games} game(s); moments ${Object.keys(seen).join(', ')}; 1280 TV ${info.mode}, ${info.renderer?.calls} draw calls, ${info.renderer?.triangles} triangles, ${info.renderer?.textures} textures.`);
+  console.log(`Relic Riot fights: ${plays} plays in ${games} game(s); moments ${Object.keys(seen).join(', ')}`);
   assert.deepEqual(errors, [], 'no page errors');
   console.log(`Relic Riot fights browser check passed in ${Math.round((Date.now() - started) / 1000)}s.`);
 } finally {

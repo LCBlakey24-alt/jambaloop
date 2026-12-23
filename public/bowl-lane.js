@@ -1,8 +1,9 @@
 // Pinfall Party's lane without 3D. The TV's own lane is 3D (strike-alley.js; the owner kept it, 23 December 2026: "it'll
 // work best"). This one takes over where that cannot run: no WebGL, reduced motion, or a TV stick too slow to keep up.
 // The phone's aiming picture is the same lane as an SVG. Nothing here decides anything: both only draw what
-// strike-sim.js worked out.
+// strike-sim.js worked out. Both are in the colours of the alley being played (strike-alleys.js).
 import {looksLikeTvBrowser} from './device.js';
+import {alleyLook} from './strike-alleys.js';
 import {BALL_RADIUS, frameAt, LANE, TICKS_PER_SECOND} from './strike-sim.js';
 
 const PIN_HEIGHT = 0.381;
@@ -70,14 +71,14 @@ function sprite(width, height, draw) {
   return canvas;
 }
 /** One pin, drawn once and then copied. Its foot is at the middle of the bottom edge. */
-const pinSprite = high => sprite(high * 0.42, high * 1.04, (ctx, w, h) => {
+const pinSprite = (high, [body, stripe]) => sprite(high * 0.42, high * 1.04, (ctx, w, h) => {
   ctx.translate(w / 2, h - high * 0.02);
   ctx.scale(high, high);
   const shape = new Path2D(PIN_PATH);
-  ctx.fillStyle = '#fff4ea'; ctx.fill(shape);
+  ctx.fillStyle = body; ctx.fill(shape);
   ctx.save(); ctx.clip(shape);
-  ctx.fillStyle = '#d9c4e4'; ctx.fillRect(0.05, -1.1, 0.3, 1.2); // the shaded side
-  ctx.fillStyle = '#ff8a4c'; ctx.fillRect(-BAND.w, BAND.y, BAND.w * 2, BAND.h);
+  ctx.fillStyle = '#4a2a6e33'; ctx.fillRect(0.05, -1.1, 0.3, 1.2); // the shaded side
+  ctx.fillStyle = stripe; ctx.fillRect(-BAND.w, BAND.y, BAND.w * 2, BAND.h);
   ctx.restore();
   ctx.lineWidth = Math.max(0.018, 1.4 / high); ctx.strokeStyle = '#2a1640'; ctx.lineJoin = 'round'; ctx.stroke(shape);
 });
@@ -85,32 +86,33 @@ const pinSprite = high => sprite(high * 0.42, high * 1.04, (ctx, w, h) => {
 const quad = (ctx, colour, a, b, c, d) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.fill(); };
 
 /** The empty lane: gutters, boards, arrows, foul line and the dark pit behind the pins. Drawn once per lane. */
-function drawBoards(ctx, view, lane) {
+function drawBoards(ctx, view, lane, {flat, accents}) {
   const {at, reach, height} = view;
   const near = -0.35, end = lane.deckEnd, half = lane.halfWidth;
   const strip = (colour, from, to, y0 = near, y1 = end) => quad(ctx, colour, at(from, y0), at(to, y0), at(to, y1), at(from, y1));
   // The pit: a dark opening with a lit edge, tall enough to stand behind the back row.
   const back = at(-reach, end), backRight = at(reach, end), tall = view.pinHeight * back.s * 1.12;
   const roof = Math.max(3, back.y - tall);
-  ctx.fillStyle = '#0c0616'; ctx.fillRect(back.x, roof, backRight.x - back.x, back.y - roof + 1);
-  ctx.strokeStyle = '#ff8a4c'; ctx.lineWidth = Math.max(3, height * 0.009); ctx.lineJoin = 'round';
+  ctx.fillStyle = flat.pit; ctx.fillRect(back.x, roof, backRight.x - back.x, back.y - roof + 1);
+  ctx.strokeStyle = accents[1]; ctx.lineWidth = Math.max(3, height * 0.009); ctx.lineJoin = 'round';
   ctx.beginPath(); ctx.moveTo(back.x, back.y); ctx.lineTo(back.x, roof); ctx.lineTo(backRight.x, roof); ctx.lineTo(backRight.x, back.y); ctx.stroke();
-  strip('#1a0f2c', -reach, -half); strip('#1a0f2c', half, reach);
-  strip('#e2b074', -half, half);
+  strip(flat.gutter, -reach, -half); strip(flat.gutter, half, reach);
+  strip(flat.wood, -half, half);
   const boards = view.wide ? 16 : 12;
-  for (let board = 0; board < boards; board += 2) strip('#d9a364', -half + board * 2 * half / boards, -half + (board + 1) * 2 * half / boards);
-  strip('#efc791', -half, half, LANE.headY - 0.7, end); // the lit pin deck
+  for (let board = 0; board < boards; board += 2) strip(flat.wood2, -half + board * 2 * half / boards, -half + (board + 1) * 2 * half / boards);
+  strip(flat.deck, -half, half, LANE.headY - 0.7, end); // the lit pin deck
   if (lane.bumpers) for (const side of [-1, 1]) strip('#5fe0ff', side * half, side * (half + 0.09));
   const foul = at(-half, 0), foulRight = at(half, 0);
   ctx.fillStyle = '#2a1640'; ctx.fillRect(foul.x, foul.y - height * 0.006, foulRight.x - foul.x, height * 0.012);
   for (let index = -2; index <= 2; index++) {
     const x = index * half * 0.36, y = 5.2 - Math.abs(index) * 0.45, tip = at(x, y + 0.9), base = at(x, y), wing = half * 0.055 * base.s;
-    ctx.fillStyle = '#8a3d1c'; ctx.beginPath(); ctx.moveTo(tip.x, tip.y); ctx.lineTo(base.x + wing, base.y); ctx.lineTo(base.x - wing, base.y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = flat.arrow; ctx.beginPath(); ctx.moveTo(tip.x, tip.y); ctx.lineTo(base.x + wing, base.y); ctx.lineTo(base.x - wing, base.y); ctx.closePath(); ctx.fill();
   }
 }
 
 /** A canvas that follows the match. One is kept for the whole game and moved into each new page. */
-export function mountBowlLane({key, wake = () => {}}) {
+export function mountBowlLane({key, alley, wake = () => {}}) {
+  const design = alleyLook(alley);
   const canvas = document.createElement('canvas');
   canvas.className = 'bowl-canvas';
   canvas.setAttribute('aria-hidden', 'true');
@@ -135,9 +137,9 @@ export function mountBowlLane({key, wake = () => {}}) {
     if (next === viewKey) return;
     viewKey = next;
     view = laneView(lane, canvas.width, canvas.height);
-    boards = sprite(canvas.width, canvas.height, context => drawBoards(context, view, lane));
+    boards = sprite(canvas.width, canvas.height, context => drawBoards(context, view, lane, design));
     pinHigh = view.pinHeight * view.at(0, LANE.headY).s;
-    pin = pinSprite(pinHigh);
+    pin = pinSprite(pinHigh, design.pin);
   }
   function mascot(address) {
     if (!address) return undefined;
@@ -242,7 +244,8 @@ export function phoneLaneView(lane) {
  * `pins` stand; `ghosts` have been knocked down already. `spot` is this bowler's place, `others` everyone else's;
  * `targetX` is where the aim points at `targetY`. The pins are drawn over the line, as they would hide it.
  */
-export function phoneLane(lane, {pins = [], ghosts = [], spot, others = [], targetX = spot, targetY = LANE.headY, colour = '#ff8a4c', label = ''} = {}) {
+export function phoneLane(lane, {pins = [], ghosts = [], spot, others = [], targetX = spot, targetY = LANE.headY, colour = '#ff8a4c', label = '', alley} = {}) {
+  const {flat, pin: [body, stripe]} = alleyLook(alley);
   const view = phoneLaneView(lane), {at, reach} = view, half = lane.halfWidth, end = lane.deckEnd;
   const f = value => +value.toFixed(1);
   const strip = (cls, from, to, y0 = -0.35, y1 = end) => `<path class="${cls}" d="M${[at(from, y0), at(to, y0), at(to, y1), at(from, y1)].map(p => `${f(p.x)} ${f(p.y)}`).join('L')}Z"/>`;
@@ -250,7 +253,7 @@ export function phoneLane(lane, {pins = [], ghosts = [], spot, others = [], targ
   const pin = (entry, cls) => { const p = at(entry.x, entry.y), high = view.pinHeight * p.s; return `<g class="${cls}" transform="translate(${f(p.x)} ${f(p.y)}) scale(${f(high)})"><path d="${PIN_PATH}"/><path class="pin-band" d="M-.07 -.7h.14v.06h-.14z"/></g>`; };
   const rows = [...pins.map(entry => [entry, 'pin-up']), ...ghosts.map(entry => [entry, 'pin-down'])].sort((a, b) => b[0].y - a[0].y);
   const start = spot === undefined ? undefined : at(spot, 0.12), target = at(targetX ?? 0, targetY), r = start ? Math.max(9, BALL_RADIUS * start.s * (view.wide ? 1.35 : 0.8)) : 0;
-  return `<svg class="strike-phone-lane" viewBox="0 0 ${PHONE.w} ${PHONE.h}" role="img" aria-label="${label}">
+  return `<svg class="strike-phone-lane" style="--wood:${flat.wood};--deck:${flat.deck};--gutter:${flat.gutter};--pit:${flat.pit};--pin:${body};--band:${stripe}" viewBox="0 0 ${PHONE.w} ${PHONE.h}" role="img" aria-label="${label}">
     <path class="lane-pit" d="M${f(back.x)} ${f(back.y)}V${f(roof)}H${f(right.x)}V${f(back.y)}Z"/>
     ${strip('lane-gutter', -reach, reach)}${strip('lane-wood', -half, half)}${strip('lane-deck', -half, half, LANE.headY - 0.7, end)}
     ${lane.bumpers ? strip('lane-bumper', -half - 0.09, -half) + strip('lane-bumper', half, half + 0.09) : ''}

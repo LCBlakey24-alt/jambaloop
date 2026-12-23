@@ -80,7 +80,7 @@
 
   /* One line at the foot of the lane (whose ball it is, or who we are waiting for); the rule goes where the call will be. */
   .strike-tv > :is(.strike-mode-line,.strike-nudge,.strike-away) { position:absolute; z-index:3; left:50%; bottom:calc(7.4vh + 1.4*var(--u)); translate:-50% 0; width:max-content; max-width:calc(41*var(--u)); padding:calc(.9*var(--u)) calc(1.8*var(--u)); border-radius:calc(1.4*var(--u)); background:var(--plate); text-align:center; text-wrap:balance; }
-  .strike-tv > .strike-mode-line { bottom:auto; top:calc(9.4*var(--u)); font-size:max(18px,calc(2.2*var(--u))); }
+  .strike-tv > .strike-mode-line { bottom:auto; top:calc(9.4*var(--u)); left:51%; max-width:calc(37*var(--u)); padding-inline:calc(1.4*var(--u)); font-size:max(18px,calc(2*var(--u))); text-wrap:balance; }
   .strike-tv > .strike-nudge { color:var(--sn-gold); font-size:calc(2.4*var(--u)); }
   /* Who has thrown, in the corner under the title: the lane, the balls and the pins stay clear. */
   .strike-tv > .strike-lockins { position:absolute; z-index:2; left:calc(2.4*var(--u)); top:calc(16*var(--u)); width:calc(24*var(--u)); padding:calc(1*var(--u)); border-radius:calc(1.4*var(--u)); background:var(--plate); }
@@ -129,9 +129,9 @@ html.mobile-deck body.playing #app > .one-screen > .strike-phone { flex:1 0 0; m
 /* Your ball: the lane, the Stop button, and the four ways to throw underneath. */
 .strike-aim-area { flex:1 1 auto; display:flex; flex-direction:column; gap:10px; min-height:0; }
 .strike-phone-lane { flex:1 1 0; display:block; width:100%; height:0; min-height:124px; border-radius:14px; background:color-mix(in srgb,var(--id-bg1,#4a2a6e) 55%,#0c0616); }
-.strike-phone-lane .lane-pit { fill:#0c0616; stroke:var(--st-trim,#ff8a4c); stroke-width:2.4; stroke-linejoin:round; }
-.strike-phone-lane .lane-gutter { fill:#1a0f2c; } .strike-phone-lane .lane-wood { fill:#e2b074; } .strike-phone-lane .lane-deck { fill:#efc791; } .strike-phone-lane .lane-bumper { fill:var(--sn-cyan); }
-.strike-phone-lane .pin-up > path { fill:#fff4ea; stroke:#2a1640; stroke-width:.022; } .strike-phone-lane .pin-up > .pin-band { fill:#ff8a4c; stroke:none; }
+.strike-phone-lane .lane-pit { fill:var(--pit,#0c0616); stroke:var(--st-trim,#ff8a4c); stroke-width:2.4; stroke-linejoin:round; }
+.strike-phone-lane .lane-gutter { fill:var(--gutter,#1a0f2c); } .strike-phone-lane .lane-wood { fill:var(--wood,#e2b074); } .strike-phone-lane .lane-deck { fill:var(--deck,#efc791); } .strike-phone-lane .lane-bumper { fill:var(--sn-cyan); }
+.strike-phone-lane .pin-up > path { fill:var(--pin,#fff4ea); stroke:#2a1640; stroke-width:.022; } .strike-phone-lane .pin-up > .pin-band { fill:var(--band,#ff8a4c); stroke:none; }
 .strike-phone-lane .pin-down > path { fill:#5a2c12; opacity:.16; } .strike-phone-lane .pin-down > .pin-band { display:none; }
 .strike-phone-lane .aim-line { stroke:#1257c9; stroke-width:4; stroke-linecap:round; stroke-dasharray:1 8; } .strike-phone-lane .aim-tip { fill:#1257c9; stroke:#fff; stroke-width:2.4; }
 .strike-phone-lane .start-spot { stroke:#1b0d2e; stroke-width:2; } .strike-phone-lane .other-spot { fill:#fff8; stroke:#1b0d2e; stroke-width:1.4; }

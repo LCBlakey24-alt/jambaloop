@@ -15,7 +15,7 @@ try {
   const errors = [];
   tv.on('pageerror',error=>errors.push(error.message));
   const created = await tv.request.post(site+'/api/rooms',{data:{
-    mode:'strike', category:'mixed', format:'choice', count:1, seconds:0, playStyle:'individual', strikeFrames:3
+    mode:'strike', category:'mixed', format:'choice', count:1, seconds:0, playStyle:'individual', strikeFrames:3, strikeAlley:process.env.ALLEY || 'frosty' // the busiest alley to draw
   }});
   assert.equal(created.status(),201);
   const {code,host} = await created.json();

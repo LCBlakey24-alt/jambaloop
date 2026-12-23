@@ -128,6 +128,20 @@ export const strikeTeamPalette = Object.freeze([
   Object.freeze({name: 'Violet', colour: '#c77dff'}),
 ]);
 
+/**
+ * The alleys (owner, 23 December 2026: "unique designs to the bowling rink … different themes"). Looks only: every
+ * alley rolls the same. What each one looks like is in strike-alleys.js, which only the bowling screens load.
+ * "Surprise me" is settled by the server as a match starts, and never picks the last match's alley again.
+ */
+export const strikeAlleys = Object.freeze([
+  ['starlight', 'Starlight Lanes'], ['beach', 'Sunset Beach'], ['frosty', 'Frosty Lanes'], ['temple', 'Jungle Temple'],
+  ['sweets', 'Sweet Shop'], ['spooky', 'Spooky Manor'], ['moon', 'Moon Base'], ['city', 'Neon City'],
+].map(entry => Object.freeze(entry)));
+export const strikeAlleyIds = Object.freeze(strikeAlleys.map(([id]) => id));
+export const surpriseAlley = 'surprise';
+export const strikeAlleyChoices = Object.freeze([Object.freeze([surpriseAlley, 'Surprise me']), ...strikeAlleys]);
+export const isStrikeAlley = id => id === surpriseAlley || strikeAlleyIds.includes(id);
+
 /** First to this many round wins (Last Pin Standing) or rack wins (Final Pin). */
 export const strikeTargetOptions = Object.freeze([1, 3, 5]);
 export const defaultStrikeTarget = 3;

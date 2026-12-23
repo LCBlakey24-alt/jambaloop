@@ -52,7 +52,9 @@ export function syncChoices(form) {
   for (const select of form.querySelectorAll('.settings-groups select')) {
     if (select.closest('.is-merged')) continue;
     const options = visibleOptions(select);
-    const fits = buttonsFit(options.map(option => option.textContent.trim()));
+    // A choice that is about looks (Pinfall Party's alleys) shows a picture of each, however many there are.
+    const pictures = select.dataset.pictures;
+    const fits = Boolean(pictures) || buttonsFit(options.map(option => option.textContent.trim()));
     let row = select.nextElementSibling?.matches('.setting-choices') ? select.nextElementSibling : undefined;
     if (!row) {
       row = document.createElement('span');
@@ -73,8 +75,9 @@ export function syncChoices(form) {
       row.dataset.count = String(options.length);
       row.innerHTML = fits ? options.map(option => {
         const [main, detail] = choiceParts(option.textContent.trim());
-        return `<button type="button" class="setting-choice" data-setting-value="${escapeHtml(option.value)}"><b>${escapeHtml(main)}</b>${detail ? `<small>${escapeHtml(detail)}</small>` : ''}</button>`;
+        return `<button type="button" class="setting-choice" data-setting-value="${escapeHtml(option.value)}">${pictures ? `<img src="/${pictures}/${escapeHtml(option.value)}.webp" alt="" width="240" height="135">` : ''}<b>${escapeHtml(main)}</b>${detail ? `<small>${escapeHtml(detail)}</small>` : ''}</button>`;
       }).join('') : '';
+      row.classList.toggle('has-pictures', Boolean(pictures));
       row.classList.toggle('has-detail', Boolean(row.querySelector('small')));
       row.classList.toggle('is-short', options.every(option => option.textContent.trim().length <= 4));
     }

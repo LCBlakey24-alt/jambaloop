@@ -68,7 +68,7 @@ import { demoView, explainer, practicePlan, practiceView, samples } from './lear
 import {rememberSound, soundWanted, wakeSound, hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPageLoad, rememberScreen, screenReport, setSubtitles, subtitlesButton, subtitlesOn } from './device.js';
 import { markAppReady } from './launch-signal.js';
 import { enableRemote } from './tv-remote.js';
-import { isComingSoon, isOpenGame, openFirst, flatViewsOnly, flatRace, cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
+import { isComingSoon, isOpenGame, openFirst, flatViewsOnly, flatRace, cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeAlleyChoices, surpriseAlley, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
 import { boardView, diceView, lobbySteps, lobbyView, pawnMarks, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard } from './game-views.js';
 import { assetUrl } from './asset-url.js';
 
@@ -925,7 +925,7 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
       <label data-strike-for="classic">Frames<select name="strikeFrames">${selected(strikeFrameOptions.map(frames => [frames, frames + ' frames']), configured && setupState.mode === 'strike' ? setupState.strikeFrames ?? defaultStrikeFrames : defaultStrikeFrames)}</select></label>
       <label data-strike-for="lastpin finalpin">First to<select name="strikeTarget">${selected(strikeTargetOptions.map(count => [count, String(count)]), configured && setupState.mode === 'strike' ? setupState.strikeTarget ?? defaultStrikeTarget : defaultStrikeTarget)}</select></label>
       <label>Teams<select name="strikeTeams">${selected(strikeTeamOptions.map(count => [count, count ? count + ' teams' : 'Everyone for themselves']), configured && setupState.mode === 'strike' ? setupState.strikeTeams ?? 0 : 0)}</select></label>
-    </div><small data-strike-help>${escape(strikeModeOf(configured && setupState.mode === 'strike' ? setupState.strikeMode : 'classic').tv)}</small></fieldset>
+    </div><label class="alley-field">Alley<select name="strikeAlley" data-pictures="alleys">${selected(strikeAlleyChoices, configured && setupState.mode === 'strike' ? setupState.strikeAlley ?? surpriseAlley : surpriseAlley)}</select></label><small data-strike-help>${escape(strikeModeOf(configured && setupState.mode === 'strike' ? setupState.strikeMode : 'classic').tv)}</small></fieldset>
     <fieldset id="offer-setup" hidden><legend>The Night Broker</legend><div class="form-row">
       <label>Hall size<select name="offerSize">${selected([['full','Full · 20 lockers, 6 offers'],['quick','Quick · 12 lockers, 4 offers']], offerSetup.size)}</select></label>
       <label>Who plays<select name="offerFormat">${selected([['auto','Everyone (teams from 9 players)'],['everyone','Everyone takes a turn (teams above 12)'],['teams','Teams take a turn each'],['draw','Draw some contestants']], offerSetup.format)}</select></label>
@@ -1709,7 +1709,7 @@ document.addEventListener('submit', async event => {
     });
     if (mode === 'strike') Object.assign(settings, partySettings(mode, theme), {
       strikeFrames:Number(form.elements.strikeFrames.value), strikeMode:form.elements.strikeMode.value,
-      strikeTeams:Number(form.elements.strikeTeams.value), strikeTarget:Number(form.elements.strikeTarget.value),
+      strikeTeams:Number(form.elements.strikeTeams.value), strikeTarget:Number(form.elements.strikeTarget.value), strikeAlley:form.elements.strikeAlley.value,
       phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
       customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
     });

@@ -15,7 +15,7 @@ import {randomInt, randomUUID} from 'node:crypto';
 import {laneFor, rackPins, simulate, TICKS_PER_SECOND} from './public/strike-sim.js';
 import {isStrikeStyle, launchFor, pickAims, powerWord, round3, shotFor, strikeStyles, zoneFor} from './public/strike-meters.js';
 import {defaultStrikeFrames, scoreCard, strikeFrameOptions} from './public/strike-score.js';
-import {dealTeams, defaultStrikeMode, defaultStrikeTarget, isStrikeMode, strikeModeOf, strikeStartProblem, strikeTargetOptions, strikeTeamOptions, TEAM_MAX_PLAYERS} from './public/strike-modes.js';
+import {dealTeams, defaultStrikeMode, defaultStrikeTarget, isStrikeMode, strikeAlleyIds, strikeModeOf, strikeStartProblem, strikeTargetOptions, strikeTeamOptions, TEAM_MAX_PLAYERS} from './public/strike-modes.js';
 import {isConnected} from './room-presence.js';
 import {controls, finish, IDLE_NUDGE_MS, keyOf, liveStrike, mayDecideAbsent, membersOf, pushAction, pushReceipt, replayScale, sideOf, sideRanks, sidesOf, TOKEN, validNumber, here, publicTeams} from './strike-common.js';
 import {closeWindow, endVolleyReplay, isVolleyMode, publicVolley, startVolley, submitVolley, volleyAbsent, volleyRanks, volleyScore} from './strike-volley.js';
@@ -115,7 +115,7 @@ export function strikeStartIssue(room) {
 /**
  * Start a match. `seed`, `gameId` and `seatRandomInt` are for tests; the server draws them securely.
  */
-export function startStrike(room, publish, {seed = randomInt(0, 2 ** 31), gameId = 'strike-' + randomUUID(), seatRandomInt = randomInt, now = Date.now()} = {}) {
+export function startStrike(room, publish, {seed = randomInt(0, 2 ** 31), gameId = 'strike-' + randomUUID(), seatRandomInt = randomInt, alleyRandomInt = randomInt, now = Date.now()} = {}) {
   const mode = isStrikeMode(room.strikeMode) ? room.strikeMode : defaultStrikeMode;
   const teamCount = strikeTeamOptions.includes(room.strikeTeams) ? room.strikeTeams : 0;
   const frames = strikeFrameOptions.includes(room.strikeFrames) ? room.strikeFrames : defaultStrikeFrames;
@@ -134,8 +134,11 @@ export function startStrike(room, publish, {seed = randomInt(0, 2 ** 31), gameId
   const teams = teamCount ? dealTeams(order, teamCount) : [];
   const teamOf = Object.fromEntries(teams.flatMap(team => team.members.map(id => [id, team.id])));
   clearStrikeTimers(room);
+  // The alley is only a look. "Surprise me" is settled here, so every screen shows the same one, and it changes each match.
+  const others = strikeAlleyIds.filter(id => id !== room.strikeLastAlley);
+  const alley = room.strikeLastAlley = strikeAlleyIds.includes(room.strikeAlley) ? room.strikeAlley : others[alleyRandomInt(others.length)];
   room.strike = {
-    schemaVersion: 2, gameId, seed, mode, frames, target,
+    schemaVersion: 2, gameId, seed, mode, frames, target, alley,
     players: seats, order, teams, teamOf,
     active: null, phase: 'aim', last: null,
     throws: 0, revision: 0, receipts: [], actions: [],
@@ -438,7 +441,7 @@ export function publicStrike(room, key, now = Date.now()) {
     after: state.last.after.map(({n, x, y, down, fx, fy, by, touchTick}) => ({n, x, y, down, fx, fy,
       ...(mode === 'storm' ? {by} : {}), ...(touchTick !== undefined ? {touchTick} : {})}))} : null;
   const common = {
-    schemaVersion: state.schemaVersion, gameId: state.gameId, mode, modeName: strikeModeOf(mode).name,
+    schemaVersion: state.schemaVersion, gameId: state.gameId, mode, alley: state.alley, modeName: strikeModeOf(mode).name,
     revision: state.revision, phase: state.phase, throws: state.throws,
     teams, teamOf: state.teamOf ?? {}, bowlers: state.order.map(id => ({id, name: nameOf(id), avatar: avatarOf(id)})),
     last, serverNow: now, viewer: viewerId && state.order.includes(viewerId) ? {id: viewerId, side: sideOf(state, viewerId)} : undefined,

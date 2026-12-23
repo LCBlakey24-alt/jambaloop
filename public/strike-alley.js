@@ -5,62 +5,31 @@
 // Stage 2: the main lane can be extra wide (Pin Storm, Last Pin Standing, Final Pin), with bumper rails in Last Pin
 // Standing; pins are one instanced mesh (up to 128, so a hundred-pin rack is a single draw call on a Fire TV) and
 // any number of balls, each in its bowler's or team's colour.
+//
+// Eight alleys (23 December 2026): strike-alleys.js says what each looks like and strike-scenery.js draws it. The
+// lane, the pins, the camera and the pace are the same in all of them.
 import {alleyBuffer, compactAlley, CLASSIC_REPLAY_EYE, PIN_PROFILE, pinPose, pinTumble} from './strike-render.js';
 import * as THREE from '/vendor/three.module.js';
 import {frameAt, LANE, laneFor, BALL_RADIUS} from './strike-sim.js';
+import {strikeAlleys} from './strike-options.js';
+import {alleyLook} from './strike-alleys.js';
+import {canvasTexture, celebration, drifting, laneSurface, sceneryMeshes, WALL, wallPicture} from './strike-scenery.js';
 
 const LANE_GAP = LANE.halfWidth * 2 + LANE.gutterWidth * 2 + 0.16; // one lane to the next, centre to centre
 const MAX_PINS = 128;
 let LANE_END = laneFor(4).deckEnd;
 let MAIN_HALF = LANE.halfWidth;
 
-function canvasTexture(width, height, draw) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width; canvas.height = height;
-  draw(canvas.getContext('2d'), width, height);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
+function laneTexture(half, compact, lane) {
+  return canvasTexture(half > LANE.halfWidth ? 512 : 256, compact ? 2048 : 4096, (ctx, w, h) => laneSurface(ctx, w, h, {half, regular: LANE.halfWidth, end: LANE_END, headY: LANE.headY, lane}));
 }
 
-// The lane's maple boards, with the target arrows, the guide dots and the foul line. Drawn once, original art.
-function laneTexture(half, compact) {
-  return canvasTexture(half > LANE.halfWidth ? 512 : 256, compact ? 2048 : 4096, (ctx, w, h) => {
-    const boards = Math.round(39 * half / LANE.halfWidth);
-    for (let i = 0; i < boards; i++) {
-      const shade = 0.86 + ((i * 37) % 11) / 90;
-      ctx.fillStyle = `rgb(${Math.round(226 * shade)},${Math.round(176 * shade)},${Math.round(116 * shade)})`;
-      ctx.fillRect(i * w / boards, 0, w / boards + 1, h);
-      ctx.fillStyle = 'rgba(90,52,20,0.18)';
-      ctx.fillRect(i * w / boards, 0, 1, h);
-    }
-    // The pin deck is lighter (the far end of the texture is the far end of the lane).
-    const deckFrom = h * (1 - (LANE_END - (LANE.headY - 0.35)) / LANE_END);
-    ctx.fillStyle = 'rgba(255,240,215,0.32)';
-    ctx.fillRect(0, 0, w, h - deckFrom);
-    const yAt = metres => h - metres / LANE_END * h;
-    ctx.fillStyle = '#5a1f12';
-    const arrowBoards = half > LANE.halfWidth ? Array.from({length: 2 * Math.floor(boards / 10) + 1}, (_, i) => (i - Math.floor(boards / 10)) * 5) : [-15, -10, -5, 0, 5, 10, 15];
-    for (const board of arrowBoards) {
-      const x = w / 2 + board * w / boards;
-      const y = yAt(4.6 + Math.abs(board) * 0.06);
-      ctx.beginPath(); ctx.moveTo(x, y - 44 * h / 4096); ctx.lineTo(x - 7, y + 12 * h / 4096); ctx.lineTo(x + 7, y + 12 * h / 4096); ctx.closePath(); ctx.fill();
-    }
-    for (const board of [-15, -10, -5, 5, 10, 15]) {
-      ctx.beginPath(); ctx.arc(w / 2 + board * w / boards, yAt(2.1), 3, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.fillStyle = '#20141f';
-    ctx.fillRect(0, h - h / 410, w, h / 410);
-  });
-}
-
-function approachTexture() {
+function approachTexture({approach, lane}) {
   return canvasTexture(256, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#e8c48c'; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(90,52,20,0.12)';
+    ctx.fillStyle = approach; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(60,30,20,0.12)';
     for (let i = 0; i < 39; i++) ctx.fillRect(i * w / 39, 0, 1, h);
-    ctx.fillStyle = '#5a1f12';
+    ctx.fillStyle = lane.mark;
     for (const row of [0.25, 0.55]) for (const board of [-15, -10, -5, 0, 5, 10, 15]) {
       ctx.beginPath(); ctx.arc(w / 2 + board * w / 39, h * row, 3, 0, Math.PI * 2); ctx.fill();
     }
@@ -72,11 +41,11 @@ function pinGeometry(compact) {
   return new THREE.LatheGeometry(PIN_PROFILE.map(([r, y]) => new THREE.Vector2(r, y)), compact ? 14 : 20);
 }
 
-function pinTexture() {
-  // Lathe UVs run up the outline: two red neck stripes near the top.
+function pinTexture([body, stripe]) {
+  // Lathe UVs run up the outline: two neck stripes near the top, in the alley's colour.
   return canvasTexture(8, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#fbf8f2'; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#d92a3a';
+    ctx.fillStyle = body; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = stripe;
     ctx.fillRect(0, h * 0.2, w, h * 0.05);
     ctx.fillRect(0, h * 0.29, w, h * 0.05);
   });
@@ -93,91 +62,71 @@ function ballTexture(colour) {
   });
 }
 
-// One panoramic mural. The perspective lines point back towards the
-// pin deck, keeping the centre quiet for the score and the moving balls.
-function wallTexture() {
-  return canvasTexture(2048, 512, (ctx, w, h) => {
-    const gradient = ctx.createLinearGradient(0, 0, 0, h);
-    gradient.addColorStop(0, '#140a24'); gradient.addColorStop(0.48, '#482674');
-    gradient.addColorStop(0.78, '#21113f'); gradient.addColorStop(1, '#10091f');
-    ctx.fillStyle = gradient; ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 510; i++) {
-      ctx.fillStyle = i % 6 === 0 ? '#5fe0ff' : i % 9 === 0 ? '#ff8a4c' : '#fff4ea';
-      ctx.globalAlpha = 0.28 + (i % 5) / 8;
-      const x = (i * 263) % w, y = (i * 151) % 388;
-      ctx.beginPath(); ctx.arc(x, y, 0.7 + (i % 3) * 0.52, 0, Math.PI * 2); ctx.fill();
-      if (i % 19 === 0) {
-        ctx.fillRect(x - 6, y - 0.6, 12, 1.2); ctx.fillRect(x - 0.6, y - 8, 1.2, 16);
-      }
+/** The painted sign over the pins, with the alley's own name on it. */
+function maskTexture({back, dots, ink}, name) {
+  return canvasTexture(1024, 256, (ctx, w, h) => {
+    ctx.fillStyle = back; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) {
+      ctx.fillStyle = dots[i % 2];
+      ctx.beginPath(); ctx.arc((i * 151) % w, 20 + ((i * 89) % (h - 40)), 2 + (i % 3), 0, Math.PI * 2); ctx.fill();
     }
-    ctx.globalAlpha = 1;
-    for (const side of [-1, 1]) {
-      ctx.save();
-      ctx.translate(w / 2, 0); ctx.scale(side, 1);
-      for (let line = 0; line < 3; line++) {
-        ctx.strokeStyle = ctx.shadowColor = ['#ff8a4c','#ffc666','#5fe0ff'][line];
-        ctx.shadowBlur = 10; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(0, 385 + 10 * line);
-        ctx.lineTo(340, 385 + 10 * line); ctx.lineTo(560, 258 + 10 * line);
-        ctx.lineTo(w / 2, 258 + 10 * line); ctx.stroke();
-      }
-      ctx.restore();
-    }
+    ctx.fillStyle = ink; ctx.font = 'italic 900 88px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(name.toUpperCase(), w / 2, 158, w * 0.94);
   });
 }
 
-function maskTexture() {
-  return canvasTexture(1024, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#22123a'; ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 40; i++) {
-      ctx.fillStyle = i % 2 ? 'rgba(95,224,255,0.75)' : 'rgba(255,138,76,0.75)';
-      ctx.beginPath(); ctx.arc((i * 151) % w, 20 + ((i * 89) % (h - 40)), 2 + (i % 3), 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.fillStyle = '#fff4ea'; ctx.font = 'italic 900 88px system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('STARLIGHT LANES', w / 2, 158);
-  });
-}
+/** A soft round shadow, so pins and balls stand on the lane instead of floating over it. */
+const shadowTexture = () => canvasTexture(64, 64, (ctx, w) => {
+  const g = ctx.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+  g.addColorStop(0, 'rgba(20,8,24,.62)'); g.addColorStop(0.45, 'rgba(20,8,24,.4)'); g.addColorStop(1, 'rgba(20,8,24,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, w);
+});
+
+const RACK_MS = 620; // a new set of pins coming down
 
 const FOV = 38, AIM_FOV = 29; // degrees
 
 /**
- * @param {{key:string, lane?:object, wake?:Function}} options
+ * @param {{key:string, lane?:object, alley?:string, wake?:Function}} options
  * @returns {{key:string, attach(container:HTMLElement):void, draw(play:object, view:object):boolean, dispose():void}}
  */
-export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () => {}}) {
+export function mountStrikeAlley({key, lane: mainLane = laneFor(4), alley, wake = () => {}}) {
+  const look = alleyLook(alley), name = (strikeAlleys.find(([id]) => id === alley) ?? strikeAlleys[0])[0];
   LANE_END = mainLane.deckEnd;
   MAIN_HALF = mainLane.halfWidth;
   const wide = MAIN_HALF > LANE.halfWidth + 1e-9;
   const compact = compactAlley();
   const renderer = new THREE.WebGLRenderer({antialias: !compact, alpha: false, powerPreference: 'high-performance'});
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.setClearColor('#140a24');
+  renderer.setClearColor(look.sky);
   const canvas = renderer.domElement;
   canvas.className = 'strike-alley-canvas';
   canvas.setAttribute('aria-hidden', 'true');
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog('#140a24', 26, 44);
+  scene.fog = new THREE.Fog(look.sky, ...look.fog);
   const camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.05, 80);
 
-  // Light: a warm room, cool neon, and bright lamps over the pins.
-  scene.add(new THREE.HemisphereLight('#ffe6cc', '#2a1440', 1.1));
-  const sun = new THREE.DirectionalLight('#fff1dd', 1.4);
+  // Light: the room, two coloured lamps, and bright ones over the pins.
+  scene.add(new THREE.HemisphereLight(...look.hemi));
+  const sun = new THREE.DirectionalLight(...look.sun);
   sun.position.set(1.5, 6, 4); scene.add(sun);
   for (const z of [-17.6, -19]) { const lamp = new THREE.PointLight('#fff6e8', 6, 6, 1.6); lamp.position.set(0, 1.6, z); scene.add(lamp); }
-  const neon = new THREE.PointLight('#5fe0ff', 3, 12, 1.4); neon.position.set(-2.4, 2.4, -6); scene.add(neon);
-  const neon2 = new THREE.PointLight('#ff8a4c', 3, 12, 1.4); neon2.position.set(2.4, 2.4, -2); scene.add(neon2);
+  const neon = new THREE.PointLight(look.accents[0], 3, 12, 1.4); neon.position.set(-2.4, 2.4, -6); scene.add(neon);
+  const neon2 = new THREE.PointLight(look.accents[1], 3, 12, 1.4); neon2.position.set(2.4, 2.4, -2); scene.add(neon2);
 
-  const laneMap = laneTexture(LANE.halfWidth, compact);
-  const mainMap = wide ? laneTexture(MAIN_HALF, compact) : laneMap;
-  const laneMaterial = new THREE.MeshStandardMaterial({map: mainMap, roughness: 0.32, metalness: 0.05});
-  const sideLaneMaterial = new THREE.MeshStandardMaterial({map: laneMap, roughness: 0.4, color: '#c9b49a'});
-  const gutterMaterial = new THREE.MeshStandardMaterial({color: '#3a3346', roughness: 0.35, metalness: 0.6, side: THREE.DoubleSide});
-  const capMaterial = new THREE.MeshStandardMaterial({color: '#2f1a4c', roughness: 0.6});
+  const laneMap = laneTexture(LANE.halfWidth, compact, look.lane);
+  const mainMap = wide ? laneTexture(MAIN_HALF, compact, look.lane) : laneMap;
+  // On a computer the pins and balls show faintly in the polish: the lane is let through a little, over a mirror image.
+  const mirror = compact ? 0 : look.lane.mirror;
+  const laneMaterial = new THREE.MeshStandardMaterial({map: mainMap, roughness: look.lane.gloss, metalness: 0.05, transparent: mirror > 0, opacity: 1 - mirror});
+  const sideLaneMaterial = new THREE.MeshStandardMaterial({map: laneMap, roughness: Math.min(1, look.lane.gloss + 0.1), color: '#d2c6ba'});
+  const gutterMaterial = new THREE.MeshStandardMaterial({color: look.gutter.colour, roughness: 0.35, metalness: look.gutter.metal, side: THREE.DoubleSide, ...(look.gutter.glow ? {emissive: look.gutter.glow, emissiveIntensity: 0.9} : {})});
+  const capMaterial = new THREE.MeshStandardMaterial({color: look.cap, roughness: 0.6, ...(look.capGlow ? {emissive: look.cap, emissiveIntensity: 0.55} : {})});
   const darkMaterial = new THREE.MeshStandardMaterial({color: '#0d0716', roughness: 0.9});
-  const approachMaterial = new THREE.MeshStandardMaterial({map: approachTexture(), roughness: 0.5});
+  const approachMaterial = new THREE.MeshStandardMaterial({map: approachTexture(look), roughness: 0.5});
 
-  // All five masking panels carry the same painted sign.
-  const sign = maskTexture();
+  // Every lane has the same painted sign.
+  const sign = maskTexture(look.sign, strikeAlleys.find(([id]) => id === name)[1]);
   const signMaterial = new THREE.MeshStandardMaterial({map: sign, emissive: '#ffffff', emissiveIntensity: 0.35, emissiveMap: sign, roughness: 0.7});
   function addLane(offset, main) {
     const half = main ? MAIN_HALF : LANE.halfWidth;
@@ -185,6 +134,10 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
     const group = new THREE.Group();
     const lane = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, length), main ? laneMaterial : sideLaneMaterial);
     lane.rotation.x = -Math.PI / 2; lane.position.set(0, 0, -length / 2); group.add(lane);
+    if (main && mirror) { // what the reflections stand on, the colour of the lane itself
+      const under = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, length), new THREE.MeshLambertMaterial({color: `rgb(${look.lane.base})`}));
+      under.rotation.x = -Math.PI / 2; under.position.set(0, -0.42, -length / 2); group.add(under);
+    }
     for (const side of [-1, 1]) {
       // A half-pipe gutter each side, and a capping board between lanes.
       const gutter = new THREE.Mesh(new THREE.CylinderGeometry(LANE.gutterWidth / 2, LANE.gutterWidth / 2, length, 14, 1, true, -Math.PI / 2, Math.PI), gutterMaterial);
@@ -222,22 +175,36 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
     scene.add(group);
     return group;
   }
-  // The main lane in the middle and two ordinary (empty) lanes either side of it.
+  // The main lane in the middle and ordinary (empty) lanes either side of it.
   const sideStart = MAIN_HALF + LANE.gutterWidth * 2 + 0.16 + LANE.halfWidth;
   addLane(0, true);
-  for (const side of [-1, 1]) for (const step of [0, 1]) addLane(side * (sideStart + step * LANE_GAP), false);
+  for (const side of [-1, 1]) for (let step = 0; step < look.sideLanes; step++) addLane(side * (sideStart + step * LANE_GAP), false);
 
   // Back of the room: floor, ball return and benches.
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(14 + MAIN_HALF * 4, 10), new THREE.MeshStandardMaterial({color: '#2a1644', roughness: 0.95}));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(14 + MAIN_HALF * 4, 10), new THREE.MeshStandardMaterial({color: look.ground, roughness: 0.95}));
   floor.rotation.x = -Math.PI / 2; floor.position.set(0, -0.01, 9.4); scene.add(floor);
-  const wall = wallTexture();
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(68 + MAIN_HALF * 4, 13), new THREE.MeshStandardMaterial({map: wall, emissiveMap: wall, emissive: '#ffffff', emissiveIntensity: 0.55, roughness: 1}));
-  back.position.set(0, 3.35, -LANE_END - 1.2); scene.add(back);
-  const hood = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.5, 6, 12), new THREE.MeshStandardMaterial({color: '#5fe0ff', roughness: 0.3, metalness: 0.4}));
+  // The painted wall, bigger for the wide lanes (their camera stands further back), and the ground beside the lanes.
+  const far = 1 + (MAIN_HALF - LANE.halfWidth) * 0.22;
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(WALL.w * far, WALL.h * far), new THREE.MeshBasicMaterial({map: wallPicture(name), fog: false, toneMapped: false}));
+  back.position.set(0, WALL.top * far - WALL.h * far / 2 - (far - 1) * 0.6, -LANE_END - 1.6); scene.add(back);
+  const edge = sideStart + (look.sideLanes - 1) * LANE_GAP + LANE.halfWidth + LANE.gutterWidth + 0.08;
+  const groundMaterial = new THREE.MeshStandardMaterial({color: look.ground, roughness: 1});
+  for (const side of [-1, 1]) {
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(WALL.w * far / 2 - edge, LANE_END + 6.2), groundMaterial);
+    ground.rotation.x = -Math.PI / 2; ground.position.set(side * (edge + WALL.w * far / 2) / 2, -0.25, (4.6 - LANE_END - 1.6) / 2); scene.add(ground);
+  }
+  for (const mesh of sceneryMeshes(name, {edge, end: LANE_END, half: MAIN_HALF})) scene.add(mesh);
+  const air = look.drift ? drifting(look.drift, {compact, width: edge * 2 + 9, end: LANE_END}) : undefined;
+  if (air) scene.add(air.points);
+  const party = celebration(look.burst, compact);
+  scene.add(party.points);
+  const hood = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.5, 6, 12), new THREE.MeshStandardMaterial({color: look.accents[0], roughness: 0.3, metalness: 0.4}));
   hood.rotation.x = Math.PI / 2; hood.position.set(sideStart / 2, 0.32, 5.2); scene.add(hood);
   const rack = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 1.2), capMaterial);
   rack.position.set(sideStart / 2, 0.2, 5.9); scene.add(rack);
-  const seat = new THREE.MeshStandardMaterial({color: '#ff8a4c', roughness: 0.6});
+  const spareBall = new THREE.SphereGeometry(BALL_RADIUS, 16, 10); // the house balls, waiting on the ball return
+  look.burst.slice(0, 4).forEach((colour, index) => { const waiting = new THREE.Mesh(spareBall, new THREE.MeshStandardMaterial({color: colour, roughness: 0.2})); waiting.position.set(sideStart / 2, 0.26 + BALL_RADIUS, 5.45 + index * 0.27); scene.add(waiting); });
+  const seat = new THREE.MeshStandardMaterial({color: look.accents[1], roughness: 0.6});
   for (const x of [-1.6, -0.9, 0.9, 1.6].map(x => x * Math.max(1, MAIN_HALF / LANE.halfWidth * 0.6))) {
     const chair = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.45, 0.5), seat);
     chair.position.set(x, 0.22, 7.2); scene.add(chair);
@@ -246,12 +213,20 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
   }
   // Pins (one instanced mesh) and the balls.
   const pinGeo = pinGeometry(compact);
-  const pinMaterial = new THREE.MeshStandardMaterial({map: pinTexture(), roughness: 0.25, metalness: 0.02});
+  const pinMaterial = new THREE.MeshStandardMaterial({map: pinTexture(look.pin), roughness: 0.25, metalness: 0.02});
   const pinSet = new THREE.InstancedMesh(pinGeo, pinMaterial, MAX_PINS);
   pinSet.frustumCulled = false;
   scene.add(pinSet);
+  // Their shadows, and (on a computer) their reflections, follow the same pins.
+  const shadowMaterial = new THREE.MeshBasicMaterial({map: shadowTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2});
+  const pinShadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), shadowMaterial, MAX_PINS);
+  pinShadows.frustumCulled = false; pinShadows.position.y = 0.004; pinShadows.renderOrder = 1; scene.add(pinShadows);
+  const reflection = new THREE.Group();
+  reflection.scale.y = -1;
+  let pinMirror;
+  if (mirror) { pinMirror = new THREE.InstancedMesh(pinGeo, pinMaterial, MAX_PINS); pinMirror.instanceMatrix = pinSet.instanceMatrix; pinMirror.frustumCulled = false; reflection.add(pinMirror); scene.add(reflection); }
   const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
-  for (let i = 0; i < MAX_PINS; i++) pinSet.setMatrixAt(i, hidden);
+  for (let i = 0; i < MAX_PINS; i++) { pinSet.setMatrixAt(i, hidden); pinShadows.setMatrixAt(i, hidden); }
   const pinSlots = new Map(); // pin number → instance index
   const shown = new Set();
   const holder = new THREE.Object3D();
@@ -267,6 +242,10 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
       const mesh = new THREE.Mesh(ballGeo, new THREE.MeshStandardMaterial({roughness: 0.18, metalness: 0.1}));
       mesh.userData = {roll: 0, lastY: 0};
       scene.add(mesh);
+      const shadow = new THREE.Mesh(pinShadows.geometry, shadowMaterial);
+      shadow.scale.setScalar(0.36); shadow.renderOrder = 1; scene.add(shadow);
+      mesh.userData.shadow = shadow;
+      if (mirror) { mesh.userData.image = new THREE.Mesh(ballGeo); reflection.add(mesh.userData.image); }
       balls.push(mesh);
     }
     return balls[index];
@@ -278,11 +257,23 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
 
   // Sim space → world: x across the lane, y down the lane (into the screen).
   const place = (object, x, y, lift = 0) => object.position.set(x, lift, -y);
-  function placePin(n, x, y, down, tilt, fx, fy, ticks = Infinity, kick = 0) {
+  /** What follows a ball: its shadow on the boards, and its reflection. */
+  function settleBalls() {
+    for (const mesh of balls) {
+      const {shadow, image} = mesh.userData, {x, y, z} = mesh.position;
+      shadow.visible = mesh.visible && y >= BALL_RADIUS - 0.01; shadow.position.set(x, z > 0 ? 0.007 : 0.005, z);
+      if (image) { image.visible = shadow.visible && z < 0; image.position.copy(mesh.position); image.quaternion.copy(mesh.quaternion); image.material = mesh.material; }
+    }
+  }
+  function placePin(n, x, y, down, tilt, fx, fy, ticks = Infinity, kick = 0, drop = 0) {
     const slot = slotOf(n);
     shown.add(slot);
-    if (y >= LANE_END + 0.2) { pinSet.setMatrixAt(slot, hidden); return; }
-    place(holder, x, y);
+    if (y >= LANE_END + 0.2) { pinSet.setMatrixAt(slot, hidden); pinShadows.setMatrixAt(slot, hidden); return; }
+    // Standing pins have a small round shadow; a fallen one's is long, under the whole pin.
+    holder.rotation.set(0, down ? Math.atan2(fx, -fy) : 0, 0); holder.scale.set(0.24, 1, down ? 0.24 + 0.24 * tilt : 0.24);
+    place(holder, x + (down ? fx * 0.15 * tilt : 0), y + (down ? fy * 0.15 * tilt : 0)); holder.updateMatrix(); pinShadows.setMatrixAt(slot, holder.matrix);
+    holder.scale.set(1, 1, 1);
+    place(holder, x, y, drop);
     if (down) {
       const {pitch, yaw, lift} = pinPose(tilt, fx, fy), {hop, slew, roll, dx, dy} = pinTumble(ticks, kick, n, fx, fy);
       holder.rotation.set(pitch, yaw + slew, 0, 'YXZ');
@@ -307,6 +298,7 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
   let drawnKey = '';
   let displayWidth, displayHeight;
   let lastDrawn;
+  let racked = '', rackedAt = 0, busy = false, cheered, airTimer = 0;
 
   function resize() {
     if (!container) return;
@@ -342,12 +334,18 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
     const dt = Math.min(0.1, (time - (lastTime || time)) / 1000);
     lastTime = time;
     const throwId = play.last?.throwId;
-    if (throwId !== lastThrow) { lastThrow = throwId; drawnKey = ''; for (const mesh of balls) mesh.userData.lastY = 0; }
+    if (throwId !== lastThrow) { lastThrow = throwId; cheered = undefined; drawnKey = ''; for (const mesh of balls) mesh.userData.lastY = 0; }
     shown.clear();
     wantFov = FOV;
     if (play.stage === 'aim' || play.stage === 'idle') {
       const setup = play.setup ?? {pins: [], balls: []};
-      for (const pin of setup.pins) placePin(pin.n, pin.x, pin.y, false, 0, 0, 0);
+      // A new set of pins comes down row by row, with a little bounce.
+      const rack = setup.pins.map(pin => pin.n).join() + (throwId ?? '');
+      if (rack !== racked) { racked = rack; rackedAt = time; }
+      for (const pin of setup.pins) {
+        const t = Math.max(0, Math.min(1, (time - rackedAt - (pin.y - LANE.headY) * 130) / (RACK_MS - 260)));
+        placePin(pin.n, pin.x, pin.y, false, 0, 0, 0, Infinity, 0, t < 0.72 ? 0.62 * (1 - (t / 0.72) ** 2) : 0.045 * Math.sin((t - 0.72) / 0.28 * Math.PI));
+      }
       setup.balls.forEach((entry, index) => {
         const mesh = ballMesh(index);
         ballColour(mesh, view.colourOf(entry.id));
@@ -387,6 +385,7 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
         if (by > lead) { lead = by; leadX = bx; }
       });
       for (let i = ids.length; i < balls.length; i++) balls[i].visible = false;
+      if (!final && play.stage === 'live') cheer(play, time);
       const headY = play.last.before.length === 1 ? play.last.before[0].y : LANE.headY;
       const pinX = play.last.before.length === 1 ? play.last.before[0].x : 0;
       if (!wide) {
@@ -405,15 +404,22 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
         wantPosition.set(0, 1.4 + MAIN_HALF * 0.7, -headY + 3.6 + MAIN_HALF * 0.5); wantTarget.set(0, 0, -headY - 1.2);
       }
     }
-    for (const slot of pinSlots.values()) if (!shown.has(slot)) pinSet.setMatrixAt(slot, hidden);
+    settleBalls();
+    for (const slot of pinSlots.values()) if (!shown.has(slot)) { pinSet.setMatrixAt(slot, hidden); pinShadows.setMatrixAt(slot, hidden); }
     // The buffer can hold a hundred-pin volley, but most games use just ten.
-    pinSet.count = Math.min(MAX_PINS, pinSlots.size);
-    pinSet.instanceMatrix.needsUpdate = true;
+    pinShadows.count = pinSet.count = Math.min(MAX_PINS, pinSlots.size);
+    if (pinMirror) pinMirror.count = pinSet.count;
+    pinSet.instanceMatrix.needsUpdate = pinShadows.instanceMatrix.needsUpdate = true;
     if (!cameraReady) { cameraPosition.copy(wantPosition); cameraTarget.copy(wantTarget); camera.fov = wantFov; camera.updateProjectionMatrix(); cameraReady = true; }
     // A still scene (waiting to bowl, or the pins at rest) is not redrawn once the camera has arrived.
     const still = play.stage === 'aim' || play.stage === 'rest' || play.stage === 'idle';
     const stillKey = still ? [play.stage, throwId, play.setupKey, renderer.domElement.width, renderer.domElement.height].join('/') : '';
-    const moving = () => cameraPosition.distanceToSquared(wantPosition) >= 1e-6 || cameraTarget.distanceToSquared(wantTarget) >= 1e-6 || camera.fov !== wantFov;
+    const falling = party.update(time), racking = (play.stage === 'aim' || play.stage === 'idle') && time - rackedAt < RACK_MS + 60;
+    // Snow and fireflies drift on, slowly, while we wait. A TV stick rests instead: there they only move with the ball.
+    if (air) { air.update(time / 1000); if (still && !compact) { clearTimeout(airTimer); airTimer = setTimeout(() => { drawnKey = ''; wake(); }, 45); } }
+    // The last picture of a drop or a burst is always drawn, however slow the pictures before it were.
+    if (falling || racking) busy = true; else if (busy) { busy = false; drawnKey = ''; }
+    const moving = () => falling || racking || cameraPosition.distanceToSquared(wantPosition) >= 1e-6 || cameraTarget.distanceToSquared(wantTarget) >= 1e-6 || camera.fov !== wantFov;
     if (still && stillKey === drawnKey && !moving()) return false;
     drawnKey = stillKey;
     const ease = 1 - Math.exp(-dt * (play.stage === 'live' ? 7 : 3.5));
@@ -427,6 +433,17 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
     camera.lookAt(cameraTarget);
     renderer.render(scene, camera);
     return moving();
+  }
+
+  /** The burst: on a strike or a spare, on the touch that wins Last Pin Standing, and when a big rack is cleared. */
+  function cheer(play, time) {
+    if (cheered === play.last?.throwId) return;
+    const down = play.sim.down.filter(Number.isFinite), before = play.last.before;
+    if (!down.length || down.length < before.length) return;
+    if (play.tick < Math.max(...down) + 6) return;
+    cheered = play.last.throwId;
+    const one = before.length === 1 ? before[0] : undefined;
+    party.go(time, {x: one?.x ?? 0, z: -(one?.y ?? LANE.headY + 0.4), spread: one ? 0.15 : MAIN_HALF, strength: play.last.call === 'spare' ? 0.7 : 1});
   }
 
   const onLost = event => { event.preventDefault(); lost = true; if (container) delete container.dataset.strike3d; wake(); };
@@ -450,6 +467,7 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
     draw,
     dispose() {
       observer?.disconnect();
+      clearTimeout(airTimer);
       canvas.removeEventListener('webglcontextlost', onLost);
       scene.traverse(object => {
         object.geometry?.dispose?.();

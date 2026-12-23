@@ -233,11 +233,11 @@ const CLASSIC = laneFor(4);
 const FULL_RACK = rackPins();
 // Where the swinging arrow's tip is drawn for an aim: set by whichever lane picture the phone drew last.
 let aimPx = aim => phoneAimX(CLASSIC, aimTarget(run?.spot ?? 0, aim));
-function aimPicture(lane, {pins, spot, aimed, targetY = LANE.headY, others, colour, label, full}) {
+function aimPicture(lane, {pins, spot, aimed, targetY = LANE.headY, others, colour, label, full, alley}) {
   const spread = aimSpreadFor(lane);
   aimPx = aim => phoneAimX(lane, aimTarget(spot, aim, spread), targetY);
   const up = new Set(pins.map(pin => pin.n));
-  return phoneLane(lane, {pins, spot, others, colour, targetY, label: safe(label), ghosts: full?.filter(pin => !up.has(pin.n)),
+  return phoneLane(lane, {pins, spot, others, colour, targetY, alley, label: safe(label), ghosts: full?.filter(pin => !up.has(pin.n)),
     targetX: aimed === undefined ? spot : aimTarget(spot, aimed, spread)});
 }
 
@@ -455,7 +455,7 @@ export function strikeAfterRender(root, state, {host, offset = 0, audio} = {}) {
   const key = [state.code, state.game, strike.gameId].join('/');
   if (alley && (alley.key !== key || !stage || reducedMotion())) { alley.dispose(); alley = undefined; }
   if (flatLane && (flatLane.key !== key || !stage)) { flatLane.dispose(); flatLane = undefined; }
-  if (stage) { try { flatLane ??= mountBowlLane({key, wake:wakeAlley}); flatLane.attach(stage); } catch { flatLane = undefined; } } // no canvas: the board still tells the match
+  if (stage) { try { flatLane ??= mountBowlLane({key, alley:strike.alley, wake:wakeAlley}); flatLane.attach(stage); } catch { flatLane = undefined; } } // no canvas: the board still tells the match
   if (stage && !alley && !tooSlow && !reducedMotion() && alleyLoading !== key && alleyFailed !== key) {
     alleyLoading = key;
     const lane = strike.lane ?? laneFor(4);
@@ -463,7 +463,7 @@ export function strikeAfterRender(root, state, {host, offset = 0, audio} = {}) {
       if (alleyLoading !== key) return;
       const current = document.querySelector('[data-strike-alley]');
       if (current && !alley && !reducedMotion()) {
-        alley = module.mountStrikeAlley({key, lane, wake:wakeAlley});
+        alley = module.mountStrikeAlley({key, lane, alley:strike.alley, wake:wakeAlley});
         alley.attach(current);
         wakeAlley();
       }
@@ -750,7 +750,7 @@ function widePhone(strike, state, {serverNow, canControl}) {
     const title = strike.mode === 'storm' ? 'Knock down all you can' : strike.mode === 'lastpin' ? 'Be first to the pin' : `${pinWord(strike.pins.length)} left`;
     const marks = strike.mode === 'finalpin' ? `Misses ${marksPips(strike.active.marks ?? 0, false)}` : '';
     const timer = v ? ` ${windowBar(v, serverNow)}` : '';
-    const lanePicture = aimPicture(lane, {pins, spot: active.spot, aimed: aimedFor(mine), colour: colourFor(strike)(strike.teams.length ? strike.viewer?.side : me),
+    const lanePicture = aimPicture(lane, {alley: strike.alley, pins, spot: active.spot, aimed: aimedFor(mine), colour: colourFor(strike)(strike.teams.length ? strike.viewer?.side : me),
       others: v ? v.bowlers.filter(row => row.id !== me).map(row => row.spot) : [],
       targetY: strike.mode === 'lastpin' ? v.pins[0].y : LANE.headY,
       label: `The lane. Your start spot is ${spotName(active.spot / lane.halfWidth * 0.5).toLowerCase()}. ${pinWord(pins.length)} standing.`});
@@ -854,7 +854,7 @@ export function strikeView(state, ctx) {
   return `<section class="strike-stage strike-phone" data-strike-game="${safe(strike.gameId)}" data-strike-mode="classic" data-strike-phase="aim" data-strike-own data-strike-meter data-strike-step="${safe(mine.step)}">
     <div class="strike-phone-head"><p class="strike-eyebrow">Your ball · Frame ${active.frame}${strike.teams?.length ? ` · ${safe(active.sideName)}` : ''}</p>
       <h1>${active.fullRack ? 'Go for a strike' : `${pinWord(active.pins.length)} to clear`}</h1>${mine.error ? `<p class="strike-error" role="alert">${safe(mine.error)}</p>` : ''}</div>
-    <div class="strike-aim-area">${aimPicture(CLASSIC, {pins: active.pins, spot: active.spot, aimed: aimedFor(mine), colour: colourFor(strike)(active.card ?? active.id), full: FULL_RACK,
+    <div class="strike-aim-area">${aimPicture(CLASSIC, {alley: strike.alley, pins: active.pins, spot: active.spot, aimed: aimedFor(mine), colour: colourFor(strike)(active.card ?? active.id), full: FULL_RACK,
       label: `Your lane. Start spot ${spotName(active.spot).toLowerCase()}. ${pinWord(active.pins.length)} standing.`})}${meterControls(mine, active)}</div>
   </section>`;
 }

@@ -52,12 +52,13 @@ async function makeRoom(server, settings = {}, count = 2) {
 
 test('bowling setup takes a way to play, 0/2/3/4 teams and a 1/3/5 target, and each mode checks its group size at the start', async t => {
   const server = await startServer(t);
-  for (const invalid of [{strikeMode: 'bowl'}, {strikeMode: 7}, {strikeTeams: 5}, {strikeTeams: '2'}, {strikeTarget: 2}, {strikeTarget: 0}]) {
+  for (const invalid of [{strikeMode: 'bowl'}, {strikeMode: 7}, {strikeTeams: 5}, {strikeTeams: '2'}, {strikeTarget: 2}, {strikeTarget: 0}, {strikeAlley: 'volcano'}, {strikeAlley: 3}]) {
     await server.api('', undefined, {...setup, ...invalid}, 400);
   }
   const plain = await makeRoom(server, {}, 1);
   const lobby = await plain.state();
   assert.deepEqual([lobby.strikeMode, lobby.strikeTeams, lobby.strikeTarget], ['classic', 0, 3], 'Classic, no teams, first to 3 by default');
+  assert.equal(lobby.strikeAlley, 'surprise', 'and an alley nobody has to choose');
   for (const strikeMode of ['storm', 'lastpin', 'finalpin']) {
     const solo = await makeRoom(server, {strikeMode}, 1);
     assert.equal((await solo.state()).strikeMode, strikeMode);

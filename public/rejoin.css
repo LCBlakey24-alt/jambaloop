@@ -14,6 +14,8 @@
 .captain-news{top:1.2vh;z-index:61;padding:.6em 1.1em;border-radius:99px;font-size:calc(1.7*min(1vw,1.7778vh));font-weight:700;
   background:#101426;border:2px solid var(--sign-trim,#ffcf4a);max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 .captain-news[data-lobby]{top:auto;bottom:1.2vh}
+/* The code is up here too: the two stand side by side. */
+.room-sign[data-place="top"]:not([hidden])~.captain-news{left:auto;right:1.6vw;transform:none;max-width:37.5vw;font-size:calc(1.4*min(1vw,1.7778vh))}
 .room-sign[hidden],.captain-news[hidden]{display:none}
 @media (max-width:760px){.room-sign{display:none}}
 /* The other phones: over the game's name in the bar at the top, so nothing moves under a thumb and the bar's buttons

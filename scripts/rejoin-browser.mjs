@@ -2,7 +2,7 @@
 // game, clear of everything else, at three TV sizes; a phone that enters the code is asked who it was and carries on;
 // the phone it left is told; and a captain who goes is replaced within seconds. The choice and the join form fit one
 // phone screen, at four sizes, without scrolling.
-//   PART=code|phones|night runs one part (all by default); ONLY=classic,wheel limits the games
+//   PART=code|phones|night runs one part (all by default); ONLY=classic,wheel,results limits the games
 //   (or, with PART=phones, ONLY=carryOn,manyAway,newCaptain the phone checks).
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
@@ -102,6 +102,8 @@ function codeFault(code) {
   const range = document.createRange(); range.selectNodeContents(sign);
   const mine = range.getBoundingClientRect();
   const hits = other => other.width && other.height && other.left < mine.right - 1 && other.right > mine.left + 1 && other.top < mine.bottom - 1 && other.bottom > mine.top + 1;
+  const news = document.querySelector('#captain-news');
+  if (visible(news) && hits(news.getBoundingClientRect())) return 'the code is under the captain line';
   for (const button of document.querySelectorAll('#app .game :is(button, a, select, img, canvas.stage-canvas)'))
     if (visible(button) && hits(button.getBoundingClientRect())) return 'the code is over ' + (button.textContent.trim() || button.className || button.tagName);
   const walker = document.createTreeWalker(document.querySelector('#app .game'), NodeFilter.SHOW_TEXT);
@@ -112,6 +114,26 @@ function codeFault(code) {
     if ([...words.getClientRects()].some(hits)) return 'the code is over the words ' + node.textContent.trim().slice(0, 60);
   }
   return '';
+}
+// The narrowest and the widest codes, with a new captain named at the same moment: still clear of everything.
+async function awkwardCodes(tv, code, what) {
+  const put = shown => tv.evaluate(([shown, news]) => {
+    const sign = document.querySelector('#room-sign'), line = document.querySelector('#captain-news');
+    if (sign.hidden) return false;
+    sign.querySelector('b').textContent = shown;
+    line.textContent = '★ Bartholomew the Third is the captain now';
+    line.hidden = !news;
+    dispatchEvent(new Event('resize'));
+    return true;
+  }, [shown, shown !== code]);
+  for (const digits of ['111111', '000000']) {
+    if (!await put(digits)) return;
+    let fault;
+    for (let i = 0; i < 6 && (fault = await tv.evaluate(codeFault, digits)); i++) await wait(250);
+    if (fault) await shot(tv, 'fault-awkward');
+    assert.equal(fault, '', `${what} with the code ${digits}`);
+  }
+  await put(code);
 }
 // A TV that reports a smaller screen is laid out at 1280 wide (device.js), so nothing narrower is a real one.
 const sizes = [[1280, 720], [1366, 768], [1920, 1080]];
@@ -134,6 +156,7 @@ async function checkScenes(mode) {
       for (let i = 0; i < 14 && (fault = await tv.evaluate(codeFault, room.code)); i++) await wait(250);
       if (fault) await shot(tv, `fault-${mode}-${name}-${width}`);
       assert.equal(fault, '', `${mode} ${name} at ${width}x${height}`);
+      await awkwardCodes(tv, room.code, `${mode} ${name} at ${width}x${height}`);
     }
   };
   await look('lobby');
@@ -197,6 +220,7 @@ async function checkResults(queue) {
     if (fault) await shot(tv, `fault-${name}-${width}`);
     assert.equal(fault, '', `${name} at ${width}x${height}`);
     await shot(tv, `${name}-${width}`);
+    await awkwardCodes(tv, room.code, `${name} at ${width}x${height}`);
   } };
   await tv.locator('.game[data-phase="finished"]').waitFor();
   await check('ceremony' + (queue ? '-queue' : ''));
@@ -478,9 +502,9 @@ try {
   const jobs = [];
   if (['all', 'night'].includes(part)) jobs.push(classicNight);
   if (['all', 'code'].includes(part)) {
-    const modes = (process.env.ONLY ?? openGameIds.join()).split(',').filter(Boolean);
+    const modes = (process.env.ONLY ?? openGameIds.join()).split(',').filter(mode => mode && mode !== 'results');
     jobs.push(...modes.map(mode => () => checkScenes(mode)));
-    if (!process.env.ONLY) jobs.push(() => checkResults(false), () => checkResults(true));
+    if (!process.env.ONLY || process.env.ONLY.split(',').includes('results')) jobs.push(() => checkResults(false), () => checkResults(true));
   }
   if (['all', 'phones'].includes(part)) jobs.push(...[carryOn, manyAway, newCaptain].filter(job => !process.env.ONLY || process.env.ONLY.split(',').includes(job.name)));
   const failed = [];

@@ -205,7 +205,7 @@ describe('shared-question quiz games on a real server', { concurrency: true }, (
       // their phone say so. test/fair-absent-free-miss.test.js covers the second miss, which counts as usual.
       if (mode === 'knockout') {
         assert.deepEqual([back.lostLife, back.freeMiss], [undefined, true], 'the first unanswered Knockout question while away is free');
-        assert.equal(shown.knockout.survivors.find(row => row.name === 'Di').lives, 3);
+        assert.equal(back.player.lives, 3);
         assert.deepEqual(shown.freeMisses.map(row => row.name), ['Di']);
       }
       if (mode === 'wayoff') {
@@ -240,7 +240,7 @@ describe('shared-question quiz games on a real server', { concurrency: true }, (
     assert.deepEqual([tv.remaining, tv.stillIn, tv.activeTeam], [before.remaining, before.stillIn, before.activeTeam], mode);
     // All four players answer: the round closes without waiting for the newcomer.
     for (const [seat, key] of g.keys.entries()) assert.equal((await g.answer(key, anAnswer(at.question, seat), at)).status, 204, mode);
-    const closed = await until(async () => { const now = await g.state(); return now.phase === 'reveal' && now; }, mode + ' to reveal');
+    const closed = await until(async () => { const now = await g.state(); return now.phase === (mode === 'knockout' ? 'hearts' : 'reveal') && now; }, mode + ' to close');
     assert.equal(closed.answered, 4, mode);
     assert.equal((await g.state(late)).phase, 'waiting', mode);
     if (mode !== 'classic') return;
@@ -416,8 +416,9 @@ describe('shared-question quiz games on a real server', { concurrency: true }, (
       const at = await g.state();
       assert.deepEqual([at.phase, at.index, at.responseTarget], ['question', round, 4]);
       for (const key of living) assert.equal((await g.answer(key, 0, at)).status, 204);
+      // The question closes, the hearts break, the answers are shown, and on to the next question.
       assert.equal((await g.press(g.host, at)).status, 204);
-      assert.equal((await g.press()).status, 204);
+      for (const step of ['hearts', 'reveal']) { assert.equal((await g.state()).phase, step); assert.equal((await g.press()).status, 204); }
     }
     const next = await g.state();
     assert.equal(next.phase, 'question');
@@ -427,7 +428,7 @@ describe('shared-question quiz games on a real server', { concurrency: true }, (
     assert.equal((await g.call('/draft', { key: out, body: { game: next.game, index: next.index, value: 5 } })).status, 204);
     assert.equal(next.responseTarget, 3, 'the room waits for the three still in, though all four phones are here');
     for (const key of living) assert.equal((await g.answer(key, 0, next)).status, 204);
-    const closed = await until(async () => { const now = await g.state(); return now.phase === 'reveal' && now; }, 'Knockout to reveal once the three still in have answered');
+    const closed = await until(async () => { const now = await g.state(); return now.phase === 'hearts' && now; }, 'Knockout to check the hearts once the three still in have answered');
     assert.deepEqual([closed.index, closed.answered], [4, 3]);
   });
 });

@@ -70,6 +70,7 @@
   }
   /* The floor and the curtain belong to the room, so they are there in every scene of the game. */
   #app .stage-set.host-screen > .scene-backdrop::after {
+    width:auto !important; opacity:1 !important; animation:none !important; transform:none !important;
     content:""; position:absolute; inset:auto 0 0; height:7.4%; background:var(--st-floor); border-top:calc(.42*var(--u)) solid var(--st-trim);
   }
   #app .stage-set.host-screen > .scene-backdrop::before {

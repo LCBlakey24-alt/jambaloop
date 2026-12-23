@@ -908,7 +908,6 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     decider: room.mode === 'knockout' && phase !== 'lobby' && room.decider ? true : undefined,
     deciderBoard: room.mode === 'knockout' && revealed && isHost ? room.deciderBoard : undefined,
     knockoutNote: heartsOut ? room.knockoutNote : undefined,
-    knockout: room.mode === 'knockout' && isHost && visible ? knockoutLadder(room, revealed) : undefined,
     hearts: heartsOut && phase === 'hearts' && isHost ? heartsBoard(room) : undefined,
     // The TV, once the answer is up: who stood where. Phones are never told what anyone else picked.
     picks: room.mode === 'knockout' && revealed && isHost && !room.privateQuestions && ['choice', 'boolean'].includes(question?.type) ? answerPicks(room, question.options.length) : undefined,
@@ -948,24 +947,6 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     state.captainCover = captainCover(room, key, state);
   }
   return state;
-}
-
-// Knockout's survivor ladder for the TV: lives, never answers. Who lost a heart
-// (and who went out) this round is shown only once the round is revealed.
-function knockoutLadder(room, revealed) {
-  const rows = [...room.players.values()].map(player => ({
-    id: player.id, name: player.name, avatar: player.avatar, lives: player.lives ?? 0, score: player.score,
-    lost: revealed && player.lifeLostAt === room.index, out: !player.lives,
-    outNow: revealed && player.outAt === room.index, outAt: player.outAt,
-    freeMiss: revealed && player.freeMissAt === room.index || undefined,
-  }));
-  const survivors = rows.filter(row => !row.out).sort((a, b) => b.lives - a.lives || b.score - a.score);
-  const out = rows.filter(row => row.out).sort((a, b) => b.outAt - a.outAt || b.score - a.score);
-  // Sized for 300 players: the top of the ladder, everyone who fell this
-  // round (capped) and the most recent knockouts, with the true count.
-  const strip = ({ score, outAt, ...row }) => row;
-  return { survivorCount: survivors.length, survivors: survivors.slice(0, 8).map(strip), out: out.slice(0, 12).map(strip),
-    outNowCount: out.filter(row => row.outNow).length };
 }
 
 // Level on points in a quiz goes to whoever answered their right answers faster

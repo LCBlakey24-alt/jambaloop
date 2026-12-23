@@ -105,7 +105,12 @@ const cases = {
   knockout: { settings: { mode: 'knockout', category: 'mixed', count: 60, seconds: 30 }, step: 'question',
     reach: async g => { assert.equal((await g.answer(g.keys[0], 0, await g.state())).status, 204); },
     kept: (view, mine) => assert.deepEqual([view.answered, mine.selection, mine.player.lives, view.remaining], [1, 0, 3, 4]),
-    then: line => line.phase === 'reveal', within: 34000 },
+    // The clock closes the question, then the hearts move on to the answers by themselves too.
+    then: line => line.phase === 'hearts', within: 34000 },
+  'knockout (hearts)': { settings: { mode: 'knockout', category: 'mixed', count: 60, seconds: 0 }, step: 'hearts',
+    reach: async g => { const at = await g.state(); for (const [i, key] of g.keys.entries()) assert.equal((await g.answer(key, i % 2, at)).status, 204); if ((await g.state()).phase === 'question') assert.equal((await g.press()).status, 204); },
+    kept: (view, mine, before) => { assert.deepEqual(view.hearts, before.hearts, 'the same hearts'); assert.equal(view.question?.correct, undefined, 'the answer is still held back'); assert.equal(mine.answerCorrect, undefined); },
+    then: line => line.phase === 'reveal' && line.picks?.length > 1, within: 14000 },
   showdown: { settings: { mode: 'showdown', category: 'mixed', count: 5, seconds: 30, teamCount: 2 }, step: 'question',
     reach: async g => { assert.equal((await g.answer(g.keys[0], 3, await g.state())).status, 204); },
     kept: (view, mine) => assert.deepEqual([view.answered, mine.selection, view.teams.map(team => team.size)], [1, 3, [2, 2]]),

@@ -158,8 +158,9 @@ test('the TV wires both rules in: room updates end outlived lines, and captions 
   assert.match(app, /lobbyIntro = \{ code: next\.code, game: next\.game, mode: next\.mode \};\s*toggleNarration\(next\.mode, next\.playerCount\);/);
   const css = await readFile(new URL('../public/game-carousel.css', import.meta.url), 'utf8');
   assert.match(css, /\.duo-caption\[data-place="top"\]\s*\{[^}]*top:[^}]*bottom:auto/);
-  // The browser check runs with the other controller suites whenever the narrator changes.
+  // Voices are off since 23 December 2026, so GitHub plays whole games and checks their sounds, with no voice, in its place.
   const workflow = await readFile(new URL('../.github/workflows/launcher-browser.yml', import.meta.url), 'utf8');
-  assert.match(workflow, /suites: [^\n]*\bstale-narration\b/);
-  assert.match(workflow, /- 'scripts\/stale-narration-browser\.mjs'/);
+  assert.match(workflow, /suites: [^\n]*\bsound-check\b/);
+  assert.match(workflow, /- 'scripts\/sound-check-browser\.mjs'/);
+  assert.doesNotMatch(workflow, /\bstale-narration\b/);
 });

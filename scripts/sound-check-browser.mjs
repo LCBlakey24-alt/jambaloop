@@ -301,6 +301,8 @@ function summarise({ mode, led, sounds, files }) {
   });
   lines.push('  not heard in this game: ' + (silent.join(', ') || 'nothing'));
   const always = ['picked', 'all-ready', 'start', 'next-round', 'lock-in', 'build-up', 'reveal', 'finish', 'podium', 'winner', 'award', ...(led ? ['lead', 'answers-in'] : []), ...(quick ? [] : ['clock-10', 'clock-5'])];
+  // When three or more share first place, each gets the winner's fanfare and no lower step is left to climb.
+  if (sounds.filter(sound => sound.name === '@winner').length >= 3) silent.splice(silent.indexOf('podium') >>> 0, 1);
   // One person answers in Spotlight and Grid Gambit, so their answer is also the last one in.
   for (const moment of silent.filter(moment => always.includes(moment) && !(moment === 'lock-in' && names.has('@allin')))) wrong.push(`${mode}: ${gameMoments[moment].toLowerCase()} was silent`);
   console.log('\n' + lines.join('\n'));

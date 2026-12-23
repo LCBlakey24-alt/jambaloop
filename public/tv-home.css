@@ -93,6 +93,9 @@
   body.playing .is-picking-tv .picker-act [data-action="picker-play"] { background:#ffc93c; color:#14110a; }
 /* Who is choosing, beside the screen's name on the top line. */
   body.playing .is-picking-tv .picker-hint.picker-hint { position:absolute; top:calc(-1*var(--bar)); left:50%; transform:translateX(-50%); height:var(--bar); display:flex; align-items:center; margin:0; padding-top:calc(.7*var(--u)); box-sizing:border-box; color:#cdd3e6; font-size:max(16px,calc(1.5*var(--u))); white-space:nowrap; }
+  /* After a game is ended early, that news has the same line until somebody opens the settings. */
+  .is-picking-tv > .ended-early-note { position:absolute; z-index:1; top:0; left:50%; transform:translateX(-50%); height:var(--bar); display:flex; align-items:center; margin:0; padding-top:calc(.7*var(--u)); box-sizing:border-box; color:#fff; font-size:max(16px,calc(1.5*var(--u))); white-space:nowrap; }
+  body.playing .is-picking-tv:has(> .ended-early-note) .picker-hint:not(.is-setting-up), .is-picking-tv:has(.picker-hint.is-setting-up) > .ended-early-note { display:none; }
   body.playing .is-picking-tv .picker-room { overflow:visible; }
   body.playing .is-picking-tv .picker-room ul.face-wall { grid-template-columns:repeat(auto-fit,calc(5.6*var(--u))); grid-auto-flow:column; grid-auto-columns:calc(5.6*var(--u)); }
   body.playing .is-picking-tv .picker-join { display:flex; align-items:center; gap:calc(1.2*var(--u)); text-align:right; }

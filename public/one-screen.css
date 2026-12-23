@@ -150,6 +150,16 @@ html.mobile-deck #app .one-screen .spotlight-nameplate strong { max-width:100%; 
   .phone-results { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:8px 18px; align-content:center; }
   .phone-results > * { grid-column:1; } .phone-results > :is(.hand-top,.hand-after) { grid-column:2; }
   .phone-results > .hand-top { grid-row:1/4; align-self:end; } .phone-results > .hand-after { grid-row:4/8; align-self:start; margin:0; }
+  /* The three ways on share one row, so the whole result is on the screen. */
+  html.mobile-deck #app .phone-results > .hand-after > .actions, html.mobile-deck #app .one-screen > .catch-game .hand-after > .actions { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+  html.mobile-deck #app .hand-after > .actions > .button { min-height:46px; }
+  /* Catch Up: answers two by two, as in every other game. */
+  .one-screen .catch-buttons { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  html.mobile-deck #app .one-screen > .catch-game:has(> .catch-sides) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 14px; align-content:center; align-items:center; }
+  .one-screen > .catch-game:has(> .catch-sides) > * { grid-column:1; } .one-screen > .catch-game > .catch-sides { grid-column:2; grid-row:1/4; } .one-screen > .catch-game:has(> .catch-sides) > :is(.catch-actions,.hand-after) { grid-column:1/-1; }
+  /* The captain's Pause sits beside End leg. */
+  .one-screen:has(> .catch-game) > .round-pace { position:absolute; z-index:2; right:18px; bottom:18px; margin:0; padding:0; border:0; background:none; }
+  html.mobile-deck #app .one-screen:has(> .round-pace) > .catch-game > .catch-actions { margin-right:116px; }
   /* Spin the Wheel: the wheel on the left, what to do on the right. So Close and Way Off: the ruler beside the number box. */
   .one-screen .spotlight-stage:has(.spotlight-along-head) > .spotlight-wheel-side { display:none; }
   html.mobile-deck #app .one-screen > .wheel-turn { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; justify-items:center; }

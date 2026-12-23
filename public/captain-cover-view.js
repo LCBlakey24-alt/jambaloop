@@ -63,7 +63,7 @@ export function captainEndGameView(state, { escape, confirming = false } = {}) {
 /** The lobby after a game was ended early. */
 export function endedEarlyView(state, { escape, modeName = mode => mode }) {
   if (!state?.endedEarly) return '';
-  return `<p class="ended-early-note" role="status">${escape(modeName(state.endedEarly.mode) || (state.endedEarly.mode === 'marble' ? 'Marble Race' : 'The last game'))} was ended early. No Game Night points were given for it.</p>`;
+  return `<p class="ended-early-note" role="status">${escape(modeName(state.endedEarly.mode) || (state.endedEarly.mode === 'marble' ? 'Marble Race' : 'The last game'))} ended early. No points this time.</p>`;
 }
 
 /** The lobby, for the TV and captain: seats away for a while, each with "Remove from next game". */

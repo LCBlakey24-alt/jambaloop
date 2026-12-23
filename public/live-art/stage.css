@@ -805,6 +805,7 @@
 .award-moment .button { width:100%; max-width:360px; min-height:54px; margin-top:16px; border:0; border-radius:14px; background:var(--st-trim); color:var(--id-bg2); font:800 19px/1 'House Sans',sans-serif; }
 @media (max-height:520px) and (orientation:landscape) {
   .award-moment-card { display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:28px; row-gap:4px; align-content:center; justify-content:center; }
+  .award-moment h1 { font-size:clamp(28px,12vh,48px); } .award-moment .button { margin-top:8px; min-height:48px; }
   .award-moment-card > * { grid-column:2; justify-self:center; } .award-moment-card > .award-medal { grid-column:1; grid-row:1/9; width:min(34vw,62vh); align-self:center; }
 }
 /* The awards you won stay on your results page; tap one to see it large again. */

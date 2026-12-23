@@ -122,6 +122,7 @@ const quizRaceView = viewCall('quiz-race-view', 'quizRaceView');
 const mountQuizRaceTrack = viewCall('quiz-race-track', 'mountQuizRaceTrack');
 const mountDashLanes = viewCall('dash-lanes', 'mountDashLanes');
 const updateDashNear = viewCall('dash-lanes', 'updateDashNear');
+const closingCall = viewCall('dash-lanes', 'closingCall');
 const bindShade = viewCall('shade-view', 'bindShade');
 const shadeLens = viewCall('shade-view', 'shadeLens');
 // Round two: So Close and Way Off, Hot Potato, Knockout and the sketch pen.
@@ -327,7 +328,7 @@ let raceSound, raceSoundModule;
 // import may arrive after mute, a disconnect, or a game change: use current state.
 function updateRacingSound(before, next) {
   const context = session?.host && soundEnabled && !document.hidden && !reconnecting ? sound : null;
-  if (raceSound) return raceSound.update(context, before, next);
+  if (raceSound) { for (const moment of raceSound.update(context, before, next)) playMoment('quizrace', moment); return; }
   if (!context || next?.mode !== 'quizrace' || !next.race || !['race-countdown', 'race'].includes(next.phase)) return;
   raceSoundModule ??= import('./race-audio.js').then(({ createRaceSound }) => {
     raceSound = createRaceSound();
@@ -545,7 +546,13 @@ function updateQuizRaceVisuals() {
     if(status&&status.textContent!==badges)status.textContent=badges;
   });
   const headline=app.querySelector('.race-broadcast-head h1,.dash-call');
-  if(headline&&snapshot.finalSprint&&!headline.dataset.sprint){headline.dataset.sprint='1';headline.textContent='Final sprint!';}
+  // The race closes ten seconds after the first racer is home: the TV counts the others in.
+  const left=state.phase==='race'&&snapshot.closesIn!==undefined?Math.ceil(Math.max(0,snapshot.closesIn-(snapshot.paused?0:Date.now()-raceSnapshotLocal))/1000):undefined;
+  if(headline&&left!==undefined&&headline.dataset.left!==String(left)){
+    headline.dataset.left=String(left);headline.dataset.sprint='1';headline.textContent=closingCall(left);
+    if(session.host&&soundEnabled&&left&&!snapshot.paused)playTick(sound,left<=5);
+  }
+  else if(headline&&snapshot.finalSprint&&!headline.dataset.sprint){headline.dataset.sprint='1';headline.textContent='Final sprint!';}
   raceAnimationFrame=requestAnimationFrame(updateQuizRaceVisuals);
 }
 
@@ -3992,10 +3999,17 @@ async function sendBank(button) {
 }
 
 async function sendParty(data, button) {
-  if (partySubmitting || !session || !state?.party) return;
+  if (!session || !state?.party) return;
   const activeSession = session;
   const game = state.game;
   const index = state.index;
+  if (partySubmitting) {
+    // A judge works down the answers faster than a slow connection replies, so the next decision waits its turn.
+    // Anything else pressed twice is the same press.
+    if (data.action !== 'review') return;
+    while (partySubmitting) await new Promise(done => setTimeout(done, 40));
+    if (session !== activeSession || state?.game !== game || state.index !== index) return;
+  }
   partySubmitting = true;
   button.disabled = true;
   try {

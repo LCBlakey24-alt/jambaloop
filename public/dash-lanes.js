@@ -142,6 +142,9 @@ const teamFinish = (team, race) => finishTime(Number.isFinite(team.finishedAt ??
 /** How the next league race compares, in words. */
 export const nextRace = { short: 'a quick one', medium: 'a bit longer', long: 'the longest' };
 
+/** Once somebody is home the race soon closes: what the TV says to the others. */
+export const closingCall = seconds => seconds > 0 ? `${seconds} second${seconds === 1 ? '' : 's'} to get home!` : 'Time’s up!';
+
 /** Symbol Dash on the TV: the race, its replay, the table between league races, and the result. */
 export function dashView(s, { canControl, icons, replayButtons, replaying = false }) {
   const race = s.race, league = s.league, leader = race.racers[0], over = s.phase === 'finished';
@@ -155,7 +158,7 @@ export function dashView(s, { canControl, icons, replayButtons, replaying = fals
   if (replaying && (over || s.phase === 'race-standings')) return racing('Watch it again',
     canControl ? `<button type="button" class="button outline small" data-action="replay-skip">Skip ${icons('arrow-right')}</button>` : '',
     `<p class="dash-round dash-slow" data-replay-slow hidden>Slow motion</p><i class="dash-replay" aria-hidden="true"><b data-replay-progress></b></i>`);
-  if (!over && s.phase !== 'race-standings') return racing(race.finalSprint ? 'Final sprint!' : 'Tap the matching symbol!',
+  if (!over && s.phase !== 'race-standings') return racing(race.closesIn !== undefined ? closingCall(Math.ceil(race.closesIn / 1000)) : race.finalSprint ? 'Final sprint!' : 'Tap the matching symbol!',
     canControl ? `<button class="button outline small" data-action="clock">${s.pausedAt ? 'Resume race' : 'Pause race'}</button>` : '',
     s.phase === 'race-countdown' ? '<div class="dash-countdown" data-race-countdown aria-live="polite">3</div>' : '');
 

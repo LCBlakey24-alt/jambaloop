@@ -418,6 +418,8 @@ export function publicRaceState(race, key, isHost) {
     // The leader is into the last stretch: right answers are worth more for anyone in it.
     finalSprint: !race.finished && sorted[0]?.distance >= race.length * racePowers.sprintFrom,
     winner: race.results[0]?.id,
+    // Somebody is home: how long the others have left before the race closes.
+    closesIn: !race.finished && race.firstFinish !== undefined ? Math.max(0, Math.round(race.graceEnd - race.time)) : undefined,
     racers: sorted.map((r, i) => ({
       id: r.id, name: r.name, color: r.color, marker: r.marker, distance: +r.distance.toFixed(3), speed: +r.speed.toFixed(3),
       position: i + 1, finishedAt: r.finishedAt, trail: r.feedback?.outcome ?? 'normal',
@@ -430,6 +432,8 @@ export function publicRaceState(race, key, isHost) {
       armed: (r.armed && r.finishedAt === undefined) || undefined,
       steer: r.steer || undefined, wheel: r.wheel ? +r.wheel.toFixed(3) : undefined,
       connected: true,
+      // The TV makes a small sound for each right tap (race-audio.js).
+      ...(isHost ? { hits: r.correct } : {}),
     })),
     own: own && !isHost ? {
       question: own.question ? { id: own.question.id, historyId:triviaFactId(own.question.item.prompt), prompt: own.question.item.prompt, options: own.question.item.options, category: own.question.item.category, difficulty: own.question.item.difficulty, deadline: own.question.deadline,

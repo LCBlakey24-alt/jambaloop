@@ -66,7 +66,7 @@ export const viewExports = Object.freeze({
   'main-event-view': ['mainEventView', 'mainEventAction', 'mainEventAfterRender', 'mainEventLabel', 'mainEventPhoneKey', 'mainEventLobby', 'disposeMainEvent', 'mainEventStats'],
   'quiz-race-view': ['quizRaceView', 'updateRacePowers', 'sendRaceSteer'],
   'quiz-race-track': ['mountQuizRaceTrack'],
-  'dash-lanes': ['mountDashLanes', 'updateDashNear'],
+  'dash-lanes': ['mountDashLanes', 'updateDashNear', 'closingCall'],
   'grid-gambit-view': ['gridGambitView', 'handleGridGambitTopic'],
   'more-less-view': ['moreLessView'],
   'debate-view': ['debateView'],

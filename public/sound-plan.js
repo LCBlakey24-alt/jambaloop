@@ -80,6 +80,9 @@ export const own = Object.freeze({
   gridgambit: { question: [['@question', 1, .3]], 'next-round': [['card-place-2', .8, 0], ['@turn', 1, .15]] },
   edge: { 'next-round': [['@buoy', 1, 0]], turn: [['card-slide', .9, 0], ['@turn', .9, .15]], place: [['card-place-1', .9, 0], ['@lock', 1, .05]],
     points: [['bank-coins', .55, 0], ['@points', .9, .15]], twist: [['@buoy', 1, 0], ['@power', 1, .5]] },
+  // A race never stops for a page, so its moments are its own (race-audio.js): a soft note for each right tap, a new
+  // leader, somebody on fire, the first racer home to a bell and a cheer.
+  quizrace: { 'lock-in': [['@lock', .4, 0]], twist: [['whoosh', .5, 0], ['@twist', .9, .1]], safe: [['bell', .5, 0], ['cheer', .45, .1]] },
   // The balls and pins sound themselves, in time with the picture (bowling-sound.js). The game opens with a strike; for
   // each new bowler the pins are set down.
   strike: { start: [['bowl-strike', .7, 0], ['@start', 1, .8]], turn: [['bowl-pin-2', .3, 0], ['bowl-pin', .25, .13], ['@turn', .9, .3]],
@@ -124,6 +127,8 @@ export const without = Object.freeze({
   moreless: { ...noAwards, 'score-break': scoresEachTime },
   gridgambit: { ...noAwards, 'score-break': scoresEachTime, out: nobodyOut, twist: noTwist },
   edge: { ...noAwards, 'score-break': scoresEachTime, out: nobodyOut },
+  quizrace: { ...noAwards, lead: 'Its symbols come straight with their squares.', 'answers-in': 'Its symbols come straight with their squares.', question: 'The symbols are on the phones, one after another.',
+    'all-in': 'Everybody taps in their own time.', 'time-up': 'The race closes with its result.', 'build-up': 'The race is the build-up.', reveal: 'There is no answer to wait for: the cars show who was right.', 'score-break': 'The cars are the scores.', out: nobodyOut },
   strike: { ...noAwards, lead: 'It has balls to bowl, not a question to answer.', 'answers-in': 'It has balls to bowl, not a question to answer.', question: 'It has no questions.',
     'all-in': 'The balls roll at once, and are heard rolling.', 'time-up': 'Nobody is out of time: the balls that are in roll.', points: 'The pins are the points, and are heard falling.', 'score-break': 'The scores are always on show.', twist: noTwist,
     'clock-10': 'Most throws have no clock.', 'clock-5': 'Most throws have no clock.' },

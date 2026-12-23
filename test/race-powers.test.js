@@ -192,4 +192,10 @@ test('slipstream helps a car tucked in behind, and the final sprint makes right 
   assert.ok(Math.abs(sprint.amount - normal.amount * racePowers.sprintBonus) < 1e-9);
   assert.equal(publicRaceState(race, 'a', false).finalSprint, true);
   assert.equal(publicRaceState(race, 'a', false).own.sprint, true);
+  // Ten seconds from the first one home, the race closes: everybody is told how long is left. Right taps are the TV's alone.
+  assert.equal(publicRaceState(race, 'a', false).closesIn, undefined);
+  race.firstFinish = race.time; race.graceEnd = race.time + 10000;
+  assert.equal(publicRaceState(race, 'a', false).closesIn, 10000);
+  assert.equal(publicRaceState(race, undefined, true).racers.find(r => r.id === 'a').hits, ada.correct);
+  assert.equal('hits' in publicRaceState(race, 'a', false).racers[0], false);
 });

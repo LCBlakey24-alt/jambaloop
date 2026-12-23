@@ -60,6 +60,13 @@ random aim and power each:
 - `public/bowl-lane.js` draws a flat lane where 3D cannot run: no WebGL, reduced motion, or a TV stick that manages
   fewer than about nine pictures a second through most of a throw.
 
+## Found while checking
+
+- Computer players had no label where everyone throws at once. The results now say which players are the computer's.
+- The bottom of letters such as y and g was trimmed in the bowler's name on the TV.
+- Rare Find (already open): approving or rejecting the next answer before the last one had been sent lost the second
+  press. Each now waits its turn. `scripts/rare-find-browser.mjs` presses all three on a slow connection.
+
 ## Opening it
 
 `strike` is in `openGameIds` on this branch, with lines for Loop, the game counts and the store words, so merging it

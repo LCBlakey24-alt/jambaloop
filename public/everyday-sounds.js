@@ -184,6 +184,8 @@ export function momentsOf(before, next, { staged = false, ceremony = false, stil
   if (next.phase === 'party-placed') return [...owed, ['place', .15]];
   // Dice Rally: once the dice have landed, what they pay the riders.
   if (next.phase === 'rolling') return next.motion?.ride === undefined ? [] : [[next.motion.ride ? 'twist' : 'out', 1.9]];
+  // Symbol Dash: the lights go out. The race calls its own moments after that (race-audio.js).
+  if (before.phase === 'race-countdown' && next.phase === 'race') return [['next-round', 0]];
   const final = lastRound(next) && !lastRound(before);
   const newRound = round !== oldRound || before.index !== next.index;
   if (rounds.test(next.phase)) {

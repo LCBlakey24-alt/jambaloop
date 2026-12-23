@@ -172,6 +172,26 @@ const games = {
     await pause(1500);
     return c.next();
   } },
+  // Everyone taps the matching symbol, the last of them only now and then, so the others are home first and wait.
+  quizrace: { settings: { raceLength: 'short' }, async act(c) {
+    for (const [seat, p] of c.ps.entries()) {
+      const question = p.race?.own?.question;
+      if (!question?.symbols || c.memo[seat + 'q'] === question.id) continue;
+      c.memo[seat + 'q'] = question.id;
+      if (seat === c.ps.length - 1 && question.id % 3) continue;
+      await c.act('answers', () => c.post('/race-answer', c.keys[seat], { game: p.game, raceRound: p.league?.round ?? 0, questionId: question.id, option: question.symbols.tiles.indexOf(question.symbols.target) }));
+    }
+    return pause(300);
+  } },
+  // One bowls at a time in Classic, so nobody locks in: that belongs to the ways to play where everyone throws at once.
+  strike: { players: 2, settings: { strikeFrames: 3 }, unheard: ['lock-in'], async act(c) {
+    const seat = c.ps.findIndex(p => p.strike?.phase === 'aim' && p.strike.active?.id === p.player.id);
+    if (seat < 0) return pause(500);
+    const { throwId, zoneCentre } = c.ps[seat].strike.active;
+    // A good ball, then one that finds the gutter.
+    const wide = c.memo.balls = (c.memo.balls ?? 0) + 1;
+    return c.act('throws', () => c.post('/strike', c.keys[seat], { game: c.s.game, throwId, aim: wide % 4 ? 0 : 1, power: zoneCentre ?? 0.6, style: 'standard' })).then(() => pause(500));
+  } },
 };
 
 const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {}), args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -297,6 +317,8 @@ function summarise({ mode, led, sounds, files }) {
   const silent = Object.keys(gameMoments).filter(moment => {
     const { none, by, sounds: planned } = tableEntry(mode, moment);
     if (none) return false;
+    // The alley's sounds are recordings that the picture times (bowling-sound.js).
+    if (by === 'playBowling') return ![...names].some(name => name?.startsWith('bowl-'));
     return !(by ? names.has('~' + by) : planned.length && names.has(planned.at(-1)[0]));
   });
   lines.push('  not heard in this game: ' + (silent.join(', ') || 'nothing'));
@@ -304,7 +326,7 @@ function summarise({ mode, led, sounds, files }) {
   // When three or more share first place, each gets the winner's fanfare and no lower step is left to climb.
   if (sounds.filter(sound => sound.name === '@winner').length >= 3) silent.splice(silent.indexOf('podium') >>> 0, 1);
   // One person answers in Spotlight and Grid Gambit, so their answer is also the last one in.
-  for (const moment of silent.filter(moment => always.includes(moment) && !(moment === 'lock-in' && names.has('@allin')))) wrong.push(`${mode}: ${gameMoments[moment].toLowerCase()} was silent`);
+  for (const moment of silent.filter(moment => always.includes(moment) && !games[mode].unheard?.includes(moment) && !(moment === 'lock-in' && names.has('@allin')))) wrong.push(`${mode}: ${gameMoments[moment].toLowerCase()} was silent`);
   console.log('\n' + lines.join('\n'));
 }
 

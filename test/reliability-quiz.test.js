@@ -10,6 +10,7 @@ import { get } from 'node:http';
 import { setTimeout as pause } from 'node:timers/promises';
 import { after, before, describe, test } from 'node:test';
 import { reconnectWindow } from '../room-presence.js';
+import { revealPlan, estimateRevealVersion } from '../public/so-close-reveal.js';
 import { quickWheel } from './wheel-helpers.js';
 
 // A phone counts as gone once it has been silent for the reconnect grace; the server notices within 3 seconds.
@@ -332,6 +333,7 @@ describe('shared-question quiz games on a real server', { concurrency: true }, (
   });
 
   test('So Close and Way Off: the staged reveal runs on the server with the TV gone; skip and Next are safe to tap twice', async () => {
+    const plan = revealPlan({ count: names.length, version: estimateRevealVersion });
     await Promise.all(estimates.map(async mode => {
       const g = await server.room({ ...games[mode], seconds: 0 }, names);
       const captain = g.keys[0];
@@ -343,10 +345,10 @@ describe('shared-question quiz games on a real server', { concurrency: true }, (
       const started = await g.state(captain);
       assert.deepEqual([started.phase, started.estimateReveal.stage, started.question.correct, started.answerCorrect, started.closest], ['reveal', 'guesses', undefined, undefined, undefined], mode + ': the answer is held back');
       // No request: the answer and then the results are released on the server's clock.
-      const answer = await until(() => phone.lines.find(line => line.estimateReveal?.stage === 'answer'), mode + ' answer stage', 12000);
+      const answer = await until(() => phone.lines.find(line => line.estimateReveal?.stage === 'answer'), mode + ' answer stage', plan.duration - plan.actual + 4000);
       assert.equal(typeof answer.question.correct, 'number');
       assert.equal(answer.answerCorrect, undefined, mode + ': but not yet who won');
-      const results = await until(() => phone.lines.find(line => line.estimateReveal?.stage === 'results'), mode + ' results stage', 6000);
+      const results = await until(() => phone.lines.find(line => line.estimateReveal?.stage === 'results'), mode + ' results stage', plan.actual + 2000);
       assert.equal(typeof results.answerCorrect, 'boolean');
       // Next, tapped twice: one round on.
       assert.deepEqual([(await g.press(captain, results)).status, (await g.press(captain, results)).status], [204, 204]);

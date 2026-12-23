@@ -43,7 +43,20 @@ export const readPhaseTimers=(form,mode)=>Object.fromEntries(timerFieldsFor(mode
 
 // Only the latest form selection may update availability. No question text is fetched.
 export function createSupplyUpdater(form,seed) {
-  let current='',request=0,lastResult;
+  let current='',request=0,lastResult,waiting=false;
+  const submit=form.querySelector('[type="submit"]');
+  // While the count is being checked the big button stays where a TV remote can reach it. Pressing it then waits for
+  // the answer instead of being lost.
+  const checking=on=>{if(on)submit.setAttribute('aria-disabled','true');else submit.removeAttribute('aria-disabled');};
+  form.addEventListener('submit',event=>{
+    if(submit.getAttribute('aria-disabled')!=='true')return;
+    event.preventDefault();event.stopImmediatePropagation();waiting=true;
+  });
+  const checked=valid=>{
+    const pressed=waiting;waiting=false;
+    checking(false);submit.disabled=!valid;
+    if(pressed&&valid)submit.click();
+  };
   const apply=result=>{
     const field=form.elements.questionDifficulty;
     for(const option of field.options)option.disabled=!result.bands.find(band=>band.id===option.value)?.available;
@@ -53,13 +66,13 @@ export function createSupplyUpdater(form,seed) {
     const note=form.querySelector('[data-supply-note]');
     note.textContent=result.note;
     note.classList.toggle('supply-warning',Boolean(result.warning));
-    form.querySelector('[type="submit"]').disabled=!result.valid;
+    checked(result.valid);
   };
   return async function updateSupply() {
     const mode=form.elements.mode.value;
     const field=form.elements.questionDifficulty;
     const note=form.querySelector('[data-supply-note]');
-    if(field.disabled){current='';request++;note.textContent='';form.querySelector('[type="submit"]').disabled=false;return;}
+    if(field.disabled){current='';request++;waiting=false;note.textContent='';checked(true);return;}
     const curated=!form.elements.difficulty.disabled && form.elements.difficulty.value!=='standard';
     const params=new URLSearchParams({mode,category:curated?'mixed':form.elements.category.value,
       format:curated?'choice':form.elements.format.value,difficulty:form.elements.difficulty.disabled?'standard':form.elements.difficulty.value,
@@ -69,7 +82,7 @@ export function createSupplyUpdater(form,seed) {
     const key=params.toString();
     if(current===key){if(lastResult)apply(lastResult);return;}
     lastResult=undefined;current=key;const generation=++request;
-    const submit=form.querySelector('[type="submit"]');submit.disabled=true;
+    waiting=false;submit.disabled=false;checking(true);
     note.textContent='Checking available questions…';
     try {
       const payload=Object.fromEntries(params.entries());
@@ -83,7 +96,7 @@ export function createSupplyUpdater(form,seed) {
       lastResult=result;apply(result);
     } catch(error) {
       if(generation!==request)return;
-      current='';note.textContent=error.message;submit.disabled=false;
+      current='';waiting=false;note.textContent=error.message;checked(true);
     }
   };
 }

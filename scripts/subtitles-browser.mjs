@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
+import {chooseGame} from './settings-helpers.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
@@ -35,7 +36,7 @@ try{
   await tv.locator('[data-picker-tv]').waitFor({timeout:15000});
   await post('/browse',{mode:'bluff',game:(await snap()).game});
   await tv.locator('[data-picker-tv] .carousel-card[aria-current="true"][data-mode="bluff"]').waitFor({timeout:5000});
-  await tv.locator('[data-action="picker-play"]').click();
+  await chooseGame(tv);
   await tv.locator('.host-screen[data-mode="bluff"][data-phase="lobby"]').waitFor({timeout:5000});
 
   // 1. The recorded introduction is really playing, and no words are on screen.

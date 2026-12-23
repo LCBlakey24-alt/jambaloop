@@ -5,6 +5,10 @@
 // fields, names, rules and server calls. This file moves the fields into one readable order, shows short lists as
 // big buttons that work the same select, and puts the rarely used options under "More options". A field it has never
 // heard of still appears, after the ones it knows, so a new game setting needs no change here.
+//
+// It is fetched on demand (view-loader.js, 'settings-page'): the home screen does not need it. If it cannot be
+// fetched, the setup form opens in its plain layout and works the same. What the other screens show meanwhile, and
+// when an open page must close, is in lobby-picker.js.
 
 /** Topic, difficulty, how many, time, teams; then the game's own rules. */
 const firstFields = ['#category-field', '#question-band-field', '#moreless-difficulty-field', '[data-sketch-difficulty]',
@@ -27,26 +31,6 @@ export function buttonsFit(labels) {
 export function choiceParts(label) {
   const [main, ...rest] = String(label).split(/ · |: /);
   return rest.length ? [main, label.slice(main.length).replace(/^( · |: )/, '')] : [label, ''];
-}
-
-/** The line each screen shows while someone has the page open. `me` is 'tv', 'captain' or undefined (another player). */
-export function settingUpLine(state, me) {
-  const by = state?.settingUp?.by;
-  if (!by || by === me) return '';
-  return by === 'tv' ? 'The settings are being chosen on the TV' : `${state.captainName || 'The captain'} is choosing the settings`;
-}
-
-// What the room had when the page opened. Someone joining, or a seat being freed, does not close the page.
-const chosenFields = ['game', 'mode', 'category', 'total', 'seconds', 'format', 'difficulty', 'questionDifficulty', 'theme', 'playStyle',
-  'teamCount', 'boardLength', 'afterDark', 'afterHoursNight', 'quizTitle', 'potatoSeconds', 'scoreInterval', 'phaseTimers', 'scoring'];
-export const settingsSnapshot = state => JSON.stringify([Boolean(state.picker), ...chosenFields.map(field => state[field])]);
-
-/** Why an open page can no longer be used, in one short line; '' while it still can. */
-export function pageClosedNote(page, next, { host }) {
-  if (next.phase !== 'lobby') return 'The game has started, so the settings page has closed.';
-  if (!host && !next.isCaptain) return `${next.captainName || 'Someone else'} is the captain now, so your settings page has closed. Nothing was changed.`;
-  if (settingsSnapshot(next) !== page.snapshot) return `The game was changed ${host ? 'by the captain' : 'on another screen'}, so this settings page has closed.`;
-  return '';
 }
 
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
@@ -189,28 +173,4 @@ export function dressSettingsPage(form, { extra } = {}) {
   // The question-supply check answers later and can change which counts and difficulties are possible.
   const watch = new MutationObserver(() => { if (form.isConnected) syncChoices(form); else watch.disconnect(); });
   for (const select of groups.querySelectorAll('select')) watch.observe(select, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'selected'] });
-}
-
-/** A short line that stays for a few seconds over whatever screen comes next. */
-export function showSettingsNote(text) {
-  document.querySelector('.settings-closed-note')?.remove();
-  const note = document.createElement('button');
-  note.type = 'button';
-  note.className = 'settings-closed-note';
-  note.setAttribute('role', 'status');
-  note.textContent = text;
-  note.addEventListener('click', () => note.remove());
-  document.body.append(note);
-  setTimeout(() => note.remove(), 9000);
-}
-
-/** Write (or clear) the "Alex is choosing the settings" line on this screen without redrawing it. */
-export function paintSettingUp(root, state, me) {
-  const slot = root.querySelector('[data-setting-up]');
-  if (!slot) return;
-  const line = settingUpLine(state, me);
-  const text = line || slot.dataset.usual || '';
-  if (slot.textContent !== text) slot.textContent = text;
-  slot.classList.toggle('is-setting-up', Boolean(line));
-  slot.hidden = !text;
 }

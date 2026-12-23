@@ -6,6 +6,7 @@ import {soClosePoints} from '../so-close-scoring.js';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
+import {settingsPage,showMoreOptions} from './settings-helpers.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,
@@ -27,23 +28,32 @@ try{
   const setupContext=await browser.newContext({viewport:{width:1366,height:768}});
   const setup=await setupContext.newPage();
   watch(setup);
-  await setup.goto(site,{waitUntil:'domcontentloaded',timeout:30000});
   // Big screens open on the game shelf; this workflow starts from the tile gallery.
-  await setup.locator('#game-carousel .carousel-card, .game-tile').first().waitFor({timeout:15000});
-  if(await setup.locator('[data-action="carousel-view"]').isVisible())await setup.locator('[data-action="carousel-view"]').click();
-  await setup.locator('.game-tile[data-mode="soclose"]').click();
+  const openTile=async mode=>{
+    await setup.goto(site,{waitUntil:'domcontentloaded',timeout:30000});
+    await setup.locator('#game-carousel .carousel-card, .game-tile').first().waitFor({timeout:15000});
+    if(await setup.locator('#game-carousel .carousel-card').first().isVisible())await setup.locator('[data-action="carousel-view"]').click();
+    await setup.locator('.game-tile[data-mode="'+mode+'"]').click();
+  };
+  await openTile('soclose');
   assert.match(await setup.locator('#game-preview').innerText(),/So Close/i);
   await setup.locator('#game-preview [data-action="party"]').click();
-  await setup.locator('[data-action="party-skip"]').click(); await setup.locator('[data-picker-tv] [data-action="picker-settings"]').click();
-  const form=setup.locator('#configure-form');
+  // Its settings page opens before the room.
+  let form=await settingsPage(setup);
   assert.equal(await form.locator('input[name="mode"]:checked').inputValue(),'soclose');
   assert.equal(await form.locator('#format-field').isVisible(),false,'Question types are fixed to estimates');
+  await showMoreOptions(setup);
   assert.match(await form.locator('#scoring-note').innerText(),/Closest four: 100, 75, 50, 25.*exact: 200/);
   // Moving between a customisable quiz and fixed-rule shows must also change
   // the disabled state, so hidden scoring choices cannot be submitted.
-  const scoring=form.locator('#quiz-scoring');
   for(const mode of ['soclose','classic','wayoff']){
-    if(mode!=='soclose')await form.locator('input[name="mode"][value="'+mode+'"] + span').click();
+    if(mode!=='soclose'){
+      await openTile(mode);
+      await setup.locator('#game-preview [data-action="party"]').click();
+      form=await settingsPage(setup);
+      await showMoreOptions(setup);
+    }
+    const scoring=form.locator('#quiz-scoring');
     assert.equal(await form.locator('input[name="mode"]:checked').inputValue(),mode);
     assert.equal(await scoring.isVisible(),mode==='classic',mode+' scoring visibility');
     assert.equal(await scoring.locator('[name="basePoints"]').isEnabled(),mode==='classic',mode+' scoring controls');

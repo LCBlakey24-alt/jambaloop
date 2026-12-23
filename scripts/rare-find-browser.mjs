@@ -3,6 +3,7 @@ import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import {rareFindBank,panelBank} from '../rare-find-bank.js';
 import { homeLauncherModes } from '../public/home-launcher.js';
+import {settingsPage} from './settings-helpers.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({
@@ -63,12 +64,13 @@ try{
   await page.locator('.game-tile[data-mode="rare"]').click();
   assert.match(await page.locator('#game-preview').innerText(),/Rare Find/);
   await page.locator('#game-preview [data-action="party"]').click();
-  await page.locator('[data-action="party-skip"]').click(); await page.locator('[data-picker-tv] [data-action="picker-settings"]').click();
-  assert.equal(await page.locator('#configure-form input[name="mode"]:checked').inputValue(),'rare');
-  assert.deepEqual(await page.locator('#configure-form select[name="count"] option')
+  // Its settings page opens before the room.
+  const setupForm=await settingsPage(page);
+  assert.equal(await setupForm.locator('input[name="mode"]:checked').inputValue(),'rare');
+  assert.deepEqual(await setupForm.locator('select[name="count"] option')
     .evaluateAll(options=>options.map(option=>option.value)),['3','5','7']);
-  assert.equal(await page.locator('#configure-form select[name="rareScoring"]').inputValue(),'panel');
-  await page.locator('#configure-form input[name="playStyle"][value="teams"]').check();
+  assert.equal(await setupForm.locator('select[name="rareScoring"]').inputValue(),'panel');
+  await setupForm.locator('input[name="playStyle"][value="teams"]').check();
   assert.equal(await page.locator('#team-count-field').isVisible(),true);
   await menuContext.close();
   console.log('PASS: Rare Find discoverable, original preview and 3/5/7 rounds');

@@ -54,8 +54,7 @@ import { relicAllowedVariants } from './relic-riot-voice.js';
 import { musicFor, titleStingFor } from './game-media.js';
 import { playChiptune, playCue, playTick, playRulerTick, playTowerImpact } from './sound-cues.js';
 import { duckMusic, muteMusicForFilm, playMusic, playSfx, preloadSfx, stopMusic } from './sfx.js';
-import { dressSettingsPage, pageClosedNote, paintSettingUp, settingsSnapshot, showSettingsNote } from './settings-page.js';
-import { bindPickerSwipe, gatherPhone, gatherTv, movePicker, pickerPhone, pickerTv, stepMode } from './lobby-picker.js';
+import { bindPickerSwipe, gatherPhone, gatherTv, movePicker, pageClosedNote, paintSettingUp, pickerPhone, pickerTv, settingsSnapshot, showSettingsNote, stepMode } from './lobby-picker.js';
 import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
 import { replyDraftKey, typingProgress, updateTypingProgress, withoutReplyCounts } from './typing-progress.js';
 import { boardLengths, boardRoute, boardDuration, durationLabel, suggestedTurnCap, boardRequiresChoice, boardPathChoices } from './board-route.js';
@@ -757,7 +756,7 @@ function checkSettingsPage(next, current) {
     if (mine && Date.now() - settingUpSent > 2000) sendSettingUp(false, next.settingUp.mode, next);
     return;
   }
-  const form = content.querySelector('.settings-form');
+  const form = content.querySelector('#configure-form');
   if (settingsPage.sending || !form) return;
   const note = pageClosedNote(settingsPage, next, { host: current.host });
   if (note) {
@@ -766,12 +765,25 @@ function checkSettingsPage(next, current) {
   } else form.dataset.lobbyVersion = next.lobbyVersion;
 }
 
-function openDialog(mode, value, gameMode, quizId, { launch = false } = {}) {
-  releaseSiteGuide();
+let dialogAsked = 0;
+function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = false } = {}) {
   // Choosing a game, or changing the chosen game's settings, is a full-screen page of its own (settings-page.js).
   const page = mode === 'configure' || launch;
+  const asked = ++dialogAsked;
+  const layout = page ? onDemand.module('settings-page') : undefined;
+  if (page && !layout && !fetched) {
+    // Its layout is on its way (usually already fetched by the lobby). Without it, the same form opens plain.
+    const room = session;
+    const open = () => {
+      if (asked !== dialogAsked || room !== session || !launch && !(state?.phase === 'lobby' && (session?.host || state.isCaptain))) return;
+      openDialog(mode, value, gameMode, quizId, { launch, fetched: true });
+    };
+    onDemand.retry('settings-page').then(open, open);
+    return;
+  }
+  releaseSiteGuide();
   if (settingsPage) endSettingsPage();
-  dialog.classList.toggle('settings-page', page);
+  dialog.classList.toggle('settings-page', Boolean(layout));
   dialog.classList.toggle('site-guide-dialog', mode === 'help');
   stopNarration();
   practice = undefined;
@@ -785,6 +797,8 @@ function openDialog(mode, value, gameMode, quizId, { launch = false } = {}) {
     playlistEntryId = queued ? entry.id : undefined;
     // A game picked from the carousel opens on its own usual choices; the game already in the lobby keeps the room's.
     const picking = mode === 'configure' && !quizId && gameMode && gameMode !== state.mode && !isComingSoon(gameMode);
+    // The game is already in the lobby: the same page, with a button that says what it does there.
+    const changing = mode === 'configure' && !picking && !state.picker;
     const chosen = queued ? settingsForNightEntry(entry, state.theme) : picking ? partySettings(gameMode, state.theme, playlistGroupSize(state)) : undefined;
     const setupState = queued ? {
       boardLength:24, phoneView:'answers', difficulty:'standard', scoreInterval:defaultScoreInterval,
@@ -797,7 +811,8 @@ function openDialog(mode, value, gameMode, quizId, { launch = false } = {}) {
       ...chosen, total:chosen.mode === 'potato' ? chosen.potatoRounds ?? 1 : chosen.count,
       playerCount:state.playerCount, waitingCount:state.waitingCount, game:state.game, lobbyVersion:state.lobbyVersion,
       picker:state.picker, afterHoursNight:state.afterHoursNight, cup:state.cup,
-    } : state;
+    // Choosing the same game again keeps its last settings, but After Hours only if it is still on for the night.
+    } : mode === 'configure' && state.picker ? { ...state, afterDark:state.afterHoursNight } : state;
     const configured = mode !== 'host';
     const rematch = mode === 'rematch';
     // From the lobby carousel, settings open on the game being browsed.
@@ -824,9 +839,9 @@ function openDialog(mode, value, gameMode, quizId, { launch = false } = {}) {
       ...library.map(quiz => [quiz.id, quiz.title]),
     ];
     // On a phone the captain's Settings are this game's settings only: Change game is its own button.
-    const phoneSettings = queued && smallScreen();
+    const phoneSettings = (queued || page && !layout) && smallScreen();
     content.innerHTML = `${page ? `<header class="settings-head"><button type="button" class="button outline" data-action="close" data-settings-back><span aria-hidden="true">‹</span> Back</button>
-      <i class="mode-thumb" style="${identityVariables(selectedMode)}" aria-hidden="true"></i><div><h2>${escape(modeName(selectedMode))}</h2><p>${launch || state.picker ? 'Choose the settings, then play' : 'Change the settings'}</p></div></header>` : `<div class="eyebrow">GAME SETUP</div><h2>${queued ? escape(modeName(selectedMode)) + ' in your playlist' : rematch ? 'Set up a rematch' : 'Host a game'}</h2>
+      <i class="mode-thumb" style="${identityVariables(selectedMode)}" aria-hidden="true"></i><div><h2>${escape(modeName(selectedMode))}</h2><p>${changing ? 'Change anything, then save' : 'Choose the settings, then play'}</p></div></header>` : `<div class="eyebrow">GAME SETUP</div><h2>${queued ? escape(modeName(selectedMode)) + ' in your playlist' : rematch ? 'Set up a rematch' : 'Host a game'}</h2>
     <p>${queued ? 'Choose how this queued game will play. Your current game keeps running. Save the playlist when you have finished editing.' : rematch ? 'Everyone stays in the room and starts with a fresh score.' : 'Choose a mode, then share the room code with your group.'}</p>`}
     <form id="${mode}-form" class="${phoneSettings ? 'room-settings' : ''}">
     <fieldset class="mode-options"><legend>Game mode</legend>${modes.map(([id, name, description]) => `<label>
@@ -929,7 +944,7 @@ function openDialog(mode, value, gameMode, quizId, { launch = false } = {}) {
       <span><strong>After Hours · adults only (18+)</strong><small>Grown-up, darker prompts and cards instead of the family set. Off unless you switch it on. Not for children.</small></span></label>`}
     <p class="settings-note" id="scoring-note" aria-live="polite"></p>
     ${phoneSettings ? '<button type="button" class="button outline small more-settings-toggle" data-more-settings aria-expanded="false">More options</button>' : ''}
-    <p class="error" role="alert"></p><button class="button primary" type="submit">${queued ? 'Keep these game settings' : rematch ? 'Set up rematch' : page ? 'Play with these settings' : 'Create room'} ${icons('arrow-up-right')}</button>${queued ? '<button type="button" class="button outline" data-night-edit="cancel-settings">Back to playlist</button>' : ''}</form>`;
+    <p class="error" role="alert"></p><button class="button primary" type="submit">${queued ? 'Keep these game settings' : rematch ? 'Set up rematch' : page ? (changing ? 'Save settings' : 'Play with these settings') : 'Create room'} ${icons('arrow-up-right')}</button>${queued ? '<button type="button" class="button outline" data-night-edit="cancel-settings">Back to playlist</button>' : ''}</form>`;
     if (configured && !setupState.cup) content.insertAdjacentHTML('beforeend', '<div class="actions"><button type="button" class="button outline" data-action="cup-setup">Jambaloop Cups</button></div>');
     const form = content.querySelector('form');
     if (configured) {
@@ -1201,7 +1216,7 @@ function openDialog(mode, value, gameMode, quizId, { launch = false } = {}) {
     form.elements.plannedPlayers.addEventListener('input', update);
     update();
     if (page) {
-      dressSettingsPage(form, { extra: content.querySelector(':scope > .actions') });
+      layout?.dressSettingsPage(form, { extra: content.querySelector(':scope > .actions') });
       if (launch) form.dataset.launch = selectedMode;
       startSettingsPage(selectedMode);
     }
@@ -1549,7 +1564,7 @@ document.addEventListener('submit', async event => {
   event.preventDefault();
   const button = form.querySelector('button:not([type="button"])');
   button.disabled = true;
-  const openPage = form.classList.contains('settings-form') ? settingsPage : undefined;
+  const openPage = ['configure-form', 'host-form'].includes(form.id) ? settingsPage : undefined;
   if (openPage) openPage.sending = true;
   const { mode, theme, format, category, count, seconds, code, name, autoReveal, includeChristmas, afterDark, phoneView, quiz, teamCount, boardLength, playStyle, privateQuestions, difficulty, basePoints, speedPoints, doublePoints, boardSpeed, scoreInterval, raceLength, raceTrack, raceDifficulty, raceLeague } = Object.fromEntries(new FormData(form));
   try {
@@ -1848,6 +1863,7 @@ function prefetchGameViews(s) {
   if (s.phase === 'lobby' && !s.picker) gameViews.prefetch(s.mode);
   // The TV's how-to-play guide, ready for when the captain asks for it.
   if (s.phase === 'lobby' && session?.host) onDemand.prefetch('guide');
+  if (s.phase === 'lobby' && (session?.host || s.isCaptain)) onDemand.prefetch('settings-page');
   if (['finished', 'score-break'].includes(s.phase) && s.night?.queue?.length) gameViews.prefetch(s.night.queue[0]);
 }
 
@@ -3919,6 +3935,7 @@ document.addEventListener('click', async event => {
     const id = button.dataset.mode;
     if (!modes.some(([mode]) => mode === id)) return;
     homeSelected = id;
+    onDemand.prefetch('settings-page');
     renderModeCards(homeFilter);
     app.querySelector('[data-action="close-preview"]')?.focus({preventScroll:true});
     return;
@@ -4519,6 +4536,7 @@ new MutationObserver(syncPhoneHome).observe(document.documentElement, { attribut
 
 /** Turn the shelf by `delta` games; the page and voice guide follow. */
 function stepCarousel(delta) {
+  onDemand.prefetch('settings-page');
   const carousel = app.querySelector('#game-carousel');
   if (!carousel || carousel.hidden || !delta) return;
   const list = homeLauncherModes(homeFilter);

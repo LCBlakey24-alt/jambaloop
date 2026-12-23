@@ -1,7 +1,7 @@
 import { estimateRoundStake } from './answer-controls.js';
 import {defaultPotatoSeconds,defaultRaceAnswerSeconds} from './play-controls.js';
 import { assetUrl } from './asset-url.js';
-import { settingUpLine } from './settings-page.js';
+import { settingUpLine } from './lobby-picker.js';
 import {bandLabel,gradedModes,timerSummary,phaseSeconds,timeLabel,symbolGridSummary} from './play-controls.js';
 import { boardRoute, boardPath, boardPathChoices, boardFinish, boardFork, boardMappedPosition, boardDuration, durationLabel, boardPowers } from './board-route.js';
 import { avatarView, wallColumns } from './party-views.js';
@@ -201,7 +201,7 @@ function groupingLine(state) {
   return teamPlayModes.includes(state.mode) ? 'Everyone plays individually' : '';
 }
 
-/** "Alex is choosing the settings", painted in place while a settings page is open (settings-page.js); empty otherwise. */
+/** "Alex is choosing the settings", painted in place while a settings page is open (lobby-picker.js); empty otherwise. */
 function settingUpNote(state, me, escape) {
   const line = settingUpLine(state, me);
   return `<p class="lobby-setting-up${line ? ' is-setting-up' : ''}" data-setting-up role="status"${line ? '' : ' hidden'}>${escape(line)}</p>`;

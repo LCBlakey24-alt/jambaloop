@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
+import {chooseGame,playWithSettings} from './settings-helpers.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
@@ -39,7 +40,7 @@ try{
     if(!(await snap()).picker) await post('/browse',{open:true,game:(await snap()).game});
     await post('/browse',{mode,game:(await snap()).game});
     await tv.locator(`[data-picker-tv] .carousel-card[aria-current="true"][data-mode="${mode}"]`).waitFor({timeout:5000});
-    await tv.locator('[data-action="picker-play"]').click();
+    await chooseGame(tv);
     await tv.locator(`.host-screen[data-mode="${mode}"][data-phase="lobby"]`).waitFor({timeout:5000});
   };
   const advance=async()=>{const s=await snap();await post('/advance',{game:s.game,phase:s.phase,index:s.index,lobbyVersion:s.lobbyVersion});};
@@ -69,13 +70,14 @@ try{
   console.log('PASS: reopening the carousel mid-introduction ends it');
 
   // 3. Switching game from the lobby mid-introduction (no introduction for the new game).
-  await tv.locator('[data-action="picker-play"]').click();
+  await chooseGame(tv);
   await tv.locator('.host-screen[data-mode="soclose"][data-phase="lobby"]').waitFor({timeout:5000});
   await tv.locator('.duo-caption').waitFor({timeout:10000});
   // The lobby's quick switch, as the TV host taps it.
   const quick=tv.locator('.lobby-switcher button[data-mode]:not([data-mode="soclose"])').first();
   const other=await quick.getAttribute('data-mode');
   await quick.click();
+  await playWithSettings(tv);
   await tv.locator(`.host-screen[data-mode="${other}"][data-phase="lobby"]`).waitFor({timeout:5000});
   await tv.locator('.duo-caption').waitFor({state:'detached',timeout:1500});
   await staysClear(tv,/./,3000,'So Close\'s introduction does not run on over the next game');

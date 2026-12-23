@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {playWithSettings} from './settings-helpers.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const output = process.env.BANK_SCREENSHOTS || 'browser-screenshots';
@@ -188,9 +189,11 @@ try {
   await tv.locator('#game-carousel .carousel-card, #mode-list .game-tile').first().waitFor();
   if (await action(tv,'carousel-view').isVisible()) await action(tv,'carousel-view').click();
   await tv.locator('#mode-list [data-mode="bank"]').click();
+  // Its settings page opens before the room; the TV chooses Bank with them once the party has started.
   await tv.locator('#game-preview [data-action="party"]').click();
+  await playWithSettings(tv);
   await action(tv,'party-skip').click();
-  await tv.locator('[data-picker-tv]').waitFor();
+  await action(tv,'configure').waitFor();
   const host=await session(tv);
   const url=site+'/api/rooms/'+host.code;
   async function snapshot(key=host.key) {
@@ -209,7 +212,7 @@ try {
     const form=page.locator('#join-form');
     await form.locator('input[name="name"]').fill(name);
     await send(page,form.locator('button[type="submit"]').first(),'join',true);
-    await page.locator('[data-picker-phone]').waitFor();
+    await page.locator('.phone-lobby').waitFor();
     const seat=await session(page);
     const personal=await snapshot(seat.key);
     phones.push({name,page,key:seat.key,id:personal.player.id,isCaptain:personal.isCaptain});
@@ -217,8 +220,7 @@ try {
   const captain=phones.find(phone=>phone.isCaptain);
   const normal=phones.find(phone=>!phone.isCaptain);
   assert.ok(captain&&normal);
-  assert.equal((await snapshot()).picker.mode,'bank');
-  await send(tv,action(tv,'picker-play'),'configure');
+  assert.equal((await snapshot()).mode,'bank');
   await captain.page.locator('.game[data-phase="lobby"]').waitFor();
   await action(captain.page,'configure').tap();
   const settings=captain.page.locator('#configure-form');

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import {forkSentence, forkSentenceDecks} from '../fork-sentence-cards.js';
+import {settingsPage} from './settings-helpers.mjs';
 
 const site=process.env.SITE || 'http://127.0.0.1:32000';
 const browser=await chromium.launch({
@@ -46,20 +47,21 @@ try {
     }
     await forkTile.click();
     assert.match(await host.locator('#game-preview').innerText(),/three|sabotage|driver/i);
-    // Hosting a party creates the room; Game settings then shapes the game.
-    const creating=host.waitForResponse(res=>new URL(res.url()).pathname==='/api/rooms'&&res.request().method()==='POST');
+    // Hosting from the tile opens the game's settings page; its button creates the room.
     await host.locator('#game-preview [data-action="party"]').click();
-    const create=await creating;
-    assert.equal(create.status(),201,await create.text());
-    const {code,host:hostKey}=await create.json();
-    await host.locator('[data-action="party-skip"]').click(); await host.locator('[data-picker-tv] [data-action="picker-settings"]').click();
-    const form=host.locator('#configure-form');
+    const form=await settingsPage(host);
+    const creating=host.waitForResponse(res=>new URL(res.url()).pathname==='/api/rooms'&&res.request().method()==='POST');
     assert.equal(await form.locator('input[name="playStyle"][value="individual"]').isDisabled(),true);
     assert.equal(await form.locator('input[name="playStyle"][value="teams"]').isChecked(),true);
     assert.equal(await form.locator('select[name="teamCount"]').inputValue(),'2');
     // One round per joined player is automatic, so the count field is hidden.
     assert.equal(await form.locator('select[name="count"]').isVisible(),false);
     await form.locator('button[type="submit"]').click();
+    const create=await creating;
+    assert.equal(create.status(),201,await create.text());
+    const {code,host:hostKey}=await create.json();
+    await host.locator('[data-action="party-skip"]').click();
+    await host.locator('[data-action="configure"]').waitFor({timeout:15000});
     await host.locator('.room-code').waitFor({timeout:15000});
     const players=[];
     for(let i=0;i<4;i++){

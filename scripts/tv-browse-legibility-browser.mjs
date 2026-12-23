@@ -14,6 +14,7 @@ import { chromium } from 'playwright';
 import { partySettings } from '../public/game-night.js';
 import { queuedSettings } from '../public/night-settings.js';
 import { homeLauncherModes } from '../public/home-launcher.js';
+import { playWithSettings, settingsPage } from './settings-helpers.mjs';
 
 const origin = new URL(process.env.SITE || 'http://127.0.0.1:32000');
 const site = origin.origin;
@@ -204,7 +205,7 @@ for (const [width, height] of sizes) {
   await tv.page.locator('[data-action="party-skip"]').click();
   await tv.page.locator('[data-picker-tv]').waitFor({ timeout: 15000 });
   await check(tv.page, 'lobby game shelf', width, height, { root: '#app', noScroll: true,
-    controls: ['.picker-join .eyebrow', '.picker-join .room-code', '.picker-join .qr', '[data-action="picker-step"][data-direction="1"]', '[data-action="picker-play"]', '[data-action="picker-settings"]', '[data-action="welcome-play"]', '[data-action="after-hours-night"]', '.picker-room .players li', '.picker-name'] });
+    controls: ['.picker-join .eyebrow', '.picker-join .room-code', '.picker-join .qr', '[data-action="picker-step"][data-direction="1"]', '[data-action="picker-play"]', '[data-action="welcome-play"]', '[data-action="after-hours-night"]', '.picker-room .players li', '.picker-name'] });
   // After Hours for the night: the switch asks for the adults' declaration, then reads "On · adults only".
   await tv.page.locator('[data-action="after-hours-night"]').click();
   const declaration = tv.page.locator('.safety-confirmation');
@@ -219,7 +220,12 @@ for (const [width, height] of sizes) {
   await api('/' + code + '/join', { name: 'Late' });
   await tv.page.waitForTimeout(700);
   assert.equal(await entrance(), false, 'a new arrival does not replay the shelf’s entrance');
+  // Choosing a game opens its settings page: the same reading floor applies.
   await tv.page.locator('[data-action="picker-play"]').click();
+  await settingsPage(tv.page);
+  await check(tv.page, 'settings page', width, height, { root: '#dialog', noScroll: true,
+    controls: ['.settings-head h2', '[data-settings-back]', '.settings-page select[name="category"]', '.settings-foot [type="submit"]'] });
+  await playWithSettings(tv.page);
   await tv.page.locator('.host-screen[data-phase="lobby"] .roster-panel [data-action="advance"]').waitFor({ timeout: 15000 });
   await check(tv.page, 'lobby classic', width, height, { root: '#app', noScroll: true,
     controls: ['.join-panel .eyebrow', '.join-panel .room-code', '.join-qr-frame .qr', '[data-action="copy"]', '.roster-panel h2', '#captain-form select', '#captain-form button', '.lobby-game strong', '.lobby-game small', '[data-action="configure"]', '[data-action="advance"]', '.night-panel .eyebrow', '.night-panel [data-action="night"]'] });

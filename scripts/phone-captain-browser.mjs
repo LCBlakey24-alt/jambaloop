@@ -55,7 +55,7 @@ try{
   await dialog.locator('form').waitFor();
   assert.equal(await dialog.locator('[data-deck-next]').count(), 0, 'setup has no pager');
   assert.equal(await dialog.locator('.mode-explainer video:visible').count(), 0, 'the phone settings do not repeat the film');
-  await dialog.locator('[data-action="close"], .dialog-close, button[aria-label="Close"]').first().click().catch(async () => captain.keyboard.press('Escape'));
+  await dialog.locator('[data-settings-back]').click();
   await captain.waitForFunction(() => !document.querySelector('dialog[open]'));
   const guide = captain.locator('.phone-lobby .player-game-guide');
   await guide.locator('summary').scrollIntoViewIfNeeded();

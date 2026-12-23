@@ -161,7 +161,8 @@ try{
   await tv.page.locator('[data-estimate-ruler]').waitFor();
   assert.ok(Number(await tv.page.locator('[data-estimate-ruler]').getAttribute('data-ruler-label-count'))>=Number(shownBefore),'Reload seeks the current individual reveal');
   assert.equal(await tv.page.evaluate(()=>rulerObservations.clicks.length),0,'Reconnect emits no missed clicks');
-  await tv.page.waitForFunction(()=>document.querySelectorAll('[data-ruler-labels] [data-ruler-id]').length===12);
+  // All twelve tags, with the last one off the needle and settled in its own place.
+  await tv.page.waitForFunction(()=>document.querySelectorAll('[data-ruler-labels] [data-ruler-id]').length===12&&!document.querySelector('.ruler-label[data-ruler-active]:not([data-landed])'));
   const markers=await tv.page.locator('[data-ruler-markers]').evaluate(element=>[...element.children].map(marker=>({
     value:Number(marker.dataset.rulerValue),position:Number.parseFloat(marker.style.getPropertyValue('--position')),
   })));

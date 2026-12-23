@@ -82,6 +82,9 @@ export const retiredQuestions = {
         'HMS Challenger set off in the 1870s to explore the world’s ocean. How long was it away?',
         'How many chronometers did HMS Beagle carry on its second voyage?',
       ],
+      wording: [
+        'The first bell ordered in 1751, which cracked on its first test ring, came from which London foundry?',
+      ],
       repeat: [
         'What is the name of the small dot written over a lower-case i or j?',
       ],
@@ -170,6 +173,8 @@ export const retiredQuestions = {
         'Which king granted the official title “Merchant Navy” in 1928?',
         'Which Prime Minister was nicknamed the “Screen-Master General” by his opponents?',
         'During which Prime Minister’s time were No. 10’s chequerboard hall floor and lion’s-head door knocker added?',
+        'Into which port did Captain Morehouse bring the abandoned Mary Celeste?',
+        'Which master builder did Prince Albert commission to advise on the new house at Osborne?',
       ],
       exactNumber: [
         'In which year was the brigantine Mary Celeste found drifting, with nobody on board, near the Azores?',
@@ -193,6 +198,7 @@ export const retiredQuestions = {
         'What one-time payment did the 1903 Hay-Bunau-Varilla Treaty give Panama for the canal zone?',
         'Funding for the Marshall Plan to rebuild Western Europe eventually rose to over how much?',
         'Representatives of how many nations met in San Francisco in 1945 to complete the UN Charter?',
+        'During which years was Alcatraz a federal prison?',
       ],
       repeat: [
         'Which famous ship sank after hitting an iceberg in 1912?',
@@ -401,11 +407,15 @@ export const retiredQuestions = {
         'At Paris 2024, Mariam Eniola Bolaji became the first African player to win a Paralympic medal in which sport?',
         'On which island was the Osaka World Expo held in 2025?',
         'The 2025 Nobel Prize in Physiology or Medicine was for discoveries about what?',
+        'In 2008, Danica Patrick became the first woman to win an IndyCar race. In which country?',
+        'In which country did Barack Obama and Raúl Castro meet in April 2015?',
       ],
       exactNumber: [
         'Across the EU, roughly what share of eligible voters turned out for the 2024 European elections?',
         'How many straight Jeopardy! games did Ken Jennings win before his streak ended in 2004?',
         'How many electoral votes did Barack Obama win in the 2008 election?',
+        'How many missions had NASA’s space shuttle programme flown when it ended in 2011?',
+        'How many medals did Michael Phelps win at the Athens Olympics in 2004?',
       ],
     },
     estimate: {
@@ -433,6 +443,10 @@ export const retiredQuestions = {
         'At the Paris 2024 Paralympics, which boccia class allowed athletes to use a ramp and pointer?',
         'Which venue hosted the first Ryder Cup, in 1927?',
         'Who is credited with first landing a quadruple jump in figure skating competition?',
+        'Where was the Claret Jug first presented to the winner of The Open, in 1873?',
+      ],
+      exactNumber: [
+        'Under the Rules of Golf, what is the diameter of the hole?',
       ],
       repeat: [
         'In tennis, what is a score of zero called?',
@@ -496,11 +510,17 @@ export const retiredQuestions = {
         'Simone Signoret won Best Actress at the 1960 Oscars for which film?',
         'Which US network has broadcast the Tony Awards nationally every year since 1978?',
         'Who was the first black female singer to perform on BBC Radio, in the 1920s?',
+        'Who was the first producer on BBC radio of Caribbean heritage?',
+        'Charlie Chaplin shared the Original Dramatic Score Oscar at the 1973 ceremony for which film?',
+        'Which film earned Colleen Atwood the costume design Oscar in 2017?',
       ],
       exactNumber: [
         'In which year were the first Tony Awards presented?',
         'How many Oscars did The Sound of Music win at the 1966 ceremony?',
         'How much did a ticket to the first Tony Awards ceremony cost in 1947?',
+      ],
+      wording: [
+        'On which BBC radio service did The Archers begin its national run on 1 January 1951?',
       ],
       repeat: [
         'In the film Back to the Future, which make of car is turned into a time machine?',
@@ -534,6 +554,10 @@ export const retiredQuestions = {
       specialist: [
         'What is a passacaglia in classical music?',
         'Who composed the opera Lulu?',
+        'What nickname does the Royal Albert Hall give its great pipe organ?',
+        'Bonnie Raitt won Song of the Year at the 2023 Grammy Awards with which song?',
+        'Who composed the opera Wozzeck?',
+        'What is Sprechstimme in vocal music?',
       ],
       wording: [
         'Which percussion instrument is played by striking tuned wooden bars with mallets?',
@@ -587,6 +611,9 @@ export const retiredQuestions = {
         'At which London railway station do the Brown family first encounter Paddington Bear?',
         'Who wrote the Harry Potter book series?',
         'Which character in J. M. Barrie’s story never grows up?',
+      ],
+      specialist: [
+        'What is the first name of the young protagonist in The Giver?',
       ],
       wording: [
         'In which novel does a secret garden help change the lives of Mary and Colin?',
@@ -674,6 +701,8 @@ export const retiredQuestions = {
         'Pembrokeshire Native Oysters are farmed in which estuary?',
         'Traditional Welsh Caerphilly was historically sold dusted with what?',
         'Which heather is the most widespread source of Welsh Heather Honey?',
+        'Coracle fishing for salmon is legal only on the Taf, the Tywi and which other Welsh river?',
+        'Traditional Lancashire cheese was first made on farms in which area north of the River Ribble?',
       ],
       exactNumber: [
         'In which year did the railway first let Grimsby send smoked fish quickly to London?',
@@ -687,6 +716,7 @@ export const retiredQuestions = {
         'Which E number is the food colour tartrazine?',
         'How much iodine does the NHS say adults need a day?',
         'Adults need about how much vitamin K a day for each kilogram of body weight?',
+        'UK guidance says total fat should provide no more than what share of daily calories?',
       ],
       wording: [
         'Shetland Lamb comes from which native breed of sheep and its crosses?',
@@ -768,6 +798,8 @@ export const retiredQuestions = {
         'Velázquez’s Rokeby Venus is nicknamed after Rokeby Park, a country house in which English county?',
         'Which Flemish painter made An Old Woman, nicknamed “The Ugly Duchess”?',
         'In Vermeer’s Young Woman with a Water Pitcher, what are the pitcher and basin made of?',
+        'Which Roman emperor appears dressed as a pharaoh on the Temple of Dendur?',
+        'Which Lithuanian-American artist founded Fluxus in 1960?',
       ],
       repeat: [
         'Which Dutch artist painted a famous series of pictures of sunflowers in a vase?',
@@ -923,6 +955,24 @@ export const retiredQuestions = {
         'NCSA Mosaic was written by Marc Andreessen and which colleague?',
         'The first Apple Stores opened in 2001 in Tysons Corner, Virginia, and which other place?',
         'Which company made the first 1 TB hard disk drive, in 2007?',
+        'As of 2026, which machine is recognised as the world’s oldest original working digital computer?',
+        'Which march did Australia’s first computer, CSIRAC, play in 1951?',
+        'Univac 1, first delivered in 1951, was sold by which company?',
+        'IBM announced which family of computers on 7 April 1964?',
+        'The cheap MOS 6502 chip of 1975 later powered which of these?',
+        'Which 1977 computer sold 10,000 in its first month, against a forecast of 3,000 in a year?',
+        'Which processor powered the first Apple Macintosh of 1984?',
+        'The Gopher system for finding documents online was developed at which university?',
+        'Which 3D animation tool did Silicon Graphics release in 1998?',
+        'NewTek’s Video Toaster editing system of 1990 was built for which computer?',
+        'The IBM PC (Model 5150) of 1981 used which Intel processor?',
+        'Which publisher popularised the name “Web 2.0” at its 2004 conference?',
+        'MIT’s Project Whirlwind produced which kind of computer memory?',
+        'UNIVAC’s UNISERVO was the first storage device of which kind for a commercial computer?',
+        'The RS-232-C standard, adopted in 1969, is for which kind of communication?',
+        'Community Memory, a public message terminal in 1970s Berkeley, stood in which kind of shop?',
+        'MATLAB was designed so that students could use maths libraries without knowing which language?',
+        'An order for 50 Apple-1 boards from which shop led to the founding of Apple?',
       ],
       exactNumber: [
         'How many Colossus computers were helping the codebreakers by the end of the Second World War?',
@@ -999,6 +1049,10 @@ export const retiredQuestions = {
         'Which round format does the WCA use for 3×3×3 Blindfolded?',
         'Under FIDE rules, how many extra minutes does the opponent get after a player’s first completed illegal move?',
         'Since late 2007, what komi has the British Go Association used under its adopted AGA rules?',
+        'Which Namco programmer created Pac-Man in 1980?',
+        'Which designer created Taito’s Space Invaders, released in Japan in 1978?',
+        'Who is most responsible for creating the 1962 computer game Spacewar!?',
+        'Who invented Candy Land while recovering from polio in the 1940s?',
       ],
       exactNumber: [
         'In which year did Milton Bradley publish Battleship with plastic pegs and ships?',
@@ -1074,10 +1128,12 @@ export const retiredQuestions = {
         'Which space shuttle carried the Galileo probe into orbit in 1989?',
         'Who discovered Pluto’s moon Charon in 1978?',
         'Which British astronomer discovered Neptune’s moon Triton in 1846?',
+        'What is the name of Mercury’s huge impact basin, about 1,550 km across?',
       ],
       exactNumber: [
         'Seen through a telescope, Venus shows phases like the Moon. How long does a full cycle take?',
         'How many missions did NASA’s space shuttle fleet fly between 1981 and 2011?',
+        'In which years was Pluto most recently closer to the Sun than Neptune?',
       ],
       wording: [
         'If Earth were the size of a nickel coin, NASA says Mars would be about as big as which fruit?',
@@ -1149,6 +1205,10 @@ export const retiredQuestions = {
         'Which pair of English words rhymes?',
         'Which word completes “She has ___ a letter”?',
         'Which sentence is an instruction?',
+      ],
+      specialist: [
+        'The word “skosh”, meaning a tiny bit, comes from which language?',
+        'What did the word “caboose” first mean in English?',
       ],
       exactNumber: [
         'In which year did “bee-line” appear in print in The American Quarterly Review?',
@@ -1246,6 +1306,8 @@ export const retiredQuestions = {
         'At which Edinburgh castle was John Napier born in 1550?',
         'In which German town was Emmy Noether born, where her father was a professor?',
         'Sophie Germain sent her work to Lagrange under which pseudonym?',
+        'Hypatia was the daughter of which mathematician and philosopher?',
+        'Gauss showed which regular polygon could be constructed with ruler and compasses?',
       ],
       wording: [
         'Brahmagupta wrote his great work in 628 at Bhillamala. Which city is that today?',
@@ -1316,6 +1378,16 @@ export const retiredQuestions = {
         'Where did The Children’s Society hold its first Christingle service, in 1968?',
         'Which company gave the first full-length American staging of The Nutcracker, in 1944?',
         'Who gave the first ever Royal Institution Christmas Lectures series, in 1825, on Natural Philosophy?',
+        'What is the scientific name of the common European mistletoe?',
+        'What is the scientific name of the Norway spruce, a classic Christmas tree?',
+        'Which endangered seabird nests only on Christmas Island?',
+        'Which early pope is said to have chosen 25 December as the date of Christmas?',
+        '“Joy to the World” is a paraphrase of verses from which psalm?',
+        'Simbang Gabi, a Christmas tradition in the Philippines, is a series of how many Masses?',
+        'In the original 1892 production of The Nutcracker, the heroine was called what, before later versions renamed her Clara?',
+        'What is the scientific name of common ivy, the evergreen of “The Holly and the Ivy”?',
+        'Poinsettias belong to which plant genus?',
+        'Which US television network first aired A Charlie Brown Christmas in December 1965?',
       ],
       exactNumber: [
         'In which year did Christmas become a federal holiday in the United States?',
@@ -1426,6 +1498,7 @@ export const retiredQuestions = {
         'Who recorded the first official quadruple-double in NBA history, in 1974?',
         'Which Boston Celtics guard is credited with the first three-point basket in NBA history, in October 1979?',
         'Which Baltimore Bullets centre was named both Rookie of the Year and MVP for the 1968–69 season?',
+        'In which Indiana city did the Pistons play before moving to Detroit in 1957?',
       ],
       exactNumber: [
         'Under NBA rules, an official game ball must be inflated to between what pressures?',
@@ -1760,6 +1833,8 @@ export const retiredQuestions = {
       specialist: [
         'Who wrote The Amazing Spider-Man #121 (1973), the issue in which Gwen Stacy dies?',
         'In Marvel comics, which scientist built the original android Human Torch at the end of the 1930s?',
+        'In which comic, cover-dated February 1991, did Deadpool make his first appearance?',
+        'In which 1966 comic did the Black Panther make his first appearance?',
       ],
       repeat: [
         'Which Avenger wears a red and gold suit of flying armour?',

@@ -84,6 +84,7 @@ export const levelMovesSpecialist = {
       ],
       '5 to 6': [
         'Which striker scored five goals for Russia in one match against Cameroon at the 1994 men’s World Cup?',
+        'Which team won the first European Championship in 1960?',
       ],
       '6 to 4': [
         'Which Everton striker scored 60 league goals in the 1927–28 season?',
@@ -96,8 +97,6 @@ export const levelMovesSpecialist = {
         'Which club won the first Football League title in 1888–89 without losing a match?',
         'In which year did the Football Association ban women’s football from the grounds of its member clubs?',
         'Which Turkish striker scored after about 11 seconds against South Korea at the 2002 men’s World Cup?',
-        'Which club won the first UEFA Cup final in 1972, beating Wolverhampton Wanderers over two legs?',
-        'Which Manchester United defender became the first player to be sent off in an FA Cup final, in 1985?',
         'At a penalty kick, the kicker plays the ball again before anyone else touches it. What does the referee award?',
       ],
     },
@@ -361,9 +360,6 @@ export const levelMovesSpecialist = {
         'Hakeem Olajuwon was born in which country?',
         'In which Pennsylvania town did Wilt Chamberlain play his 100-point game in 1962?',
         'In which city did the Lakers play before moving to Los Angeles in 1960?',
-        'Which team won 33 games in a row during the 1971–72 NBA season?',
-        'As of December 2026, who holds the NBA record for career blocked shots?',
-        'Who was named NBA Finals MVP in 2015, when Golden State beat Cleveland?',
       ],
     },
     boolean: {
@@ -596,12 +592,14 @@ export const levelMovesSpecialist = {
         'Which quarterback threw 55 touchdown passes for the Denver Broncos in the 2013 season?',
         'Look right at the top of each NFL goalpost. What colour ribbon do the 2026 rules require?',
       ],
+      '5 to 6': [
+        'Which Los Angeles Rams running back rushed for 2,105 yards in the 1984 season?',
+        'Which San Francisco 49ers receiver made “The Catch” in the NFC Championship Game played in January 1982?',
+        'Which New York Giants receiver made the “Helmet Catch” in Super Bowl XLII?',
+        'The freezing 1967 NFL Championship Game known as the “Ice Bowl” was played between the Green Bay Packers and which team?',
+      ],
       '6 to 4': [
         'Which team won Super Bowl XLII, ending the New England Patriots’ unbeaten season?',
-      ],
-      '6 to 5': [
-        'In which city was the league that became the NFL founded in 1920?',
-        'Which stadium hosted Super Bowl I?',
       ],
     },
     boolean: {
@@ -795,6 +793,8 @@ export const levelMovesSpecialist = {
       ],
       '5 to 6': [
         'Which trophy is awarded to the NHL forward judged best at the defensive side of the game?',
+        'Which NHL trophy rewards sportsmanship and gentlemanly conduct combined with a high standard of play?',
+        'Which Finnish winger scored 76 goals in his first NHL season, 1992–93, with the Winnipeg Jets?',
       ],
       '6 to 4': [
         'The Stanley Cup is named after Lord Stanley, who was what?',
@@ -802,7 +802,6 @@ export const levelMovesSpecialist = {
       ],
       '6 to 5': [
         'In which year did the Toronto Maple Leafs last win the Stanley Cup?',
-        'Who in 1944–45 became the first NHL player to score 50 goals in 50 games?',
       ],
     },
     boolean: {
@@ -1010,10 +1009,12 @@ export const levelMovesSpecialist = {
         'In which city is the Circuit Gilles Villeneuve, home of the Canadian Grand Prix?',
       ],
       '4 to 5': [
-        'Who won the first Formula 1 World Drivers’ Championship in 1950?',
         'How many world drivers’ championships did Alain Prost win?',
         'Which driver swept the opening four Grands Prix of 2016, from Australia to Russia?',
         'Who won the 2020 Italian Grand Prix for AlphaTauri?',
+      ],
+      '4 to 6': [
+        'Who won the first Formula 1 World Drivers’ Championship in 1950?',
       ],
       '5 to 3': [
         'Interlagos hosts the Grand Prix of which country?',
@@ -1035,6 +1036,7 @@ export const levelMovesSpecialist = {
       ],
       '5 to 6': [
         'Which British team won the first Formula 1 constructors’ championship in 1958?',
+        'Who won the Williams team’s first drivers’ title, in 1980?',
       ],
       '6 to 4': [
         'In which year did Nigel Mansell win the world title?',
@@ -1046,7 +1048,6 @@ export const levelMovesSpecialist = {
       '6 to 5': [
         'How many world titles did Juan Manuel Fangio win?',
         'Which team runs from Grove in Oxfordshire?',
-        'Who won the 1958 world championship with just one race win, beating Stirling Moss by a single point?',
         'Which team took its first Grand Prix win at the 1998 Belgian Grand Prix, with Damon Hill driving?',
       ],
     },
@@ -1259,6 +1260,8 @@ export const levelMovesSpecialist = {
         'Which American won the Olympic discus title at four Games in a row from 1956 to 1968?',
         'Which Soviet gymnast won 18 Olympic medals between 1956 and 1964?',
         'Which American speed skater won five gold medals at the 1980 Winter Olympics?',
+        'Birgit Fischer won eight Olympic gold medals between 1980 and 2004 in which sport?',
+        'Which city hosted the first Paralympic Games in 1960?',
       ],
       '6 to 4': [
         'The Paralympic movement grew from games held at which English hospital?',
@@ -1266,11 +1269,6 @@ export const levelMovesSpecialist = {
       ],
       '6 to 5': [
         'At which Games did women first compete?',
-        'Which city hosted the 1920 Summer Olympics, the first Games at which the Olympic flag was flown?',
-        'Which Greek runner won the marathon at the first modern Olympics in 1896?',
-        'Pole vaulter Sergey Bubka won his only Olympic gold medal at which Games?',
-        'Which Norwegian figure skater won Olympic gold in 1928, 1932 and 1936?',
-        'American Trischa Zorn won 55 Paralympic medals between 1980 and 2004 in which sport?',
         'Which American city hosted the 1904 Summer Olympics?',
       ],
     },
@@ -1493,9 +1491,8 @@ export const levelMovesSpecialist = {
         'Which 1989 film is generally credited with starting the era known as the Disney Renaissance?',
         'Which author wrote the Mary Poppins books that Walt Disney adapted for the 1964 film?',
       ],
-      '6 to 5': [
-        'Which 1985 film was the first Disney animated feature to be given a PG rating in the United States?',
-        'Which 1950 adventure was Disney’s first entirely live-action feature film?',
+      '5 to 6': [
+        'In the name Epcot, what does the letter P stand for?',
       ],
     },
     boolean: {
@@ -1714,6 +1711,7 @@ export const levelMovesSpecialist = {
         'After a one-panel cameo at the end of the previous issue, in which 1974 comic did Wolverine make his first full appearance?',
         'Which Canadian superhero team was introduced in a two-part story in The X-Men #120 and #121 in 1979?',
         'Which British artist drew Watchmen, written by Alan Moore?',
+        'Who was the original Flash of the 1940s, famous for his winged metal helmet?',
       ],
       '6 to 4': [
         'Superman first appeared in 1938 in which comic?',
@@ -1721,7 +1719,6 @@ export const levelMovesSpecialist = {
       '6 to 5': [
         'Batman first appeared in 1939 in which comic?',
         'Which Marvel hero first appeared in Tales of Suspense #39, cover-dated March 1963?',
-        'Which muck monster did Len Wein and Bernie Wrightson create for DC in 1971?',
       ],
     },
     boolean: {

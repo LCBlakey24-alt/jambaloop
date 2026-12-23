@@ -359,13 +359,11 @@ export const levelMovesEveryday1 = {
         'What was the deserted Mary Celeste carrying when she was found in 1872?',
         'Which Elizabethan earl was among the great men who owned and embellished Kenilworth Castle?',
         'Which king spent much of his boyhood at Eltham Palace?',
-        'During which years was Alcatraz a federal prison?',
         'Which builder of the Suez Canal led France’s failed attempt to dig a canal through Panama?',
         'What nickname did sceptics give the purchase of Alaska?',
         'On what day in 1215 is Magna Carta dated?',
       ],
       '4 to 6': [
-        'Into which port did Captain Morehouse bring the abandoned Mary Celeste?',
         'Which king began building the present Dover Castle in the 1180s?',
         'Who founded the monastery at Whitby in about 657?',
       ],
@@ -398,9 +396,10 @@ export const levelMovesEveryday1 = {
       '5 to 6': [
         'The decree on the Rosetta Stone was issued during the reign of which ruler?',
         'Which layman, living at Whitby under Hild, is the first named poet in the English language?',
-        'Which master builder did Prince Albert commission to advise on the new house at Osborne?',
         'In 1886, who took charge of running Yellowstone National Park?',
         'At which Washington estate did the Big Four draft a charter for a postwar organisation in 1944?',
+        'In 1253 Henry III gave Kenilworth to his sister Eleanor and which husband?',
+        'Which Royal Astronomical Society secretary organised the two 1919 eclipse expeditions?',
       ],
       '6 to 4': [
         'Which Roman emperor is associated with the Edict of Milan of AD 313, which tolerated Christianity?',
@@ -409,10 +408,8 @@ export const levelMovesEveryday1 = {
       ],
       '6 to 5': [
         'Which settlement of 1648 brought the Thirty Years’ War to an end?',
-        'Which Englishman became pope in 1154, taking the name Adrian IV?',
         'In which year did the Peterloo Massacre take place in Manchester?',
         'Whose resignation from the Cabinet in November 1990 led to Margaret Thatcher leaving office?',
-        'Which architect, designer of the Bank of England, created the State Dining Room at 10 Downing Street?',
       ],
     },
     boolean: {
@@ -626,7 +623,7 @@ export const levelMovesEveryday1 = {
         'The shore of which body of water is Earth’s lowest dry point?',
         'Which mountain range is commonly used as part of the boundary between Europe and Asia?',
       ],
-      '4 to 5': [
+      '4 to 6': [
         'Which North American Great Lake has the smallest average depth?',
       ],
       '5 to 2': [
@@ -667,7 +664,6 @@ export const levelMovesEveryday1 = {
         'Ouagadougou is the capital city of which African country?',
         'What is the official capital of Tanzania?',
         'What is the official capital of Bhutan?',
-        'Because of Earth’s equatorial bulge, which mountain summit is farthest from the planet’s centre?',
         'Ocean trenches most commonly form at which type of tectonic plate boundary?',
         'What is the longest mountain range on Earth, including its underwater sections?',
         'Which African lake is shared by Burundi, the DRC, Tanzania and Zambia?',
@@ -945,6 +941,7 @@ export const levelMovesEveryday1 = {
         'Linus Pauling’s 1954 Nobel Prize in Chemistry was for research into what?',
         'What is the darker strip of sky between the two arcs of a double rainbow called?',
         'Which London pharmacist first proposed the classification of cloud types, in 1802?',
+        'Who received the 1932 Nobel Prize in Physics for the creation of quantum mechanics?',
       ],
       '6 to 3': [
         'What is the hypothetical particle proposed as the carrier of gravity called?',
@@ -967,7 +964,6 @@ export const levelMovesEveryday1 = {
         'Which elementary particle carries the strong nuclear force?',
         'What is the point in an orbit where an object is closest to the Sun called?',
         'When the directions to the Sun and Moon form a right angle as seen from Earth, what tides typically result?',
-        'Which science measures Earth’s geometric shape, orientation in space and gravity field together?',
       ],
     },
     boolean: {
@@ -1219,7 +1215,6 @@ export const levelMovesEveryday1 = {
         'ESA’s Hera mission launched in October 2024 to study which asteroid moonlet struck by NASA’s DART?',
         'Which company’s Odysseus lander reached the Moon in February 2024?',
         'Which song won Song of the Year at the 2026 Grammy Awards?',
-        'How many medals did Michael Phelps win at the Athens Olympics in 2004?',
         'Which art installation of 7,503 orange curtains opened in Central Park in 2005?',
         'Which car did Tata Motors unveil in 2008, billed as the world’s cheapest?',
         'In 2019, the US women’s football team won what number of FIFA World Cup title?',
@@ -1257,10 +1252,7 @@ export const levelMovesEveryday1 = {
         'In 2006, who became the first woman to solo-anchor a US weekday network evening news show?',
         'In 2006, which baseball player hit his 715th home run to pass Babe Ruth?',
         'Which bank was sold to J.P. Morgan Chase for $2 a share in March 2008?',
-        'In 2008, Danica Patrick became the first woman to win an IndyCar race. In which country?',
-        'How many missions had NASA’s space shuttle programme flown when it ended in 2011?',
         'In which New York park did the Occupy Wall Street protest begin in 2011?',
-        'In which country did Barack Obama and Raúl Castro meet in April 2015?',
         'In 2021, Deb Haaland became the first Indigenous US cabinet secretary, leading which department?',
         'Which 106-year-old American car brand ended when its last car left the factory in 2004?',
       ],
@@ -1499,9 +1491,11 @@ export const levelMovesEveryday1 = {
         'In curling, what is a stone placed in front of the house to protect another stone called?',
       ],
       '4 to 5': [
+        'In squash, what is a shot that hits a side wall before reaching the front wall called?',
+      ],
+      '4 to 6': [
         'How is the rudder normally steered in a coxless pair?',
         'In a Madison track cycling race, how do teammates commonly propel one another back into the racing action?',
-        'In squash, what is a shot that hits a side wall before reaching the front wall called?',
       ],
       '5 to 2': [
         'In darts, what is it called when a player scores more than the points remaining, so that throw does not count?',
@@ -1525,6 +1519,9 @@ export const levelMovesEveryday1 = {
       ],
       '5 to 6': [
         'What is the protective half-jacket worn underneath a fencing jacket called?',
+        'At which golf club was the first Open Championship played, in 1860?',
+        'In rowing boat abbreviations, what does “2−” represent?',
+        'Which dressage movement is a highly collected trot performed on the spot?',
       ],
       '6 to 4': [
         'How many balls are on a snooker table at the start of a frame, including the cue ball?',
@@ -1764,7 +1761,6 @@ export const levelMovesEveryday1 = {
         'The Royal Opera House is the third theatre on its Covent Garden site. What destroyed the first two?',
       ],
       '4 to 5': [
-        'Which film earned Colleen Atwood the costume design Oscar in 2017?',
         'Which film won Best Animated Feature at the 2024 Oscars?',
         'Who won Best Director at the 2026 Oscars for One Battle after Another?',
         'Sentimental Value won Best International Feature at the 2026 Oscars for which country?',
@@ -1815,9 +1811,13 @@ export const levelMovesEveryday1 = {
         'Who won Best Director at the 1960 Oscars for Ben-Hur?',
         'Who won Best Director at the 1966 Oscars for The Sound of Music?',
         'Julie Christie won Best Actress at the 1966 Oscars for which film?',
-        'Charlie Chaplin shared the Original Dramatic Score Oscar at the 1973 ceremony for which film?',
         'Jack Palance won Best Supporting Actor at the 1992 Oscars for which film?',
         'Ringo Starr’s collarless 1963 stage suit was inspired by a design by which fashion designer?',
+        'Robert Donat won Best Actor at the 1940 Oscars for which film?',
+        'In which language did the BBC make its first foreign-language broadcast, in January 1938?',
+        'Which 1974 BBC series about the Wilkins household is called the first fly-on-the-wall documentary?',
+        'Which architect designed the National Theatre’s South Bank building?',
+        'John Rich built the first Covent Garden theatre from the fortune he made with which hit?',
       ],
       '6 to 3': [
         'Which 1927 film starring Al Jolson is usually regarded as the first feature-length “talkie”?',
@@ -1830,7 +1830,6 @@ export const levelMovesEveryday1 = {
         'Which puppet did Children’s BBC recruit as a presenter in 1985?',
       ],
       '6 to 5': [
-        'In which Samuel Beckett play do Hamm and Clov share a bare room with Hamm’s parents, who live in dustbins?',
         'Which film first won all five Academy Awards for picture, directing, leading actor, leading actress and writing?',
       ],
     },
@@ -2063,11 +2062,10 @@ export const levelMovesEveryday1 = {
       ],
       '4 to 5': [
         'In Gustav Holst’s suite The Planets, which planet is the Bringer of Old Age?',
-        'How many fingers, counting thumbs, does a bassoonist use to operate the instrument’s keys?',
         'What is the name of the part of a violin bow that the player holds?',
       ],
       '4 to 6': [
-        'What nickname does the Royal Albert Hall give its great pipe organ?',
+        'How many fingers, counting thumbs, does a bassoonist use to operate the instrument’s keys?',
       ],
       '5 to 2': [
         'Which Miley Cyrus song won Record of the Year at the 2024 Grammy Awards?',
@@ -2097,6 +2095,8 @@ export const levelMovesEveryday1 = {
       ],
       '5 to 6': [
         'Which Czech composer wrote Má vlast, the cycle of symphonic poems that includes Vltava?',
+        'Which pair of woods is traditionally used to build a cello’s body?',
+        'On a concert harp, red strings help the player locate which note name?',
       ],
       '6 to 3': [
         'What is a polyrhythm?',
@@ -2114,13 +2114,13 @@ export const levelMovesEveryday1 = {
         'Which composer wrote the opera Peter Grimes, first staged in 1945?',
         'Which H.E.R. song won Song of the Year at the 2021 Grammy Awards?',
         'Which group won the 2023 Mercury Prize with Where I’m Meant To Be?',
-        'Who composed the ballet Appalachian Spring?',
         'What is a cadenza in a concerto or other classical work?',
         'What is an ostinato in music?',
         'Who composed the ballet The Firebird?',
         'Who composed The Well-Tempered Clavier?',
         'What is a fugue in classical music?',
         'Which composer wrote the Goldberg Variations?',
+        'What is serialism in music?',
       ],
     },
     boolean: {
@@ -2334,7 +2334,6 @@ export const levelMovesEveryday1 = {
         'Who wrote the novel The Giver?',
         'Who wrote the novel The Outsiders?',
         'Who wrote The Book Thief?',
-        'What is the first name of the young protagonist in The Giver?',
       ],
       '4 to 1': [
         'In George Orwell’s Animal Farm, which animals take charge of the farm after the rebellion?',

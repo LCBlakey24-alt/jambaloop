@@ -75,7 +75,9 @@ const symbols = {
     <path fill="${f}" d="M46 88c16-8 28-6 38 8-14 12-30 10-38-8zM154 88c-16-8-28-6-38 8 14 12 30 10 38-8z"/>`,
   // A crescent moon and one drop.
   bloodmoon: ({ a, b }) => `<path fill="${a}" d="M112 34a66 66 0 1 0 48 100 54 54 0 0 1-48-100z"/><path fill="${b}" d="M146 52c12 18 20 26 20 37a20 20 0 0 1-40 0c0-11 8-19 20-37z"/>`,
-  quizrace: ({ a, b, k }) => `<path fill="${a}" d="M64 34l34 58H30z"/><circle cx="138" cy="64" r="30" fill="${b}"/><rect x="36" y="110" width="56" height="56" rx="6" fill="${k}"/>${star(138, 140, 34, a)}`,
+  // A race car from above, heading for the corner (owner, 23 December 2026: a race car rather than the symbols).
+  quizrace: ({ a, b, k, f }) => `<g transform="rotate(45 100 100)"><g fill="${k}"><rect x="58" y="48" width="20" height="34" rx="6"/><rect x="122" y="48" width="20" height="34" rx="6"/><rect x="54" y="116" width="24" height="42" rx="7"/><rect x="122" y="116" width="24" height="42" rx="7"/></g>
+    <path fill="${b}" d="M62 20h76v15H62zM58 162h84v17H58z"/><path fill="${a}" d="M92 16h16l6 60 12 18v44l-12 34H86l-12-34V94l12-18z"/><path fill="${f}" d="M88 90h24v22a12 12 0 0 1-24 0z"/><circle cx="100" cy="112" r="9" fill="${k}"/></g>`,
   // Two answers, one overlap.
   samepage: ({ a, b, k }) => `<circle cx="76" cy="100" r="46" fill="${a}"/><circle cx="124" cy="100" r="46" fill="${b}"/><path fill="${k}" d="M100 60.8a46 46 0 0 1 0 78.4 46 46 0 0 1 0-78.4z"/>`,
   topanswers: ({ a, b, k }) => `<rect x="30" y="38" width="140" height="34" rx="8" fill="${a}"/><rect x="30" y="83" width="98" height="34" rx="8" fill="${b}"/><rect x="30" y="128" width="62" height="34" rx="8" fill="${k}"/>`,

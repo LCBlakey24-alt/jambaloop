@@ -108,15 +108,8 @@ try{
     await finishHeat();
     const finish=await snap(host);
     assert.equal(finish.phase,race<3?'race-standings':'finished');
-    // The table appears after the action replay. Exercise the host's normal
-    // skip after crossing the line; replay playback has a separate full test.
-    if (finish.raceReplay?.playing) {
-      const skip=await api.request.post(site+'/api/rooms/'+code+'/race-replay',{
-        headers:{'x-game-key':host},data:{game:finish.game,action:'skip'},
-      });
-      assert.equal(skip.status(),204);
-      assert.equal((await snap(host)).raceReplay.playing,false);
-    }
+    // The table comes straight after the line; the replay waits to be asked for and has a test of its own.
+    assert.equal(finish.raceReplay,undefined);
     console.log('PASS: heat '+race+' accepted shield and pass, rejected its stale duplicate and reached its result');
     if(race<3){
       await tv.waitForFunction(n=>new RegExp('RACE '+n+' OF 3 DONE').test(document.querySelector('.race-league-panel .eyebrow')?.textContent??''),race,{timeout:35000});
@@ -142,7 +135,8 @@ try{
   assert.match(await tv.locator('.race-league-panel h1').innerText(),new RegExp(champion.name+' wins the league','i'));
   assert.equal(await tv.locator('.race-league-panel [data-action="advance"]').count(),0,'no fourth race');
   await tv.waitForTimeout(1600);await tv.screenshot({path:'browser-screenshots/race-league-final.png'});
-  await phone.waitForFunction(()=>/League complete!|You won the league!/i.test(document.body.innerText),null,{timeout:8000});
+  // The podium builds up on the TV first (owner, 23 December 2026); the phone has its own result once it is over.
+  await phone.waitForFunction(()=>/League complete!|You won the league!/i.test(document.body.innerText),null,{timeout:35000});
   const size=await phone.evaluate(()=>({doc:document.documentElement.scrollWidth,view:innerWidth}));assert.ok(size.doc<=size.view+1,'no sideways scroll');
   console.log('PASS: three league races on three circuits, the table between them, and a champion on points ('+champion.name+', '+champion.points+')');
   assert.deepEqual(errors,[],'no page errors');

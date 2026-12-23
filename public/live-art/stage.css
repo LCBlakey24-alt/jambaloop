@@ -171,6 +171,10 @@
   #app .stage-set.host-screen .ceremony-ranks li { display:grid; grid-template-columns:calc(6*var(--u)) calc(4.6*var(--u)) minmax(0,1fr) auto; gap:calc(1.2*var(--u)); align-items:center; padding:calc(.7*var(--u)) calc(1.6*var(--u)); border:0; border-radius:calc(1*var(--u)); background:var(--st-plate); box-shadow:none; font:700 max(16px,calc(2.1*var(--u)))/1.2 'House Sans',sans-serif; color:var(--st-ink); }
   #app .stage-set.host-screen .ceremony-ranks li > * { font-size:inherit; } #app .stage-set.host-screen .ceremony-ranks .ceremony-rank { color:var(--st-trim); }
   #app .stage-set.host-screen .ceremony-ranks .player-avatar { box-sizing:border-box; width:calc(4.4*var(--u)); height:calc(4.4*var(--u)); margin:0; border:calc(.3*var(--u)) solid var(--st-trim); background-color:#fffaf0; color:#141828; font-size:calc(2.1*var(--u)); }
+  /* a full page of twelve keeps clear of the bottom bar */
+  #app .stage-set.host-screen .ceremony-ranks:has(> li:nth-child(9)) { gap:calc(.8*var(--u)) calc(1*var(--u)); }
+  #app .stage-set.host-screen .ceremony-ranks:has(> li:nth-child(9)) > li { padding-block:calc(.45*var(--u)); }
+  #app .stage-set.host-screen .ceremony-ranks:has(> li:nth-child(9)) .player-avatar { width:calc(3.8*var(--u)); height:calc(3.8*var(--u)); }
   /* the podium: it fills from third to first, and the winner's face lands last */
   #app .stage-set.host-screen .ceremony-podium { justify-content:space-between; }
   #app .stage-set.host-screen .ceremony-stand { flex:none; display:flex; align-items:flex-end; justify-content:center; gap:calc(1.8*var(--u)); width:100%; margin:0; padding:0; list-style:none; }

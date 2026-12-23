@@ -121,7 +121,8 @@
     font-size: 12px;
   }
   /* Quiz Race uses the remaining vertical space for the curving track, not a tall SVG. */
-  body.playing .host-screen[data-mode="quizrace"] > :is(.race-broadcast, .race-finish-panel) {
+  body.playing .host-screen[data-mode="quizrace"] > :is(.race-broadcast, .race-finish-panel),
+  body.playing .host-screen[data-mode="quizrace"] > #post-ceremony > .race-finish-panel {
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;

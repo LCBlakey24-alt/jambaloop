@@ -199,9 +199,9 @@ html.mobile-deck body:has(#app > .game.player-only:not([data-phase="lobby"]):not
 .mobile-deck .game.player-only[data-mode="board"]:not([data-phase="lobby"]):not([data-phase="waiting"]):not([data-phase="finished"]) > .game-panel {
   flex:0 0 auto; min-height:auto; }
 }
-/* The show's bar: its scene as the badge, its name in its own face. */
-.game.player-only .game-top .screen-mode-icon { background:var(--id-scene) center / cover no-repeat, var(--id-bg2) !important; border:2px solid var(--id-accent);
-  width:44px; height:44px; border-radius:var(--id-radius,10px); }
+/* The show's bar: its tile as the badge, as in the lobby, its name in its own face. */
+.game.player-only .game-top .screen-mode-icon { background:var(--id-cover) center / cover no-repeat, var(--id-bg2) !important; border:2px solid var(--id-accent);
+  flex:none; align-self:center; width:36px; height:36px; border-radius:var(--id-radius,10px); }
 .game.player-only .game-top .screen-mode-icon > * { visibility:hidden; }
 .game.player-only .game-top .screen-mode-title { font-family:var(--id-display),var(--head),sans-serif !important; font-weight:var(--id-weight) !important;
   text-transform:var(--id-case); font-size:clamp(17px,5vw,22px); letter-spacing:.01em; }

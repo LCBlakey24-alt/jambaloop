@@ -198,6 +198,9 @@ test('the home screen and lobby do not load any game view; the import map still 
   }
   for (const key of [...Object.keys(viewImporters), ...Object.keys(featureImporters)])
     assert.equal(eager.has(key + '.js'), false, key + '.js is not loaded with the home screen');
+  // Films, the guide shows and the welcome are not played any more (23 December 2026): nothing on the page loads them.
+  for (const unused of ['game-film.js', 'film-list.js', 'film-picture.js', 'film-picture-manifest.js', 'guide-show.js', 'welcome-show.js'])
+    assert.equal(eager.has(unused), false, unused + ' is not loaded with the home screen');
   // Their own private helpers stay out too (round two: So Close's scale, the host-call passes, the recorded-prompt
   // and debate tables and the guide's script).
   for (const helper of ['relic-riot-view.js', 'card-table-moments.js', 'bloodmoon-challenge-view.js', 'shade-grid.js', 'fork-cards.js', 'race-course.js', 'race-symbols.js', 'race-audio.js',
@@ -219,7 +222,7 @@ test('the home screen and lobby do not load any game view; the import map still 
   const imports = JSON.parse(html.match(/<script type="importmap">(.*?)<\/script>/)[1]).imports;
   const preloaded = new Set([...html.matchAll(/<link rel="modulepreload" href="(\/[^"?]+)/g)].map(match => match[1]));
   for (const key of [...Object.keys(viewImporters), ...Object.keys(featureImporters), 'relic-riot-view', 'race-course', 'race-audio', 'so-close-scale',
-    'host-calls-2026-12-01', 'prompt-recordings-2026-12-01', 'debate-recordings-2026-12-01', 'guide-scripts',
+    'host-calls-2026-12-01', 'prompt-recordings-2026-12-01', 'debate-recordings-2026-12-01',
     'relic-fights', 'relic-fight-events', 'relic-fight-motion', 'relic-fight-draw', 'relic-fight-arena3d']) {
     assert.match(imports[`/${key}.js`] ?? '', /\?v=[\w-]{12}$/, key + ' resolves to its versioned, year-cached address');
     assert.equal(preloaded.has(`/${key}.js`), false, key + ' is not preloaded');
@@ -254,8 +257,6 @@ test('round two: the other on-demand modules exist, load by feature and export w
   for (const [, key, name] of calls) assert.ok(key in featureImporters && name in onDemand.module(key), `${key}.js exports ${name}`);
   for (const [key, names] of Object.entries(featureExports))
     for (const name of names) assert.equal(typeof onDemand.module(key)[name], 'function', `${key}.js exports ${name}`);
-  // The guide module hands the screen its scripts.
-  assert.ok(onDemand.module('guide-show').gameGuides.classic?.length && onDemand.module('guide-show').panelGuide.length);
 });
 
 test('round two: each split keeps one copy of what both sides use', async () => {
@@ -278,7 +279,7 @@ test('round two: each split keeps one copy of what both sides use', async () => 
   assert.equal(publicPrompt({code: 'A', game: 1, mode: 'classic', phase: 'question', index: 0, question: {prompt: 'Which?'}})[1], 'Which?');
 });
 
-test('round two: the screen fetches voice lines, the guide and the library only when they can be used', () => {
+test('round two: the screen fetches voice lines and the library only when they can be used', () => {
   const app = read('public/app.js');
   const voice = app.slice(app.indexOf('function prefetchVoice'), app.indexOf('function readQuestion'));
   assert.match(voice, /if \(!session\?\.host \|\| !soundEnabled\) return;/, 'phones and a silent TV never fetch them');
@@ -287,10 +288,6 @@ test('round two: the screen fetches voice lines, the guide and the library only 
   const reader = app.slice(app.indexOf('function readQuestion'), app.indexOf('/** The waiting room has the house music'));
   assert.match(reader, /enabled && publicPrompt \? publicPrompt\(next\) : undefined/, 'nothing is read before the recorded clips are known');
   assert.match(app, /onDemand\.onChange\(\(\{key, ok\}\) => \{ if \(ok && key === 'public-prompt' && state\) readQuestion\(state\); \}\);/);
-  const guide = app.slice(app.indexOf('function showGuide'), app.indexOf('function closeGuide'));
-  assert.match(guide, /onDemand\.retry\('guide'\)\.then\(/);
-  assert.match(guide, /briefingKey\(state\) === wanted\) briefingAction\('end'\)/, 'a guide that cannot load ends the briefing');
-  assert.match(app, /if \(s\.phase === 'lobby' && session\?\.host\) onDemand\.prefetch\('guide'\);/);
   assert.match(app, /onDemand\.retry\('quiz-library'\)\.then\(\(\) => \{\n\s+if \(!library\.isConnected\) return;/);
   // openDialog names the dialog after its heading straight away, so the placeholder carries one (a regression the
   // browser check found: without it, opening the library threw).

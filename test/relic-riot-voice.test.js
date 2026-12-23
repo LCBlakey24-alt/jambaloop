@@ -8,7 +8,7 @@ import {duoIntros, momentCalls, spoken} from '../public/duo-scripts.js';
 import {gameGuides} from '../public/guide-scripts.js';
 import {narration} from '../public/narration-scripts.js';
 import {duoRecordings} from '../public/duo-recordings.js';
-import {filmModeIds, hasFilm} from '../public/game-media.js';
+import {filmModeIds, hasFilm} from '../public/film-list.js';
 import {outdatedFilms, outdatedTakes, playableTake, withdrawnFilmCaptions} from '../public/outdated-recordings.js';
 import {relicAllowedVariants, relicTakeAllowed} from '../public/relic-riot-voice.js';
 import {explainer} from '../public/learning.js';
@@ -47,7 +47,7 @@ test('the film cut to the earlier recording stays withdrawn, and its captions st
   assert.ok(playableTake('bank') && playableTake('guide-colourcircuit'), 'other recordings are untouched');
 });
 
-test('what is read aloud and shown instead tells the current rules', () => {
+test('what the recordings and the written rules say tells the current rules', () => {
   for (const text of [words(duoIntros.relicriot), words(gameGuides.relicriot), narration.relicriot]) {
     assert.doesNotMatch(text, UNTRUE);
     assert.match(text, /twelve/i, 'the player count is the real one');
@@ -56,7 +56,6 @@ test('what is read aloud and shown instead tells the current rules', () => {
   assert.equal(gameGuides.relicriot.length, withdrawnFilmCaptions.relicriot.words.length, 'the same scenes as the withdrawn film');
   const learn = explainer('relicriot', true);
   assert.doesNotMatch(learn, /videos\/relicriot\.mp4/, 'no outdated film in How to play');
-  assert.match(learn, /Illustrated TV guide · captions and recorded hosts/);
   const preview = launcherPreview('relicriot');
   assert.match(preview, /Recorded: Max and Poppy/);
   assert.doesNotMatch(preview, /preview-film/);

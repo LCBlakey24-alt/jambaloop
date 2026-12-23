@@ -6,7 +6,8 @@ import { modes } from '../public/game-config.js';
 import { duoIntros, hosts, presenters, reactionTakes, skipQuips, spoken, welcomeBack, welcomeScript } from '../public/duo-scripts.js';
 import { duoRecordings, duoTake } from '../public/duo-recordings.js';
 import { gameGuides, panelGuide } from '../public/guide-scripts.js';
-import { awaitingRecording, recordedShowIds, filmModeIds, hasFilm, musicFor } from '../public/game-media.js';
+import { filmModeIds, hasFilm } from '../public/film-list.js';
+import { awaitingRecording, recordedShowIds, musicFor } from '../public/game-media.js';
 
 // The owner asked for one British presenter instead of the pair (22 December 2026). Introductions move over as they
 // are rewritten; Symbol Dash is the first.

@@ -11,7 +11,8 @@ import {homeLauncherModes, launcherCopy, launcherPreview, launcherTile} from '..
 import {carouselInfo, shelfSteps} from '../public/game-carousel.js';
 import {explainer, practicePlan, roomAnswerTypes} from '../public/learning.js';
 import {filmPlayer, openFilmGuide} from '../public/game-film.js';
-import {hasFilm, musicFor, recordedShowIds, titleStingFor} from '../public/game-media.js';
+import {hasFilm} from '../public/film-list.js';
+import {musicFor, recordedShowIds, titleStingFor} from '../public/game-media.js';
 import {gameGuides} from '../public/guide-scripts.js';
 import {guideScenes} from '../public/guide-show.js';
 import {duoIntros, spoken} from '../public/duo-scripts.js';
@@ -72,7 +73,7 @@ test('Bank starts one untimed individual card game with explicit target and Joke
   assert.equal(asksFacts('bank'), false);
 });
 
-test('Bank teaches its exact card rules and publishes its captioned film', () => {
+test('Bank teaches its exact card rules and keeps its captioned film on disk', () => {
   const html = explainer('bank', true);
   assert.match(html, /card game with no questions/);
   assert.match(html, /Starter and replacement earn zero/);
@@ -80,7 +81,7 @@ test('Bank teaches its exact card rules and publishes its captioned film', () =>
   assert.match(html, /Joker wipes both/);
   assert.match(html, /15, 25 or 35.*20, 30 or 40/);
   assert.match(html, /wins immediately/);
-  assert.match(html, /\/videos\/bank\.mp4/);
+  assert.doesNotMatch(html, /\/videos\/|<video/, 'How to play is the written rules alone');
   assert.equal(hasFilm('bank'), true);
   assert.match(filmPlayer('bank', 'Bank'), /bank\.vtt/);
   const fallback = {close() {}};
@@ -92,7 +93,6 @@ test('Bank teaches its exact card rules and publishes its captioned film', () =>
   assert.equal(duoRecordings.bank?.length, duoIntros.bank.length);
   assert.equal(duoRecordings['guide-bank']?.length, gameGuides.bank.length);
   assert.ok(existsSync(new URL('public/audio/duo/bank.mp3', root)) && existsSync(new URL('public/audio/duo/guide-bank.mp3', root)));
-  assert.match(html, /Narrated film · English captions available/);
   assert.equal(narration.bank, duoIntros.bank.map(([, text]) => spoken(text)).join(' '), 'readable intro matches device speech exactly');
   for (const [, , scene] of gameGuides.bank) assert.ok(guideScenes.includes(scene), scene);
   // Bank's own late-night theme and title sting (ElevenLabs Music and Sound Effects, 1 December 2026).

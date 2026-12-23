@@ -52,9 +52,8 @@ export function enableRemote(isTv, win = globalThis.window) {
       && isTv() && (event.key === 'MediaPlayPause' || event.keyCode === 179)) {
       const dialogs = [...win.document.querySelectorAll('dialog[open]')];
       const scope = dialogs[dialogs.length - 1] ?? win.document;
-      // Use the existing visible controls so illustrated guide recovery and the
-      // shared server clock keep exactly the same behaviour as a button press.
-      const control = [...scope.querySelectorAll('.guide-film-toggle, [data-film-play], [data-action="clock"]')]
+      // Use the visible control, so the shared server clock behaves exactly as it does for a button press.
+      const control = [...scope.querySelectorAll('[data-action="clock"]')]
         .find(element => !element.disabled && visibleBox(element));
       if (control) { event.preventDefault(); control.click(); }
       return;

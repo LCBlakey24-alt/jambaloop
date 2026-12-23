@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {modes} from '../public/game-config.js';
-import {awaitingRecording, hasFilm} from '../public/game-media.js';
+import {awaitingRecording} from '../public/game-media.js';
+import {hasFilm} from '../public/film-list.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const executablePath = process.env.CHROME_BIN ||

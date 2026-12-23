@@ -107,8 +107,8 @@ test('Floor Time switches to a single scoring turn above the connected-speaker l
   }
 });
 
-test('auto-briefing does not run a silent or mismatched room guide', async () => {
-  const {hasNarratedGuide} = await import('../public/game-media.js');
+test('the record of which guides match their game stays right (no guide plays since 23 December 2026)', async () => {
+  const {hasNarratedGuide} = await import('../public/film-list.js');
   assert.equal(hasNarratedGuide('bank', false, 12), true);
   assert.equal(hasNarratedGuide('bank', false, 13), false);
   assert.equal(hasNarratedGuide('debate', false, 30, 12), false);

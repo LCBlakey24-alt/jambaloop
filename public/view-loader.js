@@ -130,7 +130,6 @@ export const modeViews = Object.freeze({
  * needs. They load through a second loader (`onDemand`, below) by feature, with the same retry and export checks:
  *  - 'host-calls': Max and Poppy's in-game reactions and commentary pools (the TV, once Sound is on);
  *  - 'read-aloud': the question reader and its recorded clips (the TV, once Sound and Read questions are on);
- *  - 'guide': the illustrated how-to-play guide and its script (the TV, from the lobby);
  *  - 'quiz-library': the quiz editor (when the library is opened);
  *  - 'room-safety': the room safety panel and the After Hours age confirmation (when either is opened);
  *  - 'relic-guide': Relic Riot's Moonmoss field guide (when a phone or the TV opens it during Relic Riot);
@@ -141,7 +140,6 @@ export const modeViews = Object.freeze({
 export const featureImporters = Object.freeze({
   'duo-scripts': () => import('./duo-scripts.js'),
   'public-prompt': () => import('./public-prompt.js'),
-  'guide-show': () => import('./guide-show.js'),
   'quiz-editor': () => import('./quiz-editor.js'),
   'room-safety': () => import('./room-safety.js'),
   'relic-field-guide': () => import('./relic-field-guide.js'),
@@ -154,7 +152,6 @@ export const featureImporters = Object.freeze({
 export const featureExports = Object.freeze({
   'duo-scripts': ['hostPoolFor', 'stagedPool'],
   'public-prompt': ['publicPrompt'],
-  'guide-show': ['openGuide'],
   'quiz-editor': ['openLibrary'],
   'room-safety': ['openRoomSafety', 'closeRoomSafety', 'confirmAdultAccess'],
   'relic-field-guide': ['relicFieldGuideView', 'bindRelicFieldGuide'],
@@ -167,7 +164,6 @@ export const featureExports = Object.freeze({
 export const featureModules = Object.freeze({
   'host-calls': ['duo-scripts'],
   'read-aloud': ['public-prompt'],
-  guide: ['guide-show'],
   'quiz-library': ['quiz-editor'],
   'room-safety': ['room-safety'],
   'relic-guide': ['relic-field-guide'],

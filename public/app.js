@@ -42,18 +42,15 @@ import { modeVariables, sceneBackdrop } from './mode-style.js';
 import { launcherTile, launcherPreview, launcherCopy, homeLauncherModes, launcherRoute, launcherVariables, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
 import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carousel.js';
 import { playSting, stingFor } from './show-sting.js';
-import { canReadAloud, endOutlivedNarration, hasRecordedIntro, isWelcomeNarration, narrationPlaying, playScript, playWelcome, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration } from './narrator.js';
+import { canReadAloud, endOutlivedNarration, hasRecordedIntro, narrationPlaying, playScript, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration } from './narrator.js';
 import { replayTimeline, replayRacers } from './race-replay.js';
-import { skipQuips, welcomeBack } from './duo-intros.js';
-import { openWelcome } from './welcome-show.js';
-import { bindSiteGuide, siteGuideView } from './site-guide.js';
+import { siteGuideView } from './site-guide.js';
 import { bloodmoonBeat, commentaryMomentKey, gameSfx, gameSfxFor, momentFor, potatoClockCall } from './moment-calls.js';
 import { createPromptReader } from './prompt-reader.js';
-import { hasFilm, openFilmGuide } from './game-film.js';
 import { relicAllowedVariants } from './relic-riot-voice.js';
 import { musicFor, titleStingFor } from './game-media.js';
 import { playChiptune, playCue, playHeartbeat, playTick, playRulerTick, playTowerImpact } from './sound-cues.js';
-import { duckMusic, heartbeats, musicIsDucked, muteMusicForFilm, paceMusic, playMusic, playSfx, preloadSfx, stopMusic, tensionRate } from './sfx.js';
+import { duckMusic, heartbeats, musicIsDucked, paceMusic, playMusic, playSfx, preloadSfx, stopMusic, tensionRate } from './sfx.js';
 import { bindPickerSwipe, gatherPhone, gatherTv, movePicker, pageClosedNote, paintSettingUp, pickerPhone, pickerTv, settingsSnapshot, showSettingsNote, stepMode } from './lobby-picker.js';
 import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
 import { replyDraftKey, typingProgress, updateTypingProgress, withoutReplyCounts } from './typing-progress.js';
@@ -70,7 +67,7 @@ import {rememberSound, soundWanted, wakeSound, hasTouchscreen, isTvScreen, prepa
 import { markAppReady } from './launch-signal.js';
 import { enableRemote } from './tv-remote.js';
 import { isComingSoon, openFirst, flatViewsOnly, cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
-import { boardView, diceView, lobbyView, pawnMarks, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard } from './game-views.js';
+import { boardView, diceView, lobbySteps, lobbyView, pawnMarks, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard } from './game-views.js';
 import { assetUrl } from './asset-url.js';
 
 const icons = (name, css = '') => `<img class="${css}" src="${assetUrl(`/icons/${name}.svg`)}" alt="">`;
@@ -724,12 +721,9 @@ async function loadNightRecap() {
   }
 }
 
-let siteGuideCleanup;
 let siteGuideTrigger;
+/** How to play has closed: the highlight goes back to the button that opened it. */
 function releaseSiteGuide() {
-  if (!siteGuideCleanup) return;
-  siteGuideCleanup();
-  siteGuideCleanup = undefined;
   if (!dialog.open && siteGuideTrigger?.isConnected) siteGuideTrigger.focus({preventScroll:true});
   siteGuideTrigger = undefined;
 }
@@ -754,7 +748,7 @@ function endSettingsPage() {
 }
 // Host a party on a game's own tile: its settings are chosen first, then the room opens for people to join. This
 // screen keeps those settings and chooses the game with them (the ordinary /configure) as soon as the party has
-// started and the welcome is over. If the captain has browsed to another game by then, their choice wins.
+// started. If the captain has browsed to another game by then, their choice wins.
 const launchKey = 'jambaloop-launch';
 let launchChoice;
 function rememberLaunch(choice) {
@@ -769,7 +763,7 @@ function finishLaunch(next, current) {
   if (launchChoice === undefined) try { launchChoice = JSON.parse(sessionStorage.getItem(launchKey)); } catch { launchChoice = null; }
   if (!launchChoice || launchChoice.code !== next.code) return;
   if (next.phase !== 'lobby' || !next.picker || next.picker.mode !== launchChoice.mode || next.settingUp?.by === 'captain') return forgetLaunch();
-  if (next.gathering || next.welcome) return;
+  if (next.gathering) return;
   const { settings } = launchChoice;
   forgetLaunch();
   api('/' + current.code + '/configure', { ...settings, game: next.game, lobbyVersion: next.lobbyVersion }).catch(showGameError);
@@ -1373,7 +1367,7 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
   } else if (mode === 'phone-results') {
     content.innerHTML = allResultsView(state);
   } else if (mode === 'help') {
-    content.innerHTML = siteGuideView(gameMode ? {mode:gameMode, title:modeName(gameMode), steps:launcherCopy(gameMode).steps} : undefined);
+    content.innerHTML = siteGuideView(gameMode && state ? { title: escape(modeName(gameMode)), steps: lobbySteps(state) } : undefined);
   }
   content.querySelector('h2').id = 'dialog-title';
   const wasOpen = dialog.open;
@@ -1390,9 +1384,7 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
     if (first) first.focus({ preventScroll: true });
     else { const title = content.querySelector('h2'); title.tabIndex = -1; title.focus({ preventScroll: true }); }
   }
-  if (mode === 'help') {
-    siteGuideCleanup = bindSiteGuide(dialog, {onSound:muteMusicForFilm, reducedMotion:prefersReducedMotion()});
-  } else if (wasOpen && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (wasOpen && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     content.animate?.([{ opacity: .76, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }],
       { duration: 160, easing: 'ease-out' });
   }
@@ -1503,9 +1495,7 @@ function startSession(next) {
 function leave() {
   handset?.resetHandset();
   closeRoomSafety();
-  closeWelcome();
   promptReader.cancel();
-  closeGuide();
   stopMusic();
   stream?.abort();
   stream = undefined;
@@ -1691,7 +1681,7 @@ document.addEventListener('submit', async event => {
         return;
       }
       const mascot = chosenMascot(form);
-      const player = await api('/' + code + '/join', { name, mascot, attempt: joinAttemptId(code, name), seenQuestions: readQuestionHistory(), returning: isReturning() });
+      const player = await api('/' + code + '/join', { name, mascot, attempt: joinAttemptId(code, name), seenQuestions: readQuestionHistory() });
       rememberMascot(mascot);
       pendingJoin = { name, avatar: player.mascot && assetUrl(mascotUrl(player.mascot)) };
       startSession({ code, key: player.key, host: false });
@@ -1899,8 +1889,6 @@ function retryGameView() {
 /** Starts fetching a game's view before it is needed: the game picked in the lobby, and the next one in a playlist. */
 function prefetchGameViews(s) {
   if (s.phase === 'lobby' && !s.picker) gameViews.prefetch(s.mode);
-  // The TV's how-to-play guide, ready for when the captain asks for it.
-  if (s.phase === 'lobby' && session?.host) onDemand.prefetch('guide');
   if (s.phase === 'lobby' && (session?.host || s.isCaptain)) onDemand.prefetch('settings-page');
   if (['finished', 'score-break'].includes(s.phase) && s.night?.queue?.length) gameViews.prefetch(s.night.queue[0]);
 }
@@ -2397,9 +2385,6 @@ function render(s) {
   if (host) showAnswerPage(app, {measure:true});
   // Tumble Tray: the TV's tray (3D, or flat for reduced motion) lives across renders and replays each stored drop.
   if (s.mode === 'edge' || gameViews.module('over-the-edge-view')) syncEdgeStage(app, s, { host, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
-  // The welcome plays when the TV or the captain presses "Start the party".
-  if (welcome && s.phase !== 'lobby') closeWelcome();
-  if (guide && (s.phase !== 'lobby' || !s.briefing)) closeGuide();
   if (s.phase === 'lobby' && s.picker) bindPickerSwipe(app, direction => stepPicker(direction));
   // Hot Potato: the potato arcs from the old holder's seat to the new one.
   animatePotato(host?app:null, s.code+'/'+s.game, matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -2762,9 +2747,6 @@ function receive(next, current) {
   const introduce = current.host && state?.phase === 'lobby' && state.picker && !next.picker && next.phase === 'lobby'
     && next.potatoStyle !== 'symbols'; // the recorded Hot Potato introduction explains the question version
   const browsed = Boolean(state?.picker && next.picker && state.picker.mode !== next.picker.mode);
-  const welcomeMoved = current.host && (state?.welcome ?? null) !== (next.welcome ?? null);
-  const briefingMoved = current.host && ((state?.briefing ?? null) !== (next.briefing ?? null) || (next.briefing && state?.mode !== next.mode));
-  if (!current.host && (['playing', 'skipping'].includes(next.welcome) || next.phase === 'finished')) markReturning();
   // The public debate is visible on both screens. Record each draw once;
   // waiting spectators and repeated connection updates add no history.
   if (next.mode === 'debate' && next.phase.startsWith('debate-') && next.party?.historyId !== state?.party?.historyId)
@@ -2824,16 +2806,12 @@ function receive(next, current) {
     updateLiveGuesses(app, next);
     if (soundEnabled && app.querySelectorAll('.lock-stamp').length > before) playSfx(sound, 'lockin', { volume: 0.5 });
   }
-  if (introduce && !next.briefing && hasRecordedIntro(next.mode, next.playerCount)) {
+  if (introduce && hasRecordedIntro(next.mode, next.playerCount)) {
     lobbyIntro = { code: next.code, game: next.game, mode: next.mode };
     toggleNarration(next.mode, next.playerCount);
   }
   if (!current.host && next.mode === 'quizrace') updateRacePowers(app, next);
-  if (welcomeMoved) showWelcome(next.welcome);
-  if (briefingMoved) showGuide(next);
   if (picker) {
-    // The captain has started browsing: the welcome steps aside.
-    if (welcome && picker.version !== welcome.version) { welcome.version = picker.version; welcomeAction('end'); }
     // Follow the room, except just after this screen moved it itself.
     // The TV ticks softly as the captain browses the games (sound on only).
     if (current.host && soundEnabled && browsed && Date.now() - lastTap > 500) playSfx(sound, 'ui-tap', { volume: 0.5 });
@@ -3163,111 +3141,6 @@ function feedbackGame() {
 function showGameError(error) {
   const notice = document.querySelector('#game-error');
   if (notice) notice.textContent = error.message;
-}
-
-// Max and Poppy's welcome to Jambaloop. The room holds its state (playing,
-// asking or skipping) so the TV, the captain's phone and everyone else agree.
-let welcome;
-// A phone that has seen the welcome or played a game is a returning player.
-const returningKey = 'jambaloop-returning';
-const isReturning = () => { try { return localStorage.getItem(returningKey) === '1'; } catch { return false; } };
-const markReturning = () => { try { localStorage.setItem(returningKey, '1'); } catch {} };
-
-function welcomeAction(action) {
-  if (!session || !state) return Promise.resolve();
-  return api('/' + session.code + '/welcome', { action, game: state.game }).catch(() => {});
-}
-
-/** TV: follow the room's welcome state, including captain skip and replay. */
-function showWelcome(to) {
-  closeWelcome();
-  if (!to) return;
-  const room = { code: state.code, qr: state.qr };
-  const onSkip = () => welcomeAction('skip');
-  const onEnd = () => welcomeAction('end');
-  function showScenes() {
-    const show = openWelcome(document.body, room, { onSkip, onTour: () => welcomeAction('tour') });
-    welcome = show;
-    show.version = state.picker?.version;
-    if (to === 'playing') {
-      playWelcome({ onLine: (index, [, , scene]) => show.scene(scene), onDone: onEnd });
-    } else if (to === 'asking') {
-      show.scene('back');
-      playScript('welcome-back', welcomeBack);
-    } else if (to === 'skipping') {
-      show.scene('skip');
-      const pick = Math.floor(Math.random() * skipQuips.length);
-      playScript(`skip-${pick + 1}`, skipQuips[pick], { onDone: onEnd });
-    }
-  }
-  if (to !== 'playing' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    showScenes();
-    return;
-  }
-  stopNarration();
-  welcome = openFilmGuide(document.body, 'welcome', 'Jambaloop', {
-    onSkip, onEnd, onFallback: showScenes, onMusic: muteMusicForFilm, room,
-  });
-  welcome.version = state.picker?.version;
-}
-
-// The chosen game's "how to play" guide, on the TV. The room holds its state.
-let guide;
-const briefingAction = action => session && state ? api('/' + session.code + '/briefing', { action, game: state.game }).catch(() => {}) : Promise.resolve();
-const briefingKey = s => s ? `${s.code}/${s.game}/${s.mode}/${s.briefing ?? ''}` : '';
-function showGuide(s) {
-  closeGuide();
-  if (!s.briefing) return;
-  // The guide's scenes and script arrive on demand (the lobby prefetches them on the TV). If they are still on their
-  // way, the guide starts when they arrive, provided the room is still on the same briefing; if they cannot be
-  // fetched, the briefing ends instead of leaving the room waiting.
-  const guideModule = onDemand.module('guide-show');
-  if (!guideModule) {
-    const wanted = briefingKey(s), current = session;
-    onDemand.retry('guide').then(() => {
-      if (session === current && session?.host && !guide && briefingKey(state) === wanted) showGuide(state);
-    }, () => { if (session === current && briefingKey(state) === wanted) briefingAction('end'); });
-    return;
-  }
-  const {guideForRoom, hasRecordedGuide, openGuide, openWrittenGuide} = guideModule;
-  const {script, recordingKey, illustrated} = guideForRoom(s);
-  if (!script) { briefingAction('end'); return; }
-  const mode = s.mode;
-  const panel=mode==='rare' && s.rareScoring==='panel';
-  const onSkip = () => briefingAction('skip');
-  const onEnd = () => briefingAction('end');
-  const showCurrentRules = () => {
-    stopNarration();
-    guide = openWrittenGuide(document.body, mode, {onSkip, script:illustrated ? script : undefined});
-  };
-  const playScenes = () => {
-    if (!hasRecordedGuide(recordingKey, script)) return showCurrentRules();
-    guide = openGuide(document.body, mode, { script, recordingKey, onSkip });
-    guide.line(0);
-    playScript(recordingKey, script, { onLine: index => guide?.line(index), onDone: onEnd });
-  };
-  if (illustrated || !hasFilm(mode) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    playScenes();
-    return;
-  }
-  stopNarration();
-  guide = openFilmGuide(document.body, mode, modes.find(([id]) => id === mode)[1], {
-    // If the current film cannot play, don't start a different guide that looks like an older cut.
-    onSkip, onEnd, onFallback: showCurrentRules, onMusic: muteMusicForFilm,
-    scoreSetting: mode === 'rare' ? (panel ? 'UK panel scoring' : 'Room scoring') : '',
-  });
-}
-function closeGuide() {
-  if (!guide) return;
-  if (/^guide-/.test(narrationPlaying() ?? '')) stopNarration();
-  guide.close();
-  guide = undefined;
-}
-
-function closeWelcome() {
-  if (isWelcomeNarration()) stopNarration();
-  welcome?.close();
-  welcome = undefined;
 }
 
 // The game in front of the shelf on this screen (it can be a step ahead of the room).
@@ -4305,10 +4178,8 @@ document.addEventListener('click', async event => {
     } else if(status) status.textContent='This browser would not allow its saved history to be cleared. Check its site-storage permissions and try again.';
     return;
   }
-  if (action === 'help' || action === 'preview-film') {
-    const mode = action === 'preview-film' ? button.dataset.mode : undefined;
-    if (action === 'preview-film' && (!modeName(mode) || !hasFilm(mode))) return;
-    openDialog('help', undefined, mode);
+  if (action === 'help') {
+    openDialog('help', undefined, session && state ? button.dataset.mode : undefined);
     siteGuideTrigger = button;
     return;
   }
@@ -4370,12 +4241,6 @@ document.addEventListener('click', async event => {
     return leave();
   }
   if (action === 'party-start' && session && state?.gathering) { button.disabled = true; return api('/' + session.code + '/welcome', { action: 'party', game: state.game }).catch(error => { button.disabled = false; showGameError(error); }); }
-  if (action === 'party-skip' && session && state?.gathering) { button.disabled = true; return api('/' + session.code + '/browse', { open: true, skipIntro: true, game: state.game }).catch(error => { button.disabled = false; showGameError(error); }); }
-  if (action === 'guide-play' && session && state?.phase === 'lobby' && !state.briefing) return briefingAction('play');
-  if (action === 'guide-skip' && session && state?.briefing) return briefingAction('skip');
-  if (action === 'welcome-play' && session?.host && !state?.welcome) return welcomeAction('start');
-  if (action === 'welcome-skip' && session) return welcomeAction('skip');
-  if (action === 'welcome-tour' && session) return welcomeAction('tour');
   if (action === 'picker-open' && session && state?.phase === 'lobby') {
     return api('/' + session.code + '/browse', { open: true, game: state.game }).catch(error => showGameError(error));
   }
@@ -4659,12 +4524,6 @@ gameViews.onChange(({key, ok}) => {
   });
 });
 
-dialog.addEventListener('cancel', event => {
-  if (!siteGuideCleanup) return;
-  event.preventDefault();
-  dialog.close();
-  releaseSiteGuide();
-});
 dialog.addEventListener('close', () => {
   if (dialog.open) return;
   endSettingsPage();
@@ -4672,16 +4531,6 @@ dialog.addEventListener('close', () => {
   stopScan?.(); stopScan = undefined;
   content.querySelector('video')?.pause();
   releaseSiteGuide();
-});
-window.addEventListener('jambaloop-native-back', event => {
-  // Illustrated/reduced-motion guides use a section rather than an HTML dialog.
-  // Let a real modal close first; otherwise skip the visible guide through its
-  // existing control so the shared room and its soundtrack advance together.
-  if (document.querySelector('dialog[open]')) return;
-  const skip = document.querySelector('.guide-show:not(dialog) .guide-skip');
-  if (!skip || !skip.getClientRects().length || skip.disabled) return;
-  event.preventDefault();
-  skip.click();
 });
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || dialog.open || session || !homeSelected) return;
@@ -4752,11 +4601,10 @@ document.addEventListener('keydown', event => {
   if (document.activeElement?.classList.contains('carousel-card')) centre?.focus({ preventScroll: true });
 });
 // The room’s game carousel turns with a laptop’s arrow keys too, like the shelf on the home screen. A TV remote’s
-// arrows move the highlight instead (tv-remote.js), and the keys stay with a dialog, a text field or the welcome
-// show while one is up.
+// arrows move the highlight instead (tv-remote.js), and the keys stay with a dialog or a text field while one is up.
 document.addEventListener('keydown', event => {
   if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
-  if (isTvScreen() || !session || !state?.picker || welcome || guide || document.querySelector('dialog[open]')) return;
+  if (isTvScreen() || !session || !state?.picker || document.querySelector('dialog[open]')) return;
   if (!app.querySelector('[data-action="picker-step"]') || event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
   event.preventDefault();
   stepPicker(event.key === 'ArrowLeft' ? -1 : 1);

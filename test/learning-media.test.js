@@ -3,43 +3,37 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { modes } from '../public/game-config.js';
 import { explainer, demoView } from '../public/learning.js';
-import { awaitingRecording, filmModeIds, hasFilm, hasNarratedGuide, musicFor, titleStingFor } from '../public/game-media.js';
+import { musicFor, titleStingFor } from '../public/game-media.js';
+import { filmModeIds, hasFilm, hasNarratedGuide } from '../public/film-list.js';
 import {duoRecordings} from '../public/duo-recordings.js';
 import {outdatedFilms, playableTake} from '../public/outdated-recordings.js';
 import {launcherPreview} from '../public/home-launcher.js';
 import {guideForRoom, hasRecordedGuide} from '../public/guide-show.js';
 import {filmPlayer} from '../public/game-film.js';
 
-test('every setup has written rules and only published films advertise playable media', () => {
-  assert.deepEqual(modes.filter(([mode]) => hasFilm(mode)).map(([mode]) => mode), filmModeIds.filter(mode => mode !== 'marble' && !outdatedFilms.has(mode)));
+test('How to play is written steps in every setup: no film, no guide and no word of one', () => {
   for (const [mode] of modes) {
     const html = explainer(mode, true);
-    assert.doesNotMatch(html, /undefined|autoplay/i, mode);
-    assert.match(html, /How to play/);
-    assert.match(html, /<ol>/);
-    // A film whose words are no longer true stays on disk, but How to play shows the illustrated guide instead.
-    if (outdatedFilms.has(mode)) { assert.doesNotMatch(html, /<video/); assert.match(html, /Illustrated TV guide|Quick written rules/); continue; }
-    // A game with no film yet (game-media.js awaitingRecording) offers its written rules and illustrated guide, never a missing video.
-    if (awaitingRecording.has(mode)) { assert.equal(hasFilm(mode), false); assert.doesNotMatch(html, /<video/); assert.match(html, /Quick written rules · no video to wait for/); continue; }
-    assert.ok(hasFilm(mode), mode + ' has a released how-to film');
-    assert.match(html, /controls playsinline preload="none"/);
-    for (const ext of ['mp4','jpg','vtt']) {
-      const path = `/videos/${mode}.${ext}`;
-      assert.ok(html.includes(path), path);
-      assert.ok(existsSync(new URL('../public' + path, import.meta.url)), path);
-    }
-    assert.match(html, /<track kind="captions"[^>]+srclang="en"[^>]+label="English">/);
-    assert.doesNotMatch(html, /<track[^>]+\bdefault\b/, mode + ' captions are available but off by default');
-    const captions = readFileSync(new URL(`../public/videos/${mode}.vtt`, import.meta.url), 'utf8');
-    assert.match(captions, /^WEBVTT/);
-    assert.ok((captions.match(/ --> /g) || []).length >= 5, mode);
+    assert.match(html, /How to play/, mode);
+    assert.match(html, /<ol>/, mode);
+    assert.doesNotMatch(html, /undefined|<video|<track|\/videos\/|film|caption|recorded|hosts?\b.*guide/i, mode);
+    assert.doesNotMatch(launcherPreview(mode), /<video|\/videos\/|preview-film|film/i, mode);
   }
   assert.equal(explainer('missing-game', true), '');
 });
 
-test('More or Less teaches the all-miss reprieve in the film, recording and written rules', async () => {
-  assert.equal(hasFilm('moreless'),true);
-  assert.match(filmPlayer('moreless','More or Less'), /moreless\.vtt/);
+test('the films themselves stay on disk, complete with their posters and captions', () => {
+  for (const mode of filmModeIds) {
+    for (const ext of ['mp4','jpg','vtt']) assert.ok(existsSync(new URL(`../public/videos/${mode}.${ext}`, import.meta.url)), mode + '.' + ext);
+    const captions = readFileSync(new URL(`../public/videos/${mode}.vtt`, import.meta.url), 'utf8');
+    assert.match(captions, /^WEBVTT/);
+    assert.ok((captions.match(/ --> /g) || []).length >= 5, mode);
+  }
+  // The list still says which of them are true to the current rules, for the day they come back.
+  for (const mode of outdatedFilms) assert.equal(hasFilm(mode), false, mode);
+});
+
+test('More or Less teaches the all-miss reprieve in the recording kept on disk and in the written rules', async () => {
   // Re-recorded from the current guide on 1 December 2026 (reprieve rule included), one timing per line.
   const {gameGuides}=await import('../public/guide-scripts.js');
   assert.equal(duoRecordings['guide-moreless']?.length,gameGuides.moreless.length);
@@ -47,9 +41,7 @@ test('More or Less teaches the all-miss reprieve in the film, recording and writ
   assert.ok(duoRecordings.moreless?.length,'the still-accurate short intro stays recorded');
   assert.equal(musicFor('moreless'),'game-moreless');
   assert.equal(titleStingFor('moreless'),'sting-moreless');
-  const guide=explainer('moreless',true);
-  assert.match(guide,/if everyone still in misses together/i);
-  assert.match(guide,/Narrated film/);
+  assert.match(explainer('moreless',true),/if everyone still in misses together/i);
 });
 
 test('Fork explains how each player on the spared track scores', () => {
@@ -80,7 +72,7 @@ test('Bloodmoon explains private hunches, the optional faction challenge and its
   assert.doesNotMatch(practice(2), /data-action="demo-answer"/);
 });
 
-test('six superseded explainers keep their media off and offer current rules in both preview entry points', () => {
+test('six superseded explainers keep their media withdrawn and offer current rules in both preview entry points', () => {
   const withdrawn = {
     quizrace: [/tap the match on your grid/, /the wrong symbol slows you down/, /Ten in a row earns another Boost/, /Shove a nearby rival/],
     gridgambit: [/Only you answer for points/, /play along privately for fun/],
@@ -100,7 +92,6 @@ test('six superseded explainers keep their media off and offer current rules in 
     const setup = explainer(mode, true);
     const preview = launcherPreview(mode);
     assert.doesNotMatch(setup, /<video/);
-    assert.match(setup, /Quick written rules/);
     assert.doesNotMatch(preview, /data-action="preview-film"/);
     for (const word of words) {
       assert.match(setup, word, mode);

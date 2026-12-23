@@ -1,6 +1,6 @@
 import { captureLiveControls, restoreLiveControls } from './live-control-state.js';
 import {captainMayMove, tvStepNote, tvStepWithFallback} from './captain-controls.js';
-import {awaySeatsView, captainPassButton, captainPassView, captainCoverView, captainEndGameView, captainNoticeView, endGameView, endedEarlyView, roomToolsView} from './captain-cover-view.js';
+import {awaySeatsView, captainPassButton, captainPassView, captainCoverView, captainEndGameView, captainNoticeView, endGameView, endedEarlyView, homeQuestion, homeWay, roomToolsView} from './captain-cover-view.js';
 import {STANDARD_QUESTION_SECONDS,defaultCommonAnswerSeconds,defaultRaceAnswerSeconds,answerDurations,symbolDurations,questionTime,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor,offeredRaceSettings,offeredRaceStyle,raceCallsAllowed,symbolGridChoices,potatoDurations,defaultPotatoSeconds,potatoStyles,defaultPotatoStyle,potatoCallsAllowed,clockWords} from './play-controls.js';
 import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
 import { showdownCall } from './showdown.js';
@@ -40,7 +40,7 @@ import { createRoomKeeper, readRoomStream } from './room-keeper.js';
 import {clearRoomRecoveryNotice, showRoomRecoveryNotice} from './room-recovery-notice.js';
 import {readQuestionHistory, rememberQuestion, questionHistoryId, clearQuestionHistory} from './question-history.js';
 import { modeVariables, sceneBackdrop } from './mode-style.js';
-import { launcherTile, launcherPreview, launcherCopy, homeLauncherModes, launcherRoute, launcherVariables, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
+import { launcherTile, launcherPreview, tvHomeView, launcherCopy, homeLauncherModes, launcherRoute, launcherVariables, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
 import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carousel.js';
 import { playSting, stingFor } from './show-sting.js';
 import { canReadAloud, endOutlivedNarration, hasRecordedIntro, narrationPlaying, playScript, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration, voicesOn } from './voices.js';
@@ -52,7 +52,8 @@ import { relicAllowedVariants } from './relic-riot-voice.js';
 import { musicFor, titleStingFor } from './game-media.js';
 import { playChiptune, playCue, playHeartbeat, playTick, playRulerTick, playTowerImpact } from './sound-cues.js';
 import { dipMusic, heartbeats, musicIsDucked, paceMusic, playMusic, playSfx, preloadSfx, stopMusic, tensionRate } from './sfx.js';
-import { bindPickerSwipe, gatherPhone, gatherTv, movePicker, pageClosedNote, paintSettingUp, pickerPhone, pickerTv, settingsSnapshot, showSettingsNote, stepMode } from './lobby-picker.js';
+import { syncLoop } from './loop.js';
+import { gatherPhone, gatherTv, movePicker, pageClosedNote, paintSettingUp, pickerPhone, pickerTv, settingsSnapshot, showSettingsNote } from './lobby-picker.js';
 import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
 import { replyDraftKey, typingProgress, updateTypingProgress, withoutReplyCounts } from './typing-progress.js';
 import { boardLengths, boardRoute, boardDuration, durationLabel, suggestedTurnCap, boardRequiresChoice, boardPathChoices } from './board-route.js';
@@ -67,7 +68,7 @@ import { demoView, explainer, practicePlan, practiceView, samples } from './lear
 import {rememberSound, soundWanted, wakeSound, hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPageLoad, rememberScreen, screenReport, setSubtitles, subtitlesButton, subtitlesOn } from './device.js';
 import { markAppReady } from './launch-signal.js';
 import { enableRemote } from './tv-remote.js';
-import { isComingSoon, isOpenGame, openFirst, flatViewsOnly, cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
+import { isComingSoon, isOpenGame, openFirst, flatViewsOnly, flatRace, cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
 import { boardView, diceView, lobbySteps, lobbyView, pawnMarks, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard } from './game-views.js';
 import { assetUrl } from './asset-url.js';
 
@@ -119,12 +120,15 @@ const slamDeckView = viewCall('slam-deck-view', 'slamDeckView');
 const mainEventView = viewCall('main-event-view', 'mainEventView');
 const quizRaceView = viewCall('quiz-race-view', 'quizRaceView');
 const mountQuizRaceTrack = viewCall('quiz-race-track', 'mountQuizRaceTrack');
+const mountDashLanes = viewCall('dash-lanes', 'mountDashLanes');
 const bindShade = viewCall('shade-view', 'bindShade');
 const shadeLens = viewCall('shade-view', 'shadeLens');
 // Round two: So Close and Way Off, Hot Potato, Knockout and the sketch pen.
 const soCloseView = viewCall('so-close-view', 'soCloseView');
 const soCloseRevealView = viewCall('so-close-view', 'soCloseRevealView');
 const soCloseFrame = viewCall('so-close-reveal', 'presentationFrame');
+const soClosePhoneFrame = viewCall('so-close-reveal', 'phoneFrame');
+const untilAnswer = viewCall('so-close-reveal', 'untilAnswer');
 const heartsShow = viewCall('knockout-ladder', 'heartsShow');
 const heartsPhone = viewCall('knockout-ladder', 'heartsPhone');
 const phoneHearts = viewCall('knockout-ladder', 'phoneHearts');
@@ -210,6 +214,19 @@ function syncPhoneHome() {
     shell.insertAdjacentHTML('afterbegin', phoneHomeView({ rooms: recentRooms(), scan: canScan() }, { escape, icons, modeName }));
     showChosenMascot(shell.querySelector('#home-join-form'));
   }
+}
+// The TV's front page (owner, 23 December 2026): the logo and one button. "See the games" opens the full launcher.
+let tvBrowsing = false;
+const tvHomeWanted = () => !session && !tvBrowsing && isTvScreen() && !phoneHomeWanted() && matchMedia('(min-width: 761px) and (min-height: 480px)').matches;
+function syncTvHome() {
+  const shell = app.querySelector('[data-home-shell]');
+  if (!shell) return;
+  const wanted = tvHomeWanted();
+  if (wanted === shell.classList.contains('tv-home-on')) return;
+  shell.querySelector(':scope > .tv-home')?.remove();
+  shell.classList.toggle('tv-home-on', wanted);
+  if (wanted) shell.insertAdjacentHTML('afterbegin', tvHomeView({ resume: recentRooms().length > 0 }, { icons }));
+  paintHomeSound();
 }
 const content = document.querySelector('#dialog-content');
 const footer = document.querySelector('footer');
@@ -487,7 +504,7 @@ function updateQuizRaceVisuals() {
   }
   // The replay has just ended on this screen's clock: show the results even if the server's update is a moment late.
   // Marked as over here exactly as the server's update will mark it, so that update does not render the results a second time.
-  if(session.host&&app.querySelector('.race-replay-panel')&&!replayPlaying(state)){
+  if(session.host&&app.querySelector('.race-replay-panel,.dash-replay')&&!replayPlaying(state)){
     if(state.raceReplay?.playing)receive({...state,raceReplay:{...state.raceReplay,playing:false},now:Date.now()+offset},session);
     else render(state);
     return;
@@ -525,7 +542,7 @@ function updateQuizRaceVisuals() {
     const status=row.querySelector('.race-rank-status'),badges=(r.shield?' 🛡':'')+(r.turbo?' 🚀':'')+(r.slip?' ≋':'');
     if(status&&status.textContent!==badges)status.textContent=badges;
   });
-  const headline=app.querySelector('.race-broadcast-head h1');
+  const headline=app.querySelector('.race-broadcast-head h1,.dash-call');
   if(headline&&snapshot.finalSprint&&!headline.dataset.sprint){headline.dataset.sprint='1';headline.textContent='Final sprint!';}
   raceAnimationFrame=requestAnimationFrame(updateQuizRaceVisuals);
 }
@@ -561,8 +578,9 @@ function renderHome() {
   document.querySelector('#category-filters').innerHTML = categoryGroups.map(([name], index) => `
     <button class="topic-filter" type="button" data-action="filter-topics" data-group="${index}" aria-pressed="${index === 0}">${name}</button>`).join('');
   renderCategories();
-  phoneBrowsing = false;
+  phoneBrowsing = tvBrowsing = false;
   syncPhoneHome();
+  syncTvHome();
   const topicCount=app.querySelector('[data-action="home-tab"][data-tab="topics"] span');
   if(topicCount)topicCount.textContent=String(categories.length-1);
   const gameCount=app.querySelector('[data-action="home-tab"][data-tab="games"] span');
@@ -1370,6 +1388,8 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
     content.innerHTML = onDemand.module('rejoin').rejoinView(rejoin, { escape });
   } else if (mode === 'captain-pass') {
     content.innerHTML = captainPassView(state, {escape});
+  } else if (mode === 'home') {
+    content.innerHTML = homeQuestion(state, { escape, host: session.host });
   } else if (mode === 'phone-results') {
     content.innerHTML = allResultsView(state);
   } else if (mode === 'help') {
@@ -1382,6 +1402,7 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
     dialogOpener = app.contains(document.activeElement) ? document.activeElement : undefined;
     dialog.showModal();
   }
+  if (mode === 'home') content.querySelector('[data-home-stay]').focus({ preventScroll: true });
   if (mode === 'join') {
     const form = content.querySelector('#join-form');
     showChosenMascot(form);
@@ -1561,6 +1582,15 @@ function startSession(next) {
     <button class="button outline" data-action="leave">Cancel</button>
   </div></section>`;
   connect();
+}
+
+/** The whole party to the game wall, from wherever the room is. The scores of the night carry on. */
+async function backToGames() {
+  const { code } = session, { game, phase } = state;
+  if (phase === 'lobby') await api('/' + code + '/browse', { open: true, game });
+  else if (phase === 'finished') await api('/' + code + '/rematch', { game, sameGame: true, picker: true });
+  else await api('/' + code + '/end-game', { game, confirm: true });
+  await refresh();
 }
 
 function leave() {
@@ -2217,7 +2247,7 @@ function render(s) {
       ${!host && s.playerCount > s.players.length ? `<h2>${s.teams.length ? 'Top 10 players' : 'Top 10'}</h2>` : ''}${fullLeaderboard(s.players, 'Full standings', host && s.teams.length > 0)}${s.review.length ? reviewView(s.review, escape, formatNumber) : ''}<div class="actions">${canControl ? replayButtons(s, icons) : `<button class="button outline" data-action="leave">Back to home ${icons('arrow-right')}</button>`}</div>
       ${canControl ? '' : '<p class="status">Stay here if the captain or host starts a rematch.</p>'}</div>`;
   } else if(isEstimateShow(s.mode) && s.phase==='reveal' && s.estimateReveal){
-    body=`<div class="game-panel so-close-broadcast"><div class="eyebrow">ROUND ${s.index+1}${s.mode==='wayoff'?` · ${s.stillIn} STILL IN`:` OF ${s.total}`} ${host ? '' : questionLevelBadge(s.question.difficulty)}</div><p class="so-close-reveal-prompt">${controllerOnly?'Round results':escape(s.question.prompt)}</p>${s.wayOut?`<div class="way-out" role="status">${s.wayOut.length?`<strong>WAY OFF!</strong> ${s.wayOut.map(row=>`<span class="way-out-player">${avatarView(row,escape)}${escape(row.name)}</span>`).join('')} ${s.wayOut.length===1?'is':'are'} out.${!host&&s.out?' That includes you.':''}`:`<strong>NOBODY IS OUT</strong> ${s.wayLevel?'Every guess was equally far.':'Not enough guesses to cut anyone.'}`}</div>`:''}${host?freeMissTvNote(s.freeMisses?.map(row=>row.name),escape):s.freeMiss?freeMissPhoneNote():''}<div id="so-close-frame" aria-live="polite"></div>${canControl?`<div class="actions so-close-reveal-actions"><button class="button outline" data-action="estimate-reveal-skip">Skip to results</button><button class="button primary" data-action="advance" hidden>${nextQuestionLabel(s)} ${icons('arrow-right')}</button></div>`:''}</div>`;
+    body=`<div class="game-panel so-close-broadcast"><div class="eyebrow">ROUND ${s.index+1}${s.mode==='wayoff'?` · ${s.stillIn} STILL IN`:` OF ${s.total}`} ${host ? '' : questionLevelBadge(s.question.difficulty)}</div><p class="so-close-reveal-prompt">${controllerOnly?'Round results':escape(s.question.prompt)}</p>${host?freeMissTvNote(s.freeMisses?.map(row=>row.name),escape):s.freeMiss?freeMissPhoneNote():''}<div id="so-close-frame" aria-live="polite"></div>${canControl?`<div class="actions so-close-reveal-actions"><button class="button outline" data-action="estimate-reveal-skip">Skip to results</button><button class="button primary" data-action="advance" hidden>${nextQuestionLabel(s)} ${icons('arrow-right')}</button></div>`:''}</div>`;
   } else if (s.phase === 'hearts') {
     const footer = canControl ? `<button class="button primary captain-next" data-action="advance">${nextQuestionLabel(s)} ${icons('arrow-right')}</button>` : '';
     body = host ? heartsShow(s, {escape, footer}) : heartsPhone(s, {footer});
@@ -2393,6 +2423,8 @@ function render(s) {
   const lobbyAction = !enter && s.phase === 'lobby' && app.contains(focused) && focused.matches('button[data-action]') ? focused.dataset.action : undefined;
   // The computer players' add buttons share one action: keep the remote on the same level after a press.
   const lobbyLevel = lobbyAction === 'computer-add' ? focused.dataset.level : undefined;
+  // The remote keeps its place on the TV's top bar when a phone's answer, or the next page, draws the screen again.
+  const barAction = host && app.contains(focused) && focused.matches('.game-top button[data-action]') ? focused.dataset.action : undefined;
   const punchlineFocus = !enter && app.contains(focused) && focused.matches('[data-action="punchline-show"]')
     ? focused.dataset.showAction : undefined;
   const captainSelect = !enter && focused?.matches('#captain-form select') ? focused.value : undefined;
@@ -2418,7 +2450,7 @@ function render(s) {
   loadLiveArt(['lobby', 'waiting'].includes(s.phase) && !onStage(s.mode) ? undefined : s.mode, { controller: !host, ready: () => { refitQuestion(); placeRoomSign(); } });
   // While the lobby carousel is open, every screen wears the browsed game's look.
   const shownMode = s.phase === 'lobby' && s.picker ? s.picker.mode : s.mode;
-  app.innerHTML = `<section class="game ${host ? 'host-screen' : 'player-only'} ${immersive ? 'immersive' : ''} ${onStage(s.mode) && (readyTv || !['lobby', 'waiting'].includes(s.phase)) ? 'stage-set' : ''} ${readyTv ? 'is-ready-tv' : host && s.phase === 'lobby' && !s.picker ? 'is-more-tv' : ''} ${!host && (onStage(s.mode) || ['lobby', 'waiting'].includes(s.phase)) ? 'one-screen' : ''} ${host && tvFocus ? 'tv-focus' : ''} ${enter ? 'phase-enter' : ''}" data-deck-key="${phaseKey}" data-phase="${s.phase}" data-paused="${Boolean(s.pausedAt)}" data-mode="${shownMode}" data-result="${result}" style="${shownMode === 'marble' ? launcherVariables(shownMode) : modeVariables(shownMode)}">${sceneBackdrop(shownMode, enter && (s.phase === 'finished' || result === 'win'))}${host && s.afterDark && s.phase !== 'lobby' && s.mode !== 'tracks' ? '<div class="tv-after-hours-badge" role="note">AFTER HOURS 18+</div>' : ''}<div class="game-top">
+  app.innerHTML = `<section class="game ${host ? 'host-screen' : 'player-only'} ${immersive ? 'immersive' : ''} ${onStage(s.mode) && (readyTv || !['lobby', 'waiting'].includes(s.phase)) ? 'stage-set' : ''} ${readyTv ? 'is-ready-tv' : host && s.phase === 'lobby' && s.picker ? (s.gathering ? 'is-gathering-tv' : 'is-picking-tv') : host && s.phase === 'lobby' && !s.picker ? 'is-more-tv' : ''} ${!host && (onStage(s.mode) || ['lobby', 'waiting'].includes(s.phase)) ? 'one-screen' : ''} ${host && tvFocus ? 'tv-focus' : ''} ${enter ? 'phase-enter' : ''}" data-deck-key="${phaseKey}" data-phase="${s.phase}" data-paused="${Boolean(s.pausedAt)}" data-mode="${shownMode}" data-result="${result}" style="${shownMode === 'marble' ? launcherVariables(shownMode) : modeVariables(shownMode)}">${sceneBackdrop(shownMode, enter && (s.phase === 'finished' || result === 'win'))}${host && s.afterDark && s.phase !== 'lobby' && s.mode !== 'tracks' ? '<div class="tv-after-hours-badge" role="note">AFTER HOURS 18+</div>' : ''}<div class="game-top">
     <div class="screen-identity"><span class="screen-mode-icon" aria-hidden="true">${icons(mode[3])}</span>
       <div><div class="screen-mode-title">${s.phase === 'lobby' && s.picker ? (s.gathering ? 'Join the party' : 'Pick a game') : escape(s.quizTitle || (host && s.mode === 'classic' ? categoryName(s.category) : modeName(s.mode)))}</div>
       <div class="screen-status">${host && s.phase === 'lobby' && !s.picker && showIdentity(s.mode) ? `<span class="show-studio-label">${showIdentity(s.mode).studio}</span>` : ''}<span class="phase-caption">${caption}</span>${s.afterDark && s.phase !== 'lobby' ? '<span class="after-hours-tag">AFTER HOURS 18+</span>' : ''}
@@ -2520,10 +2552,9 @@ function render(s) {
   if (s.mode === 'potato' && s.party?.frozenFor > 0) thawPotato(app, s.party.frozenFor - (Date.now() + offset - s.now));
   if(s.mode==='sketch')paintSketchBoard(s.party);
   if (host) showAnswerPage(app, {measure:true});
-  syncRoomSign(s);
+  syncRoomSign(s); syncLoop();
   // Tumble Tray: the TV's tray (3D, or flat for reduced motion) lives across renders and replays each stored drop.
   if (s.mode === 'edge' || gameViews.module('over-the-edge-view')) syncEdgeStage(app, s, { host, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
-  if (s.phase === 'lobby' && s.picker) bindPickerSwipe(app, direction => stepPicker(direction));
   // Hot Potato: the potato arcs from the old holder's seat to the new one.
   animatePotato(host?app:null, s.code+'/'+s.game, matchMedia('(prefers-reduced-motion: reduce)').matches);
   // Someone who joined part-way through waits for the next lobby: their phone draws no race, and never fetched
@@ -2538,7 +2569,14 @@ function render(s) {
     const houseSession = session;
     gameViews.module('main-event-view')?.mainEventLobby(s, (path, command) => api('/' + houseSession.code + path, command, houseSession.key));
   }
-  if (racing) {
+  if (racing && flatRace()) {
+    // Symbol Dash in two dimensions: nothing of the 3D track is loaded.
+    raceTrackView?.dispose();
+    if (!host) updateRacePowers(app, s);
+    raceTrackView = mountDashLanes(app);
+    raceSnapshotLocal = Date.now();
+    if (!raceAnimationFrame) raceAnimationFrame = requestAnimationFrame(updateQuizRaceVisuals);
+  } else if (racing) {
     raceTrackView?.dispose();
     const svgTrack=mountQuizRaceTrack(app);
     // A tap redraws the phone between two room updates: fill in the power notes now, not with the next one.
@@ -2594,6 +2632,7 @@ function render(s) {
   if (lobbyAction) (lobbyLevel && app.querySelector(`button[data-action="computer-add"][data-level="${CSS.escape(lobbyLevel)}"]:enabled`)
     || app.querySelector(`button[data-action="${CSS.escape(lobbyAction)}"]:enabled`))?.focus({preventScroll:true});
   restoreLiveControls(app, liveControls);
+  if (barAction && document.activeElement === document.body) app.querySelector(`.game-top button[data-action="${CSS.escape(barAction)}"]:enabled`)?.focus({preventScroll:true});
   if (punchlineFocus) {
     const control = app.querySelector(`[data-action="punchline-show"][data-show-action="${CSS.escape(punchlineFocus)}"]:enabled`)
       ?? app.querySelector('[data-action="punchline-show"]:enabled, [data-action="advance"]:enabled');
@@ -2643,7 +2682,7 @@ function updateSoCloseReveal(s=state){
     return;
   }
   const at=Date.now()+offset;
-  const frame=soCloseFrame(s.estimateReveal,at,prefersReducedMotion());
+  const frame=(session?.host?soCloseFrame:soClosePhoneFrame)(s.estimateReveal,at,prefersReducedMotion());
   const key=frame.kind+'/'+frame.shown+'/'+Boolean(frame.static);
   if(target.dataset.frame===key)return;
   target.dataset.frame=key;
@@ -2665,8 +2704,14 @@ function updateSoCloseReveal(s=state){
     // the old repeated guess melody; the actual/winner still get their cues.
     if(session?.host&&soundEnabled&&frame.kind!=='guesses'
       &&(!fresh||(frame.kind==='opening'&&at-s.estimateReveal.starts<300))){
-      playCue(sound,s.mode,'estimate-'+frame.kind);
-      for(const moment of {suspense:['build-up'],actual:['reveal'],winner:s.estimateGuesses?.some(row=>row.won)?['right',...(s.mode==='soclose'?['points']:[])]:[]}[frame.kind]??[])playMoment(s.mode,moment,moment==='points'?1:0);
+      const tell=()=>{
+        playCue(sound,s.mode,'estimate-'+frame.kind);
+        for(const moment of {suspense:['build-up'],actual:['reveal'],winner:s.estimateGuesses?.some(row=>row.won)?['right',...(s.mode==='soclose'?['points']:[])]:[]}[frame.kind]??[])playMoment(s.mode,moment,moment==='points'?1:0);
+      };
+      // The answer is announced as the marker reaches it, not as it sets off.
+      const wait=frame.kind==='actual'&&!frame.static?untilAnswer(s.estimateReveal,at):0;
+      if(wait)setTimeout(()=>{if(lastSoCloseCue===cueKey&&soundEnabled)tell();},wait);
+      else tell();
     }
   }
 }
@@ -3238,12 +3283,12 @@ function quietController() {
 }
 /** The home page's own Sound button, for the screens that have sound. */
 function paintHomeSound() {
-  const button = document.querySelector('.nav-sound');
-  if (!button) return;
-  button.hidden = !window.AudioContext || smallScreen();
-  button.setAttribute('aria-pressed', String(soundEnabled));
-  button.setAttribute('aria-label', soundEnabled ? 'Sound on' : 'Sound off');
-  button.innerHTML = `${icons(soundEnabled ? 'volume-2' : 'volume-x')} <span>${soundEnabled ? 'Sound on' : 'Sound off'}</span>`;
+  for (const button of document.querySelectorAll('.nav-sound')) {
+    button.hidden = !window.AudioContext || smallScreen();
+    button.setAttribute('aria-pressed', String(soundEnabled));
+    button.setAttribute('aria-label', soundEnabled ? 'Sound on' : 'Sound off');
+    button.innerHTML = `${icons(soundEnabled ? 'volume-2' : 'volume-x')} <span>${soundEnabled ? 'Sound on' : 'Sound off'}</span>`;
+  }
 }
 // Every press and every step of the remote is heard on the TV.
 let lastTap = 0, lastPress = 0;
@@ -3314,7 +3359,7 @@ function showGameError(error) {
 }
 
 // The game in front of the shelf on this screen (it can be a step ahead of the room).
-const centredPick = () => app.querySelector('.picker-carousel .carousel-card[aria-current]')?.dataset.mode ?? state?.picker?.mode;
+const centredPick = () => app.querySelector('[data-picker-tv] .picker-tile[aria-current="true"], [data-picker-phone] .picker-tile[aria-current="true"]')?.dataset.mode ?? state?.picker?.mode;
 let lastLocalPick = 0, pickTimer;
 /** Show the room's game, unless this screen has just moved it itself: then look again once that has settled, so a
     pick made elsewhere in the same moment is never lost. */
@@ -3325,10 +3370,18 @@ function followPick() {
   if (session && state?.picker) movePicker(app, state.picker.mode, escape, playlistGroupSize(state));
 }
 
-/** One step along the shelf: move here at once, then tell the room. */
-function stepPicker(direction) {
-  if (!state?.picker) return;
-  const next = stepMode(centredPick(), direction);
+/** One step along the wall: move here at once, then tell the room. */
+function stepPicker(direction, rows = false) {
+  // Along the tiles that can be played, or up and down a row.
+  const wall = app.querySelector('.picker-wall');
+  const games = [...wall.querySelectorAll('.picker-tile')].map(tile => tile.dataset.mode), at = games.indexOf(centredPick());
+  if (at < 0) return showPick(games.at(direction > 0 ? 0 : -1));
+  const next = at + direction * (rows ? Number(wall.dataset.cols) : 1);
+  if (rows ? games[next] : true) showPick(games[wrapIndex(next, games.length)]);
+}
+/** Show one game on this screen and every other. */
+function showPick(next) {
+  if (!state?.picker || next === centredPick()) return;
   lastLocalPick = Date.now();
   movePicker(app, next, escape, playlistGroupSize(state));
   browseTo(next);
@@ -4105,6 +4158,13 @@ document.addEventListener('click', async event => {
     app.querySelector('#mode-heading')?.focus({ preventScroll: true });
     return;
   }
+  if (action === 'tv-browse') {
+    if (session) return;
+    tvBrowsing = true;
+    syncTvHome();
+    app.querySelector('.carousel-card[aria-current="true"]')?.focus({ preventScroll: true });
+    return;
+  }
   if (action === 'filter-modes') {
     document.querySelectorAll('.mode-filters button').forEach(filter =>
       filter.setAttribute('aria-pressed', String(filter === button)));
@@ -4427,16 +4487,18 @@ document.addEventListener('click', async event => {
   if (action === 'install-app') return promptInstall();
   if (action === 'view-retry') return retryGameView();
   if (action === 'view-reload') return location.reload();
-  // A player leaving mid-game is asked first: the Home button sits beside the timer.
+  // Home leads back to the games with everybody still in the room, and asks before anyone leaves (captain-cover-view.js).
   if (action === 'leave') {
-    if (session && !session.host && state && !['lobby', 'finished', 'waiting'].includes(state.phase) && !confirm('Leave this game? You can join again with the room code.')) return;
-    return leave();
+    const way = session && state ? homeWay(state, session) : 'out';
+    if (way === 'out') return leave();
+    if (way === 'games') return backToGames().catch(showGameError);
+    return openDialog('home');
   }
+  if (action === 'leave-now') { dialog.close(); return leave(); }
   if (action === 'party-start' && session && state?.gathering) { button.disabled = true; return api('/' + session.code + '/welcome', { action: 'party', game: state.game }).catch(error => { button.disabled = false; showGameError(error); }); }
   if (action === 'picker-open' && session && state?.phase === 'lobby') {
     return api('/' + session.code + '/browse', { open: true, game: state.game }).catch(error => showGameError(error));
   }
-  if (action === 'picker-step' && session && state?.picker) return stepPicker(Number(button.dataset.direction));
   if (action === 'picker-settings' && session && state?.picker && !isComingSoon(centredPick())) return centredPick() === 'marble'
     ? chooseMarble(button) : openDialog('configure', openingCategory(centredPick()), centredPick());
   // After Hours (18+) for the whole night: the games with grown-up prompts use them; nothing else changes.
@@ -4444,6 +4506,12 @@ document.addEventListener('click', async event => {
     button.disabled = true;
     return api('/' + session.code + '/after-hours', { on: !state.afterHoursNight, game: state.game })
       .catch(showGameError).finally(() => { if (button.isConnected) button.disabled = false; });
+  }
+  // A tile on the TV's wall of games: show it, and choose it.
+  if (action === 'picker-tile' && session && state?.picker) {
+    showPick(button.dataset.mode);
+    app.querySelector('[data-picker-tv] [data-action="picker-play"]:not([disabled])')?.click();
+    return;
   }
   if (action === 'picker-play' && session && state?.picker) {
     if (isComingSoon(centredPick())) return;
@@ -4466,7 +4534,7 @@ document.addEventListener('click', async event => {
       return openDialog('host', button.dataset.category ?? partySettings(button.dataset.mode, previewTheme).category, button.dataset.mode, undefined, { launch: true });
     button.disabled = true;
     // On the phone home the launcher (and its message line) is hidden, so a hosting error shows under the hosting line.
-    const message = document.querySelector('.phone-home-on [data-host-error]') ?? document.querySelector('#home-error');
+    const message = document.querySelector(':is(.phone-home-on, .tv-home-on) [data-host-error]') ?? document.querySelector('#home-error');
     try {
       // Lobby first: everyone joins, then the captain picks the game on the carousel.
       const settings = { mode: 'classic', category: 'mixed', count: 10, seconds: STANDARD_QUESTION_SECONDS, format: 'mixed', theme: previewTheme, scoreInterval: defaultScoreInterval };
@@ -4562,9 +4630,16 @@ document.addEventListener('click', async event => {
       await api('/' + current.code + '/rematch', { game: state.game, sameGame: true });
       await refresh();
     } else if (action === 'choose-game') {
-      // Back to the carousel with the same group; the scores of the night carry on.
-      await api('/' + current.code + '/rematch', { game: state.game, sameGame: true, picker: true });
-      await refresh();
+      await backToGames();
+    } else if (action === 'home-games') {
+      try {
+        await backToGames();
+        if (session === current) dialog.close();
+      } catch (error) {
+        const note = dialog.querySelector('.home-choice .error');
+        if (!note) throw error;
+        note.textContent = error.message;
+      }
     } else if (action === 'remove-seat') {
       if (state.phase !== 'lobby') return;
       await api('/' + current.code + '/remove-seat', { game: state.game, player: button.dataset.player });
@@ -4751,9 +4826,10 @@ matchMedia('(max-width: 760px)').addEventListener('change', () => {
   homeSelected = undefined;
   renderModeCards(homeFilter);
   syncPhoneHome();
+  syncTvHome();
 });
 // The phone layout comes and goes with rotation, resizing and "This screen is our TV": the phone home follows it.
-new MutationObserver(syncPhoneHome).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+new MutationObserver(() => { syncPhoneHome(); syncTvHome(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
 /** Turn the shelf by `delta` games; the page and voice guide follow. */
 function stepCarousel(delta) {
@@ -4797,11 +4873,17 @@ document.addEventListener('keydown', event => {
 // The room’s game carousel turns with a laptop’s arrow keys too, like the shelf on the home screen. A TV remote’s
 // arrows move the highlight instead (tv-remote.js), and the keys stay with a dialog or a text field while one is up.
 document.addEventListener('keydown', event => {
-  if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+  const rows = ['ArrowUp', 'ArrowDown'].includes(event.key) && Boolean(app.querySelector('.picker-wall'));
+  if (!rows && !['ArrowLeft', 'ArrowRight'].includes(event.key) || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
   if (isTvScreen() || !session || !state?.picker || document.querySelector('dialog[open]')) return;
-  if (!app.querySelector('[data-action="picker-step"]') || event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+  if (!app.querySelector('.picker-wall .picker-tile:not([disabled])') || event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
   event.preventDefault();
-  stepPicker(event.key === 'ArrowLeft' ? -1 : 1);
+  stepPicker(['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 1, rows);
+});
+// Moving the remote (or Tab) onto a tile shows that game to the room; OK chooses it.
+document.addEventListener('focusin', event => {
+  const tile = event.target.closest?.('.picker-wall .picker-tile');
+  if (tile && session && state?.picker) showPick(tile.dataset.mode);
 });
 let carouselWheelAt = 0;
 document.addEventListener('wheel', event => {

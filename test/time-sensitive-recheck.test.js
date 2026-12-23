@@ -15,6 +15,8 @@ import {comparisons} from '../more-less-bank.js';
 import {rareFindBank} from '../rare-find-bank.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {inQuestionBand} from '../public/play-controls.js';
+import {retiredReason} from '../question-levels.js';
+import {servedRows} from './served-question-helpers.js';
 
 const {checkedOn, entries, editionDated, stable, corrections} = timeSensitiveRecheck;
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
@@ -57,6 +59,11 @@ test('every registered time-sensitive question is still live with the answer tha
   assert.ok(entries.length >= 50, `${entries.length} registered rows`);
   assert.equal(registered.size, entries.length, 'no duplicate prompts in the register');
   for (const entry of entries) {
+    // Retired on 23 December 2026: out of the draw, so nothing to re-check until it returns.
+    if (entry.bank === 'trivia' && retiredReason(entry.category, entry.format, entry.prompt)) {
+      assert.ok(!live.some(row => row.bank === 'trivia' && row.category === entry.category && row.prompt === entry.prompt), entry.prompt);
+      continue;
+    }
     const matches = live.filter(row => row.bank === entry.bank && row.prompt === entry.prompt);
     assert.equal(matches.length, 1, `${entry.prompt} is served exactly once by ${entry.bank}`);
     const [row] = matches;
@@ -120,6 +127,7 @@ test('World News true/false hard now holds at least ten sourced, dated questions
   const hard = makeQuestions('news', Infinity, new Set(), 'boolean', false, 'standard', 'hard');
   assert.ok(hard.length >= 10, `news/boolean/hard has ${hard.length}`);
   assert.ok(hard.every(row => inQuestionBand(row.difficulty, 'hard')));
+  const whole = makeQuestions('news', Infinity, new Set(), 'boolean', false, 'standard', 'mixed');
   const added = reviewedNewsBooleanDecember1.news;
   assert.deepEqual(Object.keys(reviewedNewsBooleanDecember1), ['news']);
   assert.equal(new Set(added.map(row => row.id)).size, added.length);
@@ -137,14 +145,16 @@ test('World News true/false hard now holds at least ten sourced, dated questions
     assert.equal(row.mayChange, false, row.id);
     assert.equal(new URL(row.source).protocol, 'https:', row.id);
     assert.ok(!existing.includes(questionHistoryId(row.prompt)), `${row.id} duplicates an existing prompt`);
-    const dealt = hard.find(question => question.prompt === row.prompt);
-    assert.ok(dealt, `${row.id} reaches the hard draw`);
+    const [served] = servedRows('news', [row]);
+    if (!served) continue;
+    const dealt = whole.find(question => question.prompt === row.prompt);
+    assert.ok(dealt, `${row.id} reaches the draw`);
     assert.equal(dealt.correct, row.answer ? 0 : 1, row.id);
-    assert.equal(dealt.difficulty, row.difficulty, row.id);
+    assert.equal(dealt.difficulty, served.difficulty, row.id);
     assert.equal(verifiedSourceFor(row.prompt), row.source, row.id);
   }
   // An unseen new question is preferred to ones already played.
-  const target = added[0];
+  const target = servedRows('news', added).find(row => inQuestionBand(row.difficulty, 'hard'));
   const seen = new Set(hard.filter(row => row.prompt !== target.prompt).map(row => questionHistoryId(row.prompt)));
   assert.equal(makeQuestions('news', 1, seen, 'boolean', false, 'standard', 'hard')[0].prompt, target.prompt);
 });

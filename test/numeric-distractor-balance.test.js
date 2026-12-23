@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {boardQuestion, choiceRowsForAudit, makeQuestions, specialistLevelQuestion} from '../questions.js';
-import {gridQuestionCatalogue, makeGridBoard} from '../grid-gambit-bank.js';
-import {numericDistractorRevisions, reviewedDistractors} from '../numeric-distractors-2026-11-30.js';
+import {authoredRowsForAudit, boardQuestion, choiceRowsForAudit, makeQuestions, specialistLevelQuestion} from '../questions.js';
+import {gridOnlyRows, gridQuestionCatalogue, makeGridBoard} from '../grid-gambit-bank.js';
+import {numericDistractorRevisions, numericDistractorRevisionsDecember23, reviewedDistractors} from '../numeric-distractors-2026-11-30.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {triviaFactId} from '../related-trivia-facts.js';
 
@@ -34,6 +34,10 @@ const fixedRankWins = (questions, k) =>
   questions.filter(({options, correct}) => options.indexOf(byValue(options)[k]) === correct).length;
 
 const audit = choiceRowsForAudit();
+// Every choice row as its pack wrote it, including the ones retired from the draw
+// on 23 December 2026: a retired row keeps its reviewed choices for its return.
+const authoredChoices = authoredRowsForAudit().filter(({format}) => format === 'choice');
+const allRevisions = [...numericDistractorRevisions, ...numericDistractorRevisionsDecember23];
 const authoredNumeric = audit.filter(({row}) => numeric(row.slice(1)));
 
 // Put one authored variant first in the selector's Fisher-Yates shuffle. This
@@ -66,10 +70,10 @@ function serve({from, category, edition, level, row}) {
     return firstInShuffle(pool.length, pool.findIndex(item => item.row[0] === prompt), () =>
       makeQuestions(category, 1, new Set(pool.filter(otherFact).map(item => item.row[0])), 'choice', true, edition)[0]);
   }
-  const others = audit.filter(item => item.category === category && item.level === 6 && otherFact(item));
+  const others = audit.filter(item => item.category === category && item.level === level && otherFact(item));
   // Board's authored expert row is its first candidate; keep that order when
   // choosing between any eligible expert wording and a reviewed counterpart.
-  return firstInShuffle(0, 0, () => boardQuestion(category, 'choice', 6, new Set(others.map(item => item.row[0]))));
+  return firstInShuffle(0, 0, () => boardQuestion(category, 'choice', level, new Set(others.map(item => item.row[0]))));
 }
 const served = authoredNumeric.map(item => ({item, question: serve(item)}));
 
@@ -158,18 +162,18 @@ test('the numeric choices no longer give the answer away by even spacing, parity
 
 test('each reviewed revision still matches its authored row and keeps one correct answer with three distinct, wrong, same-unit choices', () => {
   assert.equal(numericDistractorRevisions.length, 141);
+  assert.equal(new Set(allRevisions.map(({prompt, answer}) => prompt + '\0' + answer)).size, allRevisions.length);
   const authored = [
-    ...audit.map(({row}) => row),
-    ...gridQuestionCatalogue.map(row => [row.prompt, row.answer, ...(row.distractors)]),
+    ...authoredChoices.map(({row}) => row),
+    ...gridOnlyRows.map(row => [row.prompt, row.answer, ...(row.distractors)]),
   ];
-  for (const {prompt, answer, previous, revised} of numericDistractorRevisions) {
+  for (const {prompt, answer, previous, revised} of allRevisions) {
     // The revision is not orphaned: some authored row still carries exactly the reviewed previous choices.
-    const source = audit.map(({row}) => row).filter(row => row[0] === prompt && row[1] === answer);
+    const source = authored.filter(row => row[0] === prompt && row[1] === answer);
     const gridRow = gridQuestionCatalogue.find(row => row.prompt === prompt && row.answer === answer);
-    assert.ok(source.length || gridRow, `no authored row for ${prompt}`);
+    assert.ok(source.length, `no authored row for ${prompt}`);
     for (const row of source) assert.deepEqual([...row.slice(2)].sort(), [...previous].sort(), `source row changed: ${prompt}`);
     if (gridRow) assert.deepEqual([...gridRow.distractors].sort(), [...revised].sort(), `Grid Gambit serves ${prompt}`);
-    assert.ok(authored.some(row => row[0] === prompt));
 
     const options = [answer, ...revised];
     assert.equal(new Set(options).size, 4, prompt);
@@ -182,24 +186,25 @@ test('each reviewed revision still matches its authored row and keeps one correc
   }
 });
 
-test('numeric revisions preserve every identity apart from the exact reviewed violin-history migration', () => {
+test('numeric revisions preserve the identity of every authored row and Grid Gambit tile', () => {
   const revised = new Set(numericDistractorRevisions.map(({prompt, answer}) => prompt + '\0' + answer));
-  const identity = [
-    ...served.filter(({question}) => revised.has(question.prompt + '\0' + question.options[question.correct]))
-      .map(({item, question}) => ['shared', item.from, item.category, question.difficulty, question.prompt,
-        question.options[question.correct], questionHistoryId(question.prompt)]),
-    ...gridQuestionCatalogue.filter(row => revised.has(row.prompt + '\0' + row.answer))
-      .map(row => ['grid', row.category, row.difficulty, row.prompt, row.answer, row.historyId, row.id ?? null]),
-  ].map(entry => JSON.stringify(entry)).sort();
-  assert.equal(identity.length, 204, 'revised rows as served: shared-bank occurrences plus Grid Gambit tiles');
-  // Compared all 204 identities with main 39e2bed. The only later change is
-  // Grid Gambit's violin row adopting its reviewed related-fact history ID.
-  // Preserve the original golden, permitting only this exact tuple migration.
-  const before = ['grid', 'music', 1, 'How many strings does a violin have?', 'Four', 'q1-c44731de', null];
-  const after = ['grid', 'music', 1, 'How many strings does a violin have?', 'Four', 'q1-6d0b3b05', null];
-  const afterKey = JSON.stringify(after);
-  assert.equal(identity.filter(entry => entry === afterKey).length, 1, 'the reviewed history migration must occur exactly once');
-  const originalIdentity = identity.map(entry => entry === afterKey ? JSON.stringify(before) : entry).sort();
-  assert.equal(createHash('sha256').update(JSON.stringify(originalIdentity)).digest('hex'),
-    '601ed7d8fe281ee7ff378dd94c41840387762c08696be9c71d09b0c5ba88dc77');
+  const digest = entries => createHash('sha256').update(JSON.stringify(entries.map(entry => JSON.stringify(entry)).sort())).digest('hex');
+  // Topic, authored level, wording, answer and history id of the revised rows.
+  // Both digests were worked out from main at 4bfe141, before the level scale of
+  // 23 December 2026 moved and retired rows, so they still prove that a revision
+  // changes wrong answers and nothing else.
+  const shared = authoredChoices.filter(({row}) => revised.has(row[0] + '\0' + row[1]))
+    .map(({scope, category, authoredLevel, row}) => ['shared', scope, category, authoredLevel, row[0], row[1], questionHistoryId(row[0])]);
+  assert.equal(shared.length, 139);
+  assert.equal(digest(shared), 'bdac454c3e09a708d2283d125836d8f102617e6db521c8a3bd64f263d61f88c1');
+  // 47 of the 65 revised tiles are still dealt. Levels are left out here because
+  // the scale moved many of them.
+  const grid = gridQuestionCatalogue.filter(row => revised.has(row.prompt + '\0' + row.answer))
+    .map(row => [row.category, row.prompt, row.answer, row.historyId, row.id ?? null]);
+  assert.equal(grid.length, 47);
+  assert.equal(digest(grid), '6397ddbed0f0e338ad28b8370c211356e787c00b5f920bbbac6484494b7d5452');
+  for (const {item, question} of served) {
+    assert.equal(question.difficulty, item.level, question.prompt);
+    assert.equal(questionHistoryId(question.prompt), questionHistoryId(item.row[0]));
+  }
 });

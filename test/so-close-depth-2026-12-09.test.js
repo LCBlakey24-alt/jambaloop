@@ -16,7 +16,7 @@ test('So Close keeps its Easy depth: ten per topic everywhere, more where the pa
     for (const band of ['easy', 'medium', 'hard']) assert.ok(pool(category, band).length >= 10, `${category} ${band}`);
   }
   assert.ok(pool('space', 'easy').length >= 15);
-  assert.ok(pool('animals', 'easy').length >= 13);
+  assert.ok(pool('animals', 'easy').length >= 12);
   assert.ok(pool('geography', 'easy').length >= 14);
   assert.ok(pool('mixed', 'easy').length >= 184);
 });

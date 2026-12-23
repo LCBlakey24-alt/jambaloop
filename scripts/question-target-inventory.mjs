@@ -8,6 +8,7 @@ import { formatRowsForAudit, choiceRowsForAudit, questionLevelAudit } from '../q
 import { triviaFactId } from '../related-trivia-facts.js';
 import { gridQuestionCatalogue } from '../grid-gambit-bank.js';
 import { boardExpert } from '../board-questions.js';
+import { currentLevel, retiredReason } from '../question-levels.js';
 import { pathToFileURL } from 'node:url';
 
 export const QUESTION_TARGET = 300;
@@ -38,12 +39,12 @@ function makeTopicRows() {
     for (const [format, row] of Object.entries(formats)) {
       const factId = triviaFactId(row[0]);
       const key = `${category}:${factId}`;
-      if (known.has(key)) continue;
+      if (known.has(key) || retiredReason(category, format, row[0])) continue;
       known.add(key);
       rows.push({
         category,
         format,
-        level: 6,
+        level: currentLevel(category, format, row[0], 6),
         prompt: row[0],
         factId,
         source: 'board-expert',

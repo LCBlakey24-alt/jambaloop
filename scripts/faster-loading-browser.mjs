@@ -1,11 +1,12 @@
 // Faster loading, 6 December 2026 (docs/FASTER_LOADING_2026-12-06.md), in a real browser:
 // - a returning phone and TV open the home screen asking the server only for the page itself;
 // - no file is fetched under two addresses (versioned and plain), and nothing fails or throws;
-// - the TV home downloads only the faces of the shelf cards in reach, and the next face arrives as the shelf turns;
+// - the TV home downloads only the faces it shows, its shelf those of the cards in reach, and the next face arrives as the shelf turns;
 // - a voice line is fetched at its versioned address and, played again in a new visit, comes from the cache.
 // Run: SITE=http://127.0.0.1:32034 CHROME_BIN=... node scripts/faster-loading-browser.mjs
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import { showShelf } from './settings-helpers.mjs';
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const browser = await chromium.launch({headless:true, executablePath:process.env.CHROME_BIN || '/usr/bin/google-chrome', args:['--no-sandbox','--disable-dev-shm-usage']});
 const fireAgent = 'Mozilla/5.0 (Linux; Android 9; AFTKA Build/PS7633) AppleWebKit/537.36 (KHTML, like Gecko) Silk/120.4.1 Chrome/120.0.6099.230 Safari/537.36';
@@ -33,7 +34,7 @@ async function open(context, ready) {
 const split = seen => Object.entries(Object.groupBy(seen, r => r.path)).filter(([, list]) => new Set(list.map(r => r.url)).size > 1).map(([path]) => path);
 
 try {
-  for (const [name, options, ready] of [['phone', phoneContext, '.phone-home #home-room-code'], ['tv', tvContext, '.carousel-card']]) {
+  for (const [name, options, ready] of [['phone', phoneContext, '.phone-home #home-room-code'], ['tv', tvContext, '.tv-home-go']]) {
     const context = await browser.newContext({...options, reducedMotion:'reduce'});
     const first = await open(context, ready);
     assert.deepEqual(first.errors, [], name + ': nothing fails on a first visit');
@@ -70,6 +71,7 @@ try {
       // Turning the shelf brings the next card within reach, and its face arrives while it is still at the back.
       const faces = [];
       again.on('request', request => { if (request.resourceType() === 'font') faces.push(new URL(request.url()).pathname); });
+      await showShelf(again);
       const before = await again.evaluate(() => [...document.querySelectorAll('.carousel-card:not([aria-hidden="true"])')].map(card => card.dataset.mode));
       // The remote's first press highlights the centre game; the second turns the shelf.
       await again.keyboard.press('ArrowRight');

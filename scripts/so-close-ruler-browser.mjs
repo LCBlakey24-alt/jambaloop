@@ -117,7 +117,7 @@ try{
   await advance();
   await tv.page.locator('[data-estimate-ruler]').waitFor();
   const early=await snap();
-  assert.equal(early.estimateReveal.version,2);
+  assert.equal(early.estimateReveal.version,3);
   assert.equal(early.estimateReveal.stage,'guesses');
   assert.equal(early.question.correct,undefined);
   assert.equal(early.question.min,undefined);
@@ -136,6 +136,9 @@ try{
     window.originalNeedle=document.querySelector('[data-ruler-needle]');
   });
   await tv.page.waitForFunction(()=>Number(document.querySelector('[data-estimate-ruler]')?.dataset.rulerLabelCount)>=5);
+  // Each tag names its player, and only the players shown so far have one.
+  const tags=await tv.page.locator('[data-ruler-labels]').evaluate(element=>[...element.children].map(tag=>({name:tag.querySelector('b').textContent,face:Boolean(tag.querySelector('.player-avatar'))})));
+  assert.ok(tags.length<12&&tags.every(tag=>tag.face&&players.some(player=>player.name===tag.name)),'Every tag carries a mascot and a name: '+JSON.stringify(tags));
   assert.equal(await tv.page.locator('[data-actual-value]').count(),0);
   assert.equal(await tv.page.locator('.so-close-round-winner').count(),0);
   assert.equal(await tv.page.evaluate(()=>rulerObservations.clicks.length),0,'A TV with Sound off clicks silently');
@@ -158,7 +161,8 @@ try{
   await tv.page.locator('[data-estimate-ruler]').waitFor();
   assert.ok(Number(await tv.page.locator('[data-estimate-ruler]').getAttribute('data-ruler-label-count'))>=Number(shownBefore),'Reload seeks the current individual reveal');
   assert.equal(await tv.page.evaluate(()=>rulerObservations.clicks.length),0,'Reconnect emits no missed clicks');
-  await tv.page.waitForFunction(()=>document.querySelectorAll('[data-ruler-labels] [data-ruler-id]').length===12);
+  // All twelve tags, with the last one off the needle and settled in its own place.
+  await tv.page.waitForFunction(()=>document.querySelectorAll('[data-ruler-labels] [data-ruler-id]').length===12&&!document.querySelector('.ruler-label[data-ruler-active]:not([data-landed])'));
   const markers=await tv.page.locator('[data-ruler-markers]').evaluate(element=>[...element.children].map(marker=>({
     value:Number(marker.dataset.rulerValue),position:Number.parseFloat(marker.style.getPropertyValue('--position')),
   })));
@@ -170,8 +174,21 @@ try{
   })));
   assert.equal(new Set(labels.map(label=>label.lane+'/'+label.position)).size,12,'Equal guesses have separate linked labels');
   assert.equal(labels.filter(label=>/\b100\b/.test(label.text)).length,2);
+  // The answer: the needle travels first, and no phone shows the number until it has landed on the TV.
+  await tv.page.locator('#so-close-frame[data-frame^="actual/"]').waitFor({timeout:20000});
+  const travelling=await tv.page.locator('[data-estimate-ruler]').evaluate(element=>({answered:'answered'in element.dataset,segment:element.querySelector('[data-ruler-needle]').dataset.needleSegment}));
+  assert.deepEqual(travelling,{answered:false,segment:'actual'},'The needle sets off before the answer is pinned');
+  assert.equal(await phone.page.locator('.so-close-answer').count(),0,'The phone waits for the needle');
+  await tv.page.locator('[data-estimate-ruler][data-answered]').waitFor({timeout:6000});
+  await phone.page.locator('.so-close-answer').waitFor({timeout:4000});
+  assert.equal(await phone.page.locator('.so-close-round-winner').count(),0,'The answer has its own moment before the result');
+  await tv.page.screenshot({path:'browser-screenshots/so-close-ruler-answer-1280x720.png'});
   await tv.page.locator('.so-close-round-winner').waitFor({timeout:15000});
   assert.equal((await snap()).estimateReveal.stage,'results');
+  // Two players chose 100, so a question close to that has two winners.
+  const winners=(await snap()).estimateGuesses.filter(row=>row.won).map(row=>row.id);
+  assert.deepEqual(await tv.page.locator('.ruler-label.nearest').evaluateAll(tags=>tags.map(tag=>tag.dataset.rulerId).sort()),winners.sort(),'Whoever won stands out on the ruler');
+  assert.equal(await tv.page.locator('.so-close-faces .player-avatar').count(),winners.length);
   assert.equal(await tv.page.locator('.so-close-guesses li').count(),12);
   await assertFit(tv.page,'12-player final','[data-action="advance"]:not([hidden])');
   const tickFit=await tv.page.locator('[data-ruler-numbers]').evaluate(element=>[...element.children].every(tick=>{
@@ -234,28 +251,30 @@ try{
   await tv.page.setViewportSize({width:1280,height:720});
   await tv.page.emulateMedia({reducedMotion:'reduce'});
   await advance();
-  await tv.page.locator('.so-close-static-guesses').waitFor();
-  const staticLayout=await tv.page.locator('.so-close-static-guesses').evaluate(element=>{
+  await tv.page.locator(".so-close-static-guesses").waitFor({state:"attached"});
+  // Up to twelve players each have a tag on the ruler; the written list is there for a screen reader.
+  const staticLayout=await tv.page.evaluate(()=>{
     const geometry=node=>{
       const box=node.getBoundingClientRect();
       const range=document.createRange();range.selectNodeContents(node);
       const text=range.getBoundingClientRect();
-      return {height:box.height,top:box.top,bottom:box.bottom,
-        clientHeight:node.clientHeight,scrollHeight:node.scrollHeight,
-        textTop:text.top,textBottom:text.bottom,text:node.textContent,
-        lineHeight:parseFloat(getComputedStyle(node).lineHeight)};
+      return {top:box.top,bottom:box.bottom,left:box.left,right:box.right,clientHeight:node.clientHeight,scrollHeight:node.scrollHeight,
+        textTop:text.top,textBottom:text.bottom,size:parseFloat(getComputedStyle(node).fontSize)};
     };
-    return {height:innerHeight,prompt:geometry(document.querySelector('.so-close-reveal-prompt')),guesses:geometry(element),headTop:document.querySelector('.so-close-reveal-head').getBoundingClientRect().top};
+    return {width:innerWidth,height:innerHeight,prompt:geometry(document.querySelector('.so-close-reveal-prompt')),
+      tags:[...document.querySelectorAll('.ruler-label')].map(tag=>({...geometry(tag),name:tag.querySelector('b').textContent,guess:Number(tag.querySelector('strong').textContent.replaceAll(',',''))})),
+      headTop:document.querySelector('.so-close-reveal-head').getBoundingClientRect().top};
   });
-  for(const [label,box] of [['long question',staticLayout.prompt],['static guesses',staticLayout.guesses]]){
+  for(const [label,box] of [['long question',staticLayout.prompt],...staticLayout.tags.map(tag=>[tag.name+' tag',tag])]){
     assert.ok(box.clientHeight>0&&box.scrollHeight<=box.clientHeight+1,label+' is fully readable: '+JSON.stringify(box));
     assert.ok(box.textTop>=box.top-2&&box.textBottom<=box.bottom+2,label+' text fits its own box: '+JSON.stringify(box));
-    assert.ok(box.top>=0&&box.bottom<=staticLayout.height,label+' stays on screen: '+JSON.stringify(box));
+    assert.ok(box.top>=0&&box.bottom<=staticLayout.height&&box.left>=0&&box.right<=staticLayout.width,label+' stays on screen: '+JSON.stringify(box));
+    assert.ok(box.size>=16,label+' is large enough for a TV');
   }
   assert.ok(staticLayout.prompt.textBottom<=staticLayout.headTop+1,'The full question does not overlap the reveal heading');
-  assert.ok(staticLayout.guesses.height>=staticLayout.guesses.lineHeight-1,'Static guesses retain at least one readable line');
+  assert.deepEqual(staticLayout.tags.map(tag=>[tag.guess,tag.name]),nearby.map((guess,i)=>[guess,players[i].name]),'Every locked guess remains readable');
   const labels=await tv.page.locator('.so-close-static-guesses li').evaluateAll(items=>items.map(item=>[Number(item.querySelector('b').textContent.replaceAll(',','')),item.querySelector('span').textContent]));
-  assert.deepEqual(labels,nearby.map((guess,i)=>[guess,players[i].name]),'Every locked guess remains readable');
+  assert.deepEqual(labels,nearby.map((guess,i)=>[guess,players[i].name]),'A screen reader is given every locked guess');
   await tv.page.screenshot({path:'browser-screenshots/so-close-ruler-static-guesses-1280x720.png'});
   const before=await tv.page.locator('[data-estimate-ruler]').evaluate(element=>({min:Number(element.dataset.rulerMin),max:Number(element.dataset.rulerMax)}));
   assert.ok(before.min>actual,'Hidden actual cannot determine the guess-only scale');

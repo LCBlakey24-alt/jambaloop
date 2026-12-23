@@ -121,12 +121,6 @@
 .picker-hint { margin:0; color:var(--id-muted,#ccc); }
 .lobby-switcher .lobby-browse { grid-column:1 / -1; }
 
-/* Phones: the same shelf over the captain's controls. */
-.picker-phone { display:grid; gap:10px; overflow:hidden; }
-.picker-controls { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:8px; align-items:center; }
-.picker-controls .button { min-height:52px; }
-.picker-controls [data-action="picker-step"] { min-width:56px; font-size:24px; }
-.picker-now { grid-column:1 / -1; margin:0; text-align:center; }
 
 /* Double Act captions: who is speaking and exactly what they say. */
 .duo-caption { position:fixed; left:50%; bottom:clamp(16px,4dvh,48px); translate:-50% 0; z-index:2147483000; width:min(900px,calc(100% - 32px));
@@ -238,14 +232,6 @@
 .picker-welcome p { margin:0; font-weight:700; }
 .picker-welcome .actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0; }
 .picker-welcome .button { min-height:52px; }
-/* Phones: the same 3D shelf as the TV, sized for a thumb. */
-.picker-carousel.is-phone { --card:min(60vw,270px); padding:10px 0 6px; overflow:visible; }
-.picker-phone { overflow:hidden; }
-.picker-phone .carousel-track { touch-action:pan-y; cursor:grab; }
-.picker-phone-info { margin:0; text-align:center; }
-.picker-phone .picker-name { display:block; font:var(--id-weight) clamp(26px,8vw,40px)/1.05 var(--id-display),var(--head),sans-serif; text-transform:var(--id-case); color:var(--id-ink); }
-.picker-phone-info small { display:block; margin-top:3px; font-size:.875rem; color:var(--id-muted,#d4d9dd); }
-.picker-controls .picker-settings { grid-column:1 / -1; }
 .picker-room-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .duo-caption[data-host="baz"] b { background:#ff5a4d; color:#fff; }
 .duo-caption[data-host="clive"] b { background:#ffe14d; }
@@ -653,9 +639,6 @@ body.playing .host-screen[data-phase="lobby"] .roster-panel ul.players.face-wall
 
 /* Catch Up's round result: the team tiles stay full pictures (an older rule shrank the avatars there). */
 .host-screen .catch-versus ul.catch-crew.face-wall > li > .player-avatar { width:100%; height:100%; }
-/* TV results: Replay and Choose another game sit on one row. Change settings stays on phones and in the
-   carousel's Game settings, because a third button wrapped over the question review and the team scores. */
-body.playing .host-screen[data-phase="finished"] .results .actions [data-action="again"] { display:none; }
 
 /* The answer wall: while the room is writing or voting, everyone's picture, lit as they send theirs in. */
 .answer-wall { display:grid; gap:clamp(.4rem,1.4vh,1rem); justify-items:center; width:100%; margin-block:clamp(.4rem,1.6vh,1.2rem); }
@@ -701,10 +684,6 @@ body.playing .host-screen[data-phase="finished"] .results .actions [data-action=
 .picker-night-on { margin:8px 0 0; padding:.3em .7em; border-radius:8px; background:#7a1626; color:#ffe1e4; font-weight:800; letter-spacing:.04em; text-align:center; }
 .picker-night-note { display:block; width:fit-content; max-width:100%; margin-top:6px; padding:.15em .55em; border-radius:6px; font-weight:700; background:rgba(16,18,38,.82); color:#fff; }
 .picker-night-note.is-adult { background:#7a1626; color:#ffe1e4; }
-.picker-phone .picker-night-note { margin-inline:auto; }
-.picker-phone .picker-night-note { margin-top:2px; }
-/* Above the phone-wide button size (mobile-deck.css uses an id in its selector). */
-html.mobile-deck #app .picker-phone .picker-night { min-height:48px; padding-block:6px; }
 #app .picker-night-note { color:#fff; }
 #app .picker-night-note.is-adult { color:#ffe1e4; }
 /* The Night Broker's guide lockers: teal steel with brass plates, one kept, opened ones dark. */
@@ -713,27 +692,6 @@ html.mobile-deck #app .picker-phone .picker-night { min-height:48px; padding-blo
 .guide-offer-lockers i { display:flex; align-items:center; justify-content:center; aspect-ratio:1/1.1; border-radius:4px; font:900 clamp(10px,1.6dvh,18px)/1 var(--head,inherit); font-style:normal; color:#2a1c05; background:linear-gradient(160deg,#8fbab6,#5e8f8d 55%,#477472); box-shadow:inset 0 2px #d8efec; }
 .guide-offer-lockers i.is-kept { background:linear-gradient(160deg,#f2d38f,#c79236); outline:2px solid #e8b04a; }
 .guide-offer-lockers i.is-open { background:#0b1d20; color:#6f8f8c; box-shadow:inset 0 3px 6px #000a; }
-
-/* Phone held sideways (16 December 2026, phone look audit): the shelf took the whole height and the captain's
-   Previous, Next and Choose this game sat under the cards, out of reach (the shared-picker check in
-   scripts/marble-room-browser.mjs timed out at 844x390). Sideways, the shelf stands on the left at a height
-   that fits, and the game's name and the captain's controls sit beside it on the right. */
-@media (orientation:landscape) and (max-height:500px) {
-  .mobile-deck .game.player-only:has([data-picker-phone]) > .picker-phone {
-    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-auto-rows:min-content; align-content:center;
-    column-gap:16px; row-gap:6px; padding:6px 12px;
-  }
-  .mobile-deck .picker-phone > * { grid-column:2; min-width:0; margin:0; }
-  .mobile-deck .picker-phone > .picker-carousel.is-phone {
-    grid-column:1; grid-row:1 / span 8; align-self:center; --card:min(58dvh,210px); padding:4px 0;
-    overflow:hidden; clip-path:inset(0 round var(--id-radius,12px));
-  }
-  .mobile-deck .picker-phone .picker-name { font-size:clamp(22px,4.4vw,30px); }
-  .mobile-deck .picker-phone .picker-hint { font-size:13px; }
-  .mobile-deck .picker-phone .picker-controls .button { min-height:44px; }
-  .mobile-deck .picker-phone .picker-controls .picker-settings { min-height:44px; }
-  .mobile-deck .picker-phone .picker-night { min-height:44px; }
-}
 
 /* Illustrated guide steps. Keep the lower caption band clear and leave
    the arrow and meter at a meaningful position with motion switched off. */
@@ -859,37 +817,10 @@ html.mobile-deck #app .picker-phone .picker-night { min-height:48px; padding-blo
   .gather-phone .actions { width:100%; }
 }
 
-/* A flex item can shrink below a fixed-height carousel. Bound the card itself
-   and keep its perspective and glow behind the selected game's label. */
-.mobile-deck .picker-phone .picker-carousel.is-phone { isolation:isolate; flex:none; }
-.mobile-deck .picker-phone .picker-phone-info { position:relative; z-index:1; }
-@media (orientation:portrait) and (max-height:720px) {
-  .mobile-deck .game.player-only:has([data-picker-phone]) > .picker-phone {
-    gap:5px; padding:9px; justify-content:safe center; overflow-y:auto;
-  }
-  .mobile-deck .picker-phone .picker-carousel.is-phone { --card:min(52vw, max(98px,calc(100dvh - 430px))); padding:6px 0; }
-  .mobile-deck .picker-phone .picker-name { font-size:clamp(20px,6vw,26px); }
-  .mobile-deck .picker-phone .picker-controls { gap:5px; }
-  .mobile-deck .picker-phone .picker-controls .button { padding:4px; min-height:46px; }
-  .mobile-deck .picker-phone .picker-controls [data-action="picker-step"] { min-width:46px; }
-  .mobile-deck .picker-phone .picker-night { margin-top:2px; padding-inline:6px; font-size:.9rem; }
-}
 @media (orientation:portrait) and (min-height:700px) {
   .game.player-only .gather-phone { margin-block:clamp(10px,6dvh,66px); }
   .gather-phone .gather-ticket { margin-block:4dvh 2dvh; padding-bottom:4dvh; }
 }
-@media (orientation:landscape) and (max-height:355px) {
-  .mobile-deck .picker-phone[data-driver] > .eyebrow { display:none; }
-  .mobile-deck .picker-phone[data-driver] > .picker-hint { grid-column:1; grid-row:1; align-self:start; text-align:center; }
-  .mobile-deck .picker-phone[data-driver] > .picker-carousel.is-phone { grid-row:2 / span 6; --card:min(48dvh,180px); }
-  .mobile-deck .picker-phone .picker-hint { line-height:1.1; }
-  .mobile-deck .picker-phone .picker-controls { gap:4px; }
-  .mobile-deck .picker-phone .picker-controls .button { padding:3px; }
-  .mobile-deck .picker-phone .picker-controls [data-action="picker-step"] { min-width:44px; }
-  .mobile-deck .picker-phone .picker-night { padding-inline:4px; font-size:.86rem; margin-top:0; }
-  .mobile-deck .picker-phone .picker-name { font-size:20px; }
-}
-
 /* Games without a recorded guide use three static rules, never a silent animation. */
 .guide-show.guide-quick-rules { animation:none; }
 .guide-quick-rules .guide-head > span:nth-child(2) { min-width:0; overflow-wrap:anywhere; }

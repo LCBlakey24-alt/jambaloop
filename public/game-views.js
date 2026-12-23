@@ -12,6 +12,7 @@ import { isComingSoon, categories, categoryName, modes, partyModes, minimumPlaye
 import {requiredPlayers, teamPlayModes} from './team-play.js';
 import { practicePlan } from './learning.js';
 import { findSymbolSteps, launcherSteps } from './home-launcher.js';
+import { loopFace, loopLines, loopSays } from './loop.js';
 import { asksFacts, factsCheckedLabel } from './content-date.js';
 import {contentUpdatedLabel} from './content-updates.js';
 import {moreLessDifficultyLabel} from './more-less-settings.js';
@@ -219,7 +220,7 @@ function readyLine(state, escape, readyText) {
  */
 function phoneLobby(state, { page, escape, icons, game, start, steps, contentNotes, twistRules, customContinuation, minimum, canControl, inCup, peopleHere, readyText, modeName }) {
   const done = '<button type="button" class="button primary hand-done" data-action="lobby-page">Done</button>';
-  if (page === 'how' && steps.length) return `<section class="game-panel hand-lobby" data-page="how"><h2>How to play</h2>
+  if (page === 'how' && steps.length) return `<section class="game-panel hand-lobby" data-page="how"><h2>${loopFace()} How to play</h2>
     <ol class="hand-steps">${steps.map(step => `<li>${escape(step)}</li>`).join('')}</ol>
     ${contentNotes ? `<p class="phone-content-notes">${contentNotes}</p>` : ''}
     ${done}</section>`;
@@ -227,7 +228,7 @@ function phoneLobby(state, { page, escape, icons, game, start, steps, contentNot
     ${inCup ? '' : computerPlayersView(state, { escape, modeName })}${awaySeatsView(state, { escape })}
     ${state.captainChoices?.length ? `<p class="hand-pass">You are the captain. ${captainPassButton(state)}</p>` : ''}${done}</section>`;
   const tool = (icon, label, action) => `<button type="button" class="button outline hand-tool" ${action}>${icons(icon)}<span>${label}</span></button>`;
-  const tools = [steps.length ? tool('circle-help', 'How to play', 'data-action="lobby-page" data-page="how"') : '',
+  const tools = [steps.length ? tool('circle-help', 'How to play', 'data-action="lobby-page" data-page="how"').replace('</button>', loopFace() + '</button>') : '',
     canControl && !inCup ? tool('settings', 'Settings', 'data-action="configure"') + tool('layout-grid', 'Change game', 'data-action="picker-open"') : '',
     canControl ? tool('users', 'Players', 'data-action="lobby-page" data-page="players"') : ''].join('');
   const short = state.connected < minimum, all = !state.notReadyCount && peopleHere > 1;
@@ -282,11 +283,11 @@ function readyTv(state, { escape, icons, game, start, steps, minimum, inCup, peo
       : '<button type="button" class="button outline" data-action="computer-add" data-level="medium">Add a computer player</button>' : '';
   return `<section class="ready-tv" data-page="ready" data-players="${state.players.length > 14 ? 'many' : state.players.length > 6 ? 'some' : 'few'}">
     <header>${inCup ? `<p class="ready-cup">${escape(state.cup.name)} · Game ${state.cup.current + 1} of ${state.cup.slots.length}</p>` : ''}${endedEarlyView(state, { escape, modeName: id => modes.find(([key]) => key === id)?.[1] })}
-      <h1>${game}</h1><p class="ready-how">${escape(howLine(state, steps))}</p>
-      <p class="ready-settings"><span class="lobby-settings-line">${escape(chosen)}</span>${state.afterDark ? '<span class="lobby-after-dark">After Hours · adults only (18+)</span>' : ''}</p></header>
+      <h1>${game}</h1>${state.afterDark ? '<p class="ready-settings"><span class="lobby-after-dark">After Hours · adults only (18+)</span></p>' : ''}
+      ${loopSays(loopLines(state, howLine(state, steps)), { escape, className: 'ready-how' })}</header>
     <div class="ready-join"><img class="qr" src="${state.qr}" alt="QR code to join room ${state.code}"><p>Join on your phone</p><strong class="room-code">${state.code}</strong><small>${address}</small></div>
     <div class="ready-room">${room}<p class="ready-line" role="status"${all ? ' data-all-ready' : ''}>${line}</p>${settingUpNote(state, 'tv', escape)}</div>
-    <div class="ready-bar"><button type="button" class="button outline" data-action="lobby-page" data-page="more">More</button><span></span>${extra}${inCup ? ''
+    <div class="ready-bar"><button type="button" class="button outline" data-action="lobby-page" data-page="more">More</button><span class="lobby-settings-line">${escape(chosen)}</span>${extra}${inCup ? ''
       : `<button type="button" class="button outline" data-action="picker-open">Change game</button><button type="button" class="button outline change-settings" data-action="configure">Settings</button>`}${start}</div></section>`;
 }
 

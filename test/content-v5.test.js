@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as v5 from '../creative-expansion-v5.js';
 import * as v4 from '../creative-expansion-v4.js';
-import { boardQuestion, levelled, makeQuestions } from '../questions.js';
+import { authoredTiers, boardQuestion, levelled, makeQuestions } from '../questions.js';
+import { retiredReason } from '../question-levels.js';
 import { triviaFactId } from '../related-trivia-facts.js';
 import { difficultyQuestions } from '../difficulty-questions.js';
 import { isSpecialist } from '../public/game-config.js';
@@ -10,22 +11,32 @@ import { isSpecialist } from '../public/game-config.js';
 const norm = text => String(text).normalize('NFKC').toLocaleLowerCase('en-GB').replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
 
 test('levelled trivia packs: 17 everyday and 8 specialist topics, six levels each, valid and not already in the library', () => {
-  assert.equal(Object.keys(levelled).length, 25);
-  for (const [category, formats] of Object.entries(levelled)) for (const level of [1, 2, 3, 4, 5, 6]) {
+  assert.equal(Object.keys(authoredTiers).length, 25);
+  for (const [category, formats] of Object.entries(authoredTiers)) for (const level of [1, 2, 3, 4, 5, 6]) {
     // Everyday topics carry 5 and 3 per level; the specialist topics, added later, carry 10 and 5.
     assert.equal(formats.choice[level].length, isSpecialist(category) ? 10 : 5, `${category} level ${level} choice`);
     assert.equal(formats.boolean[level].length, isSpecialist(category) ? 5 : 3, `${category} level ${level} true/false`);
   }
   // The validator checks shape, balance and repeats against everything already in the banks.
   const files = [1, 2, 3, 4, 5, 6, 7, 8].map(n => `trivia-levels-${n}.js`);
-  const prompts = Object.values(levelled).flatMap(formats => [...Object.values(formats.choice).flat(), ...Object.values(formats.boolean).flat()].map(row => norm(row[0])));
+  const prompts = Object.values(authoredTiers).flatMap(formats => [...Object.values(formats.choice).flat(), ...Object.values(formats.boolean).flat()].map(row => norm(row[0])));
   assert.equal(new Set(prompts).size, prompts.length, 'a levelled prompt appears twice');
   assert.equal(prompts.length, 17 * 48 + 8 * 90);
   assert.ok(files.length === 8);
-  assert.equal(Object.keys(levelled).filter(isSpecialist).length, 8);
+  assert.equal(Object.keys(authoredTiers).filter(isSpecialist).length, 8);
   // They are playable in the ordinary quiz too.
   const classic = new Set(makeQuestions('history', 999, new Set(), 'choice').map(question => question.prompt));
-  assert.ok(levelled.history.choice[6].every(row => classic.has(row[0])));
+  assert.ok(Object.values(levelled.history.choice).flat().length >= 20);
+  assert.ok(Object.values(levelled.history.choice).flat().every(row => classic.has(row[0])));
+  // Since 23 December 2026 the draw uses each row's level on the shared scale, without the retired rows.
+  for (const [category, formats] of Object.entries(authoredTiers)) for (const format of ['choice', 'boolean']) {
+    const authored = Object.values(formats[format]).flat().map(row => row[0]);
+    const live = Object.entries(levelled[category][format]).flatMap(([level, rows]) => rows.map(row => {
+      assert.equal(row.difficulty, Number(level), row[0]);
+      return row[0];
+    }));
+    assert.deepEqual(live.sort(), authored.filter(prompt => !retiredReason(category, format, prompt)).sort(), `${category} ${format}`);
+  }
 });
 
 test('Board Race and Knockout draw levelled questions at the right level, unseen ones first', () => {

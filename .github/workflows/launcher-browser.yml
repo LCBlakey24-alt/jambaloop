@@ -77,6 +77,7 @@ on:
       - 'public/captain-cover-view.js'
       - 'public/stuck-rooms.css'
       - 'scripts/stuck-rooms-browser.mjs'
+      - 'scripts/home-button-browser.mjs'
       - 'computer-*.js'
       - 'public/computer-player*'
       - 'scripts/computer-players-browser.mjs'
@@ -386,7 +387,7 @@ jobs:
       matrix:
         include:
           - group: Cards
-            suites: card-table bank bank-presentation stuck-rooms computer-players computer-players-new-games
+            suites: card-table bank bank-presentation stuck-rooms home-button computer-players computer-players-new-games
           # The four new games have their own group so that the Cards and Quiz groups stay inside the time limit.
           # Their computer-player games stay in Cards, which has the room.
           - group: Phone input and recap

@@ -76,7 +76,7 @@ try {
   await intro.waitFor({state:'detached'});
   releaseApp();
   await tv.waitForLoadState('domcontentloaded');
-  await tv.locator('.carousel-card[aria-current="true"]').waitFor();
+  await tv.locator('.tv-home-go').waitFor();
   await tv.waitForFunction(() => document.documentElement.getAttribute('data-launch') === 'done');
   assert.equal(await tv.locator('.brand-intro').count(), 0, 'app startup cannot replay the dismissed opening');
   await tv.goto(site + '/?tv', {waitUntil:'load'});

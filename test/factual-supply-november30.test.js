@@ -13,10 +13,14 @@ import {startMoreLess, advanceMoreLess, voteMoreLess, publicMoreLess} from '../m
 import {answerMapFor, normaliseRare, panelBank, rareFindBank, selectRarePrompt} from '../rare-find-bank.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {isSpecialist} from '../public/game-config.js';
+import {boardExpert} from '../board-questions.js';
 import {factsCheckedOn} from '../public/content-date.js';
+import {servedRows} from './served-question-helpers.js';
 
 const band = level => level <= 2 ? 'easy' : level <= 4 ? 'medium' : 'hard';
 const shared = Object.entries(reviewedSupplyNovember30).flatMap(([category, entries]) => entries.map(row => ({...row, category})));
+// The shared rows still in the draw, at their level on the scale of 23 December 2026.
+const served = shared.flatMap(row => servedRows(row.category, [row]));
 const allNew = [...shared, ...measurementsNovember30, ...comparisonsNovember30, ...rareReviewedNovember30];
 const noOp = () => {};
 const selectedAnswer = row => row.type === 'estimate' ? row.correct
@@ -49,8 +53,10 @@ test('the bounded factual batch has provenance, scoped answers and no blanket fa
   assert.deepEqual(soCloseAudit(), []);
 });
 
-test('all 70 shared additions are reachable with their authored answer, format, grade and source', () => {
-  for (const row of shared) {
+test('the shared additions still in the draw are reachable with their authored answer, format, level and source', () => {
+  assert.equal(shared.length, 70);
+  assert.ok(served.length >= 50, `${served.length} of 70 still drawn`);
+  for (const row of served) {
     const pool = makeQuestions(row.category, Infinity, new Set(), row.type, false, 'standard', band(row.difficulty));
     const actual = pool.find(question => question.prompt === row.prompt);
     assert.ok(actual, row.id);
@@ -67,31 +73,35 @@ test('all 70 shared additions are reachable with their authored answer, format, 
   }
 });
 
-test('the fourteen formerly empty category/format/band cells each gain three playable rows', () => {
+test('the fourteen formerly empty category/format/band cells stay well filled', () => {
   const cells = [
     ...['nba', 'nfl', 'nhl', 'f1', 'olympics', 'disney', 'superheroes'].map(topic => [topic, 'estimate', 'easy']),
     ...['disney', 'superheroes'].map(topic => [topic, 'order', 'easy']),
     ...['football', 'nba', 'f1', 'olympics', 'disney'].map(topic => [topic, 'order', 'medium']),
   ];
   for (const [topic, type, skill] of cells) {
-    const added = shared.filter(row => row.category === topic && row.type === type && band(row.difficulty) === skill);
-    assert.equal(added.length, 3, `${topic}/${type}/${skill}`);
-    // Later batches (verified-thin-c-2026-11-30.js) deepen these cells, so the
-    // whole cell is checked rather than assuming it holds only these three rows.
+    assert.equal(shared.filter(row => row.category === topic && row.type === type && band(row.difficulty) === skill).length, 3, `${topic}/${type}/${skill}`);
+    const added = served.filter(row => row.category === topic && row.type === type && band(row.difficulty) === skill);
+    // Later batches deepen these cells and the shared level scale moves rows
+    // between them, so the whole cell is checked, not only these rows.
     const dealt = makeQuestions(topic, Infinity, new Set(), type, false, 'standard', skill);
     const prompts = new Set(dealt.map(row => row.prompt));
     assert.ok(added.every(row => prompts.has(row.prompt)), `${topic}/${type}/${skill}`);
-    assert.ok(dealt.length >= 3, `${topic}/${type}/${skill}`);
+    assert.ok(dealt.length >= 10, `${topic}/${type}/${skill}`);
     assert.ok(dealt.every(row => band(row.difficulty) === skill));
   }
 });
 
 test('everyday additions reach exact Board Race tiers, Quiz Race and the source-reviewed Grid catalogue', () => {
-  const ordinary = shared.filter(row => !isSpecialist(row.category));
-  assert.equal(ordinary.length, 28);
+  assert.equal(shared.filter(row => !isSpecialist(row.category)).length, 28);
+  const ordinary = served.filter(row => !isSpecialist(row.category));
+  assert.ok(ordinary.length >= 20, `${ordinary.length} of 28 still drawn`);
   for (const row of ordinary) {
     const pool = makeQuestions(row.category, Infinity, new Set(), row.type);
-    const seen = new Set(pool.filter(question => question.prompt !== row.prompt).map(question => questionHistoryId(question.prompt)));
+    // The Board Race closing question and Challenge choices share its draw.
+    const others = [...pool, {prompt: boardExpert[row.category][row.type][0]},
+      ...(row.type === 'choice' ? makeQuestions('mixed', Infinity, new Set(), 'choice', true, 'challenge') : [])];
+    const seen = new Set(others.filter(question => question.prompt !== row.prompt).map(question => questionHistoryId(question.prompt)));
     const board = boardQuestion(row.category, row.type, row.difficulty, seen);
     assert.equal(board.prompt, row.prompt, row.id);
     assert.equal(board.difficulty, row.difficulty, row.id);

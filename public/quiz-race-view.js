@@ -1,6 +1,8 @@
 import {defaultRaceAnswerSeconds} from './play-controls.js';
 import { questionLevelBadge } from './question-level.js';
 import {raceTrackMarkup} from './quiz-race-track.js';
+import {dashView} from './dash-lanes.js';
+import {flatRace} from './game-config.js';
 import { computerTag, face } from './player-face.js';
 import { tileMarkup, tileName, tileLabel, symbolGridSize } from './race-symbols.js';
 const name = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -67,7 +69,8 @@ function steeringControls(player) {
   </div>`;
 }
 
-export function quizRaceView(s, {host,canControl,icons,replayButtons,sending,replaying=false}) {
+export function quizRaceView(s, {host,canControl,icons,replayButtons,sending,replaying=false,flat=flatRace()}) {
+  if (host && flat) return dashView(s, {canControl, icons, replayButtons, replaying});
   // During the action replay the standings start on the grid, in kart order, and move as they did in the race.
   const onGrid = replaying && ['finished', 'race-standings'].includes(s.phase);
   const r = s.race;
@@ -93,7 +96,7 @@ export function quizRaceView(s, {host,canControl,icons,replayButtons,sending,rep
   const skip = canControl ? `<button type="button" class="button outline small" data-action="replay-skip">Skip replay ${icons('arrow-right')}</button>` : '';
   if (replaying && (finished || s.phase === 'race-standings')) {
     const mine = r.racers.find(p => p.id === s.player?.id);
-    if (!host) return `<section class="game-panel race-phone race-phone-finish race-replay-phone" aria-label="Action replay">
+    if (!host) return `<section class="game-panel race-phone race-phone-finish race-replay-phone"${flat?' data-flat':''} aria-label="Action replay">
       <div class="eyebrow">${styleName}${raceNumber} · ACTION REPLAY</div>
       <h1>Watch the TV</h1>
       <p>The whole race is being replayed on the big screen. See how close it was!</p>
@@ -171,10 +174,10 @@ export function quizRaceView(s, {host,canControl,icons,replayButtons,sending,rep
       <div class="race-symbol-target">${q.symbols.target.startsWith('shape:')?`<span>TAP THE</span>${tileMarkup(q.symbols.target)}<strong>${name(tileLabel(q.symbols.target))}</strong>`:`<span>TAP THE</span><strong>${name(tileLabel(q.symbols.target))}</strong>${tileMarkup(q.symbols.target)}<span class="sr-only">${name(tileName(q.symbols.target))}</span>`}<em data-race-deadline></em></div>
       <div class="race-symbol-grid" data-size="${q.symbols.tiles.length}">${q.symbols.tiles.map((id,index)=>`<button class="race-answer race-symbol-tile" data-action="race-answer" data-race-option="${index}" aria-label="${name(tileName(id))}" ${sending?'disabled':''}>${tileMarkup(id)}</button>`).join('')}</div></div>`
     :`<div class="race-symbol-round is-waiting" aria-live="polite"><div class="race-symbol-target"><span>${feedback?.outcome==='correct'?'YES!':feedback?.outcome==='wrong'?'WRONG ONE':feedback?.outcome==='timeout'?'TOO SLOW':'GET READY'}</span></div><div class="race-symbol-grid is-empty" data-size="${symbolGridSize(r.difficulty, (own?.distance ?? 0) / Math.max(1, r.length))}"></div></div>`;
-  return `<section class="game-panel race-phone ${symbols?'is-symbols':''}" data-race-round="${league?.round ?? 0}"><div class="race-phone-head"><div><div class="eyebrow">${symbols?'YOUR PLACE':styleName}</div><strong data-race-position>${own?.position??'-'} / ${s.playerCount}</strong></div><div class="race-phone-speed" data-race-speed>READY</div></div>
+  return `<section class="game-panel race-phone ${symbols?'is-symbols':''}"${flat?' data-flat':''} data-race-round="${league?.round ?? 0}"><div class="race-phone-head"><div><div class="eyebrow">${symbols?'YOUR PLACE':styleName}</div><strong data-race-position>${own?.position??'-'} / ${s.playerCount}</strong></div><div class="race-phone-speed" data-race-speed>READY</div></div>
     ${teamRace ? `<p class="race-team-label">Your team: ${name(s.teams.find(t=>t.id===s.player?.team)?.name || 'Unassigned')}</p>` : ''}
     <div class="race-phone-progress" aria-label="Race progress"><i data-race-progress style="width:${percent(own?.distance||0,r.length)}%;background:${player?.color||'#1dd9be'}"></i></div>
-    ${player ? `<div class="race-driver-view" role="group" aria-label="View from your kart on the ${name(r.track)} circuit" style="--kart-paint:${player.color}"><div class="race-driver-flat" aria-hidden="true"></div>${driver(s) ? steeringControls(player) : ''}</div>` : ''}
+    ${player && !flat ? `<div class="race-driver-view" role="group" aria-label="View from your kart on the ${name(r.track)} circuit" style="--kart-paint:${player.color}"><div class="race-driver-flat" aria-hidden="true"></div>${driver(s) ? steeringControls(player) : ''}</div>` : ''}
     ${intro?`<div class="race-phone-intro"><h1>Ready, set…</h1><p>${symbols?(r.questionSeconds===0?'Match or pass at your pace; the race keeps moving. The wrong symbol slows you down.':'Tap the match as fast as you can: shapes, numbers and letters. The wrong symbol slows you down.'):r.questionSeconds===0?'Answer or pass at your pace. The race keeps moving.':'Quick, correct answers give you a bigger boost.'}</p><strong data-race-countdown>3</strong></div>`:s.pausedAt?'<div class="race-phone-intro"><h1>Race paused</h1><p>Waiting for the host or captain to resume.</p></div>':symbols?symbolBoard+(r.questionSeconds===0&&own&&player?.finishedAt===undefined?`<button class="button outline race-pass" data-action="race-pass" data-question-id="${q?.id ?? ''}" ${sending||!q?'disabled':''}>Pass · small slowdown</button>`:''):q?`<div class="race-question" data-question-id="${q.id}"><div class="race-question-label"><span>QUESTION ${q.id}</span>${questionLevelBadge(q.difficulty)}<span data-race-deadline>${r.questionSeconds===0?'No timer':(r.questionSeconds??defaultRaceAnswerSeconds(r.style))+'s'}</span></div><h2>${name(q.prompt)}</h2><div class="race-options">${q.options.map((opt,index)=>`<button class="race-answer" data-action="race-answer" data-race-option="${index}" ${sending?'disabled':''}><span>${'ABCD'[index]}</span>${name(opt)}</button>`).join('')}</div><button class="button outline race-pass" data-action="race-pass" ${sending?'disabled':''}>Pass question · small slowdown</button></div>`:`<div class="race-phone-intro"><h2>${feedback?.outcome==='correct'?'Correct! Speed boost!':feedback?.outcome==='wrong'?'Not quite — slowing down':feedback?.outcome==='timeout'?'Time is up!':feedback?.outcome==='pass'?'Question passed':'Next question coming…'}</h2><p>${feedback?.answer?'Correct answer: '+name(feedback.answer):'Keep racing!'}</p></div>`}
     ${intro?'':`<div class="race-powers" data-race-powers><button type="button" class="race-power is-boost" data-action="race-power" data-kind="boost"><b>🚀 Boost</b><small data-power-note></small></button>
       <button type="button" class="race-power is-ram" data-action="race-power" data-kind="ram"><b>💥 Shove</b><small data-power-note></small></button>

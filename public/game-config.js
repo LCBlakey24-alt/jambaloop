@@ -50,24 +50,24 @@ export const modes = [
   ['showdown', 'Team Showdown', 'Play together in two to four teams.', 'users-round', '#c1e3ec'],
   ['samepage', 'Same Page', 'Secretly write matching answers and score for thinking alike.', 'messages-square', '#77efdc'],
   ['spotlight', 'Spotlight Wheel', 'Take turns as contestant with an expert chosen by the wheel.', 'aperture', '#ffc88d'],
-  ['brain', 'Brain Ladder', 'Solve fresh original logic puzzles, protect your two lives and climb up to ten levels.', 'brain-circuit', '#86e7fa'],
+  ['brain', 'Brain Ladder', 'Solve logic puzzles to climb the ladder. You have two lives.', 'brain-circuit', '#86e7fa'],
   ['topanswers', 'Top Answers', 'Vote for your favourite, predict the room’s most popular choice, and reveal the real results.', 'chart-no-axes-column-increasing', '#ffca83'],
-  ['rare', 'Rare Find', 'Name a correct answer fewer people thought of in a UK study. Play solo or in teams.', 'gem', '#a2f4cd'],
-  ['soclose', 'So Close', 'Scroll to your best numerical estimate; the closer you are, the more you score.', 'ruler', '#ffbf68'],
-  ['wayoff', 'Way Off', 'Guess the number. Each round the furthest guess is out (several in a big room), until one player is left.', 'target', '#ffd23f'],
-  ['catchup', 'Catch Up', 'One side sets a target against the clock. The other side gets the same time to beat it. Then they swap.', 'timer', '#4cc9f0'],
+  ['rare', 'Rare Find', 'Give a right answer that few other people thought of.', 'gem', '#a2f4cd'],
+  ['soclose', 'So Close', 'Guess the number. The closer you are, the more you score.', 'ruler', '#ffbf68'],
+  ['wayoff', 'Way Off', 'Guess the number. The furthest guess is out each round.', 'target', '#ffd23f'],
+  ['catchup', 'Catch Up', 'Set a target against the clock. The other side has to beat it.', 'timer', '#4cc9f0'],
   ['shade', 'Shade', 'One player describes a secret colour in a word. Everyone else hunts for it on a giant colour board.', 'palette', '#ff5fa2'],
   ['dontlook', 'Don’t Look!', 'Turn your back to the TV. Your team gets the word across in three rounds: speaking only, actions only, then anything goes.', 'eye-off', '#ff5fa2'],
   ['sketch', 'Sketch Sprint', 'One person draws a secret prompt live; everyone else races to guess it.', 'paintbrush', '#a4dcff'],
-  ['moreless','More or Less','Compare two choices and pick which has more or less. Play for points or survive elimination.', 'scale', '#80e9da'],
-  ['gridgambit', 'Grid Gambit', 'Take turns choosing from six topics. Risk a harder square for up to 600 points before the board runs out.', 'grid-3x3', '#ffcd72'],
+  ['moreless','More or Less','Two choices. Pick the one with more, or with less.', 'scale', '#80e9da'],
+  ['gridgambit', 'Grid Gambit', 'Pick a topic and a square. Harder squares score more.', 'grid-3x3', '#ffcd72'],
   ['debate','Floor Time','Two speakers, two sides. Win the audience over in sixty seconds.', 'mic', '#ffa889'],
   ['bank', 'Bank', 'Call Higher or Lower, bank your run, and brave the final five. A Joker can wipe your saved points.', 'layers', '#f2d88f'],
   ['relicriot', 'Relic Riot', 'Pick one of twelve heroes and monsters, each with their own deck, and battle on your phone. Last one standing wins.', 'swords', '#eecb85'],
   ['colourcircuit', 'Colour Circuit', 'Match colours, numbers and symbols around the table. Switch direction, choose a colour and race to empty your hand.', 'shuffle', '#75e3cd'],
   ['strike', 'Pinfall Party', 'Bowl a Classic match, race for a single pin or send a whole crowd of pins flying. Play solo, head to head or in teams.', 'circle-dot', '#ff7a45'],
   ['offer', 'The Night Broker', 'Keep one sealed locker, open the rest and weigh the Broker’s offers while tipsters help or bluff. Fictional points.', 'luggage', '#5fd3c4'],
-  ['edge', 'Tumble Tray', 'Answer to earn counters, pick a chute and let the moving shelf shove counters off the front for you.', 'coins', '#e9b64f'],
+  ['edge', 'Tumble Tray', 'Answer to earn counters, then tip more over the edge.', 'coins', '#e9b64f'],
   ['slamdeck', 'Turnbuckle Tussle', 'Pick a rival and a move, read their hidden defences and play for the pin. No quiz questions.', 'bell-ring', '#ff5a36'],
 ];
 
@@ -409,5 +409,8 @@ const publicRelease = () => Boolean(globalThis.document?.querySelector('meta[nam
 export const isComingSoon = mode => Boolean(mode) && !isOpenGame(mode) && publicRelease();
 /** Three-dimensional views are off in the public release: each game shows its flat version. */
 export const flatViewsOnly = publicRelease;
+/** Symbol Dash in two dimensions: always in the public release, and with ?flat while the 3D track can still be previewed. */
+const askedFlat = new URLSearchParams(globalThis.location?.search ?? '').has('flat'); // read once: the address is tidied after loading
+export const flatRace = () => flatViewsOnly() || askedFlat;
 /** A list of [id, …] games with the ones that cannot be played yet at the back. */
 export const openFirst = list => [...list.filter(([id]) => !isComingSoon(id)), ...list.filter(([id]) => isComingSoon(id))];

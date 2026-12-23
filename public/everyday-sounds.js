@@ -117,8 +117,8 @@ function stepMoments(before, next) {
   if (next.phase === 'party-build' && party?.step !== was?.step) return [['question', 0]];
   if (next.phase === 'rare-review') return party?.remaining < was?.remaining ? [['review', 0]] : [];
   if (next.phase === 'edge-drop' && party?.dropper?.id !== was?.dropper?.id) return [['turn', 0]];
-  // So Close and Way Off: the results follow the answer within the same stage.
-  if (next.wayOut?.length && !before.wayOut) return [['out', 0]];
+  // So Close and Way Off: the results follow the answer within the same stage; who is out drops in after the winner.
+  if (next.wayOut?.length && !before.wayOut) return [['out', .9]];
   if (next.wayLevel && !before.wayLevel) return [['twist', 0]];
   if (answersIn(next) > answersIn(before)) return [['lock-in', 0]];
   // Somebody new is waiting for the next game.

@@ -146,7 +146,7 @@ try {
   await tv.waitForTimeout(1100);
   await tv.screenshot({path:'browser-screenshots/launch-splash-tv-intro.png'});
   await tv.locator('dialog.brand-intro').waitFor({state:'detached', timeout:15000});
-  await tv.locator('.carousel-card[aria-current="true"]').waitFor();
+  await tv.locator('.tv-home-go').waitFor();
   const tvLog = await launch(tv);
   report.fireTv = {wallMs:Date.now() - navigated, firstPaint:round(tvLog.firstPaint), fcp:round(tvLog.fcp), splashParsed:round(tvLog.splashAt),
     openingScript:round(tvLog.controllerAt), appReady:round(tvLog.marks.appReady), introStart:round(tvLog.marks.introStart),
@@ -175,14 +175,12 @@ try {
   assert.equal(tvLog.launchState, 'done');
   assert.equal(await tv.locator('#launch-splash').count(), 0, 'the splash is gone');
   await tv.screenshot({path:'browser-screenshots/launch-splash-tv-home.png'});
-  const centre = await tv.locator('.carousel-card[aria-current="true"]').getAttribute('data-mode');
   await tv.keyboard.press('ArrowRight');
   await tv.waitForTimeout(150);
-  assert.equal(await tv.evaluate(() => document.activeElement?.dataset.mode), centre,
-    'the remote\'s first press lands on the shelf\'s centre game');
+  assert.ok(await tv.evaluate(() => document.activeElement?.matches('.tv-home-go')), 'the remote\'s first press lands on Start a party');
   // A reload in the same session: no intro, the splash lifts once the page is ready.
   await tv.reload({waitUntil:'commit'});
-  await tv.locator('.carousel-card[aria-current="true"]').waitFor();
+  await tv.locator('.tv-home-go').waitFor();
   await tv.waitForFunction(() => document.documentElement.getAttribute('data-launch') === 'done');
   assert.equal(await tv.evaluate(() => Boolean(window.__launch.introAddedAt)), false, 'a reload does not repeat the intro');
   await fire.close();

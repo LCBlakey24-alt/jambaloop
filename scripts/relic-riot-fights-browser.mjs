@@ -252,7 +252,8 @@ try {
     else await api(room.path + '/card-table', seat.key, envelope(own, 'play', choice));
     plays++;
     const after = await api(room.path, room.host);
-    if (after.phase === 'finished') { await tv.waitForSelector('.rr-finale'); continue; }
+    // Every TV has to reach the results before the next game: that is what takes its arena down.
+    if (after.phase === 'finished') { for (const [, page] of tvs) await page.waitForSelector('.rr-finale'); continue; }
     const events = after.cardTable.log.filter(event => !own.cardTable.log.some(old => old.id === event.id));
     const found = events.flatMap(moments).filter(name => !seen[name]);
     // Every play is checked on the 1280 TV and the reduced-motion TV; the other two at each moment and at the end.

@@ -25,95 +25,163 @@
 .lobby-soclose-art {background:#123e42;color:#ffbf68;font-weight:900;padding:9px;border:1px solid #ffbf68;border-radius:4px;}
 @media(prefers-reduced-motion:no-preference){.game[data-mode="soclose"].phase-enter[data-phase="reveal"] .so-close-target {animation:so-close-arrive .5s ease-out both;}@keyframes so-close-arrive{from{opacity:0;height:0}to{opacity:1;height:100%}}}
 
-/* Every round has a dedicated broadcast sequence instead of a generic quiz panel. */
-.game[data-mode="soclose"] .so-close-broadcast {display:flex;flex-direction:column;gap:clamp(6px,1.2dvh,14px);min-height:0;background:radial-gradient(ellipse at 50% 10%,#25585c,#0a2b30 70%);border:1px solid #75b3ad;}
-.so-close-reveal-prompt {overflow-wrap:anywhere;font-size:clamp(13px,2dvh,22px);text-align:center;}
-#so-close-frame {display:flex;flex:1 1 auto;min-height:0;flex-direction:column;justify-content:center;gap:clamp(5px,1.1dvh,12px);}
-.so-close-reveal-head {text-align:center;}
-.so-close-reveal-head .eyebrow {justify-content:center;letter-spacing:.15em;color:#ffbf68;}
-.so-close-reveal-head h2 {font-size:clamp(24px,5dvh,60px);margin:4px 0;overflow-wrap:anywhere;}
-.so-close-reveal-head .so-close-actual {display:block;font-size:clamp(34px,8dvh,96px);font-variant-numeric:tabular-nums;}
-.so-close-mystery {display:block;color:#ffbf68;font-size:clamp(54px,15dvh,150px);line-height:1;}
-.so-close-guess-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:clamp(5px,1dvh,12px);max-height:30dvh;overflow:auto;}
-.so-close-guess-card {display:grid;gap:3px;align-content:center;text-align:center;min-width:0;padding:clamp(6px,1.4dvh,15px);background:#194c4f;border:1px solid #80b4ac;border-radius:5px;overflow-wrap:anywhere;}
-.so-close-guess-card strong {font-size:clamp(20px,4dvh,46px);color:#ffbf68;font-variant-numeric:tabular-nums;}
-.so-close-round-winner {text-align:center;padding:clamp(6px,1.2dvh,14px);border:2px solid #ffbf68;background:#20514e;border-radius:6px;overflow-wrap:anywhere;}
-.so-close-round-winner h3 {font-size:clamp(19px,3.4dvh,42px);color:#ffbf68;margin:0;}
-.so-close-broadcast .so-close-guesses {flex:0 1 auto;max-height:clamp(76px,21dvh,240px);min-height:0;overflow:auto;}
-.so-close-reveal-actions {flex:none;margin-top:0!important;justify-content:center;}
-.so-close-reveal-actions [hidden] {display:none!important;}
-.game.player-only .so-close-broadcast {min-height:0;}
-.game.player-only #so-close-frame {flex:none;}
-@media(prefers-reduced-motion:no-preference){
- .so-close-guess-card {animation:so-close-card-in .3s ease-out both;}
- .so-close-reveal-head .so-close-actual {animation:so-close-number-in .45s ease-out both;}
- .so-close-round-winner {animation:so-close-winner-in .45s ease-out both;}
- @keyframes so-close-card-in {from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
- @keyframes so-close-number-in {from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
- @keyframes so-close-winner-in {from{opacity:.5;box-shadow:0 0 20px #ffbf68}to{opacity:1;box-shadow:none}}
+/* ---- The reveal (owner, 23 December 2026): slower, with the players themselves on the ruler ----
+   So Close and Way Off share it. The TV shows the question on its plate, one line of news, and the ruler under
+   it: each player's mascot slides along to their number, everybody holds their breath, then the marker runs to
+   the answer and the closest player lights up. Phones say only what concerns their own player. */
+.so-close-broadcast { display:flex; flex-direction:column; min-height:0; }
+#so-close-frame { display:flex; flex:1 1 auto; flex-direction:column; min-height:0; }
+.so-close-reveal-prompt { overflow-wrap:anywhere; text-align:center; }
+.so-close-reveal-actions { flex:none; margin-top:0 !important; justify-content:center; }
+.so-close-reveal-actions [hidden], .estimate-ruler [hidden] { display:none !important; }
+
+/* The TV */
+#app .stage-set.host-screen .so-close-broadcast { --u:max(7px,min(1vw,1.7778vh)); --gold:#ffd23f; --v:1; }
+/* Seven to twelve players have three rows of tags, so the news over them is a little smaller. */
+#app .stage-set.host-screen .so-close-broadcast:has([data-ruler-lanes="3"]) { --v:.78; }
+#app .stage-set.host-screen .so-close-broadcast > .free-miss-note { flex:none; box-sizing:border-box; align-self:center; max-width:100%; margin:calc(.7*var(--u)) 0 calc(-.5*var(--u)); padding:.15em .8em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:max(16px,calc(1.35*var(--u))); line-height:1.3; }
+#app .stage-set.host-screen .so-close-broadcast:has(> .free-miss-note):has([data-ruler-lanes="3"]) { --v:.66; }
+#app .stage-set.host-screen .so-close-broadcast > .eyebrow {
+  position:absolute; z-index:5; left:calc(2.4*var(--u)); bottom:0; height:7.4vh; display:flex; align-items:center; margin:0; color:var(--st-trim); font:600 max(16px,calc(1.7*var(--u)*var(--ds)))/1 var(--st-display); letter-spacing:.02em;
+}
+#app#app .stage-set.host-screen .so-close-broadcast > .so-close-reveal-prompt { height:calc(9*var(--u)); padding-block:calc(.8*var(--u)); font-size:calc(2.8*var(--u)*var(--qs)*var(--fit-q,1)); }
+#app .stage-set.host-screen #so-close-frame { gap:calc(1.2*var(--u)); padding:calc(1.2*var(--u)) 0 calc(1.2*var(--u)); justify-content:flex-end; }
+#app .stage-set.host-screen .so-close-reveal-head { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(.5*var(--u)); text-align:center; }
+#app .stage-set.host-screen .so-close-reveal-head h2 { margin:0; color:var(--st-ink); font:var(--id-weight) calc(4.6*var(--u)*var(--ds))/1.1 var(--st-display); }
+#app .stage-set.host-screen .so-close-reveal-head :is(p,.eyebrow) { margin:0; justify-content:center; color:var(--st-mute); font:600 max(16px,calc(1.9*var(--u)))/1.2 'House Sans',sans-serif; letter-spacing:0; text-transform:none; }
+#app .stage-set.host-screen .so-close-actual { color:var(--gold); font:var(--id-weight) calc(7.6*var(--u)*var(--ds)*var(--v))/1 var(--st-display); font-variant-numeric:tabular-nums; white-space:nowrap; }
+#app .stage-set.host-screen .so-close-guess-card { display:flex; align-items:center; justify-content:center; gap:calc(1.6*var(--u)); max-width:100%; padding:0; border:0; background:none; color:var(--st-ink); font:var(--id-weight) calc(3.8*var(--u)*var(--ds)*var(--v))/1.1 var(--st-display); }
+#app .stage-set.host-screen .so-close-guess-card .player-avatar { flex:none; width:calc(8*var(--u)*var(--v)); height:calc(8*var(--u)*var(--v)); font-size:calc(4*var(--u)*var(--v)); }
+#app .stage-set.host-screen .so-close-who { max-width:calc(34*var(--u)); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#app .stage-set.host-screen .so-close-guess-card strong { color:var(--gold); font:inherit; font-size:calc(5.6*var(--u)*var(--ds)*var(--v)); font-variant-numeric:tabular-nums; white-space:nowrap; transform-origin:0 50%; }
+
+/* The ruler */
+#app .stage-set.host-screen .estimate-ruler { --row:calc(7*var(--u)); flex:none; width:100%; min-width:0; padding:0; border:0; background:none; color:var(--st-ink); }
+#app .stage-set.host-screen .estimate-ruler[data-ruler-lanes="3"] { --row:calc(4.8*var(--u)); }
+#app .stage-set.host-screen .ruler-label-space { position:relative; height:calc(var(--ruler-lanes,3)*var(--row) + .8*var(--u)); margin:0; }
+.ruler-leaders { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
+#app .stage-set.host-screen .ruler-leaders path { fill:none; stroke:var(--st-mute); stroke-width:2; vector-effect:non-scaling-stroke; opacity:.7; }
+#app .stage-set.host-screen .ruler-label {
+  position:absolute; z-index:1; left:var(--label-position); top:calc(var(--lane)*var(--row)); transform:translateX(-50%); box-sizing:border-box; display:flex; align-items:center; gap:calc(.7*var(--u)); width:max-content; max-width:30%; height:calc(var(--row) - .9*var(--u));
+  padding:calc(.4*var(--u)) calc(1.1*var(--u)) calc(.4*var(--u)) calc(.5*var(--u)); border:2px solid var(--st-dimtrim); border-radius:calc(1*var(--u)); background:var(--st-plate); color:var(--st-ink); font:600 max(16px,calc(1.7*var(--u)))/1.1 'House Sans',sans-serif;
+}
+#app .stage-set.host-screen [data-ruler-lanes="3"] .ruler-label { max-width:21.4%; gap:calc(.5*var(--u)); padding-right:calc(.8*var(--u)); font-size:max(16px,calc(1.35*var(--u))); }
+#app .stage-set.host-screen .ruler-label .player-avatar { flex:none; width:calc(var(--row) - 2.1*var(--u)); height:calc(var(--row) - 2.1*var(--u)); margin:0; font-size:calc(2*var(--u)); }
+.ruler-who { display:grid; min-width:0; text-align:left; }
+.ruler-who > * { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#app .stage-set.host-screen .ruler-who b { font:inherit; }
+#app .stage-set.host-screen .ruler-who strong { color:var(--gold); font:700 1.36em/1.05 'House Sans',sans-serif; font-variant-numeric:tabular-nums; }
+#app .stage-set.host-screen .ruler-label em { flex:none; padding:.12em .4em; border-radius:.35em; background:var(--gold); color:#141828; font:700 1em/1.2 'House Sans',sans-serif; }
+#app .stage-set.host-screen .so-close-scale.calibrated { position:relative; height:calc(4.6*var(--u)); margin:0; border:calc(.3*var(--u)) solid var(--st-trim); border-radius:calc(.8*var(--u)); background:var(--st-dim); box-shadow:none; overflow:visible; }
+.ruler-division { position:absolute; left:var(--position); bottom:0; width:2px; height:30%; background:currentColor; opacity:.4; transform:translateX(-50%); }
+.ruler-division.is-major { height:58%; width:3px; opacity:.85; }
+#app .stage-set.host-screen .ruler-marker { position:absolute; left:var(--position); top:calc(-1*var(--u)); width:calc(1.5*var(--u)); height:calc(1.5*var(--u)); border:2px solid var(--st-plate); border-radius:50%; background:var(--st-ink); transform:translateX(-50%); }
+#app .stage-set.host-screen .ruler-needle { z-index:4; left:var(--position); top:calc(-1.2*var(--u)); bottom:auto; height:calc(100% + 2*var(--u)); width:calc(.5*var(--u)); border-radius:9px; background:var(--gold); box-shadow:0 0 0 2px var(--st-plate); transform:translateX(-50%); animation:none !important; pointer-events:none; }
+.ruler-needle b { display:none; }
+#app .stage-set.host-screen .ruler-actual-pin { position:absolute; z-index:3; left:var(--position); top:calc(-1.2*var(--u)); bottom:calc(-.8*var(--u)); width:calc(.6*var(--u)); border-radius:9px; background:var(--gold); box-shadow:0 0 0 2px var(--st-plate); transform:translateX(-50%); }
+#app .stage-set.host-screen .ruler-actual-pin b { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); padding:.3em .55em; border-radius:.35em; background:var(--gold); box-shadow:0 0 0 2px var(--st-plate); color:#141828; font:700 max(16px,calc(1.5*var(--u)))/1 'House Sans',sans-serif; white-space:nowrap; }
+#app .stage-set.host-screen .ruler-actual-pin[data-edge="left"] b { left:0; transform:translate(0,-50%); }
+#app .stage-set.host-screen .ruler-actual-pin[data-edge="right"] b { left:auto; right:0; transform:translate(0,-50%); }
+#app .stage-set.host-screen .ruler-numbers { position:relative; height:calc(2.4*var(--u)); margin:calc(.9*var(--u)) 0 0; }
+#app .stage-set.host-screen .ruler-numbers > span { position:absolute; left:var(--position); transform:translateX(-50%); width:max-content; max-width:18%; overflow:hidden; color:var(--st-mute); font:600 max(16px,calc(1.7*var(--u)))/1.2 'House Sans',sans-serif; font-variant-numeric:tabular-nums; }
+#app .stage-set.host-screen .ruler-numbers > span:first-child { transform:none; }
+#app .stage-set.host-screen .ruler-numbers > span:last-child { transform:translateX(-100%); }
+/* A tag that is still sliding has no line to the ruler yet, and the answer stays unmarked until the needle stops on it. */
+#app .stage-set.host-screen .ruler-marker[data-ruler-active]:not([data-landed]) { opacity:0; }
+#app .stage-set.host-screen .ruler-label[data-ruler-active] { z-index:3; border-color:var(--gold); }
+#app .stage-set.host-screen .estimate-ruler:not([data-answered]) .ruler-actual-pin { visibility:hidden; }
+#app .stage-set.host-screen .estimate-ruler[data-answered] .ruler-needle { display:none; }
+
+/* The result: who won it, the answer and, in Way Off, who is out */
+#app .stage-set.host-screen .so-close-final-copy { flex:1 1 auto; min-height:0; display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,1fr); align-items:center; gap:calc(1.4*var(--u)); }
+#app .stage-set.host-screen .so-close-final-copy:has(> .way-out) { grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.15fr); }
+#app .stage-set.host-screen .so-close-final-copy > * { box-sizing:border-box; height:100%; max-height:calc(13*var(--u)); min-width:0; margin:0; padding:calc(.6*var(--u)*var(--v)) calc(1.6*var(--u)*var(--v)); overflow:hidden; border:calc(.3*var(--u)) solid var(--st-dimtrim); border-radius:calc(1.25*var(--u)); background:var(--st-plate); color:var(--st-ink); }
+#app .stage-set.host-screen .so-close-round-winner { display:flex; align-items:center; justify-content:center; gap:calc(1.4*var(--u)); text-align:left; }
+#app .stage-set.host-screen .so-close-round-winner[data-won] { border-color:var(--gold); background:var(--gold); color:#141828; }
+#app .stage-set.host-screen .so-close-round-winner h3 { margin:0; color:inherit; font:var(--id-weight) calc(3.6*var(--u)*var(--ds)*var(--v))/1.1 var(--st-display); overflow-wrap:anywhere; }
+#app .stage-set.host-screen .so-close-round-winner p { margin:calc(.3*var(--u)) 0 0; color:inherit; font:600 max(16px,calc(1.9*var(--u)))/1.2 'House Sans',sans-serif; }
+.so-close-faces { flex:none; display:flex; }
+#app .stage-set.host-screen .so-close-faces .player-avatar { width:calc(8.4*var(--u)*var(--v)); height:calc(8.4*var(--u)*var(--v)); margin:0; font-size:calc(4*var(--u)*var(--v)); box-shadow:0 0 0 3px #141828; }
+#app .stage-set.host-screen .so-close-faces .player-avatar + .player-avatar { margin-left:calc(-3.4*var(--u)); }
+#app .stage-set.host-screen .so-close-answer { display:grid; align-content:center; justify-items:center; gap:calc(.3*var(--u)); text-align:center; }
+#app .stage-set.host-screen .so-close-answer > span { color:var(--st-mute); font:600 max(16px,calc(1.7*var(--u)))/1.2 'House Sans',sans-serif; }
+#app .stage-set.host-screen .so-close-answer .so-close-actual { max-width:100%; font-size:calc(3.9*var(--u)*var(--ds)*var(--v)); white-space:normal; overflow-wrap:anywhere; }
+#app .stage-set.host-screen .ruler-label.nearest { z-index:2; border-color:#141828; background:var(--gold); color:#141828; box-shadow:0 0 0 calc(.35*var(--u)) var(--gold); }
+#app .stage-set.host-screen .ruler-label.nearest strong { color:inherit; }
+#app .stage-set.host-screen .ruler-label.nearest em { background:#141828; color:var(--gold); }
+#app .stage-set.host-screen .ruler-marker.nearest { background:var(--gold); }
+#app .stage-set.host-screen .ruler-label.is-out { border-color:#ff4f7b; } #app .stage-set.host-screen .ruler-label.is-out em { background:#ff4f7b; } #app .stage-set.host-screen .ruler-label.is-out .player-avatar { filter:grayscale(1); }
+/* Three cards share the row in Way Off, so its answer is a size down. */
+#app .stage-set.host-screen .so-close-final-copy:has(> .way-out) .so-close-actual { font-size:calc(3.2*var(--u)*var(--ds)*var(--v)); }
+/* The line down to the ruler is drawn once a tag has settled, not while it slides. */
+#app .stage-set.host-screen .ruler-leaders path { transition:opacity .25s; }
+#app .stage-set.host-screen .ruler-leaders path[data-ruler-active] { opacity:0; }
+#app .stage-set.host-screen .way-out { display:flex; flex-wrap:wrap; align-content:center; align-items:center; justify-content:center; gap:calc(.6*var(--u)*var(--v)) calc(1*var(--u)); border-color:#ff4f7b; }
+#app .stage-set.host-screen .way-out :is(strong,i) { color:#ff8fab; font:var(--id-weight) calc(2.5*var(--u)*var(--ds)*var(--v))/1 var(--st-display); }
+.way-out p { margin:0; } .way-out i { font-style:normal; }
+#app .stage-set.host-screen .way-out > p { flex:0 0 100%; display:flex; flex-wrap:wrap; justify-content:center; gap:calc(.4*var(--u)*var(--v)) calc(1.2*var(--u)); font:600 max(16px,calc(2*var(--u)*var(--v)))/1.2 'House Sans',sans-serif; }
+.way-out-player { display:inline-flex; align-items:center; gap:.4em; min-width:0; max-width:100%; } .way-out-player > span:last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.way-out-player .player-avatar { flex:none; width:1.7em; height:1.7em; margin:0; }
+/* A screen that holds still (reduced motion) names every guess at once. */
+.so-close-static-guesses { flex:0 1 auto; display:flex; flex-wrap:wrap; justify-content:center; gap:.35em .5em; min-height:1.6em; margin:0; padding:0; overflow:auto; list-style:none; line-height:1.3; }
+.so-close-static-guesses li { display:flex; align-items:baseline; gap:.4em; min-width:0; max-width:100%; padding:.12em .55em; border:1px solid #ffffff2e; border-radius:.5em; background:#0006; }
+.so-close-static-guesses li:has(~ li:nth-child(13)),.so-close-static-guesses li:nth-child(n+13) { max-width:11.5em; }
+.so-close-static-guesses b { font-variant-numeric:tabular-nums; color:var(--id-accent,#ffc46b); }
+.so-close-static-guesses span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.so-close-static-guesses i { font-style:normal; opacity:.85; white-space:nowrap; }
+
+/* The phone: its own player's guess, large, then how they did. A long number gets smaller instead of breaking. */
+.game.player-only #so-close-frame, .game.player-only .so-close-final-copy { display:flex; flex-direction:column; gap:12px; }
+.game.player-only #so-close-frame[data-frame^="winner/"] { justify-content:center; }
+.game.player-only .so-close-reveal-head { text-align:center; }
+.game.player-only .so-close-reveal-head h2 { margin:6px 0 0; font:var(--id-weight,800) 27px/1.15 var(--id-display),'House Sans',sans-serif; }
+.game.player-only :is(.so-close-own-guess,.so-close-answer,.so-close-round-winner) { box-sizing:border-box; display:grid; justify-items:center; gap:2px; width:100%; margin:0; padding:14px 16px; border-radius:var(--hand-radius,12px); text-align:center; }
+.game.player-only .so-close-own-guess { background:color-mix(in srgb,var(--id-surface2,#223) 90%,transparent); border:2px solid var(--id-accent,#fc6); font-size:17px; }
+.game.player-only .so-close-answer { background:color-mix(in srgb,var(--id-bg2,#111) 90%,transparent); border:2px solid color-mix(in srgb,var(--id-muted,#9ab) 45%,transparent); }
+.game.player-only :is(.so-close-own-guess,.so-close-answer) > span { font-size:15px; font-weight:700; color:var(--id-muted,#cde); }
+.game.player-only :is(.so-close-own-guess,.so-close-actual) b { color:#ffd23f; font:var(--id-weight,800) min(58px,calc(66vw/var(--chars,6)/.62))/1.1 var(--id-display),'House Sans',sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.game.player-only :is(.so-close-own-guess,.so-close-actual) small { color:inherit; font:700 20px/1.2 var(--body,'House Sans'),sans-serif; overflow-wrap:break-word; }
+.game.player-only .so-close-actual { display:grid; justify-items:center; color:inherit; font-size:20px; }
+.game.player-only .so-close-round-winner { border:2px solid var(--id-accent,#fc6); background:color-mix(in srgb,var(--id-surface2,#223) 92%,transparent); }
+.game.player-only .so-close-round-winner[data-won] { border-color:#ffd23f; background:#ffd23f; color:#141828; }
+.game.player-only .so-close-round-winner[data-out] { border-color:#ff4f7b; }
+.game.player-only .so-close-round-winner > .player-avatar { width:min(112px,16dvh); height:min(112px,16dvh); margin:0 0 4px; font-size:44px; }
+.game.player-only .so-close-round-winner h3 { text-wrap:balance; margin:0; color:inherit; font:var(--id-weight,800) 30px/1.12 var(--id-display),'House Sans',sans-serif; }
+.game.player-only .so-close-round-winner p { margin:2px 0 0; color:inherit; font-size:17px; line-height:1.3; }
+.game.player-only .so-close-points { font:var(--id-weight,800) 30px/1.15 var(--id-display),'House Sans',sans-serif; }
+.game.player-only .so-close-final-copy .so-close-answer { padding-block:10px; }
+.game.player-only .so-close-final-copy .so-close-actual b { font-size:min(38px,calc(66vw/var(--chars,6)/.62)); }
+.game.player-only .way-out { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px 8px; font-size:17px; font-weight:700; text-align:center; }
+.game.player-only .way-out > :is(strong,i) { color:#ff9db4; } .game.player-only .way-out > p { flex:0 0 100%; display:flex; flex-wrap:wrap; justify-content:center; gap:4px 10px; font-size:inherit; }
+@media (orientation:landscape) and (max-height:500px) {
+  /* Held sideways: how you did on the left, the answer and who is out on the right. */
+  html.mobile-deck .game.player-only .so-close-final-copy { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:8px 12px; }
+  html.mobile-deck .game.player-only .so-close-final-copy > .so-close-round-winner { grid-row:1 / span 2; align-content:center; }
+  html.mobile-deck .game.player-only .so-close-final-copy > .so-close-round-winner:last-child, html.mobile-deck .game.player-only .so-close-final-copy > .so-close-answer:last-child { grid-row:1; }
+  html.mobile-deck .game.player-only #so-close-frame { gap:8px; }
+  /* The people who are out are a line of names here: their faces are on the TV. */
+  html.mobile-deck .game.player-only .way-out { gap:2px 8px; font-size:14px; line-height:1.25; } .game.player-only .way-out > p { gap:0 10px; } .game.player-only .way-out .player-avatar { display:none; }
+  .game.player-only .so-close-round-winner > .player-avatar { width:min(56px,14dvh); height:min(56px,14dvh); }
+  html.mobile-deck .game.player-only :is(.so-close-own-guess,.so-close-answer,.so-close-round-winner) { padding:8px 12px; }
+  html.mobile-deck .game.player-only :is(.so-close-own-guess,.so-close-actual) b { font-size:min(38px,calc(38vw/var(--chars,6)/.62)); }
+  html.mobile-deck .game.player-only .so-close-reveal-head h2, html.mobile-deck .game.player-only .so-close-round-winner h3, html.mobile-deck .game.player-only .so-close-points { font-size:23px; }
 }
 
-/* Ruler markers carry initials in three staggered lanes so close guesses stay legible. */
-.so-close-broadcast .so-close-scale {margin-top:clamp(16px,3dvh,34px);}
-.so-close-scale i b {position:absolute;left:50%;bottom:calc(100% + 2px + var(--lane,0) * 15px);transform:translateX(-50%);font:800 clamp(9px,1.4dvh,14px)/1 var(--head);color:#f1f4e7;background:#0b3236;border:1px solid #80b4ac;border-radius:3px;padding:1px 3px;white-space:nowrap;}
-.so-close-scale i.nearest b {background:#ffbf68;color:#102a2d;border-color:#ffbf68;}
-.so-close-broadcast .so-close-scale {margin-top:clamp(34px,6dvh,60px);}
-
-/* An exact, adaptive result ruler. Labels fan out; the linked marks keep their
-   true numeric positions, including guesses far beyond the authored range. */
-.estimate-ruler {flex:none;min-width:0;width:100%;padding:8px 14px 5px;border:1px solid #70b6ad66;border-radius:8px;background:linear-gradient(180deg,#113e43,#082c32);color:#edf5e9;}
-.estimate-ruler [hidden] {display:none!important}
-.ruler-caption {display:flex;align-items:center;justify-content:space-between;gap:12px;font:800 clamp(10px,1.5dvh,16px)/1.3 var(--body);letter-spacing:.08em;color:#b5d4cd;}
-.ruler-caption b {color:#ffbf68;text-transform:uppercase;overflow-wrap:anywhere;text-align:right;}
-.ruler-label-space {position:relative;height:calc(var(--ruler-lanes,3) * 30px + 8px);margin-top:9px;}
-.ruler-leaders {position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;}
-.ruler-leaders path {fill:none;stroke:#a1d3c8;stroke-width:1;vector-effect:non-scaling-stroke;opacity:.65;}
-.ruler-label {position:absolute;left:var(--label-position);top:calc(var(--lane) * 30px);transform:translateX(-50%);display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px;width:max-content;max-width:19%;padding:3px 5px;border:1px solid #91c7bb;border-radius:4px;background:#103b40;font:800 clamp(10px,1.4dvh,14px)/1.1 var(--body);}
-.ruler-label b {color:#acd8cc;font-size:.9em;}
-.ruler-label strong {min-width:0;color:#f4f5e5;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
-.ruler-label.nearest {border-color:#ffbf68;background:#3f4b37;}
-.ruler-label.nearest :is(b,strong) {color:#ffdc93;}
-.estimate-ruler .so-close-scale.calibrated {height:clamp(46px,8dvh,74px);margin:0;border:1px solid #b2d6ca;border-radius:3px;background:linear-gradient(#225b5e,#173f45);box-shadow:inset 0 3px 9px #052b32;overflow:visible;}
-.ruler-division {position:absolute;left:var(--position);bottom:0;width:1px;height:32%;background:#add0c1;opacity:.8;transform:translateX(-50%);}
-.ruler-division.is-major {height:63%;width:2px;background:#e7eddb;opacity:1;}
-.ruler-marker {position:absolute;left:var(--position);top:-2px;width:3px;height:18px;background:#d6eee4;transform:translateX(-50%);}
-.ruler-marker::before {content:'';position:absolute;left:50%;top:-3px;transform:translateX(-50%);width:7px;height:7px;border-radius:50%;background:#edf9ed;border:1px solid #0e464a;}
-.ruler-marker.nearest,.ruler-marker.nearest::before {background:#ffbf68;}
-.ruler-marker[data-ruler-active]:not([data-landed]) {opacity:.38;}
-.game .estimate-ruler .ruler-needle {z-index:4;left:var(--position);top:-9px;bottom:auto;height:calc(100% + 16px);width:3px;background:#ffe4a2;box-shadow:0 0 9px #ffce7d66;transform:translateX(-50%);animation:none!important;pointer-events:none;}
-.ruler-needle b {position:absolute;top:-1px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid #ffe4a2;}
-.ruler-actual-pin {position:absolute;z-index:2;left:var(--position);top:0;bottom:0;width:5px;transform:translateX(-50%);background:#ffbf68;box-shadow:0 0 0 2px #173f45;}
-.ruler-actual-pin b {position:absolute;left:50%;top:6px;transform:translateX(-50%);padding:3px 5px;border-radius:3px;background:#ffbf68;color:#123239;white-space:nowrap;font:900 11px/1 var(--body);letter-spacing:.04em;}
-.ruler-actual-pin[data-edge="left"] b {left:3px;transform:none;}
-.ruler-actual-pin[data-edge="right"] b {left:auto;right:3px;transform:none;}
-.ruler-numbers {position:relative;height:clamp(23px,3.6dvh,36px);margin-top:7px;}
-.ruler-numbers > span {position:absolute;left:var(--position);transform:translateX(-50%);width:max-content;max-width:18%;text-align:center;overflow-wrap:anywhere;color:#e9f1df;font:750 clamp(10px,1.65dvh,18px)/1.1 var(--body);font-variant-numeric:tabular-nums;}
-.ruler-numbers > span:first-child {transform:none;text-align:left;}
-.ruler-numbers > span:last-child {transform:translateX(-100%);text-align:right;}
-.ruler-note {margin:3px 0 0!important;color:#a9ccc3;font:650 clamp(10px,1.35dvh,14px)/1.3 var(--body);text-align:center;}
-.so-close-static-guesses {flex:0 1 auto;display:flex;flex-wrap:wrap;justify-content:center;gap:.35em .5em;min-height:1.6em;margin:0;padding:0;overflow:auto;list-style:none;line-height:1.3;font-size:clamp(12px,1.8dvh,19px);}
-.so-close-static-guesses li {display:flex;align-items:baseline;gap:.4em;min-width:0;max-width:100%;padding:.12em .55em;border:1px solid #ffffff2e;border-radius:.5em;background:#0006;}
-.so-close-static-guesses li:has(~ li:nth-child(13)),.so-close-static-guesses li:nth-child(n+13) {max-width:11.5em;}
-.so-close-static-guesses b {font-variant-numeric:tabular-nums;color:var(--id-accent,#ffc46b);}
-.so-close-static-guesses span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.so-close-static-guesses i {font-style:normal;opacity:.85;white-space:nowrap;}
-.so-close-final-copy {display:flex;flex-direction:column;justify-content:center;gap:clamp(6px,1.3dvh,15px);min-width:0;min-height:0;}
-@media(min-width:900px) and (min-height:520px) {
-  .game.host-screen #so-close-frame[data-frame^="winner/"] {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(220px,.9fr);grid-template-rows:minmax(0,1fr) auto;align-items:center;gap:12px 18px;}
-  .game.host-screen #so-close-frame[data-frame^="winner/"] > .so-close-guesses {max-height:100%;align-self:stretch;grid-template-columns:1fr;align-content:start;overflow:auto;}
-  .game.host-screen #so-close-frame[data-frame^="winner/"] > .question-source {grid-column:1/-1;justify-self:center;}
-  .so-close-final-copy .so-close-actual {font-size:clamp(30px,5.5dvh,68px);}
-  .so-close-final-copy .so-close-round-winner h3 {font-size:clamp(22px,3.2dvh,38px);}
-  .so-close-final-copy .ruler-label {font-size:clamp(10px,1.5dvh,15px);}
+@media (prefers-reduced-motion:no-preference) {
+  #app .stage-set.host-screen .ruler-label[data-landed], #app .stage-set.host-screen .ruler-label:not([data-ruler-active]) { transition:left .45s cubic-bezier(.3,1.3,.5,1); }
+  #app .stage-set.host-screen :is(.so-close-reveal-head h2,.so-close-reveal-head[data-kind="guess"] .player-avatar) { animation:so-close-in .35s ease-out both; }
+  #app .stage-set.host-screen .so-close-reveal-head[data-kind="suspense"] h2 { animation:so-close-breath 1.1s ease-in-out infinite; }
+  #app .stage-set.host-screen :is(.so-close-guess-card strong,.so-close-actual)[data-landed] { animation:so-close-land .4s cubic-bezier(.2,1.6,.4,1); }
+  #app .stage-set.host-screen .so-close-round-winner[data-won], .game.player-only .so-close-round-winner[data-won] { animation:so-close-land .5s cubic-bezier(.2,1.6,.4,1) both; }
+  #app .stage-set.host-screen .ruler-label.nearest { animation:so-close-glow 1.1s ease-in-out 5 alternate; }
+  #app .stage-set.host-screen .way-out { animation:so-close-in .45s cubic-bezier(.2,1.4,.3,1) .9s both; }
+  #app .stage-set.host-screen .way-out .player-avatar { animation:way-out-drop 1s ease-in 1.5s both; }
 }
-@media(prefers-reduced-motion:reduce) {
-  .estimate-ruler *, .so-close-guess-card, .so-close-reveal-head .so-close-actual, .so-close-round-winner {animation:none!important;transition:none!important;}
-  .estimate-ruler .ruler-marker[data-ruler-active] {opacity:1;}
-}
-/* On a TV the full guess list flows into columns instead of a clipped scroller. */
-@media (min-width:900px) {
-  .game.host-screen .so-close-broadcast .so-close-guesses {grid-template-columns:repeat(auto-fill,minmax(250px,1fr));max-height:clamp(96px,26dvh,330px);}
-}
+@keyframes so-close-in { from { opacity:0; transform:translateY(12px); } }
+@keyframes so-close-breath { 50% { transform:scale(1.06); } }
+@keyframes so-close-land { from { transform:scale(.86); } 60% { transform:scale(1.1); } }
+@keyframes so-close-glow { to { box-shadow:0 0 0 calc(.35*var(--u)) var(--gold),0 0 calc(2.4*var(--u)) calc(.8*var(--u)) #ffd23f99; } }
+@keyframes way-out-drop { to { transform:rotate(12deg); filter:grayscale(1); } }
 
 /* Estimates: no range is shown, so the player picks the step size instead. */
 /* The chips wrap onto a second row when they do not fit: behind the old sideways scroll, which showed no
@@ -232,15 +300,6 @@
 .live-guess[data-locked] span::after { content: " · locked"; color: #7ee8ae; }
 .live-guess.live-more { display: grid; place-items: center; font-weight: 800; font-size: clamp(16px, 2.6vh, 26px); color: #dff3ef; }
 
-/* ---- Way Off: who is out this round ---- */
-.way-out { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem .9rem; margin: .5rem 0; padding: clamp(.5rem, 1.6vh, 1.1rem) 1rem; border-radius: 14px;
-  background: #1b2006; border: 3px solid #ff4f7b; color: #fff; font-size: clamp(1.1rem, 3.2vh, 2.2rem); font-weight: 700; text-align: center; }
-.way-out strong { color: #ffd23f; letter-spacing: .06em; }
-.way-out-player { display: inline-flex; align-items: center; gap: .4rem; padding: .15em .6em .15em .2em; border-radius: 99px; background: #343c10; }
-.way-out-player .player-avatar { width: 1.6em; height: 1.6em; font-size: .7em; }
-@media (prefers-reduced-motion: no-preference) { .way-out { animation: way-out-in .6s cubic-bezier(.2, 1.4, .3, 1) backwards; } .way-out-player { animation: way-out-drop 1s ease-in .8s both; } }
-@keyframes way-out-in { from { transform: scale(.7); opacity: 0; } }
-@keyframes way-out-drop { 0% { transform: none; } 30% { transform: rotate(-8deg) translateY(-6px); } 100% { transform: rotate(4deg); filter: grayscale(.7); } }
 /* 5 December 2026 screen review: on the TV the reveal's labels, the winners line, the names in the guess list,
    the locked-in guesses, the answer source and the Next button were 11px to 16px, too small to read across a
    room (the floor is 16px on a 720p TV and 24px at 1080p). They now scale with the screen. So Close and Way Off
@@ -257,76 +316,4 @@
 @media (orientation: portrait) and (max-width: 760px) and (min-height: 760px) {
   html.mobile-deck:not(.mobile-keyboard) #app .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]):not(:has(.captain-cover)) .so-close-editor .so-close-wheel { max-height: 318px; }
   html.mobile-deck:not(.mobile-keyboard) #app .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]):not(:has(.captain-cover)) .so-close-editor .ruler-wheel { max-height: 304px; }
-}
-
-/* Phone look, third batch (17 December 2026). Way Off held sideways: the result stacked into one tall column, so
-   on a 568x320 phone the phone's own result and the source fell below the fold. Sideways the result screen is
-   two columns: who is out on the left, the actual answer and this phone's own result on the right. Same words,
-   same data; only the layout changes. */
-@media (orientation:landscape) and (max-height:500px) {
-  html.mobile-deck .game.player-only[data-mode="wayoff"] .so-close-broadcast:has(> #so-close-frame[data-frame^="winner/"]) {
-    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); align-content:start; align-items:start; gap:6px 14px;
-  }
-  html.mobile-deck .game.player-only[data-mode="wayoff"] .so-close-broadcast:has(> #so-close-frame[data-frame^="winner/"]) > .eyebrow { grid-column:1; grid-row:1; }
-  html.mobile-deck .game.player-only[data-mode="wayoff"] .so-close-broadcast:has(> #so-close-frame[data-frame^="winner/"]) > .so-close-reveal-prompt { grid-column:2; grid-row:1; margin:0; text-align:right; align-self:center; }
-  html.mobile-deck .game.player-only[data-mode="wayoff"] .so-close-broadcast:has(> #so-close-frame[data-frame^="winner/"]) > :not(.eyebrow, .so-close-reveal-prompt, #so-close-frame, .actions) { grid-column:1; }
-  html.mobile-deck .game.player-only[data-mode="wayoff"] .so-close-broadcast:has(> #so-close-frame[data-frame^="winner/"]) > #so-close-frame { grid-column:2; grid-row:2 / span 3; justify-content:start; gap:6px; }
-  html.mobile-deck .game.player-only[data-mode="wayoff"] .so-close-broadcast:has(> #so-close-frame[data-frame^="winner/"]) > .actions { grid-column:1 / -1; }
-  html.mobile-deck .game.player-only[data-mode="wayoff"] .so-close-broadcast:has(> #so-close-frame[data-frame^="winner/"]) > .way-out { margin:0; flex-direction:column; gap:6px; padding:10px; }
-  html.mobile-deck .game.player-only[data-mode="wayoff"] #so-close-frame[data-frame^="winner/"] .so-close-final-copy { gap:6px; }
-  html.mobile-deck .game.player-only[data-mode="wayoff"] #so-close-frame[data-frame^="winner/"] .so-close-actual { font-size:clamp(26px,9dvh,40px); line-height:1.05; }
-  html.mobile-deck .game.player-only[data-mode="wayoff"] #so-close-frame[data-frame^="winner/"] .so-close-round-winner { padding:6px 10px; }
-  html.mobile-deck .game.player-only[data-mode="wayoff"] #so-close-frame[data-frame^="winner/"] .so-close-round-winner h3 { font-size:20px; }
-  html.mobile-deck .game.player-only[data-mode="wayoff"] #so-close-frame[data-frame^="winner/"] .so-close-round-winner p { font-size:13px; line-height:1.3; margin:2px 0 0; }
-  html.mobile-deck .game.player-only[data-mode="wayoff"] #so-close-frame[data-frame^="winner/"] > .question-source { align-self:start; min-height:44px; display:inline-flex; align-items:center; }
-}
-
-/* Way Off uses the same result structure as So Close. Keep the TV's list
-   bounded so an elimination banner cannot push the ruler or Next off-screen. */
-.game.host-screen[data-mode="wayoff"] .so-close-broadcast {
-  display:flex;
-  flex-direction:column;
-  gap:clamp(6px,1.2dvh,14px);
-  min-height:0;
-}
-.game.host-screen[data-mode="wayoff"] .so-close-broadcast > :is(.eyebrow,.so-close-reveal-prompt,.way-out) { flex:none; }
-.game.host-screen[data-mode="wayoff"] .so-close-broadcast > .way-out { margin:0; }
-
-/* Read the numbers from the sofa. 22% lane separation leaves room for 19%
-   labels, rather than asking a large group to read tiny digits. The results
-   list still contains the full exact guess if an exceptional label truncates. */
-@media (min-width:900px) and (min-height:520px) {
-  body.playing .game.host-screen .so-close-broadcast .ruler-label {
-    font-size:clamp(16px,2.2dvh,22px);
-    line-height:1;
-    padding:2px 5px;
-  }
-  body.playing .game.host-screen .so-close-broadcast .ruler-label b { font-size:.82em; }
-  body.playing .game.host-screen .so-close-broadcast .ruler-label strong {
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
-  }
-  body.playing .game.host-screen .so-close-broadcast .ruler-numbers > span {
-    font-size:clamp(16px,2.1dvh,22px);
-  }
-}
-
-/* The captain can advance before scrolling through an unexpectedly tall
-   result. Ordinary phones keep the existing result layout and permissions. */
-@media (max-width:760px) and (max-height:720px) and (orientation:portrait) {
-  html.mobile-deck .game.player-only[data-mode="wayoff"] .so-close-broadcast:has(> #so-close-frame[data-frame^="winner/"]):has(> .so-close-reveal-actions) {
-    display:flex;
-    flex-direction:column;
-    align-items:stretch;
-  }
-  html.mobile-deck .game.player-only[data-mode="wayoff"] .so-close-broadcast > .so-close-reveal-actions { order:1; }
-  html.mobile-deck .game.player-only[data-mode="wayoff"] .so-close-broadcast > :is(.way-out,#so-close-frame) { order:2; }
-}
-@media (orientation:landscape) and (max-height:500px) {
-  html.mobile-deck .game.player-only[data-mode="wayoff"] .so-close-broadcast:has(> #so-close-frame[data-frame^="winner/"]):has(> .so-close-reveal-actions) > .so-close-reveal-actions {
-    grid-row:2;
-    justify-content:flex-start;
-  }
-  html.mobile-deck .game.player-only[data-mode="wayoff"] .so-close-broadcast:has(> #so-close-frame[data-frame^="winner/"]):has(> .so-close-reveal-actions) > #so-close-frame { grid-row:3 / span 3; }
 }

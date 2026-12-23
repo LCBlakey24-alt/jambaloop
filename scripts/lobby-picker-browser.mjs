@@ -1,6 +1,6 @@
-// Lobby-first hosting: Host game night opens a carousel lobby on the TV, the
-// captain swipes games on their phone, the TV and other phones follow, and
-// Play chooses the game.
+// Lobby-first hosting: Host game night opens a wall of games on the TV, the
+// captain taps games on the same wall on their phone, the TV and other phones
+// follow, and "Choose this game" opens its settings.
 import assert from 'node:assert/strict';
 import {modeStyle} from '../public/mode-style.js';
 import {chromium} from 'playwright';
@@ -38,12 +38,20 @@ try{
   assert.equal(await guest.locator('[data-picker-phone][data-driver]').count(),0,'other phones watch');
   console.log('PASS: Host game night opens the carousel lobby');
 
-  // 1b. A laptop keyboard turns the room's carousel like the shelf on the home screen (9 December 2026: the
-  // arrow keys did nothing here, though the same shelf on the home screen says "← → to browse").
+  // 1b. The big screen shows every playable game at once (23 December 2026). The arrow keys walk that wall, on a
+  // laptop as with a TV remote, and the captain's phone follows.
+  const wall=tv.locator('.picker-tile');
+  assert.ok(await wall.count()>=16,'every playable game is on the wall');
+  assert.equal(await tv.locator('.picker-tile[aria-current="true"]').count(),1);
+  for(const box of await wall.evaluateAll(tiles=>tiles.map(t=>{const r=t.getBoundingClientRect(),n=t.querySelector('.tile-wordmark');return {mode:t.dataset.mode,on:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,name:n.scrollWidth<=t.clientWidth+1};})))
+    assert.ok(box.on&&box.name,'whole on the screen with its whole name: '+JSON.stringify(box));
   const turned=async mode=>{for(let t=0;t<40&&(await snap(host)).picker.mode!==mode;t++)await tv.waitForTimeout(150);assert.equal((await snap(host)).picker.mode,mode,'the arrow keys turn the carousel');};
   await tv.keyboard.press('ArrowRight'); await turned('wheel');
-  await tv.locator('[data-picker-tv] .carousel-card[aria-current="true"][data-mode="wheel"]').waitFor({timeout:5000});
+  await tv.locator('.picker-tile[aria-current="true"][data-mode="wheel"]').waitFor({timeout:5000});
   await captain.locator('.game[data-mode="wheel"]').waitFor({timeout:5000});
+  const cols=Number(await tv.locator('.picker-wall').getAttribute('data-cols')), order=await wall.evaluateAll(tiles=>tiles.map(t=>t.dataset.mode));
+  await tv.keyboard.press('ArrowDown'); await turned(order[1+cols]);
+  await tv.keyboard.press('ArrowUp'); await turned('wheel');
   await tv.keyboard.press('ArrowLeft'); await turned('classic');
   // Not while a dialog is open: the keys belong to its fields then.
   await tv.locator('[data-action="picker-play"]').click();
@@ -53,71 +61,82 @@ try{
   await tv.keyboard.press('Escape');
   await tv.locator('dialog[open]').waitFor({state:'detached',timeout:3000}).catch(()=>{});
   assert.equal(await tv.locator('dialog[open]').count(),0,'Escape closes the settings');
-  console.log('PASS: a laptop keyboard turns the room carousel, and not from inside a dialog');
+  // Pressing a game on the wall chooses it: its settings page opens.
+  await tv.locator('.picker-tile[data-mode="wheel"]').click();
+  await tv.locator('dialog.settings-page[open] h2',{hasText:'Spin the Wheel'}).waitFor();
+  assert.equal((await snap(host)).picker.mode,'wheel');
+  await tv.keyboard.press('Escape'); await tv.locator('dialog[open]').waitFor({state:'detached'});
+  await tv.locator('.picker-tile[aria-current="true"][data-mode="wheel"]').waitFor();
+  await tv.keyboard.press('ArrowLeft'); await turned('classic');
+  console.log('PASS: the wall holds every playable game; the arrow keys walk it, not from inside a dialog; pressing a game opens its settings');
 
-  // 2. Captain taps through Wheel, Board and the shared Marble Race entry,
-  // then swipes once to Dice Rally: everyone follows.
+  // 2. The captain has the same wall under their thumb: a tap lights a game on every screen, and choosing it is a
+  // separate button, so a slip of the thumb never opens a game.
   const settle=async mode=>{for(let t=0;t<40&&(await snap(host)).picker.mode!==mode;t++)await captain.waitForTimeout(150);assert.equal((await snap(host)).picker.mode,mode);};
-  for(const mode of ['wheel','board','marble']){
-    await captain.locator('[data-action="picker-step"][data-direction="1"]').click();
+  const phoneTiles=captain.locator('[data-picker-phone] .picker-tile');
+  assert.deepEqual(await phoneTiles.evaluateAll(tiles=>tiles.map(t=>t.dataset.mode)),order,'the phone has the same games in the same order');
+  for(const box of await phoneTiles.evaluateAll(tiles=>tiles.map(t=>{const r=t.getBoundingClientRect(),n=t.querySelector('.tile-wordmark');return {mode:t.dataset.mode,on:r.width>=44&&r.height>=44&&r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,name:n.scrollWidth<=n.clientWidth+1};})))
+    assert.ok(box.on&&box.name,'a whole tile, thumb sized, with its whole name: '+JSON.stringify(box));
+  assert.equal(await guest.locator('[data-action="picker-tile"],[data-action="picker-play"]').count(),0,'other phones have nothing to press');
+  let browses = 0;
+  const countBrowse = request => { if (request.method() === 'POST' && request.url().endsWith('/browse')) browses++; };
+  captain.on('request', countBrowse);
+  for(const mode of ['wheel','board','marble','dice'].filter(mode=>order.includes(mode))){
+    browses = 0;
+    await captain.locator(`.picker-tile[data-mode="${mode}"]`).tap();
     await settle(mode);
+    assert.equal(browses, 1, 'one tap submits one browse');
+    assert.equal(await captain.locator('dialog[open]').count(),0,'a tap lights the game; it does not open it');
     for(const screen of [tv,captain,guest]) {
       const badge = screen.locator(`.game[data-mode="${mode}"] .screen-mode-icon`);
       assert.equal(await screen.locator(`.game[data-mode="${mode}"] .scene-backdrop`).getAttribute('data-motif'), modeStyle(mode).motif,
         'browsing updates the background on both the TV and phones');
+      await screen.locator(`.picker-tile[data-mode="${mode}"][aria-current="true"]`).waitFor({timeout:5000});
       // Marble Race once took the typeface off every name on the shelf while it was browsed (23 December 2026).
-      const faces = await screen.locator('.carousel-card:not([aria-hidden="true"]) .tile-wordmark').evaluateAll(names => names.map(name => {
-        const style = getComputedStyle(name), art = name.parentElement.getBoundingClientRect();
-        return style.fontFamily.includes(style.getPropertyValue('--id-display').replace(/['"]/g, '').trim()) && parseFloat(style.fontSize) > 9 && art.width > 0;
+      const wrong = await screen.locator('.picker-tile .tile-wordmark').evaluateAll(names => names.flatMap(name => {
+        const style = getComputedStyle(name), art = name.parentElement.getBoundingClientRect(), own = style.fontFamily.includes(style.getPropertyValue('--id-display').replace(/['"]/g, '').trim())
+          || (name.closest('[data-mode="showdown"]') && art.width <= 100); // its very wide letters give way on a narrow phone
+        return own && parseFloat(style.fontSize) > 9 && art.width > 0 ? [] : [`${name.textContent.trim()} ${style.fontSize}${own ? '' : ' in ' + style.fontFamily}`];
       }));
-      assert.ok(faces.length && faces.every(Boolean), 'every tile keeps its own typeface while ' + mode + ' is browsed');
+      assert.deepEqual(wrong, [], 'every tile keeps its own typeface, large enough to read, while ' + mode + ' is browsed');
       const art = await badge.evaluate(el => getComputedStyle(el,'::after').backgroundImage);
       assert.ok(art.includes('/covers/'+mode+'.svg'), 'room header follows the browsed poster on every screen');
     }
   }
-  // A thumb flick to the left on the captain's 3D shelf.
-  const shelfNode = captain.locator('.picker-carousel .carousel-track');
-  // Hover uses Playwright's visible/stable action checks before reading bounds;
-  // waiting an arbitrary number of milliseconds does not establish a hit target.
-  await shelfNode.hover();
-  const shelf=await shelfNode.boundingBox();
-  assert.ok(await shelfNode.evaluate((track, point) => track.contains(document.elementFromPoint(point.x, point.y)),
-    {x:shelf.x+shelf.width*.8, y:shelf.y+shelf.height/2}), 'the swipe starts on the visible shelf');
-  await captain.mouse.move(shelf.x+shelf.width*.8,shelf.y+shelf.height/2);await captain.mouse.down();
-  await captain.mouse.move(shelf.x+shelf.width*.2,shelf.y+shelf.height/2,{steps:6});await captain.mouse.up();
-  await captain.waitForFunction(()=>document.querySelector('.game')?.dataset.mode==='dice');
-  assert.equal(await captain.locator('.game').getAttribute('data-mode'),'dice','the phone wears the browsed game too');
-  await tv.waitForFunction(()=>document.querySelector('.carousel-card[aria-current]')?.dataset.mode==='dice',null,{timeout:5000});
-  assert.equal((await snap(host)).picker.mode,'dice');
-  assert.equal(await tv.locator('.game').getAttribute('data-mode'),'dice','the TV wears the browsed game');
-  await guest.waitForFunction(()=>document.querySelector('[data-picker-name]')?.textContent==='Dice Rally'&&document.querySelector('.carousel-card[aria-current]')?.dataset.mode==='dice',null,{timeout:5000});
+  captain.off('request', countBrowse);
+  assert.match(await guest.locator('[data-picker-phone]').innerText(),/Ada is choosing the game/,'the other phones say who is choosing');
   await tv.screenshot({path:'browser-screenshots/picker-tv.png'});
   await captain.screenshot({path:'browser-screenshots/picker-captain.png'});
-  console.log('PASS: the TV and other phones follow the captain');
+  await guest.screenshot({path:'browser-screenshots/picker-guest.png'});
+  console.log('PASS: the captain taps a game on the wall; the TV and other phones follow');
 
-  // A flick can finish beyond the shelf. Pointer capture must deliver its
-  // release once without pressing whatever lies under the release point.
-  await shelfNode.hover();
-  const edge = await shelfNode.boundingBox();
-  const release = { x: 1, y: edge.y + edge.height / 2 };
-  assert.ok(await shelfNode.evaluate((track, point) => !track.contains(document.elementFromPoint(point.x, point.y)), release),
-    'the regression releases beyond the shelf and all of its cards');
-  let browses = 0;
-  const countBrowse = request => { if (request.method() === 'POST' && request.url().endsWith('/browse')) browses++; };
-  captain.on('request', countBrowse);
-  await captain.mouse.move(edge.x + edge.width * .8, edge.y + edge.height / 2);
-  await captain.mouse.down();
-  await captain.mouse.move(release.x, release.y, {steps:6});
-  await captain.mouse.up();
-  await captain.waitForFunction(()=>document.querySelector('.game')?.dataset.mode==='knockout');
-  assert.equal(await captain.locator('.game').getAttribute('data-mode'), 'knockout', 'an off-shelf release still moves one game');
-  await settle('knockout');
-  assert.equal(browses, 1, 'the flick submits one browse and no accidental button click');
-  captain.off('request', countBrowse);
-  await tv.waitForFunction(() => document.querySelector('.game')?.dataset.mode === 'knockout');
-  await captain.locator('[data-action="picker-step"][data-direction="-1"]').click();
-  await settle('dice');
-  console.log('PASS: a pointer flick can finish outside the shelf without losing or duplicating the move');
+  // 2b. The wall as the public site shows it: only the open games, each a whole tile a thumb can hit with its name in
+  // full, and nothing to scroll, on every shape of phone. (This server opens the waiting games too, for their checks.)
+  const publicWall = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  await publicWall.addInitScript(({code,key})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:false})),{code,key:ada.key});
+  await publicWall.route(url => url.pathname === '/', async route => { const page = await route.fetch(); await route.fulfill({response:page, body:(await page.text()).replace('name="jambaloop-coming-soon" content="off"','name="jambaloop-coming-soon" content="on"')}); });
+  const pocket = await publicWall.newPage(); watch(pocket);
+  await pocket.goto(site,{waitUntil:'domcontentloaded'}); await pocket.locator('[data-picker-phone] .picker-tile').first().waitFor({timeout:15000});
+  const openIds = await pocket.evaluate(async () => { const {modes,isOpenGame} = await import('/game-config.js'); return modes.map(([id]) => id).filter(isOpenGame); });
+  assert.deepEqual((await pocket.locator('.picker-tile').evaluateAll(tiles => tiles.map(tile => tile.dataset.mode))).sort(), openIds.sort(), 'the public wall holds the open games and no others');
+  for (const [width, height] of [[390,844],[430,932],[360,640],[320,568],[844,390],[667,331],[568,320]]) {
+    await pocket.setViewportSize({width,height}); await pocket.waitForTimeout(300);
+    const wrong = await pocket.evaluate(() => {
+      const out = [], wall = document.querySelector('.picker-wall');
+      if (document.scrollingElement.scrollHeight > innerHeight + 1 || wall.scrollHeight > wall.clientHeight + 1) out.push('scrolls');
+      for (const button of document.querySelectorAll('.picker-tile, .picker-act button:not([hidden])')) {
+        const box = button.getBoundingClientRect(), name = button.querySelector('.tile-wordmark'), label = button.dataset.mode ?? button.textContent.trim();
+        if (box.width < 44 || box.height < 44) out.push(`${label} is ${Math.round(box.width)}x${Math.round(box.height)}`);
+        if (box.left < -1 || box.top < -1 || box.right > innerWidth + 1 || box.bottom > innerHeight + 1) out.push(label + ' leaves the screen');
+        if (!button.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))) out.push(label + ' is covered');
+        if (name && (parseFloat(getComputedStyle(name).fontSize) < 10.9 || name.scrollWidth > name.clientWidth + 1)) out.push(`${label}'s name is small or cut`);
+      }
+      return out;
+    });
+    assert.deepEqual(wrong, [], `the public wall at ${width}x${height}`);
+  }
+  await publicWall.close();
+  console.log('PASS: the public wall fits seven shapes of phone');
 
   // 3. Play chooses the game and closes the carousel; it can be reopened.
   await chooseGame(captain);
@@ -130,23 +149,9 @@ try{
   for(const page of [tv,captain,guest]){const s=await page.evaluate(()=>({doc:document.documentElement.scrollWidth,view:innerWidth}));assert.ok(s.doc<=s.view+1,'no sideways scroll '+JSON.stringify(s));}
   console.log('PASS: Play chooses the game; Browse all games reopens the carousel');
   // Don’t Look! previously sent a round count the server rejected. Reach its
-  // tile using actual captain taps and require the server to accept Play.
-  const previous = captain.locator('[data-action="picker-step"][data-direction="-1"]');
-  const currentTile = captain.locator('.carousel-card[aria-current]');
-  // The carousel has just reopened: wait for its shelf before stepping, and allow a full lap of every game
-  // (only the cards near the middle are drawn, so their count is not the number of games).
-  await currentTile.waitFor();
-  const gameCount = await captain.evaluate(async () => (await import('/home-launcher.js')).homeLauncherModes().length);
-  for (let step = 0; step < gameCount; step++) {
-    if (await currentTile.getAttribute('data-mode') === 'dontlook') break;
-    const before = await currentTile.getAttribute('data-mode');
-    const browsed = captain.waitForResponse(r => r.url().endsWith('/browse') && r.request().method() === 'POST');
-    await previous.tap();
-    assert.ok((await browsed).ok(), 'captain can navigate the shared carousel');
-    // The reply can arrive before the shelf redraws: read the new current card, not the old one.
-    await captain.waitForFunction(mode => document.querySelector('.carousel-card[aria-current]')?.dataset.mode !== mode, before, {timeout: 5000});
-  }
-  assert.equal(await currentTile.getAttribute('data-mode'), 'dontlook');
+  // tile with an actual captain tap and require the server to accept Play.
+  await captain.locator('.picker-tile[data-mode="dontlook"]').tap();
+  await settle('dontlook');
   const configured = captain.waitForResponse(r => r.url().endsWith('/configure') && r.request().method() === 'POST');
   await chooseGame(captain);
   const response = await configured;

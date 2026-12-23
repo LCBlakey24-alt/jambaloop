@@ -1,0 +1,171 @@
+/*
+ * The TV before a game: its front page, and the wall of games to choose from (owner, 23 December 2026: "look at the
+ * home page and game selection on the TV", after "too much goes on the TV"). One button on the first; every game that
+ * can be played on one screen on the second. Sizes follow --u, the same unit as the question games' stage, so both look
+ * alike from a 960 × 540 Fire TV Stick to a 1080p set.
+ */
+
+/* ---------- The front page ---------- */
+.tv-home { display:none; }
+@media (min-width:761px) and (min-height:480px) {
+  [data-home-shell].tv-home-on > :not(.tv-home, .carousel-theme) { display:none !important; }
+  body:has([data-home-shell].tv-home-on) > :is(.header, footer) { display:none !important; }
+  html.tv-screen body:not(.playing):has(.tv-home-on) #app { height:100dvh !important; max-height:100dvh !important; }
+  html.tv-screen body:not(.playing) .home-shell.tv-home-on { display:block !important; width:100% !important; max-width:none; height:100%; padding:0 !important; }
+  .tv-home-on > .tv-home {
+    --u:min(1vw,1.7778vh); position:relative; box-sizing:border-box; height:100dvh; display:grid; align-content:center; justify-items:center;
+    gap:calc(2.6*var(--u)); padding-bottom:calc(6*var(--u)); color:#fff; text-align:center;
+  }
+  .tv-home :is(h1,p) { margin:0; }
+  .tv-home h1 img { display:block; width:calc(44*var(--u)); height:auto; }
+  body:not(.playing) .tv-home > .tv-home-go.button {
+    min-height:calc(7*var(--u)); padding:0 calc(3.6*var(--u)); border:0; border-radius:calc(1.4*var(--u)); background:#ffc93c; color:#14110a;
+    font:800 calc(2.9*var(--u))/1 'House Sans',system-ui,sans-serif;
+  }
+  .tv-home > p { color:#d4d9f2; font-size:max(18px,calc(1.8*var(--u))); }
+  .tv-home > .error { color:#ffb4a8; } .tv-home > .error:empty { display:none; }
+  .tv-home-bar {
+    position:absolute; inset:auto 0 0; box-sizing:border-box; display:flex; align-items:center; gap:calc(2.2*var(--u)); height:calc(5.6*var(--u));
+    padding:0 calc(3.4*var(--u)); background:#070a18e6; font-size:max(16px,calc(1.5*var(--u)));
+  }
+  .tv-home-bar > span { margin-right:auto; color:#aeb7d8; }
+  html.tv-screen body:not(.playing) .tv-home-bar .text-button.text-button { display:inline-flex; align-items:center; gap:.45em; min-height:44px; padding:0 .2em; color:#fff; font-size:inherit; font-weight:600; }
+  .tv-home-bar .text-button img { width:1.1em; height:1.1em; }
+}
+
+/* ---------- Choosing a game ---------- */
+.picker-wall { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:10px; }
+.picker-tile { position:relative; aspect-ratio:1; min-width:0; padding:0; border:0; border-radius:8%; background:var(--id-tile); cursor:pointer; }
+.picker-tile:disabled { cursor:default; }
+.picker-soon { align-self:center; margin:0; padding:0 1em; color:#aeb7d8; text-wrap:balance; }
+.picker-soon strong { color:#fff; }
+@media (min-width:761px) and (min-height:520px) {
+  body.playing .game.host-screen:is(.is-picking-tv,.is-gathering-tv) {
+    --u:min(1vw,1.7778vh); --foot:calc(11.4*var(--u)); --bar:calc(4.4*var(--u));
+    position:relative; width:100% !important; max-width:none; height:100dvh; margin:0; padding:0 !important; overflow:hidden; background:#0c1024 !important;
+  }
+  :is(.is-picking-tv,.is-gathering-tv) > .scene-backdrop { display:none; }
+  :is(.is-picking-tv,.is-gathering-tv) [hidden] { display:none !important; }
+  /* A slim line on top: what to do, then sound, safety and home. */
+  body.playing :is(.is-picking-tv,.is-gathering-tv) > .game-top::after { content:none; }
+  body.playing :is(.is-picking-tv,.is-gathering-tv) > .game-top {
+    position:absolute; z-index:2; inset:0 0 auto; box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; width:auto; height:var(--bar); min-height:0; margin:0;
+    padding:calc(.7*var(--u)) calc(4*var(--u)) 0; border:0; border-radius:0; background:none; box-shadow:none;
+  }
+  :is(.is-picking-tv,.is-gathering-tv) > .game-top :is(.screen-mode-icon,.screen-status,.tv-focus-toggle,[data-action="fullscreen"]) { display:none !important; }
+  body.playing :is(.is-picking-tv,.is-gathering-tv) > .game-top .screen-mode-title { color:#fff; font:800 max(20px,calc(2.1*var(--u)))/1 'House Sans',system-ui,sans-serif; }
+  body.playing :is(.is-picking-tv,.is-gathering-tv) > .game-top .game-controls { display:flex; gap:calc(.8*var(--u)); margin:0; }
+  body.playing :is(.is-picking-tv,.is-gathering-tv) > .game-top .game-controls .button {
+    min-height:0; height:max(30px,calc(3*var(--u))); padding:0 calc(1*var(--u)); border:0; background:none; color:#cdd3e6 !important; font:600 max(16px,calc(1.35*var(--u)))/1 'House Sans',system-ui,sans-serif;
+  }
+  body.playing .is-picking-tv > .lobby-picker {
+    position:absolute; inset:var(--bar) 0 0; box-sizing:border-box; display:grid; grid-template-rows:minmax(0,1fr) var(--foot); gap:0; width:auto; max-width:none; height:auto; margin:0; padding:0;
+  }
+  .is-picking-tv .picker-wall {
+    --gap:calc(1*var(--u)); --tile:min(calc((100vw - 8*var(--u) - (var(--cols) - 1)*var(--gap))/var(--cols)),calc((100dvh - var(--bar) - var(--foot) - 2.4*var(--u) - (var(--rows) - 1)*var(--gap))/var(--rows)));
+    place-self:center; grid-template-columns:repeat(var(--cols),var(--tile)); grid-auto-rows:var(--tile); gap:var(--gap); font-size:max(16px,calc(1.7*var(--u)));
+  }
+  .is-picking-tv .picker-tile { aspect-ratio:auto; border-radius:calc(1*var(--u)); transition:transform .16s ease-out; }
+  .is-picking-tv .picker-tile[aria-current="true"] { z-index:1; transform:scale(1.05); outline:calc(.42*var(--u)) solid #ffd23f !important; outline-offset:calc(.22*var(--u)) !important; box-shadow:none !important; }
+  .is-picking-tv .picker-tile:not([aria-current="true"]):focus-visible { outline-color:#ffffff80 !important; box-shadow:none !important; }
+
+  /* Underneath: this game, the button, who is here, and how to join. */
+  body.playing .is-picking-tv .picker-footer {
+    box-sizing:border-box; display:grid; grid-template-columns:minmax(0,1fr) auto auto auto; align-items:center; gap:calc(2*var(--u)); min-height:0; height:var(--foot); margin:0;
+    padding:0 calc(4*var(--u)); border:0; border-radius:0; background:color-mix(in srgb,var(--id-tile,#1c2a5e) 45%,#070a18); color:#fff;
+  }
+  body.playing .is-picking-tv .picker-footer > * { min-width:0; min-height:0; margin:0; padding:0; border:0; background:none; box-shadow:none; }
+  body.playing .is-picking-tv .picker-info { display:grid; gap:calc(.5*var(--u)); padding:0 !important; background:none; border:0; text-align:left; }
+  .is-picking-tv .picker-kind { display:none; }
+  body.playing .is-picking-tv .picker-name { margin:0; white-space:nowrap; color:#fff; font:var(--id-weight,800) calc(2.9*var(--u))/1 var(--id-display),'House Sans',sans-serif !important; text-transform:var(--id-case,none); }
+  body.playing .is-picking-tv .picker-description { margin:0; max-width:none; color:#dfe4f8; font-size:max(18px,calc(1.7*var(--u))) !important; line-height:1.25 !important; }
+  .is-picking-tv .picker-issue { margin:0; color:#ffc93c; font-size:max(16px,calc(1.5*var(--u))); font-weight:700; }
+  .is-picking-tv :is(.picker-night-note,.picker-night-on) { margin:0; color:#cdd3e6; font-size:max(16px,calc(1.3*var(--u))); }
+  .is-picking-tv ul.face-wall.is-strip { height:calc(6.4*var(--u)); }
+  body.playing :is(.is-picking-tv,.is-gathering-tv) ul.face-wall > li > i { font-size:max(16px,calc(1.25*var(--u))); }
+  body.playing .is-picking-tv ul.face-wall.is-strip > li > span:not(.player-avatar) { font-size:max(16px,calc(1.25*var(--u))); padding:.1em .15em; }
+  .is-picking-tv .picker-act { display:grid; justify-items:center; gap:calc(.5*var(--u)); }
+  body.playing .is-picking-tv .picker-act .button { min-height:0; height:calc(4*var(--u)); margin:0 !important; padding:0 calc(1.8*var(--u)) !important; border:0; border-radius:calc(.9*var(--u)); font:800 max(18px,calc(1.7*var(--u)))/1 'House Sans',system-ui,sans-serif !important; }
+  body.playing .is-picking-tv .picker-act .picker-night { display:flex; align-items:center; gap:.6em; height:max(44px,calc(3*var(--u))); font-size:max(16px,calc(1.3*var(--u))) !important; background:#ffffff14; color:#fff; }
+  /* With After Hours on, that a game plays its 18+ prompts matters more than its description; that it has none needs no words. */
+  .is-picking-tv .picker-night-note:not(.is-adult), .is-picking-tv .picker-info:has(.picker-night-note.is-adult) .picker-description { display:none; }
+  body.playing .is-picking-tv .picker-act .picker-night > * { font-size:inherit; }
+  body.playing .is-picking-tv .picker-act [data-action="picker-play"] { background:#ffc93c; color:#14110a; }
+/* Who is choosing, beside the screen's name on the top line. */
+  body.playing .is-picking-tv .picker-hint.picker-hint { position:absolute; top:calc(-1*var(--bar)); left:50%; transform:translateX(-50%); height:var(--bar); display:flex; align-items:center; margin:0; padding-top:calc(.7*var(--u)); box-sizing:border-box; color:#cdd3e6; font-size:max(16px,calc(1.5*var(--u))); white-space:nowrap; }
+  /* After a game is ended early, that news has the same line until somebody opens the settings. */
+  .is-picking-tv > .ended-early-note { position:absolute; z-index:1; top:0; left:50%; transform:translateX(-50%); height:var(--bar); display:flex; align-items:center; margin:0; padding-top:calc(.7*var(--u)); box-sizing:border-box; color:#fff; font-size:max(16px,calc(1.5*var(--u))); white-space:nowrap; }
+  body.playing .is-picking-tv:has(> .ended-early-note) .picker-hint:not(.is-setting-up), .is-picking-tv:has(.picker-hint.is-setting-up) > .ended-early-note { display:none; }
+  body.playing .is-picking-tv .picker-room { overflow:visible; }
+  body.playing .is-picking-tv .picker-room ul.face-wall { grid-template-columns:repeat(auto-fit,calc(5.6*var(--u))); grid-auto-flow:column; grid-auto-columns:calc(5.6*var(--u)); }
+  body.playing .is-picking-tv .picker-join { display:flex; align-items:center; gap:calc(1.2*var(--u)); text-align:right; }
+  body.playing .is-picking-tv .picker-join .eyebrow { margin:0; color:#cdd3e6; font-size:max(16px,calc(1.25*var(--u))) !important; letter-spacing:.08em; }
+  body.playing .is-picking-tv .picker-join .room-code { margin:0; color:#ffc93c; font:800 calc(3.4*var(--u))/1.1 'House Sans',system-ui,sans-serif !important; letter-spacing:.05em; }
+  body.playing .is-picking-tv .picker-join .qr { width:calc(9*var(--u)) !important; height:calc(9*var(--u)) !important; max-width:none; margin:0; padding:calc(.4*var(--u)); box-sizing:border-box; border-radius:calc(.6*var(--u)); background:#fff; }
+
+  /* ---------- Joining: the code and its picture on one side, everyone who is in on the other ---------- */
+  body.playing .is-gathering-tv > .party-gather {
+    position:absolute; inset:var(--bar) 0 0; box-sizing:border-box; display:grid; grid-template-columns:calc(27*var(--u)) minmax(0,1fr); align-items:center; gap:calc(5*var(--u));
+    width:auto; max-width:none; height:auto; min-height:0; margin:0; padding:0 calc(4*var(--u)) calc(2*var(--u));
+  }
+  body.playing .is-gathering-tv .gather-join { gap:calc(1.3*var(--u)); padding:0; border:0; border-radius:0; background:none; box-shadow:none; }
+  .is-gathering-tv .gather-join .eyebrow { display:none; }
+  body.playing .is-gathering-tv .picker-hint { color:#cdd3e6; font-size:max(16px,calc(1.5*var(--u))); }
+  body.playing .is-gathering-tv ul.gather-players.face-wall > li { font-size:max(16px,calc(1.7*var(--u))); }
+  body.playing .is-gathering-tv .gather-empty { font-size:max(18px,calc(1.8*var(--u))); }
+  body.playing .is-gathering-tv .gather-join .qr { width:calc(21*var(--u)); height:auto; max-width:none; margin:0; padding:calc(.9*var(--u)); box-sizing:border-box; border-radius:calc(1.2*var(--u)); box-shadow:none; }
+  html.tv-screen body.playing .is-gathering-tv .gather-join .gather-how, body.playing .is-gathering-tv .gather-join .gather-how { color:#dfe4f8; font-size:max(18px,calc(1.8*var(--u))) !important; line-height:1.3; }
+  body.playing .is-gathering-tv .gather-join .gather-how strong { font-size:1.15em; }
+  body.playing .is-gathering-tv .gather-join .room-code { color:#ffc93c; font:800 calc(7*var(--u))/1 'House Sans',system-ui,sans-serif !important; letter-spacing:.05em; }
+  body.playing .is-gathering-tv .gather-room { display:grid; gap:calc(1.8*var(--u)); padding:0; }
+  html.tv-screen body.playing .is-gathering-tv .gather-room .eyebrow, body.playing .is-gathering-tv .gather-room .eyebrow { margin:0; color:#fff; font:800 calc(2.4*var(--u))/1 'House Sans',system-ui,sans-serif !important; letter-spacing:0; text-transform:none; }
+  body.playing .is-gathering-tv ul.gather-players.face-wall { height:calc(29*var(--u)); gap:calc(1*var(--u)); }
+  body.playing .is-gathering-tv .gather-empty { height:calc(29*var(--u)); gap:calc(2*var(--u)); border:0; border-radius:calc(1.4*var(--u)); background:#ffffff0a; }
+  .is-gathering-tv .gather-empty { opacity:1; }
+  .is-gathering-tv .gather-empty .loop-says { flex-direction:column; gap:calc(1.6*var(--u)); font-size:calc(2.4*var(--u)); }
+  .is-gathering-tv .gather-empty .loop { width:calc(19*var(--u)); }
+  .is-gathering-tv .gather-empty .loop-bubble { color:#12033a; text-align:center; }
+  .is-gathering-tv .gather-empty .loop-bubble::before { top:-.62em; left:calc(50% - .5em); border:.5em solid transparent; border-top:0; border-bottom:.7em solid #fbf7ea; }
+  body.playing .is-gathering-tv .gather-actions { display:flex; align-items:center; gap:calc(2*var(--u)); }
+  body.playing .is-gathering-tv .gather-actions .button { min-height:0; height:calc(5.4*var(--u)); margin:0; padding:0 calc(2.6*var(--u)); border:0; border-radius:calc(1.1*var(--u)); background:#ffc93c; color:#14110a; font:800 calc(2.1*var(--u))/1 'House Sans',system-ui,sans-serif !important; }
+  body.playing .is-gathering-tv .gather-actions .button:disabled { background:#2b3150; color:#aeb7d8; opacity:1; }
+}
+@media (prefers-reduced-motion:reduce) { .is-picking-tv .picker-tile { transition:none; } }
+
+/* ---------- Choosing a game on a phone ----------
+   The TV's wall under the captain's thumb: every game at once, what the lit one is, and one large button at the foot.
+   The tiles share whatever height is left, so nothing ever scrolls. */
+html.mobile-deck body:has(#app > .game.player-only > [data-picker-phone]) > .header { display:none; }
+html.mobile-deck body.playing #app > .game.player-only:has(> [data-picker-phone]) {
+  display:flex; flex-direction:column; gap:8px; box-sizing:border-box; height:100dvh; margin:0 auto; overflow:hidden;
+  padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+}
+body.playing #app#app > .player-only > .picker-phone { flex:1 1 0; box-sizing:border-box; min-height:0; width:100%; max-width:760px; margin:0 auto; display:grid; grid-template-rows:minmax(0,1fr) auto; gap:12px; }
+.picker-phone > .picker-wall { grid-template:repeat(var(--rows),minmax(0,160px)) / repeat(var(--cols),minmax(0,1fr)); align-content:stretch; gap:8px; min-height:0; }
+.picker-phone .picker-tile { aspect-ratio:auto; border-radius:14px; touch-action:manipulation; }
+.picker-phone > .picker-wall > [aria-current="true"] { outline:3px solid #ffd23f; outline-offset:2px; }
+.picker-phone > .picker-now { display:grid; place-items:center; min-height:0; }
+.picker-now > .picker-tile { width:min(72vw,46dvh,340px); aspect-ratio:1; border-radius:24px; cursor:default; }
+.picker-foot { display:grid; gap:10px; min-width:0; text-align:center; }
+.picker-foot :is(p,h2) { margin:0; }
+.picker-foot .picker-info { display:grid; gap:4px; padding:0; border:0; background:none; box-shadow:none; }
+.picker-foot [data-action="picker-settings"][hidden] { display:none; }
+.picker-foot .picker-kind { display:none; }
+.picker-foot .picker-name { color:var(--id-ink); font:var(--id-weight) clamp(24px,7.4vw,34px)/1.05 var(--id-display),'House Sans',sans-serif; text-transform:var(--id-case); }
+.picker-foot .picker-description { color:#e4e8f4; font-size:clamp(14px,4vw,17px); line-height:1.3; text-wrap:balance; }
+.picker-foot .picker-issue { color:#ffd23f; font-weight:700; }
+.picker-foot .picker-night-note { margin:2px auto 0; }
+.picker-foot .picker-hint { color:#fff; font-weight:700; } .picker-foot .picker-hint:empty { display:none; }
+#app .picker-foot .button { width:100%; min-height:54px; margin:0; }
+#app .picker-foot .picker-night { min-height:46px; }
+.picker-phone > .room-install-offer { grid-row:3; margin:0; } .picker-phone > .room-install-offer[hidden] { display:none; }
+/* Sideways: the wall on the left, the lit game and its button on the right. */
+@media (orientation:landscape) and (max-height:500px) {
+  body.playing #app#app > .player-only > .picker-phone { max-width:none; grid-template:minmax(0,1fr) auto / minmax(0,1.5fr) minmax(0,1fr); gap:0 16px; }
+  .picker-phone > .picker-wall { grid-row:1 / -1; gap:6px; }
+  .picker-phone > .picker-foot { grid-area:1 / 2; align-content:center; gap:8px; }
+  .picker-phone > .picker-now { grid-row:1 / -1; } .picker-now > .picker-tile { width:min(40vw,66dvh); }
+  .picker-foot .picker-name { font-size:clamp(20px,3.6vw,30px); } .picker-foot .picker-description { font-size:14px; }
+  .picker-phone > .room-install-offer { grid-area:2 / 2; }
+  #app .picker-foot .button { min-height:46px; }
+}

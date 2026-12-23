@@ -69,10 +69,10 @@ test('app.js shows the phone home on phones only, before the launcher, and joins
   assert.match(app, /const smallScreen = \(\) => !isTvScreen\(\) && /, 'a screen recognised as the TV is never a phone');
   // It is built first in the home, so its buttons come before the hidden launcher's.
   assert.match(app, /shell\.insertAdjacentHTML\('afterbegin', phoneHomeView\(\{ rooms: recentRooms\(\), scan: canScan\(\) \}/);
-  assert.match(app, /phoneBrowsing = false;\n\s+syncPhoneHome\(\);/, 'opening the home again starts on the phone home');
+  assert.match(app, /phoneBrowsing = tvBrowsing = false;\n\s+syncPhoneHome\(\);\n\s+syncTvHome\(\);/, 'opening the home again starts on the phone home');
   assert.match(app, /if \(action === 'phone-browse'\) \{[^}]*phoneBrowsing = true;\n\s+syncPhoneHome\(\);/);
   // Rotation, resizing and "This screen is our TV" switch it with the phone layout.
-  assert.match(app, /new MutationObserver\(syncPhoneHome\)\.observe\(document\.documentElement, \{ attributes: true, attributeFilter: \['class'\] \}\);/);
+  assert.match(app, /new MutationObserver\(\(\) => \{ syncPhoneHome\(\); syncTvHome\(\); \}\)\.observe\(document\.documentElement, \{ attributes: true, attributeFilter: \['class'\] \}\);/);
   assert.match(app, /mobileDeck\(\);\nrenderHome\(\);/, 'the phone layout is known before the first home is drawn');
   // The Join card goes through the same join as the pop-up (remembered rooms, errors, connecting screen).
   assert.match(app, /\['host-form', 'join-form', 'home-join-form', 'configure-form', 'rematch-form', 'night-entry-form'\]\.includes\(form\.id\)/);
@@ -80,7 +80,7 @@ test('app.js shows the phone home on phones only, before the launcher, and joins
   assert.match(read('public/phone-home.js'), /\$\{mascotPicker\(\)\}/, 'the phone home has the same picker');
   assert.match(app, /matches\(':is\(#join-form, #home-join-form\) input\[name="code"\]'\)/, 'a pasted invite link becomes the code here too');
   // A hosting error (from "Host on this phone anyway") shows on the phone home, not in the hidden launcher.
-  assert.match(app, /const message = document\.querySelector\('\.phone-home-on \[data-host-error\]'\) \?\? document\.querySelector\('#home-error'\);/);
+  assert.match(app, /const message = document\.querySelector\(':is\(\.phone-home-on, \.tv-home-on\) \[data-host-error\]'\) \?\? document\.querySelector\('#home-error'\);/);
   // ?join=CODE still opens the join pop-up with the code filled in.
   assert.match(app, /else openDialog\('join', code\);/);
   // One tap from the home's scan button to the camera.

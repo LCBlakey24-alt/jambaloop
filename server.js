@@ -2773,14 +2773,15 @@ app.post('/api/rooms/:code/remove-seat', (req, res) => {
   res.sendStatus(204);
 });
 
-// End game early (owner, 5 December 2026). The TV, or the captain while the TV is gone, ends the game in play
+// End game early (owner, 5 and 23 December 2026). The TV or the captain ends the game in play
 // and the room goes back to the lobby's game carousel on the same game. The game never reaches its results, so
 // no Game Night points are recorded for it, and the room is reset before anything is sent: no role, hand,
 // answer or ballot is ever revealed. It works the same for every mode, Marble Race included. A second press
 // (the game number has already moved on) is ignored, like a double Next.
 app.post('/api/rooms/:code/end-game', (req, res) => {
   const { room, key } = res.locals;
-  if (key !== room.host && !captainCovers(room, key)) return res.status(403).json({ error: 'Only the TV host can end the game early.' });
+  // The captain may at any time (owner, 23 December 2026), not only while the TV is away.
+  if (!controlsRoom(room, key)) return res.status(403).json({ error: 'Only the TV or the captain can end the game early.' });
   if (req.body?.game !== room.game) return res.sendStatus(204);
   if (req.body?.confirm !== true) return res.status(400).json({ error: 'Confirm that the game should end now, with no points.' });
   if (room.marble) {

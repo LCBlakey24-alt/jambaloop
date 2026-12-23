@@ -122,7 +122,9 @@ test('TV and phone show the requirements for the settings selected from the caro
   }, {escape: String, canDrive: true});
   for (const view of [pickerPhone, pickerTv]) {
     // Two people cannot fill four teams: each gets a piece of their own instead.
-    assert.doesNotMatch(render(view, 'board', 2), /Needs|data-action="picker-play" disabled/);
+    const shown = render(view, 'board', 2);
+    assert.doesNotMatch(shown.slice(shown.indexOf('class="picker-centre"')), /Needs|data-action="picker-play" disabled/);
+    assert.match(render(view, 'rare', 2), /<p class="picker-issue">Needs 3 players/);
     assert.match(render(view, 'board', 8), /4\+ players · 4 teams/);
     // Quiz Race takes thirty from 19 December 2026 (docs/BIG_GROUPS_OTHER_GAMES_2026-12-19.md).
     assert.doesNotMatch(render(view, 'quizrace', 30), /data-action="picker-play" disabled/);

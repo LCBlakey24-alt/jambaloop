@@ -55,7 +55,7 @@ async function seat(context, code, key, host) {
 
 try {
   // 1. Home screens.
-  for (const [name, options, ready] of [['phone', phone, '.phone-home #home-room-code'], ['TV', tv, '.carousel-card']]) {
+  for (const [name, options, ready] of [['phone', phone, '.phone-home #home-room-code'], ['TV', tv, '.tv-home-go']]) {
     const context = await browser.newContext({...options, reducedMotion:'reduce'});
     const page = await context.newPage();
     const errors = [], scripts = [];

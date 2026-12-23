@@ -52,6 +52,33 @@ export function endGameView(state, { escape, confirming = false, marble = false 
     <button type="button" class="button outline" data-action="end-game-cancel">Keep playing</button></div></div>`;
 }
 
+/**
+ * What Home does in a room (owner, 23 December 2026: "clicking home should take you back to the games options without
+ * leaving the lobby"). For the TV and the captain it leads the whole party back to the game wall; only the wall itself
+ * leads out of the room. For everybody else it asks before they leave. Nobody drops out by accident.
+ */
+export function homeWay(state, { host = false } = {}) {
+  const leads = host || Boolean(state?.isCaptain);
+  if (inPlay(state)) return leads ? 'stop' : 'leave';
+  if (leads && !state.gathering && (state.phase === 'finished' || !state.picker)) return 'games';
+  // A TV nobody has joined yet strands nobody.
+  return host && !state.playerCount ? 'out' : 'leave';
+}
+
+/** The question Home asks: stop the game for everybody, or leave the room. The safe answer comes with the focus on it. */
+export function homeQuestion(state, { escape, host = false }) {
+  const stopping = homeWay(state, { host }) === 'stop';
+  const stay = inPlay(state) ? 'Keep playing' : 'Stay';
+  const captain = !host && !state.isCaptain && inPlay(state) ? ` Only the TV${state.captainName ? ' or ' + escape(state.captainName) : ' or the captain'} can stop the game for everybody.` : '';
+  return `<div class="home-choice"><h2 id="dialog-title">${stopping ? 'Stop this game?' : inPlay(state) ? 'Leave this game?' : 'Leave the party?'}</h2>
+    <p>${stopping ? `Everybody goes back to the games together. Nobody leaves the room, and this game gives no points.${state.cup?.status === 'active' ? ' It ends the cup too.' : ''}`
+      : `The others stay in room <strong>${escape(state.code)}</strong>. ${host ? 'This TV' : 'You'} can come back to it from the front page.${captain}`}</p>
+    <div class="home-choice-actions">${stopping ? '<button type="button" class="button primary" data-action="home-games">Back to the games</button>' : ''}
+      <button type="button" class="button ${stopping ? 'outline' : 'primary'}" data-action="close" data-home-stay>${stay}</button>
+      <button type="button" class="button ${stopping ? 'quiet' : 'outline'}" data-action="leave-now">Leave the room</button></div>
+    <p class="error" role="alert"></p></div>`;
+}
+
 /** The captain's phone while the TV is gone: the end-game control, on its own panel when there is no step to cover. */
 export function captainEndGameView(state, { escape, confirming = false } = {}) {
   if (!state?.tvGone || !inPlay(state)) return '';
@@ -63,7 +90,7 @@ export function captainEndGameView(state, { escape, confirming = false } = {}) {
 /** The lobby after a game was ended early. */
 export function endedEarlyView(state, { escape, modeName = mode => mode }) {
   if (!state?.endedEarly) return '';
-  return `<p class="ended-early-note" role="status">${escape(modeName(state.endedEarly.mode) || (state.endedEarly.mode === 'marble' ? 'Marble Race' : 'The last game'))} was ended early. No Game Night points were given for it.</p>`;
+  return `<p class="ended-early-note" role="status">${escape(modeName(state.endedEarly.mode) || (state.endedEarly.mode === 'marble' ? 'Marble Race' : 'The last game'))} ended early. No points this time.</p>`;
 }
 
 /** The lobby, for the TV and captain: seats away for a while, each with "Remove from next game". */

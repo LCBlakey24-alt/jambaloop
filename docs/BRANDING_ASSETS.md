@@ -13,6 +13,15 @@ The painted covers described in the older entries below are **no longer on the s
 `scripts/film-covers/`, because the how-to films, the welcome film and the trailer are still built from them; the small
 versions were removed.
 
+## Loop, the assistant (23 December 2026)
+
+The owner asked for a small animated helper made from the Jambaloop loop, with its eyes where the controller is, called
+Loop, and chose the version without the two dots. Loop is an original vector drawing in `public/loop.js`, coloured from
+the logo's own palette, with no stock, generated or third-party artwork. It is a character, **not** a logo: the official
+logo files below are unchanged and Loop never stands in for them. Loop explains the chosen game in a speech bubble on
+the TV's ready page, greets people in the empty waiting room, and sits by "How to play" on phones. Text only: Loop has
+no voice.
+
 ## Note for AI assistants: the official logos (16 December 2026)
 
 - **Jambaloop's logo has not changed.** Use the files listed below exactly as they are: do not redraw,

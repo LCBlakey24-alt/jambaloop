@@ -3,6 +3,7 @@ import { randomInt } from 'node:crypto';
 import { categories } from './public/game-config.js';
 import { triviaHistoryRank, triviaFactId } from './related-trivia-facts.js';
 import { levelled } from './questions.js';
+import { currentLevel, retiredReason } from './question-levels.js';
 import { verifiedChoiceQuestions } from './verified-questions.js';
 import { reviewedDistractors } from './numeric-distractors-2026-11-30.js';
 
@@ -15,11 +16,13 @@ const olderRows = Object.entries(levelled).flatMap(([category, formats]) =>
     }))));
 
 const sourceRows = Object.entries(verifiedChoiceQuestions).flatMap(([category, rows]) =>
-  rows.filter(row => row.status === 'verified').map(row => ({ ...row, category, reviewStatus: 'source-reviewed' })));
+  rows.filter(row => row.status === 'verified' && !retiredReason(category, 'choice', row.prompt)).map(row => ({
+    ...row, category, difficulty: currentLevel(category, 'choice', row.prompt, row.difficulty), reviewStatus: 'source-reviewed',
+  })));
 
-// These fill missing source-backed tiers without changing another question's grade.
-sourceRows.push({
-  id: 'grid-met-william-animal', category: 'art', difficulty: 1, reviewStatus: 'source-reviewed',
+// These belong to Grid Gambit alone, with their own levels and retirements.
+export const gridOnlyRows = Object.freeze([{
+  id: 'grid-met-william-animal', category: 'art', difficulty: 4, reviewStatus: 'source-reviewed',
   prompt: 'William, the blue ancient Egyptian animal at The Met, is a little sculpture of what?',
   answer: 'A hippopotamus', distractors: ['A crocodile', 'A rhinoceros', 'An elephant'],
   source: 'https://www.metmuseum.org/art/collection/search/544227', verifiedOn: '2026-11-29', mayChange: false,
@@ -43,7 +46,8 @@ sourceRows.push({
   source: 'https://github.com/thewca/wca-regulations/blob/415be0875246ba1c946a4d65eaa595f8d14e1a84/wca-regulations.md#L778',
   verifiedOn: '2026-11-29', mayChange: false,
   evidence: 'The published April 2026 regulation E2d1 sets an 80-move limit including rotations using Execution Turn Metric.',
-});
+}]);
+sourceRows.push(...gridOnlyRows.filter(row => !retiredReason(row.category, 'choice', row.prompt, 'grid')));
 
 const topicNames = new Map(categories.map(([id, name]) => [id, name]));
 const key = text => text.normalize('NFKC').trim().toLowerCase().replace(/[’']/g, '').replace(/\s+/g, ' ');

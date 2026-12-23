@@ -47,6 +47,8 @@ async function checkLayout(page, scope, what) {
     for (const button of document.querySelectorAll(selector + ' button, ' + selector + ' select')) {
       const box = button.getBoundingClientRect();
       if (!box.width || !box.height) continue;
+      // This server opens every game, twice as many as a player's wall holds: that wall is measured in lobby-picker-browser.mjs.
+      if (button.matches('.picker-tile')) continue;
       if (box.height < 44 || box.width < 44) found.push(`${button.textContent.trim()} is ${Math.round(box.width)}x${Math.round(box.height)}`);
       if (box.right > window.innerWidth + 1 || box.left < -1) found.push(button.textContent.trim() + ' is off screen');
     }
@@ -116,6 +118,10 @@ await checkLayout(tv, '.room-tools', 'TV room tools');
 await shot(tv, 'tv-end-confirm');
 await tap(tv, 'end-game-confirm');
 await tv.locator('.ended-early-note').waitFor({ timeout: 15000 });
+{
+  const news = await tv.locator('.ended-early-note').boundingBox(), title = await tv.locator('.game-top .screen-mode-title').boundingBox();
+  assert.ok(news.x > title.x + title.width && news.height > 16, 'the TV says so beside its title, not on top of it');
+}
 await shot(tv, 'tv-ended-early');
 for (const [page, size] of [[wide, 390], [narrow, 320]]) {
   await page.locator('.ended-early-note').waitFor({ timeout: 15000 });

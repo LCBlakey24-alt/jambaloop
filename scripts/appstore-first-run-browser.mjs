@@ -93,14 +93,16 @@ try {
   const select = async mode => {
     const r = await tv.request.post(url+'/browse',{headers,data:{game:room.game,mode}});
     assert.equal(r.status(),204);
-    for (const p of [tv,phone]) await p.locator(`.carousel-track[data-centre="${mode}"]`).waitFor();
+    for (const p of [tv,phone]) await p.locator(`.picker-wall[data-centre="${mode}"]`).waitFor();
   };
   await select('bank');
-  for (const p of [tv,phone]) assert.match(await p.locator('[data-picker-players],.picker-kind').textContent(),/30 players · 6 crews/);
+  for (const p of [tv,phone]) assert.match(await p.locator('.picker-kind').textContent(),/30 players · 6 crews/);
   await fit(tv,tvSizes,'shelf-tv','.picker-join .qr, .picker-join .room-code, .picker-room button:not([hidden])');
-  await fit(phone,phoneSizes,'shelf-phone','[data-picker-phone] button:not([hidden]), [data-picker-name]');
+  // This server opens every game, so its wall holds twice as many tiles as a player ever sees. The tiles of the public
+  // wall are measured in lobby-picker-browser.mjs.
+  await fit(phone,phoneSizes,'shelf-phone','[data-picker-phone] button:not([hidden]):not(.picker-tile), [data-picker-phone] .picker-name');
   await select('strike');
-  assert.match(await phone.locator('[data-picker-players]').textContent(),/Pin Storm/);
+  assert.match(await phone.locator('.picker-kind').textContent(),/Pin Storm/);
   await chooseGame(phone);
   await tv.locator('.game[data-mode="strike"] [data-action=advance]').first().waitFor();
   assert.equal((await state()).strikeMode,'storm');

@@ -25,7 +25,7 @@ try{
     const p=await ctx.newPage();watch(p);await p.goto(site,{waitUntil:'domcontentloaded'});await p.locator('[data-picker-phone]').waitFor({timeout:15000});return p;};
   const captain=await open(players[0].key), guest=await open(players[1].key);
   const browse=async mode=>{const s=await snap(host);const r=await api.request.post(site+'/api/rooms/'+code+'/browse',{headers:{'x-game-key':players[0].key},data:{mode,game:s.game}});assert.equal(r.status(),204);
-    for(const page of [tv,captain])await page.waitForFunction(m=>document.querySelector('.carousel-card[aria-current]')?.dataset.mode===m,mode,{timeout:5000});};
+    for(const page of [tv,captain])await page.waitForFunction(m=>document.querySelector('.carousel-card[aria-current],.picker-tile[aria-current="true"]')?.dataset.mode===m,mode,{timeout:5000});};
 
   // The switch: on the TV and the captain's phone, off to start; not on other phones.
   const captainSwitch=captain.locator('[data-action="after-hours-night"]');
@@ -55,7 +55,7 @@ try{
   // A party game with grown-up prompts says so, and starts in After Hours.
   await browse('punchline');
   assert.match(await tv.locator('.picker-centre').innerText(),/Plays with After Hours 18\+ prompts/);
-  assert.match(await captain.locator('.picker-phone-info').innerText(),/Plays with After Hours 18\+ prompts/);
+  assert.match(await captain.locator('.picker-centre').innerText(),/Plays with After Hours 18\+ prompts/);
   await tv.screenshot({path:'browser-screenshots/after-hours-night-tv.png'});
   await captain.screenshot({path:'browser-screenshots/after-hours-night-captain.png'});
   await chooseGame(captain,async form=>assert.equal(await form.locator('[name="afterDark"]').isChecked(),true,'the settings page shows After Hours on'));
@@ -68,7 +68,9 @@ try{
     await captain.locator('[data-action="picker-open"]').tap();
     await tv.locator('[data-picker-tv]').waitFor({timeout:5000});
     await browse(mode);
-    assert.match(await tv.locator('.picker-centre').innerText(),/No After Hours version · plays as normal/,mode);
+    // The phone says so; the TV only speaks up when a game does have grown-up prompts.
+    assert.match(await captain.locator('.picker-centre').innerText(),/No After Hours version · plays as normal/,mode);
+    assert.doesNotMatch(await tv.locator('.picker-centre').innerText(),/After Hours/,mode);
     await chooseGame(captain);
     await tv.waitForFunction(m=>!document.querySelector('[data-picker-tv]')&&document.querySelector('.game')?.dataset.mode===m,mode,{timeout:10000});
     const s=await snap(host);

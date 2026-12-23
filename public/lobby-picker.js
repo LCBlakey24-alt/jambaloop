@@ -1,19 +1,15 @@
-// Lobby-first hosting: the room opens on a carousel of every game. The
-// captain swipes through it on their phone; the TV shows the same 3D shelf
-// gliding in step and re-themes to the game in front. Playing a game closes
-// the carousel.
-import {assetUrl} from './asset-url.js';
+// Lobby-first hosting: the room opens on a choice of every game. The TV and the captain's phone show all the games at
+// once; tapping one lights it on both. Choosing a game closes it.
 import { isComingSoon, marbleRaceCapacity, afterHoursModes, maximumPlayers, sharedSeats, DEFAULT_OFFER_RULES, resolvedOfferFormat } from './game-config.js';
 import { capacityLabel, playlistGroupSize, queuedGameIssue, queuedSettings } from './game-night.js';
-import { carouselOffsets, wrapIndex, positionShelf, shelfAttributes } from './game-carousel.js';
 import { homeLauncherModes, tileArt, launcherCopy, launcherTheme, launcherVariables } from './home-launcher.js';
+import { loopSays } from './loop.js';
 import { modeStyle, modeVariables } from './mode-style.js';
 import { avatarView, wallColumns } from './party-views.js';
 
 const pickerModes = homeLauncherModes();
 const ids = pickerModes.map(([id]) => id);
 const info = id => pickerModes.find(([key]) => key === id);
-const indexOf = id => Math.max(0, ids.indexOf(id));
 
 // Describe what choosing the centred game will actually do for the people here.
 export function groupLabel(mode, count) {
@@ -33,13 +29,15 @@ export function groupLabel(mode, count) {
   return capacityLabel(mode, count);
 }
 
+/** Why this group cannot play it as it stands ("Needs 3 players", "Coming Soon"), or nothing. */
+const groupIssue = (mode, count) => mode === 'marble' ? '' : queuedGameIssue(mode, count) || '';
 const tooMany = (mode, count) => mode !== 'marble' && count > maximumPlayers(mode);
 const isUnselectable = (mode, count) => isComingSoon(mode) || tooMany(mode, count);
 const chooseLabel = mode => isComingSoon(mode) ? 'Coming Soon' : 'Choose this game';
 
 // Choosing a game opens its settings page, so a second "Game settings" button would only repeat it. Marble Race has
 // its own room to set up in.
-const settingsButton = (mode, extra = '') => `<button type="button" class="button outline${extra}" data-action="picker-settings"${mode === 'marble' ? '' : ' hidden'}${isComingSoon(mode) ? ' disabled' : ''}>Race setup</button>`;
+const settingsButton = mode => `<button type="button" class="button outline" data-action="picker-settings"${mode === 'marble' ? '' : ' hidden'}${isComingSoon(mode) ? ' disabled' : ''}>Race setup</button>`;
 
 /** The line under the shelf: who is choosing, or that they are now on a game's settings. */
 function pickerHint(state, usual, me, escape) {
@@ -76,17 +74,8 @@ function centreInfo(id, escape, count, night) {
   const [, name, description] = info(id);
   return `<div class="picker-info" style="${launcherVariables(id)}">
     <p class="picker-kind">${launcherCopy(id).kind} · ${groupLabel(id, count)} · ${escape(launcherTheme(id).title)}</p>
-    <h2 class="picker-name">${escape(name)}</h2><p class="picker-description">${escape(description)}</p>${nightNote(id, night)}</div>`;
-}
-
-/** The 3D shelf of game tiles, centred on `mode` (the TV and phones share it). */
-function shelf(mode, count) {
-  const centre = indexOf(mode);
-  const offsets = carouselOffsets(ids.length, centre);
-  return `<div class="carousel-track" data-centre="${mode}" data-players="${count}" aria-hidden="true">${ids.map((id, i) => {
-    const offset = offsets[i];
-    return `<div class="carousel-card" data-mode="${id}" style="${launcherVariables(id)};--offset:${offset};--distance:${Math.abs(offset)}" ${shelfAttributes(offset)}>${tileArt(id)}</div>`;
-  }).join('')}</div>`;
+    <h2 class="picker-name">${escape(name)}</h2><p class="picker-description">${escape(description)}</p>
+    ${groupIssue(id, count) ? `<p class="picker-issue">${escape(groupIssue(id, count))}</p>` : ''}${nightNote(id, night)}</div>`;
 }
 
 // The picker has space for one row. Keep the captain visible and reserve the last cell for overflow.
@@ -109,30 +98,42 @@ function roomFaces(state, escape, strip = false) {
   }).join('')}${rest > 0 ? `<li class="players-more" aria-label="${rest} more players">+${rest}</li>` : ''}</ul>`;
 }
 
-/** The TV: a 3D shelf of tiles, the centred game's details, and how to join. */
+const playable = ids.filter(id => !isComingSoon(id)), waiting = ids.length - playable.length;
+const tileLabel = (mode, count) => `${info(mode)[1]}. ${groupLabel(mode, count)}. Choose this game.`;
+
+/** Every game that can be played, as tiles in `cols` columns, with the rest counted in what is left of the last row. */
+function pickerWall(chosen, count, canDrive, escape, cols) {
+  const spare = (cols - playable.length % cols) % cols;
+  return `<div class="picker-wall" data-centre="${chosen}" data-players="${count}" data-cols="${cols}" style="--cols:${cols};--rows:${Math.ceil(playable.length / cols)}" role="group" aria-label="Choose a game">
+      ${playable.map(id => `<button type="button" class="picker-tile" data-action="picker-tile" data-mode="${id}" style="${launcherVariables(id)}"
+        aria-current="${id === chosen}" aria-label="${escape(tileLabel(id, count))}"${groupIssue(id, count) ? ' data-short' : ''}${canDrive ? '' : ' disabled'}>${tileArt(id)}</button>`).join('')}
+      ${waiting && spare ? `<p class="picker-soon" style="grid-column:span ${spare}"><strong>${waiting}</strong> more games coming soon</p>` : ''}
+    </div>`;
+}
+
+/**
+ * The TV: every game that can be played, on one screen with nothing to page through (owner, 23 December 2026). The
+ * highlighted one is described underneath, beside who is here and how to join. Choosing a tile opens its settings.
+ */
 export function pickerTv(state, { escape, canDrive }) {
   const captain = state.captainName ? escape(state.captainName) : 'The captain';
-  const count = playlistGroupSize(state);
+  const count = playlistGroupSize(state), chosen = state.picker.mode;
   return `<section class="lobby-picker" data-picker-tv data-night="${state.afterHoursNight ? 'on' : 'off'}">
-    <div class="game-carousel picker-carousel"><div class="carousel-stage">
-      ${canDrive ? '<button type="button" class="carousel-arrow" data-action="picker-step" data-direction="-1" aria-label="Previous game">‹</button>' : '<span></span>'}
-      ${shelf(state.picker.mode, count)}
-      ${canDrive ? '<button type="button" class="carousel-arrow" data-action="picker-step" data-direction="1" aria-label="Next game">›</button>' : '<span></span>'}
-    </div></div>
+    ${pickerWall(chosen, count, canDrive, escape, playable.length > 18 ? 9 : 6)}
     <div class="picker-footer">
-      <div class="game-panel picker-join"><div class="eyebrow">JOIN ON YOUR PHONE</div><div class="room-code">${escape(state.code)}</div>
+      <div class="picker-centre" aria-live="polite">${centreInfo(chosen, escape, count, state.afterHoursNight)}</div>
+      <div class="picker-act">${canDrive ? `${chooseButton(chosen, count)}${settingsButton(chosen)}` : ''}${nightSwitch(state, canDrive)}</div>
+      ${pickerHint(state, state.playerCount ? `${captain} can choose on their phone` : 'Waiting for players to join', 'tv', escape)}
+      <div class="picker-room" role="group" aria-label="In the room">${roomFaces(state, escape, true)}</div>
+      <div class="picker-join"><div><div class="eyebrow">ROOM CODE</div><div class="room-code">${escape(state.code)}</div></div>
         ${state.qr ? `<img class="qr" src="${state.qr}" alt="QR code to join room ${escape(state.code)}">` : ''}</div>
-      <div class="picker-centre" aria-live="polite">${centreInfo(state.picker.mode, escape, count, state.afterHoursNight)}</div>
-      <div class="game-panel picker-room"><div class="eyebrow">IN THE ROOM · ${state.players.length || state.playerCount || 0}</div>
-        ${roomFaces(state, escape, true)}
-        ${pickerHint(state, state.playerCount ? `${captain} is choosing on their phone` : 'Waiting for players to join', 'tv', escape)}
-        ${canDrive ? `${chooseButton(state.picker.mode, count)}
-        <span class="picker-room-actions">${settingsButton(state.picker.mode)}</span>` : ''}
-        ${nightSwitch(state, canDrive)}</div>
     </div></section>`;
 }
 
 const joinHost = state => { try { return new URL(state.joinUrl).host; } catch { return location.host; } };
+
+// Loop greets the first person to look at the TV and tells them how to get in.
+const waitingLines = [{ text: 'Hi, I’m Loop!', mood: 'hello' }, { text: 'Point your phone’s camera at the code to join.', mood: 'hello' }, { text: 'First one in is the captain!', mood: 'happy' }];
 
 /** The TV before the party starts: how to join, who is here, and the start button. */
 export function gatherTv(state, { escape }) {
@@ -147,10 +148,7 @@ export function gatherTv(state, { escape }) {
     </div>
     <div class="gather-room">
       <div class="eyebrow" role="status">IN THE ROOM · ${count}</div>
-      ${count ? roomFaces(state, escape) : `<div class="gather-empty">
-        <img src="${assetUrl('/branding/jambaloop-logo-white.webp')}" alt="Jambaloop">
-        <p>Waiting for the first player…</p>
-      </div>`}
+      ${count ? roomFaces(state, escape) : `<div class="gather-empty">${loopSays(waitingLines, { escape })}</div>`}
       <div class="gather-actions"><button type="button" class="button primary gather-start" data-action="party-start" ${count ? '' : 'disabled'}>Everyone’s in · Start the party</button>
         <p class="picker-hint">${count ? `${captain || 'The captain'} can also start it from their phone` : 'The first player to join is the captain'}</p></div>
     </div></section>`;
@@ -175,21 +173,24 @@ export function gatherPhone(state, { escape, canDrive }) {
 
 /** Glide the shelf (TV or phone) to a game and re-theme the screen around it. */
 export function movePicker(root, mode, escape, count) {
-  const track = root.querySelector('.picker-carousel .carousel-track');
+  const wall = root.querySelector('.picker-wall'), track = wall ?? root.querySelector('.picker-now');
   if (!track) return false;
   if (track.dataset.centre === mode && track.dataset.players === String(count)) return true;
   track.dataset.centre = mode;
   track.dataset.players = String(count);
-  positionShelf(track.querySelectorAll('.carousel-card'), indexOf(mode));
+  if (wall) {
+    // The remote's highlight follows the game being shown, so OK always chooses the one everybody is looking at.
+    const held = wall.contains(document.activeElement);
+    for (const tile of wall.querySelectorAll('.picker-tile')) {
+      const shown = tile.dataset.mode === mode;
+      tile.setAttribute('aria-current', String(shown));
+      tile.toggleAttribute('data-short', Boolean(groupIssue(tile.dataset.mode, count)));
+      if (shown && held && tile !== document.activeElement) tile.focus({ preventScroll: true });
+    }
+  } else track.innerHTML = nowTile(mode);
   const night = root.querySelector('[data-night]')?.dataset.night === 'on';
   const slot = root.querySelector('.picker-centre');
   if (slot) slot.innerHTML = centreInfo(mode, escape, count, night);
-  const note = root.querySelector('[data-picker-phone] [data-night-note]');
-  if (note) note.outerHTML = nightNote(mode, night);
-  const name = root.querySelector('[data-picker-name]');
-  if (name) name.textContent = info(mode)?.[1] ?? '';
-  const fit = root.querySelector('[data-picker-players]');
-  if (fit) fit.textContent = groupLabel(mode, count);
   const choose = root.querySelector('[data-action="picker-play"]');
   if (choose) { choose.disabled = isUnselectable(mode, count); choose.textContent = chooseLabel(mode); }
   const settings = root.querySelector('[data-action="picker-settings"]');
@@ -208,57 +209,26 @@ export function themeTo(root, mode) {
   view.setAttribute('style', mode === 'marble' ? launcherVariables(mode) : modeVariables(mode));
 }
 
-/** A phone: the same 3D shelf as the TV. The captain swipes; others watch. */
+/**
+ * The phone (owner, 23 December 2026: "how would the selection look on your phone"). The captain has the TV's own wall
+ * under their thumb: a tap lights a game on both screens and says what it is, and one large button chooses it. Every
+ * other phone shows the game being looked at and who is choosing. Nothing scrolls.
+ */
 export function pickerPhone(state, { escape, canDrive }) {
-  const [, name] = info(state.picker.mode);
+  const mode = state.picker.mode, count = playlistGroupSize(state);
   const captain = state.captainName ? escape(state.captainName) : 'The captain';
-  const count = playlistGroupSize(state);
-  return `<section class="game-panel picker-phone" data-picker-phone ${canDrive ? 'data-driver' : ''} data-night="${state.afterHoursNight ? 'on' : 'off'}">
-    <div class="eyebrow">${canDrive ? 'CHOOSE THE NEXT GAME' : 'GAME CAROUSEL'}</div>
-    ${pickerHint(state, canDrive ? 'Swipe left or right. The TV follows you.' : `${captain} is choosing. Watch the TV.`, canDrive ? 'captain' : undefined, escape)}
-    <div class="game-carousel picker-carousel is-phone">${shelf(state.picker.mode, count)}</div>
-    <p class="picker-phone-info" aria-live="polite"><strong class="picker-name" data-picker-name>${escape(name)}</strong><small data-picker-players>${groupLabel(state.picker.mode, count)}</small>${nightNote(state.picker.mode, state.afterHoursNight)}</p>
-    ${canDrive ? `<div class="picker-controls"><button type="button" class="button outline" data-action="picker-step" data-direction="-1" aria-label="Previous game">‹</button>
-      ${chooseButton(state.picker.mode, count)}
-      <button type="button" class="button outline" data-action="picker-step" data-direction="1" aria-label="Next game">›</button>
-      ${settingsButton(state.picker.mode, ' picker-settings')}</div>` : ''}
-    ${nightSwitch(state, canDrive)}
+  return `<section class="picker-phone" data-picker-phone ${canDrive ? 'data-driver' : ''} data-night="${state.afterHoursNight ? 'on' : 'off'}">
+    ${canDrive ? pickerWall(mode, count, true, escape, playable.length > 24 ? 5 : 4)
+      : `<div class="picker-now" data-centre="${mode}" data-players="${count}">${nowTile(mode)}</div>`}
+    <div class="picker-foot">
+      <div class="picker-centre" aria-live="polite">${centreInfo(mode, escape, count, state.afterHoursNight)}</div>
+      ${pickerHint(state, canDrive ? '' : `${captain} is choosing the game`, canDrive ? 'captain' : undefined, escape)}
+      ${canDrive ? `<div class="picker-act">${chooseButton(mode, count)}${settingsButton(mode)}</div>` : ''}${nightSwitch(state, canDrive)}
+    </div>
     <div class="room-install-offer" data-install-slot hidden></div>
   </section>`;
 }
-
-/** Thumb swipes on the shelf: one game per flick. */
-export function bindPickerSwipe(root, onStep) {
-  const track = root.querySelector('[data-picker-phone][data-driver] .carousel-track, [data-picker-tv] .carousel-track');
-  if (!track || track.dataset.swipe) return;
-  track.dataset.swipe = 'on';
-  let gesture;
-  track.addEventListener('pointerdown', event => {
-    if (gesture || event.isPrimary === false || event.button !== 0) return;
-    gesture = { id: event.pointerId, x: event.clientX, y: event.clientY };
-    // Keep a mouse/pen flick when it ends outside the shelf. Touch browsers
-    // capture implicitly, but other pointers otherwise lose their pointerup.
-    track.setPointerCapture?.(event.pointerId);
-  }, { passive: true });
-  const cancel = event => {
-    if (gesture?.id === event.pointerId) gesture = undefined;
-  };
-  track.addEventListener('pointerup', event => {
-    if (gesture?.id !== event.pointerId) return;
-    const dx = event.clientX - gesture.x;
-    const dy = event.clientY - gesture.y;
-    gesture = undefined;
-    if (track.hasPointerCapture?.(event.pointerId)) track.releasePointerCapture(event.pointerId);
-    if (Math.abs(dx) > 34 && Math.abs(dx) > Math.abs(dy)) onStep(dx < 0 ? 1 : -1);
-  });
-  track.addEventListener('pointercancel', cancel);
-  track.addEventListener('lostpointercapture', event => {
-    // A child can lose its implicit touch capture when the shelf takes over.
-    if (event.target === track) cancel(event);
-  });
-}
-
-export const stepMode = (mode, direction) => ids[wrapIndex(indexOf(mode) + direction, ids.length)];
+const nowTile = mode => `<div class="picker-tile" data-mode="${mode}" aria-current="true" style="${launcherVariables(mode)}">${tileArt(mode)}</div>`;
 
 // While a settings page is open (settings-page.js): what the other screens say, and when the page has to close.
 

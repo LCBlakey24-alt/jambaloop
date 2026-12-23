@@ -62,8 +62,12 @@ try{
     assert.deepEqual({header:lobby.header,home:lobby.home},{header:'none',home:[true,true]},'one bar at the top of the lobby, with a 44px Home: '+JSON.stringify(lobby));
     assert.ok(lobby.top<=12,'the game bar is at the top of the phone: '+lobby.top);
     await page.screenshot({path:`browser-screenshots/phone-home-lobby-${tag}.png`});
-    // 3. Home, then Resume: the same player is back in the same room, not a second copy.
+    // 3. Leave the room, then Resume: the same player is back in the same room, not a second copy.
+    // Home opens the games first (home-button-browser.mjs); from there it asks before anybody leaves.
     await page.locator('.game-top [data-action="leave"]').tap();
+    await page.locator('[data-picker-phone]').waitFor({timeout:10000});
+    await page.locator('.game-top [data-action="leave"]').tap();
+    await page.locator('dialog[open] [data-action="leave-now"]').tap();
     await page.locator('.phone-resume').waitFor({timeout:10000});
     assert.match(await page.locator('.phone-resume').innerText(),new RegExp('Play as Ada[\\s\\S]*Room '+room.code));
     assert.equal(await page.locator('#home-player-name').inputValue(),'Ada','the name used last is filled in');
@@ -76,7 +80,7 @@ try{
     assert.deepEqual([withResume.overflow,withResume.offscreen,withResume.small],[0,[],[]],'the home with Resume still fits at '+tag);
     await page.screenshot({path:`browser-screenshots/phone-home-resume-${tag}.png`});
     await page.locator('.phone-resume').tap();
-    await page.locator('.hand-lobby').waitFor({timeout:15000});
+    await page.locator('.hand-lobby, [data-picker-phone]').waitFor({timeout:15000});
     const players=(await call('/'+room.code,room.host)).players.length;
     assert.equal(players,1,'Resume reuses the same seat');
     if (size.width === 390) {
@@ -99,7 +103,7 @@ try{
     assert.equal(await guest.locator('#join-room-code').inputValue(),room.code);
     await guest.locator('#join-player-name').fill('Bo');
     await guest.locator('.join-room-submit').tap();
-    await guest.locator('.hand-lobby').waitFor({timeout:15000});
+    await guest.locator('.hand-lobby, [data-picker-phone]').waitFor({timeout:15000});
     assert.equal(await guest.evaluate(()=>getComputedStyle(document.querySelector('body > .header')).display),'none');
     // 5. "See the games" still shows the launcher; the hosting line explains the TV and keeps "This screen is our TV".
     const browse=watch(await (await browser.newContext(phoneAt(size))).newPage(),'browse '+tag);

@@ -118,6 +118,8 @@ Each row was read on Amazon's own developer documentation on 13 December 2026. "
 
 ## 4. Listing text
 
+**Rewritten 23 December 2026** for the update that opens the 16 question games and marks the rest Coming Soon. Change the store page when that update goes live, not before: until then the live site still offers every game.
+
 Use the plain-text fields below after section 14 passes. The category depends on the choices in the console. Look under Games for party, trivia or board and card games.
 
 **App title** `Jambaloop`
@@ -125,30 +127,32 @@ Use the plain-text fields below after section 14 passes. The category depends on
 **Short description**
 
 ```
-Turn your Fire TV into a game show with 35 games. Scan the QR code to join with your phone. No account or phone app needed. Requires internet and a browser on each player's device.
+Turn your Fire TV into a quiz show with 16 games. Scan the QR code to join with your phone. No account or phone app needed. Requires internet and a browser on each player's device.
 ```
 
 **Long description**
 
 ```
-Who can spot a vampire, defend a terrible joke or hold their nerve on the next card? Bring everyone round the TV for 35 games from Jambaloop.
+Who can guess closest, keep their hearts or get rid of the potato before it blows? Bring everyone round the TV for 16 games from Jambaloop.
 
 HOW TO PLAY
-Choose Host a party with your Fire TV remote. Each player scans the QR code or types the six-digit room code at the address on screen. Pick a nickname and a mascot, then join.
+Choose Start a party with your Fire TV remote. Each player scans the QR code or types the six-digit room code at the address on screen. Pick a nickname and a mascot, then join.
 
-The TV shows the action and the scores. Your phone gives you the controls when it's your turn. In crew games your crew shares a seat and takes turns making the calls.
+The TV shows the question and the scores. Your phone is your buzzer, your dial and your wheel.
 
 PICK YOUR GAME
 - Warm up with Classic Quiz or pick the bigger answer in More or Less.
-- Draw a clue in Sketch Sprint, vote on replies in Punchline Party or hunt for vampires in Bloodmoon.
-- Call higher or lower in Bank, battle with cards in Relic Riot or play a wrestler's moves in Turnbuckle Tussle.
-- Bowl in Pinfall Party, weigh an offer in The Night Broker or earn counters in Tumble Tray.
-- Pick a marble in Marble Race and watch gravity decide the winner.
+- Flick the wheel from your own phone in Spin the Wheel, then answer whatever it lands on.
+- Guess the number in So Close and watch everyone line up on the ruler.
+- Three hearts each in Knockout. A wrong answer breaks one.
+- Pass the Hot Potato before the clock runs out.
+- Race the other side in Catch Up, or go team against team in Team Showdown.
+- Roll round the board in Board Race, or push your luck in Dice Rally and Tumble Tray.
 
 PICK YOUR CROWD
-Try Classic Quiz on your own. Some games take up to 30 players, with teams or crews for larger groups. Tumble Tray takes up to 12 individually or 30 in Teams. Marble Race has 2 to 24 racers. Check the player count on each game before starting.
+Try Classic Quiz on your own. Some games take up to 30 players, and others take more. Tumble Tray takes up to 12 individually or 30 in Teams. Check the player count on each game before starting.
 
-Queue several games for Game Night and stay in the same room between games. Players can report content through Room safety. Some party games offer After Hours (18+) with adult humour. It's off by default and the host must confirm everyone is 18 or over.
+Choose easy, medium or hard questions. Queue several games for Game Night and stay in the same room between games. Players can report content through Room safety. More games are on the way, marked Coming Soon.
 
 YOU WILL NEED
 A Fire TV with a remote, an internet connection on every device and a phone, tablet or computer with a browser for each player. No account or phone app needed. Free to play with no adverts or in-app purchases.
@@ -159,38 +163,38 @@ A Fire TV with a remote, an internet connection on every device and a phone, tab
 ```
 Play on one TV with a phone as each player's controller
 Join by QR code or six-digit room code without an account
-Choose from 35 games including trivia, drawing, cards, bowling and racing
-Take turns with a crew in large games of Bank, Colour Circuit and Relic Riot
+Choose from 16 games, all quizzes and question games
+Easy, medium and hard questions across lots of topics
 Queue a Game Night and see the group's results together
 ```
 
 **Keywords**
 
 ```
-party games, trivia, quiz, game night, multiplayer, phone controller, drawing game, card games, bowling, marble race, pub quiz, icebreaker
+party games, trivia, quiz, game night, multiplayer, phone controller, pub quiz, family quiz, quiz show, icebreaker
 ```
 
 ---
 
 ## 5. Images
 
-All in [`docs/appstore/images/`](images/). Screenshots 1, 2, 5 and 7 use the 19 December integration build. Screenshots 3, 4 and 6 are from 13 December on `main`. These are browser captures of real rooms (local server, Fire TV user agent, 1280 × 720 layout at 1.5× pixel density) with invented player names (Maya, Theo, Priya, Sam, Jules, Ravi). The lobby invite belongs to a throwaway local room with the wrapper’s default family-test URL. Recapture with the approved public origin before submission. The screenshots have been visually reviewed, but still need comparison with the actual signed build.
+All in [`docs/appstore/images/`](images/). All seven screenshots and the background were taken again on 23 December 2026 from the combined update. These are browser captures of real rooms (local server, Fire TV user agent, 1280 × 720 layout at 1.5× pixel density) with invented player names (Maya, Theo, Priya, Sam, Jules, Ravi). The lobby invite belongs to a throwaway local room with the wrapper’s default family-test URL. Recapture with the approved public origin before submission. The screenshots have been visually reviewed, but still need comparison with the actual signed build.
 
 | File | Amazon slot | Size / format | Shows |
 |---|---|---|---|
 | `fire-tv-app-icon-1280x720.png` | Fire TV app icon | 1280 × 720 PNG, RGB, no transparency | Existing native TV tile; logo lockup within the 882 × 448 safe area |
-| `fire-tv-background-1920x1080.jpg` | Fire TV background | 1920 × 1080 JPG | Home-screen colour arcs with the twelve Relic Riot portraits wholly inside the centred 1214 × 830 safe area (portraits, rings and shadows); no logo or title |
-| `screenshot-1-home-shelf.jpg` | Screenshot 1 | 1920 × 1080 JPG | TV home: the game shelf, Host a party |
+| `fire-tv-background-1920x1080.jpg` | Fire TV background | 1920 × 1080 JPG | Home-screen colour arcs with twelve of the players' mascots wholly inside the centred 1214 × 830 safe area; no logo or title |
+| `screenshot-1-home-shelf.jpg` | Screenshot 1 | 1920 × 1080 JPG | TV home: the logo and Start a party |
 | `screenshot-2-lobby-qr.jpg` | Screenshot 2 | 1920 × 1080 JPG | Lobby: room code, QR code and six joined players |
 | `screenshot-3-quiz-question.jpg` | Screenshot 3 | 1920 × 1080 JPG | Classic Quiz question with timer and answer count |
-| `screenshot-4-punchline-party.jpg` | Screenshot 4 | 1920 × 1080 JPG | Punchline Party voting on players' replies |
-| `screenshot-5-bank.jpg` | Screenshot 5 | 1920 × 1080 JPG | Bank card game mid-turn |
-| `screenshot-6-marble-race.jpg` | Screenshot 6 | 1920 × 1080 JPG | Marble Race in 3D with the race order |
-| `screenshot-7-relic-riot.jpg` | Screenshot 7 | 1920 × 1080 JPG | Relic Riot character select |
+| `screenshot-4-spin-the-wheel.jpg` | Screenshot 4 | 1920 × 1080 JPG | Spin the Wheel, waiting for a player to flick it |
+| `screenshot-5-so-close.jpg` | Screenshot 5 | 1920 × 1080 JPG | So Close: the answer on the ruler and the round's winner |
+| `screenshot-6-hot-potato.jpg` | Screenshot 6 | 1920 × 1080 JPG | Hot Potato: six players round the clock |
+| `screenshot-7-catch-up.jpg` | Screenshot 7 | 1920 × 1080 JPG | Catch Up: the two sides before a chase |
 | `icon-512.png` | Large icon (tablet/website) | 512 × 512 PNG | App emblem |
 | `icon-114.png` | Small icon (tablet/website) | 114 × 114 PNG | App emblem |
 
-Rebuild: `scripts/capture-appstore-images.mjs` (screenshots; start a local server with `PUBLIC_URL` set to the public address so the lobby shows it) and `scripts/build-appstore-art.py` (background and icons, from existing art only). The quiz screenshot uses a five-question quiz written for the capture so the question is predictable; it is the normal quiz screen.
+Rebuild: `scripts/capture-appstore-images.mjs` (screenshots and background; start a local server with `PUBLIC_URL` set to the public address so the lobby shows it) and `scripts/build-appstore-art.py` (icons, from existing art only). The quiz screenshot uses a five-question quiz written for the capture so the question is predictable; it is the normal quiz screen.
 
 ---
 
@@ -272,11 +276,11 @@ Use these instructions after verifying the candidate on a physical Fire TV.
 ```
 Use an internet-connected Fire TV and one phone with a browser. No login, payment or special test account is required. For extra players use separate devices or independent browser profiles so players keep separate sessions.
 
-1. Open Jambaloop. Use the remote arrows and Select to choose Host a party. Look for the QR code and six-digit room code.
+1. Open Jambaloop. Use the remote arrows and Select to choose Start a party. Look for the QR code and six-digit room code.
 2. Scan the QR code on your phone, or open the address shown on the TV and enter the room code under Join a game. Enter a nickname and tap Join.
-3. On the TV choose Skip the intro and go to the games, or Start the party to watch the introduction. Select Classic Quiz. Start a game, answer on the phone and watch the TV reveal the result. One player is enough.
-4. With a second phone try Bank. With three players try Punchline Party and vote on replies. In large games of Bank the next decision moves to another member of your crew. Keep the phones joined when changing games in the same room.
-5. In a room open Room safety to report content. Hosts can review reports and remove players. Anyone with the code may be able to join. Selected games offer After Hours (18+), off by default until the host confirms everyone is an adult.
+3. On the TV choose Everyone's in, start the party. Select Classic Quiz, check its settings and start. Each question stands alone for five seconds before its answers open. Then answer on the phone and watch the TV reveal the result. One player is enough.
+4. With a second phone try So Close, where each phone turns a wheel to a number. With three players try Way Off or Spotlight Wheel. Press Home on the TV during a game to stop it and go back to the games. The phones stay joined.
+5. In a room open Room safety to report content. Hosts can review reports and remove players. Anyone with the code may be able to join. Games marked Coming Soon cannot be opened yet. The adult After Hours setting belongs only to some of those, so nothing 18+ can be reached in this version.
 6. On the home screen open How to play for the guide, Help, Privacy, Terms and Licences. Use Back to dismiss a dialog or return. Back from home leaves the app.
 
 Motion Lab beneath the phone join form runs separately on the phone. Microphone access for Sound Check is optional and local. Tap controls work without granting access. The Fire TV app needs no microphone or camera.
@@ -315,7 +319,7 @@ Leave Vega OS unselected for this Android APK. Vega OS needs a separate VPKG. Le
 ## 14. Before copying the listing
 
 1. Run `node scripts/check-appstore-listing.mjs` in the candidate checkout. Use `node scripts/check-appstore-listing.mjs --json` to export the checked fields for review. These are local checks and send nothing to Amazon.
-2. The TV count covers [room games](../../released-games.js) plus [Marble Race](../../public/game-carousel.js). Confirm the served build offers the same games. Check 13 players in Bank (six crews), 9 in Turnbuckle Tussle (eight stables), 13 in Tumble Tray (Teams required) and 24 racers in Marble Race. Record hardware, OS, build, player count and results. Configured limits alone do not prove real-device performance.
+2. The TV count covers the open games only (`openGameIds` in [game-config.js](../../public/game-config.js)), and the check fails if the copy names a game that is Coming Soon. Confirm the served build offers the same games. Check 13 in Tumble Tray (Teams required). Record hardware, OS, build, player count and results. Configured limits alone do not prove real-device performance.
 3. Compare every screenshot with the candidate. Rebuild stale images with section 5, check safe areas and text at TV distance, and ensure the visible address and QR code use the release origin and a disposable room. The automated check inspects headers and dimensions only.
 4. Confirm the live support address, privacy notice and terms. Resolve every owner placeholder. Test joining with the camera declined, touch-only play and declining the phone microphone. Recheck the rating and privacy answers against all reachable games, including adult options.
 5. Verify the signed artifact and physical test record in [RELEASE.md](../../fire-tv-app/RELEASE.md). Keep the APK and web build identifiers together. Obtain explicit release approval before submission.

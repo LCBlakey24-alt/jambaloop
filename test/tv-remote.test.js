@@ -26,6 +26,14 @@ test('the remote moves to the nearest button in the direction pressed, preferrin
   assert.equal(nextInDirection(box(0, 0), 'right', grid), 0);
 });
 
+test('up and down prefer the wide button overhead to a nearer one off to the side', () => {
+  // The TV front page: from a small link at the end of the bottom bar, up is the big Start button in the middle.
+  const link = { left: 1000, top: 660, width: 120, height: 40 };
+  const start = { left: 420, top: 380, width: 640, height: 90 }, corner = { left: 0, top: 560, width: 90, height: 40 };
+  assert.equal(nextInDirection(link, 'up', [corner, start]), 1);
+  assert.equal(nextInDirection(start, 'down', [link, corner]), 0, 'and down again is the link under it');
+});
+
 test('in a list of rows, up and down go to the very next row and then the nearest button in it', () => {
   // The settings page: a row of four, a row of three and one wide button, so nothing lines up exactly.
   const four = [0, 110, 220, 330].map(left => box(left, 0));

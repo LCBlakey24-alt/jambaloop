@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {chromium} from 'playwright';
 import {homeLauncherModes} from '../public/home-launcher.js';
+import { showShelf } from './settings-helpers.mjs';
 
 let site = process.env.SITE || 'http://127.0.0.1:32000';
 const output = process.env.SCREENSHOT_DIR || await mkdtemp(join(tmpdir(), 'jambaloop-marble-room-'));
@@ -109,8 +110,7 @@ async function waitCamera(page, selector) {
 const tv = await screen(false, true);
 try {
   await tv.goto(new URL('/', site).href);
-  await tv.locator('#game-carousel .carousel-card').first().waitFor({timeout:15000});
-  await tv.locator('.brand-intro').waitFor({state:'detached'});
+  await showShelf(tv);
   const marbleAt = homeLauncherModes().findIndex(([id]) => id === 'marble');
   for (let step = 0; step < marbleAt; step++) await tv.keyboard.press('ArrowRight');
   const hostGame = tv.locator('.carousel-info[data-mode="marble"] [data-launcher-route]');
@@ -347,15 +347,8 @@ try {
   const seats = await Promise.all(phones.map(page => page.evaluate(() => JSON.parse(sessionStorage.getItem('quizmas-session')))));
   const captain = phones[0];
   await captain.locator('[data-action="picker-open"]').click();
-  await captain.locator('[data-picker-phone] .carousel-card[aria-current="true"]').waitFor();
-  for (let step = 0; step < homeLauncherModes().length; step++) {
-    const centred = captain.locator('[data-picker-phone] .carousel-card[aria-current="true"]');
-    if (await centred.getAttribute('data-mode') === 'marble') break;
-    const previous = await centred.getAttribute('data-mode');
-    await captain.locator('[data-action="picker-step"][data-direction="1"]').click();
-    await captain.waitForFunction(mode => document.querySelector('[data-picker-phone] .carousel-card[aria-current="true"]')?.dataset.mode !== mode, previous);
-  }
-  await tv.locator('[data-picker-tv] .carousel-card[data-mode="marble"][aria-current="true"]').waitFor();
+  await captain.locator('[data-picker-phone] .picker-tile[data-mode="marble"]').tap();
+  await tv.locator('[data-picker-tv] .picker-tile[data-mode="marble"][aria-current="true"]').waitFor();
   assert.equal(await phones[1].locator('[data-action="picker-play"]').count(), 0, 'only the captain or TV can choose');
   assert.equal(await captain.locator('[data-action="picker-settings"]').innerText(), 'Race setup');
   await captain.locator('[data-action="picker-play"]').click();

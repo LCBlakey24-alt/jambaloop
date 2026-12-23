@@ -1,5 +1,7 @@
 # Jambaloop — Claude Code instructions
 
+**In the Amazon Appstore (owner, 23 December 2026):** the owner reports that the Fire TV app is approved and on the store. The app opens the live website, so every deploy now reaches real customers straight away: get the owner's yes first, and keep the store page true. `node scripts/check-appstore-listing.mjs` checks the drafted store wording against the open games (`openGameIds`) and fails if it names one that is Coming Soon. Only the owner can change the store page or upload a new app.
+
 **Start here:** follow [README.md](README.md), the [game specification and ordered roadmap](docs/GAME_BUILD_GUIDE.md) and [AGENTS.md](AGENTS.md). Use the dated notes below for historical decisions and detailed constraints, not as the current game count, release status or work order. Do not merge or deploy simply because a feature is listed.
 
 **Racing direction (owner, 22 December 2026):** Symbol Dash is the only race offered. Do not bring back question topics, formats or the 20-second question clock in the race. The mode id stays `quizrace`, and old playlists, rooms and replays must keep loading. Read [the Symbol Dash record](docs/SYMBOL_DASH_ONLY_2026-12-22.md).

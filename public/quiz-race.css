@@ -402,3 +402,24 @@ body.playing .host-screen[data-mode="quizrace"] .race-results[data-crowd]>div{pa
 .race-track-loading span{font-size:clamp(14px,2vw,22px)}
 .race-track-wrap[data-race-visual="loading"] .race-track-loading{display:grid}
 .race-track-wrap[data-race-visual="loading"] .quiz-race-standings{position:relative;z-index:2}
+
+/* The flat race has no view from the kart, so the symbol to find takes that space, large, with the board under it (or
+   beside it on a phone held sideways). */
+html.mobile-deck body.playing #app .race-phone[data-flat]:has(.race-symbol-round) { --symbol-target:0px; --race-road:clamp(64px,15dvh,150px); }
+html.mobile-deck body.playing #app .race-phone[data-flat] > .race-symbol-round { display:contents; }
+html.mobile-deck body.playing #app .race-phone[data-flat] > .race-symbol-round > .race-symbol-target {
+  grid-area:road; position:relative; display:flex; align-items:center; justify-content:center; gap:14px; padding:6px 14px; container-type:size;
+}
+html.mobile-deck body.playing #app .race-phone[data-flat] > .race-symbol-round > .race-symbol-grid { grid-area:board; width:100%; max-width:none; }
+html.mobile-deck body.playing #app .race-phone[data-flat] .race-symbol-target > .race-symbol { width:min(72cqh,34cqw); height:min(72cqh,34cqw); }
+html.mobile-deck body.playing #app .race-phone[data-flat] .race-symbol-target > strong { font-size:clamp(18px,min(26cqh,8cqw),34px); }
+html.mobile-deck body.playing #app .race-phone[data-flat] .race-symbol-target > span { font-size:14px; }
+html.mobile-deck body.playing #app .race-phone[data-flat] .race-symbol-target > em { position:absolute; right:10px; top:6px; margin:0; font-size:14px; }
+/* What just happened sits on the lower edge of that box, never over the symbol. */
+html.mobile-deck body.playing #app .race-phone[data-flat] > .race-power-alert { grid-area:road; z-index:3; align-self:end; justify-self:center; width:max-content; max-width:100%; margin:0; padding:3px 10px; border-radius:99px; background:#0b0d1a; font-size:13px; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; translate:0 45%; }
+html.mobile-deck body.playing #app > .one-screen > .race-phone[data-flat]:has(.race-symbol-round) { flex:1 1 0; min-height:0; width:100%; max-width:none; }
+@media (orientation:landscape) and (min-width:540px) and (max-height:540px) {
+  html.mobile-deck body.playing #app .race-phone[data-flat]:has(.race-symbol-round) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); padding:6px 10px; }
+  html.mobile-deck body.playing #app .race-phone[data-flat] > .race-symbol-round > .race-symbol-grid { grid-row-end:-1; margin:0; }
+}
+.game.player-only[data-mode="quizrace"] .race-replay-phone[data-flat]::after { display:none; }

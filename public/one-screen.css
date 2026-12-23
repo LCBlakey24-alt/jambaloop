@@ -13,6 +13,8 @@ html.mobile-deck body.playing #app > .game.one-screen {
 html.mobile-deck body.playing #app > .game.one-screen[data-fit="scroll"] { overflow-y:auto; overscroll-behavior:contain; }
 /* A page drawn smaller still keeps its number box, step sizes and Pass button a thumb's height. */
 html.mobile-deck #app > .game.player-only.one-screen :is(.so-close-editor > label > input,.estimate-precision > button,.danger-pass-button) { min-height:calc(45px / var(--fit,1)); }
+/* A short phone cannot hold the answers and "End the game?" together: the answers wait, so both buttons stay thumb-sized. */
+@media (max-height:640px) { html.mobile-deck #app > .one-screen:has(> .captain-end-game .end-game-confirm) .question-panel .answers { display:none; } }
 html.mobile-deck body.playing #app > .one-screen > * { flex:0 0 auto; }
 html.mobile-deck body.playing #app > .one-screen > .scene-backdrop { flex:none; }
 html.mobile-deck body.playing #app > .one-screen > .game-top { position:static; margin-bottom:0; }
@@ -141,6 +143,7 @@ html.mobile-deck #app .one-screen .spotlight-nameplate strong { max-width:100%; 
 /* ------------------------------------------------------- held sideways -- */
 @media (orientation:landscape) and (max-height:500px) {
   html.mobile-deck body.playing #app > .game.one-screen.player-only { max-width:none; }
+  html.mobile-deck #app .game-top .captain-pass-open { min-height:44px; }
   .hand-lobby[data-page="ready"] { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); align-content:center; gap:10px 18px; }
   .hand-lobby[data-page="ready"] > * { grid-column:1; } .hand-lobby[data-page="ready"] > :is(.hand-ready,.hand-tools) { grid-column:2; }
   .hand-lobby[data-page="ready"] > .hand-ready { grid-row:1/4; align-self:end; } .hand-lobby[data-page="ready"] > .hand-tools { grid-row:4/8; align-self:start; }
@@ -150,6 +153,35 @@ html.mobile-deck #app .one-screen .spotlight-nameplate strong { max-width:100%; 
   .phone-results { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:8px 18px; align-content:center; }
   .phone-results > * { grid-column:1; } .phone-results > :is(.hand-top,.hand-after) { grid-column:2; }
   .phone-results > .hand-top { grid-row:1/4; align-self:end; } .phone-results > .hand-after { grid-row:4/8; align-self:start; margin:0; }
+  /* The three ways on share one row, so the whole result is on the screen. */
+  html.mobile-deck #app .phone-results > .hand-after > .actions, html.mobile-deck #app .one-screen > .catch-game .hand-after > .actions { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+  html.mobile-deck #app .hand-after > .actions > .button { min-height:46px; }
+  /* Catch Up: answers two by two, as in every other game. */
+  .one-screen .catch-buttons { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  html.mobile-deck #app .one-screen > .catch-game:has(> .catch-sides) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 14px; align-content:center; align-items:center; }
+  .one-screen > .catch-game:has(> .catch-sides) > * { grid-column:1; } .one-screen > .catch-game > .catch-sides { grid-column:2; grid-row:1/4; } .one-screen > .catch-game:has(> .catch-sides) > :is(.catch-actions,.hand-after) { grid-column:1/-1; }
+  /* An answer sent: one line says so. */
+  .one-screen .player-answer-feedback:is([data-feedback="locked"],[data-feedback="sending"],[data-feedback="passed"]) small { display:none; }
+  html.mobile-deck .one-screen .player-answer-feedback { padding-block:6px !important; }
+  /* Spotlight Wheel: the answers to watch, two by two. */
+  html.mobile-deck #app .one-screen .spotlight-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  html.mobile-deck #app .one-screen .spotlight-playbill { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 14px; }
+  /* Your awards stand in for the top three, which "All results" still shows. */
+  .phone-results:has(.own-awards) > .hand-top { display:none; }
+  .phone-results > .own-awards { grid-column:2; margin:0; } .phone-results > .own-awards > h2 { display:none; }
+  html.mobile-deck #app .phone-results .hand-after > .hand-all { min-height:44px; margin:0; }
+  /* The captain's Pause sits beside End leg. */
+  html.mobile-deck #app > .one-screen > .round-pace.phase-timer-bar { position:absolute; z-index:2; right:18px; bottom:18px; min-height:0; margin:0; padding:0; border:0; background:none; }
+  .one-screen > .round-pace.phase-timer-bar > span:first-child:not(.timer) { display:none; }
+  /* Knockout: your hearts share the round's line. */
+  .one-screen[data-mode="knockout"] > .question-panel { position:relative; }
+  html.mobile-deck #app .one-screen[data-mode="knockout"] .life-info { position:absolute; z-index:1; top:8px; right:10px; margin:0; }
+  /* Nothing beside it at the bottom: the time, and the captain's Pause, sit in the top bar, clear of the answers. */
+  html.mobile-deck #app > .one-screen > .round-pace.phase-timer-bar:not(:has(.button)) { z-index:60; right:142px; top:14px; bottom:auto; }
+  html.mobile-deck #app > .one-screen[data-mode="spotlight"]:not(:has(.spotlight-footer .button)) > .round-pace.phase-timer-bar:has(.button) { z-index:60; right:236px; top:12px; bottom:auto; }
+  .one-screen .spotlight-expert-tip ~ .spotlight-role-note { display:none; }
+  html.mobile-deck #app .one-screen:has(> .round-pace) .spotlight-footer { justify-content:flex-start; margin-bottom:0; }
+  html.mobile-deck #app .one-screen:has(> .round-pace) > .catch-game > .catch-actions { margin-right:116px; }
   /* Spin the Wheel: the wheel on the left, what to do on the right. So Close and Way Off: the ruler beside the number box. */
   .one-screen .spotlight-stage:has(.spotlight-along-head) > .spotlight-wheel-side { display:none; }
   html.mobile-deck #app .one-screen > .wheel-turn { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; justify-items:center; }

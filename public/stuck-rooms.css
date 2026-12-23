@@ -35,3 +35,20 @@ body.playing .game.host-screen.immersive > .room-tools{position:fixed;z-index:59
 .captain-pass-list .button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px;width:100%;font-size:1.1rem;text-align:left;overflow-wrap:anywhere}
 .captain-pass-list small{color:var(--muted);font-weight:600}
 .phone-lobby-note .captain-pass-open{display:inline-flex;margin:4px 0 0 4px;min-height:44px}
+
+/* What Home asks (captain-cover-view.js, homeQuestion). */
+#dialog .home-choice{text-align:center}
+#dialog .home-choice h2{margin:6px 34px 8px}
+#dialog .home-choice>p{margin:0 0 16px;font-size:1.08rem;line-height:1.45;text-wrap:pretty}
+#dialog .home-choice-actions{display:grid;gap:10px}
+#dialog .home-choice-actions .button{width:100%;min-height:54px;justify-content:center;font-size:1.1rem}
+#dialog .home-choice-actions .button.quiet{min-height:46px;border-color:transparent;background:none;color:inherit;text-decoration:underline;text-underline-offset:3px;box-shadow:none}
+#dialog .home-choice .error:empty{display:none}
+@media (min-width:761px) and (min-height:480px){
+#dialog:has(.home-choice){width:min(720px,92vw)}
+#dialog .home-choice>p{font-size:max(20px,1.7vw)}
+#dialog .home-choice-actions .button{min-height:64px;font-size:max(22px,1.8vw)}
+#dialog .home-choice-actions .button.quiet{min-height:52px;font-size:max(18px,1.5vw)}
+}
+/* On a phone the question sits at the bottom, where the thumb is, not up by the Home button that opened it. */
+html.mobile-deck #dialog[open]:has(.home-choice){top:auto;bottom:max(8px,env(safe-area-inset-bottom))}

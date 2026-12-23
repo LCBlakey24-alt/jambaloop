@@ -25,8 +25,10 @@ import { reviewedScienceThirdFormatsDecember14 } from './verified-science-3-form
 import { reviewedScienceFourthFormatsDecember14 } from './verified-science-4-formats-2026-12-14.js';
 import { reviewedAnimalsDecember16 } from './verified-animals-2026-12-16.js';
 import { reviewedNbaDecember16 } from './verified-nba-2026-12-16.js';
+import { reviewedLadderDecember23 } from './verified-ladder-2026-12-23.js';
 import {inQuestionBand} from './public/play-controls.js';
 import { graded } from './question-grade.js';
+import { currentLevel, currentRows, retiredReason } from './question-levels.js';
 import { boardExpert, boardQuestionOrder } from './board-questions.js';
 import { reviewedFactSourceFor, triviaFactId, triviaHistoryRank } from './related-trivia-facts.js';
 import { soCloseBank } from './so-close-bank.js';
@@ -559,8 +561,8 @@ for (const pack of [sportChoice, screenChoice, topupChoice]) addPack(banks, pack
 for (const pack of [sportBoolean, screenBoolean, topupBoolean]) addPack(trueFalse, pack);
 // Levelled packs (27 November 2026): every row knows its difficulty, 1 (easy) to 6 (expert).
 // They join the everyday banks, and Board Race and Knockout draw from them by level.
-export const levelled = Object.assign({}, levels1, levels2, levels3, levels4, levels5, levels6, levels7, levels8);
-for (const [category, formats] of Object.entries(levelled)) {
+export const authoredTiers = Object.assign({}, levels1, levels2, levels3, levels4, levels5, levels6, levels7, levels8);
+for (const [category, formats] of Object.entries(authoredTiers)) {
   for (const [type, bank] of [['choice', banks], ['boolean', trueFalse]]) {
     for (const [level, rows] of Object.entries(formats[type])) {
       (bank[category] ??= []).push(...rows.map(row => graded(Number(level), row)));
@@ -569,13 +571,14 @@ for (const [category, formats] of Object.entries(levelled)) {
 }
 for (const pack of [sportEstimate, screenEstimate]) addPack(estimates, pack);
 for (const pack of [sportOrder, screenOrder]) addPack(orders, pack);
-const sources = { choice: banks, boolean: trueFalse, estimate: estimates, order: orders };
+// The packs as they were written. The live bank (sources, below) is built from these.
+const authored = { choice: banks, boolean: trueFalse, estimate: estimates, order: orders };
 // The original Board Race order is already an editorial ranking of these
 // particular rows. Reuse its five bands wherever the same questions appear.
 for (const [category, formats] of Object.entries(boardQuestionOrder)) {
   for (const [format, ranked] of Object.entries(formats)) {
     ranked.forEach((index, position) => {
-      const row = sources[format][category][index];
+      const row = authored[format][category][index];
       if (row.difficulty === undefined) graded(1 + Math.floor(position * 5 / ranked.length), row);
     });
   }
@@ -587,15 +590,12 @@ for (const [category, items] of Object.entries(verifiedChoiceQuestions)) {
 
 const verifiedSources = new Map(Object.values(verifiedChoiceQuestions).flat().map(({prompt,source})=>[prompt,source]));
 // Keep reviewed multi-format rows in the same draw, history and citation paths as the quiz bank.
-const reviewedFormats = {};
-for (const [topic, entries] of [reviewedDepthDecember10, reviewedArtGames, reviewedEasyReplay, reviewedSupplyNovember30, reviewedThinCNovember30, reviewedThinCellsA, reviewedThinCellsB, reviewedNewsBooleanDecember1, reviewedDepth2December1, reviewedDepthOne, reviewedDepth3December1, reviewedDepthFour, reviewedChoiceDepth2, reviewedChoiceDepthOne, reviewedChoiceSports, reviewedSportsDecember1, reviewedRound3December12, reviewedGeographyFormatsDecember14, reviewedGeographyExtraFormatsDecember14, reviewedGeographyExtra2FormatsDecember14, reviewedGeographyIslandsFormatsDecember14, reviewedGeographyFinalFormatsDecember14, reviewedBooksFormatsDecember14, reviewedBooksExtraFormatsDecember14, reviewedBooksThirdFormatsDecember14, reviewedBooksFourthFormatsDecember14, reviewedBooksFifthFormatsDecember14, reviewedBooksSixthFormatsDecember14, reviewedBooksSeventhFormatsDecember14, reviewedBooksFinalFormatsDecember14, reviewedMusicFormatsDecember14, reviewedMusicSecondFormatsDecember14, reviewedMusicThirdFormatsDecember14, reviewedMusicFourthFormatsDecember14, reviewedMusicFifthFormatsDecember14, reviewedMusicSixthFormatsDecember14, reviewedScienceFormatsDecember14, reviewedScienceSecondFormatsDecember14, reviewedScienceThirdFormatsDecember14, reviewedScienceFourthFormatsDecember14, reviewedAnimalsDecember16, reviewedNbaDecember16].flatMap(pack => Object.entries(pack))) {
+for (const [topic, entries] of [reviewedDepthDecember10, reviewedArtGames, reviewedEasyReplay, reviewedSupplyNovember30, reviewedThinCNovember30, reviewedThinCellsA, reviewedThinCellsB, reviewedNewsBooleanDecember1, reviewedDepth2December1, reviewedDepthOne, reviewedDepth3December1, reviewedDepthFour, reviewedChoiceDepth2, reviewedChoiceDepthOne, reviewedChoiceSports, reviewedSportsDecember1, reviewedRound3December12, reviewedGeographyFormatsDecember14, reviewedGeographyExtraFormatsDecember14, reviewedGeographyExtra2FormatsDecember14, reviewedGeographyIslandsFormatsDecember14, reviewedGeographyFinalFormatsDecember14, reviewedBooksFormatsDecember14, reviewedBooksExtraFormatsDecember14, reviewedBooksThirdFormatsDecember14, reviewedBooksFourthFormatsDecember14, reviewedBooksFifthFormatsDecember14, reviewedBooksSixthFormatsDecember14, reviewedBooksSeventhFormatsDecember14, reviewedBooksFinalFormatsDecember14, reviewedMusicFormatsDecember14, reviewedMusicSecondFormatsDecember14, reviewedMusicThirdFormatsDecember14, reviewedMusicFourthFormatsDecember14, reviewedMusicFifthFormatsDecember14, reviewedMusicSixthFormatsDecember14, reviewedScienceFormatsDecember14, reviewedScienceSecondFormatsDecember14, reviewedScienceThirdFormatsDecember14, reviewedScienceFourthFormatsDecember14, reviewedAnimalsDecember16, reviewedNbaDecember16, reviewedLadderDecember23].flatMap(pack => Object.entries(pack))) {
   for (const entry of entries.filter(item => item.type !== 'choice')) {
     const values = entry.type === 'order' ? entry.answer
       : entry.type === 'estimate' ? [entry.answer, entry.unit, entry.min, entry.max] : [entry.answer];
     const row = graded(entry.difficulty, [entry.prompt, ...values]);
-    sources[entry.type][topic].push(row);
-    const formats = reviewedFormats[topic] ??= {};
-    (formats[entry.type] ??= []).push(row);
+    authored[entry.type][topic].push(row);
     verifiedSources.set(entry.prompt, entry.source);
   }
 }
@@ -607,22 +607,61 @@ for (const [topic, entries] of Object.entries(reviewedChoiceDepth2)) {
     verifiedSources.set(entry.prompt, entry.source);
   }
 }
+
+// The live bank: every authored row at its level on the shared scale, without the
+// rows retired on 23 December 2026 (question-levels.js).
+const sources = Object.fromEntries(Object.entries(authored).map(([format, topics]) => [format,
+  Object.fromEntries(Object.entries(topics).map(([topic, rows]) => [topic, currentRows(topic, format, rows)]))]));
+const editionRows = Object.fromEntries(Object.entries(difficultyQuestions).map(([edition, rows]) => [edition,
+  rows.filter(([topic, prompt]) => !retiredReason(topic, 'choice', prompt, edition)).map(row => {
+    const level = currentLevel(row[0], 'choice', row[1], row.difficulty, edition);
+    return level === row.difficulty ? row : graded(level, [...row]);
+  })]));
+// Board Race also has one hand-picked question per topic and format, and the
+// Challenge edition's choices.
+const boardExtras = Object.fromEntries(Object.entries(boardExpert).map(([topic, formats]) => [topic,
+  Object.fromEntries(Object.entries(formats).map(([format, row]) => [format, currentRows(topic, format, [
+    graded(6, [...row]),
+  ])]))]));
+for (const row of editionRows.challenge) boardExtras[row[0]]?.choice.push(graded(row.difficulty, row.slice(1)));
+// The six-level packs of 27 November 2026, by their level on the shared scale.
+export const levelled = Object.fromEntries(Object.entries(authoredTiers).map(([topic, formats]) => [topic,
+  Object.fromEntries(['choice', 'boolean'].map(format => {
+    const rows = currentRows(topic, format, Object.values(formats[format]).flat());
+    return [format, Object.fromEntries([1, 2, 3, 4, 5, 6].map(level => [level, rows.filter(row => row.difficulty === level)]))];
+  }))]));
+
 export const verifiedSourceFor = prompt => verifiedSources.get(prompt) ?? reviewedFactSourceFor(prompt);
-// Every authored multiple-choice row the shared selectors can serve, before any
-// reviewed wrong answers are applied. Read-only, for content audits and tests.
+// Every multiple-choice row the shared selectors can serve, before any reviewed
+// wrong answers are applied. Read-only, for content audits and tests.
 export const choiceRowsForAudit = () => [
-  ...Object.entries(banks).flatMap(([category, rows]) =>
+  ...Object.entries(sources.choice).flatMap(([category, rows]) =>
     rows.map(row => ({ from: 'bank', category, level: row.difficulty, row: [...row] }))),
-  ...Object.entries(difficultyQuestions).flatMap(([edition, rows]) =>
+  ...Object.entries(editionRows).flatMap(([edition, rows]) =>
     rows.map(row => ({ from: 'edition', edition, category: row[0], level: row.difficulty, row: row.slice(1) }))),
-  ...Object.entries(boardExpert).filter(([, formats]) => formats.choice)
-    .map(([category, formats]) => ({ from: 'board-expert', category, level: 6, row: [...formats.choice] })),
+  ...Object.entries(boardExpert).flatMap(([category, formats]) =>
+    currentRows(category, 'choice', [graded(6, [...formats.choice])])
+      .map(row => ({ from: 'board-expert', category, level: row.difficulty, row: [...row] }))),
 ];
-// Every authored row of every format, as the shared selectors hold it. Read-only,
-// for the fact-check ledger (scripts/fact-check-ledger.mjs) and content tests.
+// Every row of every format, as the shared selectors hold it. Read-only, for the
+// fact-check ledger (scripts/fact-check-ledger.mjs) and content tests.
 export const formatRowsForAudit = () => Object.entries(sources).flatMap(([format, topics]) =>
   Object.entries(topics).flatMap(([category, rows]) =>
     rows.map(row => ({ format, category, level: row.difficulty, row: [...row] }))));
+// The same rows as the packs wrote them, including those no longer drawn: the
+// original level, the current one and the reason a row was retired.
+export const authoredRowsForAudit = () => [
+  ...Object.entries(authored).flatMap(([format, topics]) => Object.entries(topics).flatMap(([category, rows]) =>
+    rows.map(row => ({ scope: 'bank', format, category, authoredLevel: row.difficulty, row: [...row] })))),
+  ...Object.entries(boardExpert).flatMap(([category, formats]) => Object.entries(formats).map(([format, row]) =>
+    ({ scope: 'bank', format, category, authoredLevel: 6, row: [...row] }))),
+  ...Object.entries(difficultyQuestions).flatMap(([scope, rows]) => rows.map(row =>
+    ({ scope, format: 'choice', category: row[0], authoredLevel: row.difficulty, row: row.slice(1) }))),
+].map(entry => {
+  const { scope, category, format, authoredLevel, row: [prompt] } = entry;
+  const retired = retiredReason(category, format, prompt, scope);
+  return { ...entry, retired, level: retired ? undefined : currentLevel(category, format, prompt, authoredLevel, scope) };
+});
 export const questionCategories = Object.keys(banks);
 
 // Inspect each authored variant before the live selector deduplicates it.
@@ -655,7 +694,7 @@ export function questionLevelAudit() {
 }
 
 export function makeQuestions(category, count, seen = new Set(), format = 'choice', includeChristmas = true, difficulty = 'standard', questionDifficulty = 'mixed') {
-  const curated = difficultyQuestions[difficulty];
+  const curated = editionRows[difficulty];
   if (curated) {
     const eligible = curated.filter(row => inQuestionBand(row.difficulty, questionDifficulty));
     const rank = triviaHistoryRank(seen, eligible.map(row => row[1]));
@@ -703,15 +742,15 @@ export function makeQuestions(category, count, seen = new Set(), format = 'choic
   return drawFromTopics(category, count, seen, format, includeChristmas, id => (sources[format]?.[id] ?? []).filter(row => inQuestionBand(row.difficulty, questionDifficulty)));
 }
 
+// Quiz Race adds the Challenge edition to the shared bank. The Family edition is
+// written for younger children, so it stays in its own mix.
 const raceExtras = {};
-for (const rows of Object.values(difficultyQuestions)) {
-  for (const row of rows) (raceExtras[row[0]] ??= []).push(graded(row.difficulty, row.slice(1)));
-}
+for (const row of editionRows.challenge) (raceExtras[row[0]] ??= []).push(graded(row.difficulty, row.slice(1)));
 
 export function makeRaceQuestions(category, difficulty, includeChristmas, seen = new Set()) {
   const [min, max] = {easy: [1, 2], medium: [3, 4], hard: [5, 6]}[difficulty] ?? [1, 6];
   return drawFromTopics(category, 160, seen, 'choice', includeChristmas, id =>
-    [...(banks[id] ?? []), ...(raceExtras[id] ?? [])].filter(row => row.difficulty >= min && row.difficulty <= max));
+    [...(sources.choice[id] ?? []), ...(raceExtras[id] ?? [])].filter(row => row.difficulty >= min && row.difficulty <= max));
 }
 
 // Mixed Bag keeps to the everyday topics; specialist packs are chosen on purpose.
@@ -805,18 +844,10 @@ export function specialistLevelQuestion(category, format, level, seen, previous 
   return row && formatQuestion(category, format, row);
 }
 
+// Board Race and everyday Knockout ask for one level exactly, so every live row
+// of that level is a candidate.
 export function boardQuestion(category, format, level, seen) {
-  const ranks = boardQuestionOrder[category][format];
-  const bank = sources[format][category];
-  const candidates = level === 6
-    ? [boardExpert[category][format], ...(format === 'choice' ? difficultyQuestions.challenge.filter(row => row[0] === category && row.difficulty === level).map(([, ...row]) => row) : [])]
-    : ranks.filter((_, index) => Math.floor(index * 5 / ranks.length) + 1 === level).map(index => bank[index]);
-  candidates.push(...(levelled[category]?.[format]?.[level] ?? []));
-  if (format === 'choice') {
-    const reviewed = verifiedChoiceQuestions[category] ?? [];
-    candidates.push(...reviewed.filter(item => item.difficulty === level).map(reviewedChoiceRow));
-  }
-  candidates.push(...(reviewedFormats[category]?.[format] ?? []).filter(row => row.difficulty === level));
+  const candidates = [...sources[format][category], ...boardExtras[category][format]].filter(row => row.difficulty === level);
   const rank = triviaHistoryRank(seen, candidates.map(row => row[0]));
   const row = shuffle(candidates).sort((a, b) => rank(a[0]) - rank(b[0]))[0];
   return formatQuestion(category, format, row, level);

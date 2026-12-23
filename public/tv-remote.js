@@ -74,7 +74,7 @@ export function enableRemote(isTv, win = globalThis.window) {
     };
     // The first press highlights the centre game or primary action. No need
     // to measure the rest of the page until a direction has an origin.
-    const start = scope.querySelector('.carousel-card[aria-current="true"]') ?? scope.querySelector('.button.primary');
+    const start = scope.querySelector(':is(.carousel-card, .picker-tile)[aria-current="true"]') ?? scope.querySelector('.button.primary');
     if (doc.activeElement === doc.body && start?.matches(focusable) && visibleBox(start)) return highlight(start);
     const boxes = new Map();
     for (const element of scope.querySelectorAll(focusable)) {

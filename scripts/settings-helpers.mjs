@@ -1,0 +1,29 @@
+// Choosing a game opens its settings page first (22 December 2026). Every browser check that chooses a game goes
+// through that page with these helpers, the way a captain does: the page, then its big button.
+
+/** The settings page is open on this screen: returns its form. */
+export async function settingsPage(page, timeout = 15000) {
+  const form = page.locator('#dialog.settings-page[open] .settings-form');
+  await form.waitFor({ timeout });
+  return form;
+}
+
+/** Press "Play with these settings" and wait for the page to close. `change` can alter the form first. */
+export async function playWithSettings(page, change) {
+  const form = await settingsPage(page);
+  await change?.(form);
+  await form.locator('.settings-foot [type="submit"]').click();
+  await page.locator('#dialog.settings-page[open]').waitFor({ state: 'detached', timeout: 15000 });
+}
+
+/** Choose the game in the middle of this screen's carousel. */
+export async function chooseGame(page, change) {
+  await page.locator('[data-action="picker-play"]').click();
+  await playWithSettings(page, change);
+}
+
+/** Open More options, if it is closed. */
+export async function showMoreOptions(page) {
+  const more = page.locator('.settings-page [data-more-settings]');
+  if (await more.getAttribute('aria-expanded') !== 'true') await more.click();
+}

@@ -7,6 +7,7 @@ import {gridQuestionCatalogue} from '../grid-gambit-bank.js';
 import {categories} from '../public/game-config.js';
 import {questionHistoryLimit} from '../public/question-history.js';
 import {phaseSeconds} from '../public/play-controls.js';
+import {playWithSettings} from './settings-helpers.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const output = process.env.GRID_SCREENSHOTS || 'browser-screenshots';
@@ -126,9 +127,11 @@ try {
   await tv.locator('#game-carousel .carousel-card, #mode-list .game-tile').first().waitFor();
   if (await action(tv,'carousel-view').isVisible()) await action(tv,'carousel-view').click();
   await tv.locator('#mode-list [data-mode="gridgambit"]').click();
+  // Its settings page opens before the room; the TV chooses Grid Gambit with them once the party has started.
   await tv.locator('#game-preview [data-action="party"]').click();
+  await playWithSettings(tv);
   await action(tv,'party-skip').click();
-  await tv.locator('[data-picker-tv]').waitFor();
+  await action(tv,'configure').waitFor();
   const host = await session(tv);
   const url = site+'/api/rooms/'+host.code;
   async function snapshot(key=host.key) {
@@ -148,12 +151,10 @@ try {
     const form = page.locator('#join-form');
     await form.locator('input[name="name"]').fill(name);
     await send(page,form.locator('button[type="submit"]').first(),'join',true);
-    await page.locator('[data-picker-phone]').waitFor();
+    await page.locator('.phone-lobby').waitFor();
     const seat = await session(page);
     phones.set(name,{name,page,key:seat.key});
   }
-  assert.equal((await snapshot()).picker.mode,'gridgambit','the gallery selection reached the TV lobby');
-  await send(tv,action(tv,'picker-play'),'configure');
   const configured = await snapshot();
   assert.equal(configured.mode,'gridgambit','the room was configured for the selected game');
   assert.equal(phaseSeconds(configured,'answer'),30,'the gallery uses the standard question clock');

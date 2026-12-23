@@ -3,6 +3,7 @@ import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import {brainPuzzleBank} from '../brain-ladder.js';
 import { homeLauncherModes } from '../public/home-launcher.js';
+import {settingsPage} from './settings-helpers.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({
@@ -128,8 +129,8 @@ try {
   await setup.locator('.game-tile[data-mode="brain"]').click();
   assert.match(await setup.locator('#game-preview').innerText(),/Brain Ladder/i);
   await setup.locator('#game-preview [data-action="party"]').click();
-  await setup.locator('[data-action="party-skip"]').click(); await setup.locator('[data-picker-tv] [data-action="picker-settings"]').click();
-  const form=setup.locator('#configure-form');
+  // Its settings page opens before the room.
+  const form=await settingsPage(setup);
   assert.equal(await form.locator('input[name="mode"]:checked').inputValue(),'brain');
   assert.equal(await form.locator('select[name="count"]').isVisible(),true);
   assert.deepEqual(await form.locator('select[name="count"] option').evaluateAll(options=>options.map(o=>o.value)),['5','7','10']);

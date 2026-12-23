@@ -1,4 +1,5 @@
 import {STANDARD_QUESTION_SECONDS,defaultPotatoSeconds,durationsFor,timerFieldsFor,phaseSeconds,gradedModes} from './play-controls.js';
+import {partyModes} from './game-config.js';
 import {readQuestionHistory} from './question-history.js';
 
 const options=(values,current)=>values.map(value=>`<option value="${value}"${value===current?' selected':''}>${value} seconds</option>`).join('');
@@ -14,7 +15,8 @@ export function updatePlayControls(form,mode,seed,event) {
   }
   slot.hidden=!timerFieldsFor(mode).length;
   for(const field of timerFieldsFor(mode))slot.querySelector(`[data-phase-field="${field.id}"] [data-duration]`).hidden=form.elements[`phase-${field.id}-enabled`].value==='off';
-  const ordinary=!timerFieldsFor(mode).length && !['bank','gridgambit','potato','quizrace'].includes(mode);
+  // A party game without a timer of its own has nothing for this list to set: its time is always sent as 0.
+  const ordinary=!timerFieldsFor(mode).length && mode!=='quizrace' && !partyModes.includes(mode);
   const toggle=form.elements.timerEnabled;
   toggle.closest('label').hidden=!ordinary;
   if(event?.target===toggle)form.elements.seconds.value=toggle.value==='off'?'0':String(Number(form.elements.seconds.value)||STANDARD_QUESTION_SECONDS);

@@ -335,7 +335,7 @@ function resetGame(room, settings, { keepWaiting = false } = {}) {
   stopMainEvent(room);
   stopWheel(room);
   Object.assign(room, settings, {
-    settings, lobbyVersion: (room.lobbyVersion ?? 0) + 1, clockVersion: 0, questionVersion: 0, pausedAt: 0,
+    settings, settingUp: undefined, lobbyVersion: (room.lobbyVersion ?? 0) + 1, clockVersion: 0, questionVersion: 0, pausedAt: 0,
     scoreBreak: undefined, lastScoreBreak: new Map(), showdownRound: undefined, estimateReveal: undefined, estimateGuesses: undefined,
     phase: 'lobby', index: 0, opened: 0, ends: 0, phaseClock: undefined, ceremony: undefined, awards: [], motion: null, predictions: new Map(), wheelRemaining: [], wheel: undefined, teams: [], roundReview: [], party: undefined, bank: undefined, tableCrews: undefined, strike: undefined, cardTable: undefined, offer: undefined, slam: undefined, slamQuestions: undefined, slamStables: undefined, mainEvent: undefined, privateReview: new Map(), privateRound: undefined, questionPresence: undefined, questionActivity: undefined, remaining: room.players.size, race: undefined, league: undefined, replayShow: undefined,
     twistBag: [], diceChoices: new Map(), twistResult: undefined,
@@ -693,6 +693,8 @@ const coversAbsentTeam = (room, key, team) => Boolean(team) && captainCovers(roo
 // The captain's role changes hands: by the TV, by the captain, or because the captain has been away for a while. The new
 // captain's phone shows a short notice once (`captainNotice` in their view only).
 function setCaptain(room, key, reason, by) {
+  // The last captain's settings page closes with their role.
+  if (room.settingUp?.by === 'captain') room.settingUp = undefined;
   room.captain = key;
   room.captainChange = { version: (room.captainChange?.version ?? 0) + 1, id: room.players.get(key).id, reason, ...(by && { by }) };
 }
@@ -831,6 +833,8 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     out: room.mode === 'wayoff' && player && held(player).lives !== undefined ? held(player).lives === 0 : undefined,
     liveGuesses: isHost && phase === 'question' && !room.privateQuestions && room.questions[index]?.type === 'estimate' ? liveGuesses(room) : undefined,
     picker: phase === 'lobby' && !waiting && room.picker ? { ...room.picker } : undefined,
+    // Who has a game's settings page open ('tv' or 'captain'), so the other screens can say so.
+    settingUp: phase === 'lobby' && !waiting ? room.settingUp : undefined,
     // The lobby after a game was ended early: every screen says so (no points were given for it).
     // The TV and captain only, in the lobby: seats whose phones have been away for a while and can be removed.
     awaySeats: phase === 'lobby' && controlsRoom(room, key) ? longAwaySeats(room).map(({ id, name }) => ({ id, name })) : undefined,
@@ -2633,6 +2637,21 @@ app.post('/api/rooms/:code/browse', (req, res) => {
     room.picker.mode = mode;
   }
   room.picker.version++;
+  publish(room);
+  res.sendStatus(204);
+});
+
+// The captain or the TV has a game's settings page open, or has closed it (public/settings-page.js). It only lets the
+// other screens say who is choosing: it locks nothing, and choosing a game (resetGame) or a new captain clears it.
+app.post('/api/rooms/:code/setting-up', (req, res) => {
+  const { room, key } = res.locals;
+  if (!controlsRoom(room, key)) return res.status(403).json({ error: 'Only the captain or TV host can choose the settings.' });
+  const { open, mode, game } = req.body ?? {};
+  if (typeof open !== 'boolean' || open && !modes.some(([id]) => id === mode)) return res.status(400).json({ error: 'Choose a game to set up.' });
+  if (room.phase !== 'lobby' || room.gathering || game !== room.game) return res.status(409).json({ error: 'The lobby has closed.' });
+  const by = key === room.host ? 'tv' : 'captain';
+  if (!open && room.settingUp?.by !== by) return res.sendStatus(204);
+  room.settingUp = open ? { by, mode } : undefined;
   publish(room);
   res.sendStatus(204);
 });

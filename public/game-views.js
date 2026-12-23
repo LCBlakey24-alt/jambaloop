@@ -2,6 +2,7 @@ import { estimateRoundStake } from './answer-controls.js';
 import {defaultPotatoSeconds,defaultRaceAnswerSeconds} from './play-controls.js';
 import { assetUrl } from './asset-url.js';
 import { captainPassButton } from './captain-cover-view.js';
+import { settingUpLine } from './lobby-picker.js';
 import {bandLabel,gradedModes,timerSummary,phaseSeconds,timeLabel,symbolGridSummary,wheelQuestionCount} from './play-controls.js';
 import { boardRoute, boardPath, boardPathChoices, boardFinish, boardFork, boardMappedPosition, boardDuration, durationLabel, boardPowers } from './board-route.js';
 import { avatarView, wallColumns } from './party-views.js';
@@ -187,10 +188,29 @@ function groupingLine(state) {
   return teamPlayModes.includes(state.mode) ? 'Everyone plays individually' : '';
 }
 
+/** "Alex is choosing the settings", painted in place while a settings page is open (lobby-picker.js); empty otherwise. */
+function settingUpNote(state, me, escape) {
+  const line = settingUpLine(state, me);
+  return `<p class="lobby-setting-up${line ? ' is-setting-up' : ''}" data-setting-up role="status"${line ? '' : ' hidden'}>${escape(line)}</p>`;
+}
+
+/** The chosen settings in one short line: topic, how many, how long and teams, or how a party game runs. */
+export function settingsLine(state) {
+  const teams = state.playStyle === 'teams' && state.mode !== 'tracks' ? `${state.teamCount} teams` : '';
+  if (partyModes.includes(state.mode)) return [partySummary(state), teams].filter(Boolean).join(' · ');
+  if (state.mode === 'quizrace') return `${state.raceLeague ? 'League of 3 races: short, medium and long' : `${state.raceLength} race`} · ${state.raceTrack} track · ${state.raceQuestionSeconds === 0 ? 'no symbol timer' : (state.raceQuestionSeconds ?? defaultRaceAnswerSeconds('symbols')) + ' seconds each'}`;
+  const topic = state.quizTitle ? '' : state.difficulty === 'family' ? 'Family mix' : state.difficulty === 'challenge' ? 'Challenge mix'
+    : state.category && !state.privateQuestions ? categoryName(state.category) : '';
+  const band = gradedModes.includes(state.mode) && !state.quizTitle && state.questionDifficulty && state.questionDifficulty !== 'mixed' ? bandLabel(state.questionDifficulty).split(' · ')[0] : '';
+  const count = state.mode === 'wayoff' ? 'Furthest guesses go out each round · last one standing' : counted(state.total, state.mode === 'board' ? 'max turn' : 'question');
+  return [topic, band, count, state.seconds ? state.seconds + 's each' : 'No timer', teams].filter(Boolean).join(' · ');
+}
+
 export function lobbyView(state, { host, escape, icons, modeName }) {
   const canControl = host || state.isCaptain;
   const inCup = state.cup?.status === 'active';
-  const config = (inCup ? '' : `<button class="button outline" data-action="configure">${icons('settings')} Choose game</button>`)
+  const config = (inCup ? '' : `<button class="button outline change-settings" data-action="configure">${icons('settings')} Change settings</button>`)
+    + (inCup || !state.quizTitle ? '' : `<button class="button outline" data-action="picker-open">${icons('layout-grid')} Change game</button>`)
     + (state.quizTitle || !host ? '' : `<button class="button outline" data-action="guide-play">${icons('play')} How to play</button>`);
   // While the hosts explain the game on the TV, phones say so and the captain can skip.
   const briefing = state.briefing && !host ? `<div class="guide-phone-note" role="status"><p><strong>Look at the TV.</strong> How to play is on the big screen.</p>
@@ -221,18 +241,20 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
   const screens = state.phoneView === 'answers' ? 'Answer controls only' : 'Question and answers';
   const race = state.mode === 'quizrace';
   const boardPlan = state.mode === 'board' ? boardDuration({ spaces: state.boardLength, pieces: state.teamCount, players: state.playerCount || state.teamCount, cap: state.total, seconds: state.seconds, autoReveal: state.autoReveal }) : undefined;
-  const summary = `<div class="lobby-game"><span class="lobby-tile" aria-hidden="true">${showMark(state.mode)}</span><div class="lobby-game-copy"><strong>${game}</strong>${state.afterDark ? '<small class="lobby-after-dark">After Hours · adults only (18+)</small>' : ''}${race ? `<small>2–30 racers · ${state.raceLeague ? 'league of 3 races: short, medium and long' : escape(state.raceLength) + ' race'} · ${escape(state.raceTrack)} track</small><small>${escape(symbolGridSummary(state.raceDifficulty))} · ${state.raceQuestionSeconds === 0 ? 'no symbol timer' : (state.raceQuestionSeconds ?? defaultRaceAnswerSeconds('symbols')) + ' seconds each'} · ${state.raceLeague ? 'most league points wins' : 'first to finish wins'}</small>` : party ? `<small>${partySummary(state)}</small>` : `<small>${state.mode === 'wayoff' ? 'Furthest guesses go out each round · last one standing' : `${state.mode === 'wheel' ? wheelQuestionCount(state.total, state.playerCount ?? 0) : state.total} ${state.mode === 'board' ? 'max turns' : state.total === 1 ? 'question' : 'questions'}`} · ${state.seconds ? state.seconds + 's each' : 'No timer'}</small><small>${state.privateQuestions ? 'Different questions on each phone' : 'Phones · ' + screens}</small>`}
-    ${!race && !party && state.scoreInterval !== undefined ? `<small>${state.scoreInterval === 0 ? 'Leaderboard at the end' : state.scoreInterval === 1 ? 'Leaderboard after every question' : `Leaderboard every ${state.scoreInterval} ${state.mode === 'board' ? 'turns' : 'questions'}`}</small>` : ''}
-    ${state.difficulty === 'family' ? '<small>Family mix · ages 8+</small>' : state.difficulty === 'challenge' ? '<small>Challenge mix</small>' : ''}${gradedModes.includes(state.mode) && !findsSymbols(state)?`<small>${escape(bandLabel(state.questionDifficulty))}</small>`:''}${timerSummary(state)?`<small>${escape(timerSummary(state))}</small>`:''}${state.mode==='sketch'?`<small>Drawing prompts: ${escape(({easy:'Easy',standard:'Medium',challenge:'Hard'})[state.sketchDifficulty]??'Mixed')}</small>`:''}
+  // One short line of the chosen settings (owner, 22 December 2026). The other lines are still here for the settings
+  // page's sake, but the TV keeps them behind the scenes (.lobby-detail in settings-page.css).
+  const summary = `<div class="lobby-game"><span class="lobby-tile" aria-hidden="true">${showMark(state.mode)}</span><div class="lobby-game-copy"><strong>${game}</strong>${state.afterDark ? '<small class="lobby-after-dark">After Hours · adults only (18+)</small>' : ''}<small class="lobby-settings-line">${escape(settingsLine(state))}</small>${race ? `<small class="lobby-detail">2–30 racers · ${escape(symbolGridSummary(state.raceDifficulty))} · ${state.raceQuestionSeconds === 0 ? 'no symbol timer' : (state.raceQuestionSeconds ?? defaultRaceAnswerSeconds('symbols')) + ' seconds each'} · ${state.raceLeague ? 'most league points wins' : 'first to finish wins'}</small>` : party ? '' : `<small class="lobby-detail">${state.privateQuestions ? 'Different questions on each phone' : 'Phones · ' + screens}</small>`}
+    ${!race && !party && state.scoreInterval !== undefined ? `<small class="lobby-detail">${state.scoreInterval === 0 ? 'Leaderboard at the end' : state.scoreInterval === 1 ? 'Leaderboard after every question' : `Leaderboard every ${state.scoreInterval} ${state.mode === 'board' ? 'turns' : 'questions'}`}</small>` : ''}
+    ${state.difficulty === 'family' ? '<small class="lobby-detail">Family mix · ages 8+</small>' : state.difficulty === 'challenge' ? '<small class="lobby-detail">Challenge mix</small>' : ''}${gradedModes.includes(state.mode) && !findsSymbols(state)?`<small class="lobby-detail">${escape(bandLabel(state.questionDifficulty))}</small>`:''}${timerSummary(state)?`<small class="lobby-detail">${escape(timerSummary(state))}</small>`:''}${state.mode==='sketch'?`<small class="lobby-detail">Drawing prompts: ${escape(({easy:'Easy',standard:'Medium',challenge:'Hard'})[state.sketchDifficulty]??'Mixed')}</small>`:''}
     ${!findsSymbols(state) && asksFacts(state.mode) && !state.quizTitle ? `<small class="facts-checked">${factsCheckedLabel()}</small>` : ''}
-    ${contentUpdate ? `<small class="content-updated">${contentUpdate}</small>` : ''}
+    ${contentUpdate ? `<small class="content-updated lobby-detail">${contentUpdate}</small>` : ''}
     ${customContinuation ? `<small class="custom-quiz-note">${customContinuation}</small>` : ''}
-    ${twistRules ? `<small class="twist-rules-note">${escape(twistRules)}</small>` : ''}
-    ${!race && state.scoring ? `<small>${estimateRoundStake(state.mode) || state.scoring.base + ' base pts'}${state.scoring.bonus ? ' · Up to +' + state.scoring.bonus + ' for speed' : ''}
+    ${twistRules ? `<small class="twist-rules-note lobby-detail">${escape(twistRules)}</small>` : ''}
+    ${!race && state.scoring ? `<small class="lobby-detail">${estimateRoundStake(state.mode) || state.scoring.base + ' base pts'}${state.scoring.bonus ? ' · Up to +' + state.scoring.bonus + ' for speed' : ''}
       ${state.scoring.doubles === 'final' ? ' · Double scheduled finale' : state.scoring.doubles === 'third' ? ' · Double every third question' : ''}</small>` : ''}
-    ${boardPlan && state.boardSpeed ? `<small>Up to +${state.boardSpeed}% for speed · Difficulty follows the die</small>` : ''}
-    ${boardPlan ? `<small>${state.boardLength} spaces · ${boardPlan.teams} ${boardPlan.teams === 1 ? 'piece' : 'pieces'} · About ${durationLabel(boardPlan)}${state.playerCount ? '' : ' with ' + state.teamCount + ' players'}</small>` : ''}
-    ${state.connected < minimum && party ? `<small>Needs at least ${minimum} players</small>` : ''}${capacityError(state.mode, state.playStyle, state.playerCount ?? 0) ? `<small class="lobby-capacity" role="status">${escape(capacityError(state.mode, state.playStyle, state.playerCount))}</small>` : ''}${groupingLine(state) ? `<small>${groupingLine(state)}</small>` : ''}${state.autoReveal ? '<small class="auto-reveal-note">Auto-reveal is on</small>' : ''}</div></div>`;
+    ${boardPlan && state.boardSpeed ? `<small class="lobby-detail">Up to +${state.boardSpeed}% for speed · Difficulty follows the die</small>` : ''}
+    ${boardPlan ? `<small class="lobby-detail">${state.boardLength} spaces · ${boardPlan.teams} ${boardPlan.teams === 1 ? 'piece' : 'pieces'} · About ${durationLabel(boardPlan)}${state.playerCount ? '' : ' with ' + state.teamCount + ' players'}</small>` : ''}
+    ${state.connected < minimum && party ? `<small class="lobby-need">Needs at least ${minimum} players</small>` : ''}${capacityError(state.mode, state.playStyle, state.playerCount ?? 0) ? `<small class="lobby-capacity" role="status">${escape(capacityError(state.mode, state.playStyle, state.playerCount))}</small>` : ''}${groupingLine(state) ? `<small class="lobby-detail">${groupingLine(state)}</small>` : ''}${state.autoReveal ? '<small class="auto-reveal-note lobby-detail">Auto-reveal is on</small>' : ''}</div></div>`;
 
   const teamPreview = state.teamPreview?.length ? `<div class="lobby-team-preview" aria-label="Automatic team allocation">
     ${state.teamPreview.map(t => `<div class="lobby-team" style="--team:${t.color}">
@@ -270,19 +292,21 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
     // how to play. The captain also gets Start, Change game and Settings. Host settings, practice rounds and
     // the game switcher stay on the TV.
     // The game's name is in the bar at the top; here only what players need to know about this room.
-    const notes = [state.afterDark ? '<span class="lobby-after-dark">After Hours · adults only (18+)</span>' : '',
+    const notes = [`<span class="lobby-settings-line">${escape(settingsLine(state))}</span>`,
+      state.afterDark ? '<span class="lobby-after-dark">After Hours · adults only (18+)</span>' : '',
       state.connected < minimum ? `<span>Needs at least ${minimum} players</span>` : '',
       customContinuation ? `<span class="custom-quiz-note">${customContinuation}</span>` : '',
       twistRules ? `<span class="twist-rules-note">${escape(twistRules)}</span>` : ''].filter(Boolean);
     const phoneGame = notes.length ? `<p class="phone-lobby-notes">${notes.join('')}</p>` : '';
-    const phoneConfig = inCup ? '' : state.quizTitle ? config : `<button class="button outline" data-action="picker-open">${icons('layout-grid')} Change game</button>
-      <button class="button outline" data-action="configure">${icons('settings')} Settings</button>`;
+    const phoneConfig = inCup ? '' : `<button class="button outline change-settings" data-action="configure">${icons('settings')} Change settings</button>
+      <button class="button outline" data-action="picker-open">${icons('layout-grid')} Change game</button>`;
     const scene = modes.some(([id]) => id === state.mode)
       ? ` style="--welcome-scene:url('${assetUrl('/live-art/phone/' + state.mode + '.webp')}')"` : '';
     return `<div class="game-panel phone-lobby"${scene}>
     <h2 class="phone-welcome">${avatarView(state.player, escape)}<span>${state.game > 1 ? 'Rematch ready, ' : 'You’re in, '}${escape(state.player.name)}!</span></h2>
     ${briefing}
     ${phoneGame}
+    ${settingUpNote(state, state.isCaptain ? 'captain' : undefined, escape)}
     <p class="phone-lobby-note">${state.isCaptain ? `★ You are the captain: start when everyone is ready. ${captainPassButton(state)}` : state.captainName ? `${escape(state.captainName)} is the captain and starts the game.` : 'The first player to join becomes captain.'}</p>
     <div class="ready-actions"><button class="button outline" data-action="ready-toggle" aria-label="I’m ready" aria-pressed="${Boolean(state.player.ready)}">
       ${icons(state.player.ready ? 'circle-check' : 'circle')}${state.player.ready ? 'Ready' : 'I’m ready'}</button><span role="status">${readyText}</span></div>
@@ -312,7 +336,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
         <div class="roster-counts"><span class="online-count"><i></i>${peopleHere} connected</span>${computerCount ? `<span class="computer-count">${computerCount} computer · never earn Game Night stars</span>` : ''}
         ${state.connected < state.playerCount ? `<span>${state.playerCount - state.connected} away</span>` : ''}</div></div>
       ${state.players.length ? `<ul class="players face-wall is-roster" data-rows="${state.players.length > 10 ? 2 : 1}" style="--cols:${Math.max(4, state.players.length > 10 ? Math.ceil(state.players.length / 2) : state.players.length)}">${state.players.map(player => `<li data-connected="${player.connected}" data-ready="${Boolean(player.ready && player.connected)}">${avatarView(player, escape)}<span class="wall-name">${escape(player.name)}${player.computer ? `<small class="computer-level"> · ${escape(computerLevel(player))}</small>` : ''}${player.id === state.captainId ? '<span aria-label="Captain"> ★</span>' : ''}</span>${player.computer ? '<small class="computer-tag">Computer<span class="sr-only"> player</span></small>' + computerRemoveButton(player, state, escape) : player.connected ? player.ready ? '<small class="ready-badge">Ready</small>' : '' : '<small>Away</small>'}</li>`).join('')}</ul>` : '<p>Waiting for players to join…</p>'}
-      ${transfer}${switcher}${summary}${teamPreview}
+      ${settingUpNote(state, 'tv', escape)}${transfer}${switcher}${summary}${teamPreview}
       <div class="actions">${config}${start}${practice}</div></div></div>`;
 }
 

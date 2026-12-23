@@ -47,7 +47,9 @@ test('the captain can flick between games from the lobby; saved quizzes are left
   assert.doesNotMatch(lobbyView({ ...base, isCaptain: false }, helpers), /data-action="(lobby-mode|picker-open)"/, 'only the captain or TV switches');
   assert.doesNotMatch(lobbyView({ ...base, quizTitle: 'My quiz' }, { ...helpers, host: true }), /data-action="lobby-mode"/);
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.match(app, /api\('\/' \+ session\.code \+ '\/configure', \{ \.\.\.queuedSettings\(button\.dataset\.mode, state\.theme, playlistGroupSize\(state\)\), game: state\.game, lobbyVersion: state\.lobbyVersion \}\)/);
+  // Every way of choosing a game in the lobby opens its settings page; only the page's own button configures the room.
+  assert.match(app, /if \(action === 'lobby-mode' && [^\n]*\n(?:[^\n]*\n){1,3}    return openDialog\('configure', openingCategory\(button\.dataset\.mode\), button\.dataset\.mode\);/);
+  assert.match(app, /if \(action === 'picker-play' && [^\n]*\n(?:[^\n]*\n){1,5}    return openDialog\('configure', openingCategory\(centredPick\(\)\), centredPick\(\)\);/);
   // Voice is opt-in and waits for the shelf to settle.
   assert.match(app, /if \(carouselVoice\) carouselTimer = setTimeout/);
 });

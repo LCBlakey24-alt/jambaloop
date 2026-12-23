@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
+import {settingsPage,showMoreOptions} from './settings-helpers.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,
@@ -28,8 +29,9 @@ try{
   if(await setup.locator('[data-action="carousel-view"]').isVisible())await setup.locator('[data-action="carousel-view"]').click();
   await setup.locator('.game-tile[data-mode="classic"]').click();
   await setup.locator('#game-preview [data-action="party"]').click();
-  await setup.locator('[data-action="party-skip"]').click(); await setup.locator('[data-picker-tv] [data-action="picker-settings"]').click();
-  const form=setup.locator('#configure-form');
+  // Hosting from a game's own tile opens that game's settings page before the room.
+  let form=await settingsPage(setup);
+  await showMoreOptions(setup);
   assert.deepEqual(await ticked(form),['choice','boolean','estimate','order'],'every type starts ticked');
   assert.equal(await form.locator('input[name="format"]').inputValue(),'mixed');
   await form.locator('#format-field label',{hasText:'Closest number'}).click();
@@ -42,15 +44,27 @@ try{
   assert.equal(await form.locator('#format-note').innerText(),'','note clears once a choice is valid');
   assert.equal(await form.locator('input[name="format"]').inputValue(),'choice+boolean');
   await form.locator('#format-field').screenshot({path:'browser-screenshots/question-types-tv.png'});
-  // Picking a game with fixed types hides the picker.
-  await form.locator('.mode-options label').filter({has:setup.locator('input[name="mode"][value="quizrace"]')}).click();
-  assert.equal(await form.locator('input[name="mode"][value="quizrace"]').isChecked(),true);
+  // A game with fixed types has no picker, and going to look at it leaves nothing behind.
+  const openPage=async mode=>{
+    await setup.locator('[data-settings-back]').click();
+    await setup.locator('.game-tile[data-mode="'+mode+'"]').click();
+    await setup.locator('#game-preview [data-action="party"]').click();
+    form=await settingsPage(setup);
+    await showMoreOptions(setup);
+    assert.equal(await form.locator('input[name="mode"]:checked').inputValue(),mode);
+  };
+  await openPage('quizrace');
   assert.equal(await form.locator('#format-field').isVisible(),false,'Symbol Dash asks no questions');
-  await form.locator('.mode-options label').filter({has:setup.locator('input[name="mode"][value="classic"]')}).click();
-  assert.equal(await form.locator('input[name="mode"][value="classic"]').isChecked(),true);
+  await openPage('classic');
   assert.equal(await form.locator('#format-field').isVisible(),true);
-  assert.equal(await form.locator('input[name="format"]').inputValue(),'choice+boolean','your ticks survive a detour');
+  assert.deepEqual(await ticked(form),['choice','boolean','estimate','order'],'Back changed nothing');
+  await form.locator('#format-field label',{hasText:'Closest number'}).click();
+  await form.locator('#format-field label',{hasText:'Put in order'}).click();
+  assert.equal(await form.locator('input[name="format"]').inputValue(),'choice+boolean');
   await form.locator('button[type="submit"]').click();
+  await setup.locator('[data-action="party-skip"]').click();
+  // The TV chooses the game with those settings once the party has started.
+  await setup.locator('[data-action="configure"]').waitFor({timeout:15000});
   await setup.waitForFunction(()=>sessionStorage.getItem('quizmas-session'),null,{timeout:15000});
   const {code,key:hostKey}=JSON.parse(await setup.evaluate(()=>sessionStorage.getItem('quizmas-session')));
   const api=await browser.newContext();
@@ -70,8 +84,9 @@ try{
   await mobile.goto(site,{waitUntil:'domcontentloaded',timeout:30000});
   await mobile.locator('[data-action="configure"]').first().click({timeout:15000});
   const configure=mobile.locator('#configure-form');
-  // The phone's Settings are one scrolling screen with this game's settings: the question types are on it.
+  // The phone's Settings are one scrolling screen with this game's settings: the question types are under More options.
   await configure.waitFor({timeout:15000});
+  await showMoreOptions(mobile);
   await configure.locator('.format-picks-grid').scrollIntoViewIfNeeded();
   assert.ok(await configure.locator('.format-picks-grid').isVisible(),'the picker is on the phone\'s Settings screen');
   assert.equal(await configure.locator('.mode-options').isVisible(),false,'the phone\'s Settings do not list every game');

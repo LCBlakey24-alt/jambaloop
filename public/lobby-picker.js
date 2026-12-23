@@ -36,7 +36,16 @@ export function groupLabel(mode, count) {
 const tooMany = (mode, count) => mode !== 'marble' && count > maximumPlayers(mode);
 const isUnselectable = (mode, count) => isComingSoon(mode) || tooMany(mode, count);
 const chooseLabel = mode => isComingSoon(mode) ? 'Coming Soon' : 'Choose this game';
-const settingsLabel = mode => mode === 'marble' ? 'Race setup' : 'Game settings';
+
+// Choosing a game opens its settings page, so a second "Game settings" button would only repeat it. Marble Race has
+// its own room to set up in.
+const settingsButton = (mode, extra = '') => `<button type="button" class="button outline${extra}" data-action="picker-settings"${mode === 'marble' ? '' : ' hidden'}${isComingSoon(mode) ? ' disabled' : ''}>Race setup</button>`;
+
+/** The line under the shelf: who is choosing, or that they are now on a game's settings. */
+function pickerHint(state, usual, me, escape) {
+  const setting = settingUpLine(state, me);
+  return `<p class="picker-hint${setting ? ' is-setting-up' : ''}" data-setting-up data-usual="${usual}" role="status">${setting ? escape(setting) : usual}</p>`;
+}
 
 function chooseButton(mode, count) {
   return `<button type="button" class="button primary" data-action="picker-play" ${isUnselectable(mode, count) ? 'disabled' : ''}>${chooseLabel(mode)}</button>`;
@@ -116,9 +125,9 @@ export function pickerTv(state, { escape, canDrive }) {
       <div class="picker-centre" aria-live="polite">${centreInfo(state.picker.mode, escape, count, state.afterHoursNight)}</div>
       <div class="game-panel picker-room"><div class="eyebrow">IN THE ROOM · ${state.players.length || state.playerCount || 0}</div>
         ${roomFaces(state, escape, true)}
-        <p class="picker-hint">${state.playerCount ? `${captain} is choosing on their phone` : 'Waiting for players to join'}</p>
+        ${pickerHint(state, state.playerCount ? `${captain} is choosing on their phone` : 'Waiting for players to join', 'tv', escape)}
         ${canDrive ? `${chooseButton(state.picker.mode, count)}
-        <span class="picker-room-actions"><button type="button" class="button outline" data-action="picker-settings"${isComingSoon(state.picker.mode) ? ' disabled' : ''}>${settingsLabel(state.picker.mode)}</button>
+        <span class="picker-room-actions">${settingsButton(state.picker.mode)}
         <button type="button" class="button outline" data-action="welcome-play">▶ Play the welcome</button></span>` : ''}
         ${nightSwitch(state, canDrive)}</div>
     </div></section>`;
@@ -187,7 +196,7 @@ export function movePicker(root, mode, escape, count) {
   const choose = root.querySelector('[data-action="picker-play"]');
   if (choose) { choose.disabled = isUnselectable(mode, count); choose.textContent = chooseLabel(mode); }
   const settings = root.querySelector('[data-action="picker-settings"]');
-  if (settings) { settings.disabled = isComingSoon(mode); settings.textContent = settingsLabel(mode); }
+  if (settings) { settings.disabled = isComingSoon(mode); settings.hidden = mode !== 'marble'; }
   themeTo(root, mode);
   return true;
 }
@@ -209,14 +218,14 @@ export function pickerPhone(state, { escape, canDrive }) {
   const count = playlistGroupSize(state);
   return `<section class="game-panel picker-phone" data-picker-phone ${canDrive ? 'data-driver' : ''} data-night="${state.afterHoursNight ? 'on' : 'off'}">
     <div class="eyebrow">${canDrive ? 'CHOOSE THE NEXT GAME' : 'GAME CAROUSEL'}</div>
-    <p class="picker-hint">${canDrive ? 'Swipe left or right. The TV follows you.' : `${captain} is choosing. Watch the TV.`}</p>
+    ${pickerHint(state, canDrive ? 'Swipe left or right. The TV follows you.' : `${captain} is choosing. Watch the TV.`, canDrive ? 'captain' : undefined, escape)}
     ${welcomePanel(state, canDrive)}
     <div class="game-carousel picker-carousel is-phone">${shelf(state.picker.mode, count)}</div>
     <p class="picker-phone-info" aria-live="polite"><strong class="picker-name" data-picker-name>${escape(name)}</strong><small data-picker-players>${groupLabel(state.picker.mode, count)}</small>${nightNote(state.picker.mode, state.afterHoursNight)}</p>
     ${canDrive ? `<div class="picker-controls"><button type="button" class="button outline" data-action="picker-step" data-direction="-1" aria-label="Previous game">‹</button>
       ${chooseButton(state.picker.mode, count)}
       <button type="button" class="button outline" data-action="picker-step" data-direction="1" aria-label="Next game">›</button>
-      <button type="button" class="button outline picker-settings" data-action="picker-settings"${isComingSoon(state.picker.mode) ? ' disabled' : ''}>${settingsLabel(state.picker.mode)}</button></div>` : ''}
+      ${settingsButton(state.picker.mode, ' picker-settings')}</div>` : ''}
     ${nightSwitch(state, canDrive)}
     <div class="room-install-offer" data-install-slot hidden></div>
   </section>`;
@@ -270,3 +279,49 @@ function welcomePanel(state, canDrive) {
 }
 
 export const stepMode = (mode, direction) => ids[wrapIndex(indexOf(mode) + direction, ids.length)];
+
+// While a settings page is open (settings-page.js): what the other screens say, and when the page has to close.
+
+/** The line each screen shows while someone has the page open. `me` is 'tv', 'captain' or undefined (another player). */
+export function settingUpLine(state, me) {
+  const by = state?.settingUp?.by;
+  if (!by || by === me) return '';
+  return by === 'tv' ? 'The settings are being chosen on the TV' : `${state.captainName || 'The captain'} is choosing the settings`;
+}
+
+// What the room had when the page opened. Someone joining, or a seat being freed, does not close the page.
+const chosenFields = ['game', 'mode', 'category', 'total', 'seconds', 'format', 'difficulty', 'questionDifficulty', 'theme', 'playStyle',
+  'teamCount', 'boardLength', 'afterDark', 'afterHoursNight', 'quizTitle', 'potatoSeconds', 'scoreInterval', 'phaseTimers', 'scoring'];
+export const settingsSnapshot = state => JSON.stringify([Boolean(state.picker), ...chosenFields.map(field => state[field])]);
+
+/** Why an open page can no longer be used, in one short line; '' while it still can. */
+export function pageClosedNote(page, next, { host }) {
+  if (next.phase !== 'lobby') return 'The game has started, so the settings page has closed.';
+  if (!host && !next.isCaptain) return `${next.captainName || 'Someone else'} is the captain now, so your settings page has closed. Nothing was changed.`;
+  if (settingsSnapshot(next) !== page.snapshot) return `The game was changed ${host ? 'by the captain' : 'on another screen'}, so this settings page has closed.`;
+  return '';
+}
+
+/** A short line that stays for a few seconds over whatever screen comes next. */
+export function showSettingsNote(text) {
+  document.querySelector('.settings-closed-note')?.remove();
+  const note = document.createElement('button');
+  note.type = 'button';
+  note.className = 'settings-closed-note';
+  note.setAttribute('role', 'status');
+  note.textContent = text;
+  note.addEventListener('click', () => note.remove());
+  document.body.append(note);
+  setTimeout(() => note.remove(), 9000);
+}
+
+/** Write (or clear) the "Alex is choosing the settings" line on this screen without redrawing it. */
+export function paintSettingUp(root, state, me) {
+  const slot = root.querySelector('[data-setting-up]');
+  if (!slot) return;
+  const line = settingUpLine(state, me);
+  const text = line || slot.dataset.usual || '';
+  if (slot.textContent !== text) slot.textContent = text;
+  slot.classList.toggle('is-setting-up', Boolean(line));
+  slot.hidden = !text;
+}

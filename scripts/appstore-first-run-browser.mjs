@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
+import {chooseGame} from './settings-helpers.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const origin = new URL(site);
@@ -97,10 +98,10 @@ try {
   await select('bank');
   for (const p of [tv,phone]) assert.match(await p.locator('[data-picker-players],.picker-kind').textContent(),/30 players · 6 crews/);
   await fit(tv,tvSizes,'shelf-tv','.picker-join .qr, .picker-join .room-code, .picker-room button');
-  await fit(phone,phoneSizes,'shelf-phone','[data-picker-phone] button, [data-picker-name]');
+  await fit(phone,phoneSizes,'shelf-phone','[data-picker-phone] button:not([hidden]), [data-picker-name]');
   await select('strike');
   assert.match(await phone.locator('[data-picker-players]').textContent(),/Pin Storm/);
-  await phone.locator('[data-action=picker-play]').tap();
+  await chooseGame(phone);
   await tv.locator('.game[data-mode="strike"] [data-action=advance]').first().waitFor();
   assert.equal((await state()).strikeMode,'storm');
   assert.deepEqual(errors,[]);

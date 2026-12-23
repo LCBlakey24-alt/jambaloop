@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {modeStyle} from '../public/mode-style.js';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
+import {chooseGame} from './settings-helpers.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -43,7 +44,7 @@ try{
   await captain.locator('.game[data-mode="wheel"]').waitFor({timeout:5000});
   await tv.keyboard.press('ArrowLeft'); await turned('classic');
   // Not while a dialog is open: the keys belong to its fields then.
-  await tv.locator('[data-action="picker-settings"]').click();
+  await tv.locator('[data-action="picker-play"]').click();
   await tv.locator('dialog[open]').waitFor();
   await tv.keyboard.press('ArrowRight'); await tv.waitForTimeout(600);
   assert.equal((await snap(host)).picker.mode,'classic','arrow keys inside the settings dialog do not turn the carousel');
@@ -111,7 +112,7 @@ try{
   console.log('PASS: a pointer flick can finish outside the shelf without losing or duplicating the move');
 
   // 3. Play chooses the game and closes the carousel; it can be reopened.
-  await captain.locator('[data-action="picker-play"]').click();
+  await chooseGame(captain);
   await tv.locator('.lobby-game').waitFor({timeout:5000});
   const chosen=await snap(host);
   assert.equal(chosen.mode,'dice'); assert.equal(chosen.picker,undefined);
@@ -139,7 +140,7 @@ try{
   }
   assert.equal(await currentTile.getAttribute('data-mode'), 'dontlook');
   const configured = captain.waitForResponse(r => r.url().endsWith('/configure') && r.request().method() === 'POST');
-  await captain.locator('[data-action="picker-play"]').tap();
+  await chooseGame(captain);
   const response = await configured;
   assert.equal(response.status(), 204, 'captain configures Don’t Look!');
   await tv.locator('.host-screen[data-mode="dontlook"][data-phase="lobby"] .lobby-game').waitFor();

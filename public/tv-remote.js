@@ -23,6 +23,16 @@ export function nextInDirection(from, direction, boxes) {
   return best;
 }
 
+const middle = box => box.top + box.height / 2;
+/** In a list of rows, up or down goes to the very next row, however wide its buttons are, and then to the nearest in it. */
+export function nextRow(from, direction, boxes) {
+  const along = box => (direction === 'down' ? 1 : -1) * (middle(box) - middle(from));
+  const ahead = boxes.map((box, index) => ({ index, along: along(box), across: Math.abs(box.left + box.width / 2 - from.left - from.width / 2) }))
+    .filter(box => box.along > 12);
+  const nearest = Math.min(...ahead.map(box => box.along));
+  return ahead.filter(box => box.along <= nearest + 12).sort((a, b) => a.across - b.across)[0]?.index ?? -1;
+}
+
 // Reject parked shelf cards and closed panels before requesting layout.
 // A single key press scores the same boxes it already measured for visibility.
 function visibleBox(element) {
@@ -74,7 +84,18 @@ export function enableRemote(isTv, win = globalThis.window) {
     const items = [...boxes.keys()];
     if (!boxes.has(doc.activeElement)) return highlight(boxes.has(start) ? start : items[0]);
     const current = doc.activeElement;
-    const index = nextInDirection(boxes.get(current), direction, [...boxes.values()]);
+    // A long scrolling list goes row by row to its end before the button under it: what is still below the fold
+    // sits behind that button, which is often the nearer of the two.
+    // Left and right stay in the row.
+    const list = current.closest('[data-remote-list]'), from = boxes.get(current);
+    if (list) {
+      const sideways = direction === 'left' || direction === 'right';
+      const rows = items.filter(item => list.contains(item) && (!sideways || Math.abs(middle(boxes.get(item)) - middle(from)) < from.height));
+      const next = (sideways ? nextInDirection : nextRow)(from, direction, rows.map(item => boxes.get(item)));
+      if (next >= 0) return highlight(rows[next]);
+      if (sideways) return event.preventDefault();
+    }
+    const index = nextInDirection(from, direction, [...boxes.values()]);
     if (index >= 0) highlight(items[index]);
   });
 }

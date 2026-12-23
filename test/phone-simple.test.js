@@ -37,7 +37,8 @@ test('the phone lobby is one simple screen: ready, how to play, and the captain\
   assert.match(captain, /class="player-game-guide"/);
   assert.match(captain, /data-action="advance"[^>]*>Start game/);
   assert.match(captain, /data-action="picker-open"[^>]*>[^<]*Change game/);
-  assert.match(captain, /data-action="configure"[^>]*>[^<]*Settings/);
+  assert.match(captain, /data-action="configure"[^>]*>[^<]*Change settings/);
+  assert.match(captain, /class="lobby-settings-line">[^<]+</, 'the chosen settings, in one line');
   // Not on the phone: the game-by-game switcher and practice rounds. (How to play can still start the TV guide.)
   assert.doesNotMatch(captain, /data-action="(lobby-mode|practice)"/);
   assert.doesNotMatch(captain, /Practice answers|Try a practice round/);
@@ -45,9 +46,10 @@ test('the phone lobby is one simple screen: ready, how to play, and the captain\
   assert.doesNotMatch(player, /data-action="(advance|configure|picker-open|lobby-mode|practice)"/, 'only the captain runs the room');
   assert.match(player, /Bo is the captain and starts the game/);
   assert.match(player, /data-action="ready-toggle"/);
-  // A saved quiz keeps its own setup: the captain gets Settings, not Change game.
+  // A saved quiz keeps its own setup too. Its settings page no longer lists every game, so Change game is the way out.
   const saved = lobby({ mode: 'classic', quizTitle: 'Our quiz' });
-  assert.doesNotMatch(saved, /data-action="picker-open"/);
+  assert.match(saved, /data-action="configure"[^>]*>[^<]*Change settings/);
+  assert.match(saved, /data-action="picker-open"[^>]*>[^<]*Change game/);
   // After Hours is still announced in the phone lobby.
   assert.match(lobby({ mode: 'bluff', afterDark: true }), /After Hours · adults only \(18\+\)/);
   // The TV lobby keeps practice and the switcher. Practice is checked on a quiz now: Bloodmoon has no
@@ -73,7 +75,8 @@ test('a player leaving mid-game is asked first; the phone bar names the game', (
 });
 
 test('the captain\'s Settings on a phone are this game\'s settings only', () => {
-  assert.match(app, /const phoneSettings = \(mode === 'configure' \|\| queued\) && smallScreen\(\);/);
+  // A playlist entry's settings on a phone (the lobby's own have the settings page, test/settings-page.test.js).
+  assert.match(app, /const phoneSettings = \(queued \|\| page && !layout\) && smallScreen\(\);/);
   assert.match(app, /<form id="\$\{mode\}-form" class="\$\{phoneSettings \? 'room-settings' : ''\}">/);
   for (const field of ['quiz-source', 'score-interval-field', 'setup-presets', 'quiz-scoring', 'phone-view-field', 'theme-field']) {
     assert.match(app, new RegExp(`${field}[^>]*advanced-setting|advanced-setting[^>]*${field}`), `${field} is under More options`);

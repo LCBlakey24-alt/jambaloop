@@ -159,13 +159,12 @@ try {
     await words.evaluate(stress);
     await viewFit(long.tv,'question',`540-${seats}-long-names`,960,540,seats);
   }
-  const read=await openRoom(['Ada','Bo']);
-  const second=await read.tv.context().newPage(); await second.goto(site,{waitUntil:'domcontentloaded'});
-  await everyQuestionFits(read.tv,'question');
-  await answerAll(read);
-  await everyQuestionFits(second,'reveal');
+  // Untimed rooms, so a question cannot close while the library is measured. Each phase has its own room and its own page.
+  const untimed={seconds:0,autoReveal:false};
+  const asked=await openRoom(['Ada','Bo'],untimed), shown=await openRoom(['Ada','Bo'],untimed);
+  await answerAll(shown);
   // Pot mode puts the pot above the question, so the same words have less room.
-  const pot=await openRoom(['Ada','Bo'],{edgeStyle:'pot'});
+  const pot=await openRoom(['Ada','Bo'],{edgeStyle:'pot',...untimed});
   let drops=0;
   const playTo=async phase=>{
     for(let guard=0;guard<80;guard++){
@@ -178,9 +177,8 @@ try {
     }
     assert.fail('pot mode never reached '+phase);
   };
-  const verdict=await pot.tv.context().newPage(); await verdict.goto(site,{waitUntil:'domcontentloaded'});
-  await playTo('pot'); await everyQuestionFits(pot.tv,'pot');
-  await playTo('verdict'); await everyQuestionFits(verdict,'verdict');
+  await playTo('verdict');
+  await Promise.all([everyQuestionFits(asked.tv,'question'),everyQuestionFits(shown.tv,'reveal'),everyQuestionFits(pot.tv,'verdict')]);
 } finally {
   streams.abort();
   await browser.close();

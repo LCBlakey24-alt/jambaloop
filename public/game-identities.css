@@ -183,9 +183,11 @@ body .game[data-mode="dice"] { background:repeating-conic-gradient(from -90deg a
   /* A hairline, so the darkest fields still have an edge against the dark page. */
   border-radius:inherit; box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--id-ink) 14%,transparent);
 }
+/* The symbol has whatever height the name leaves above it, up to one shared size, so the two never touch. 116% puts the
+   foot of the drawing, not its blank margin, at the foot of that space. */
 .tile-art::before {
-  content:""; position:absolute; z-index:-1; left:50%; top:30%; width:62cqmin; height:62cqmin; translate:-50% -50%;
-  background:var(--id-cover) center / 100% 100% no-repeat;
+  content:""; flex:1 1 0; min-height:0; align-self:stretch; margin:2px 2px 5cqmin;
+  background:var(--id-cover) center top / auto min(62cqmin,116%) no-repeat;
 }
 .tile-wordmark {
   display:grid; justify-items:center; margin:0 0 2.5cqmin;
@@ -211,13 +213,13 @@ body .game[data-mode="dice"] { background:repeating-conic-gradient(from -90deg a
 }
 @container (max-width:89px) {
   .tile-wordmark, .tile-release-status { display:none; }
-  .tile-art::before { top:50%; width:92cqmin; height:92cqmin; }
+  .tile-art::before { margin:2px; background-position:center; background-size:auto 92cqmin; }
 }
 /* A phone's preview has the name right beside the cover, and the film button along its foot. */
 @container (max-width:150px) {
   .preview-cover :is(.tile-wordmark, .tile-players, .tile-release-status) { display:none; }
-  .preview-cover .tile-art::before { top:50%; width:92cqmin; height:92cqmin; }
-  button.preview-cover .tile-art::before { top:38%; width:76cqmin; height:76cqmin; }
+  .preview-cover .tile-art::before { margin:2px; background-position:center; background-size:auto 92cqmin; }
+  button.preview-cover .tile-art::before { margin-bottom:24cqmin; background-size:auto 76cqmin; }
 }
 
 /* Gameplay panels retain the quieter vector scenes under their content. */

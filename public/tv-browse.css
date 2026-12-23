@@ -22,6 +22,8 @@
     --tv-title: calc(var(--tv-floor) * 1.75);
     --tv-control: calc(var(--tv-floor) * 2.6);
     --tv-header: calc(var(--tv-floor) * 3.25);
+    /* Everything on the home page that is not a tile: the bar, the welcome, the tabs, the toolbar and the pager. */
+    --tv-tiles-above: calc(var(--tv-floor) * 18.5);
   }
 
   /* ---------- Home: the site bar ---------- */
@@ -84,8 +86,10 @@
   /* "1 / 31" under the box: the shelf itself shows where you are, and the box needs the height. */
   html.tv-screen body:not(.playing) .home-shell .carousel-count { display: none !important; }
 
-  /* All the tiles at once are small on a TV, so each shows its symbol and name; the player count is in the
-     selected game's details. */
+  html.tv-screen body:not(.playing) .home-shell :is(.page-turn, .mode-pagination output) { font-size: var(--tv-meta) !important; }
+  html.tv-screen body:not(.playing) .home-shell .page-turn { min-height: calc(var(--tv-floor) * 2.1) !important; min-width: calc(var(--tv-floor) * 8); }
+
+  /* A page of tiles shows each game's symbol and name; the player count is in the selected game's details. */
   html.tv-screen body:not(.playing) .home-shell .game-tile .tile-players { display: none; }
   html.tv-screen body:not(.playing) .home-shell .game-tile .tile-wordmark:not(:has(+ .tile-release-status)) { margin-bottom: 9cqmin; }
 

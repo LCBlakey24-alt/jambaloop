@@ -20,14 +20,50 @@ const open = async (options, path = '/', storage = {}) => {
   await page.evaluate(() => document.fonts.ready);
   return page;
 };
-const check = (tiles, where) => {
+const check = (tiles, where, least = 11) => {
   assert.ok(tiles.length, where + ' shows tiles');
-  assert.deepEqual(tiles.filter(tile => tile.cut || tile.wrapped || tile.font < 11), [], 'every name is whole, on its own lines and readable: ' + where);
+  assert.deepEqual(tiles.filter(tile => tile.cut || tile.wrapped || tile.font < least), [], `every name is whole, on its own lines and at least ${least}px: ` + where);
+};
+// The real drawings and the real letters: pictures of the bench with only the symbols, then only the names, must not
+// share a pixel in any tile.
+const collisions = async page => {
+  const only = async css => {
+    await page.evaluate(css => { document.getElementById('tile-only')?.remove(); document.head.append(Object.assign(document.createElement('style'), { id: 'tile-only', textContent: css })); }, css);
+    return (await page.screenshot()).toString('base64');
+  };
+  const [none, symbol, name] = [
+    await only('.tile-art::before{visibility:hidden!important} .tile-art *{visibility:hidden!important}'),
+    await only('.tile-art *{visibility:hidden!important}'),
+    await only('.tile-art::before{visibility:hidden!important} .tile-art :not(.tile-wordmark,.tile-wordmark *){visibility:hidden!important}'),
+  ];
+  const found = await page.evaluate(async pictures => {
+    const [none, symbol, name] = await Promise.all(pictures.map(async data => {
+      const image = await createImageBitmap(await (await fetch('data:image/png;base64,' + data)).blob());
+      const context = new OffscreenCanvas(image.width, image.height).getContext('2d', { willReadFrequently: true });
+      context.drawImage(image, 0, 0);
+      return context;
+    }));
+    return [...document.querySelectorAll('#tile-bench > .game-tile')].map(tile => {
+      const box = tile.getBoundingClientRect();
+      const [x, y, w, h] = [box.left + 4, box.top + 4, box.width - 8, box.height - 8].map(Math.round);
+      const [plain, drawn, lettered] = [none, symbol, name].map(context => context.getImageData(x, y, w, h).data);
+      const differs = (a, at) => Math.abs(a[at] - plain[at]) + Math.abs(a[at + 1] - plain[at + 1]) + Math.abs(a[at + 2] - plain[at + 2]) > 60;
+      let foot = -1, head = h, ink = 0;
+      for (let row = 0; row < h; row++) for (let column = 0; column < w; column++) {
+        const at = (row * w + column) * 4;
+        if (differs(drawn, at)) { foot = Math.max(foot, row); ink++; }
+        if (differs(lettered, at)) head = Math.min(head, row);
+      }
+      return { mode: tile.querySelector('.tile-art').dataset.show, soon: tile.querySelector('.tile-art').hasAttribute('data-soon'), gap: head - foot, ink };
+    });
+  }, [none, symbol, name]);
+  await page.evaluate(() => document.getElementById('tile-only').remove());
+  return found;
 };
 try {
   // 1. Every game, open and Coming Soon, in its own font, from the smallest tile with a name to the largest.
   const bench = await open({ viewport: { width: 1280, height: 900 } });
-  for (const width of [100, 125, 139, 150, 180, 214, 280, 420]) {
+  for (const width of [100, 110, 118, 125, 139, 150, 180, 214, 280, 420]) {
     const result = await bench.evaluate(async width => {
       const { homeLauncherModes, launcherVariables, tileArt } = await import('/home-launcher.js');
       document.getElementById('tile-bench')?.remove();
@@ -50,42 +86,55 @@ try {
     assert.equal(tiles.length, result * 2);
     const unreadable = tiles.filter(tile => tile.cut || tile.wrapped || (width >= 139 && tile.font < 13.5));
     assert.deepEqual(unreadable, [], `every name fits a ${width}px tile`);
+    if (width <= 214) {
+      // The whole bench in one picture.
+      await bench.setViewportSize({ width: 1280, height: Math.ceil(tiles.length / Math.floor(1288 / (width + 8))) * (width + 8) });
+      const met = await collisions(bench);
+      assert.ok(met.every(tile => tile.ink > width * width * .03), 'every symbol is drawn, and not too small to make out');
+      assert.deepEqual(met.filter(tile => tile.gap < 2), [], `no symbol touches its game’s name on a ${width}px tile`);
+      await bench.setViewportSize({ width: 1280, height: 900 });
+    }
     if (width === 150) await bench.screenshot({ path: 'browser-screenshots/game-tiles-150.png' });
   }
+  const count = await bench.locator('#tile-bench > .game-tile').count() / 2;
   const faces = await bench.evaluate(tileFit, '#tile-bench > .game-tile');
   assert.ok(new Set(faces.map(tile => tile.family)).size >= 20, 'games keep their own typefaces');
   assert.equal(new Set(faces.map(tile => tile.symbol)).size, faces.length / 2, 'and their own symbols');
   await bench.context().close();
-  console.log('PASS: every game’s name is whole on tiles from 100 to 420 pixels, open or Coming Soon');
+  console.log('PASS: every game’s name is whole on tiles from 100 to 420 pixels and clear of its symbol, open or Coming Soon');
 
   // 2. The real pages that show tiles: phone, laptop, and TV as a grid.
-  for (const [name, options, path, storage] of [
-    ['phone 320x568', { viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true }, '/', {}],
-    ['phone 390x844', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, '/', {}],
-    ['laptop 1280x800', { viewport: { width: 1280, height: 800 } }, '/', { 'jambaloop-home-view': 'grid' }],
-    ['TV 960x540', { viewport: { width: 960, height: 540 } }, '/?tv', { 'jambaloop-home-view': 'grid' }],
-    ['TV 1280x720', { viewport: { width: 1280, height: 720 } }, '/?tv', { 'jambaloop-home-view': 'grid' }],
-    ['TV 1920x1080', { viewport: { width: 1920, height: 1080 } }, '/?tv', { 'jambaloop-home-view': 'grid' }],
+  const phone = (width, height) => [`phone ${width}x${height}`, { viewport: { width, height }, isMobile: true, hasTouch: true }, '/', {}, 11];
+  const tv = (width, height, least) => [`TV ${width}x${height}`, { viewport: { width, height } }, '/?tv', { 'jambaloop-home-view': 'grid' }, least];
+  for (const [name, options, path, storage, least] of [
+    phone(320, 480), phone(320, 568), phone(360, 600), phone(390, 664), phone(390, 844), phone(667, 331), phone(844, 390),
+    ['laptop 1280x800', { viewport: { width: 1280, height: 800 } }, '/', { 'jambaloop-home-view': 'grid' }, 11],
+    // The TV's reading floor: 16 pixels at 720p, and the same share of the picture on the others.
+    tv(960, 540, 12), tv(1280, 720, 16), tv(1920, 1080, 24),
   ]) {
     const page = await open(options, path, storage);
     if (options.isMobile) await page.locator('[data-action="phone-browse"]').tap();
     await page.locator('.game-tile').first().waitFor();
+    const seen = [];
     for (let number = 1; ; number++) {
       await page.evaluate(() => Promise.all([...document.querySelectorAll('.game-tile .tile-wordmark')].map(name => document.fonts.load(getComputedStyle(name).font, name.textContent))));
       // A new page of tiles slides in by a few pixels first.
       await page.waitForFunction(() => !document.querySelector('.mode-list').getAnimations({ subtree: true }).some(motion => motion.playState === 'running'));
-      check(await page.evaluate(tileFit), `${name}, page ${number}`);
+      check(await page.evaluate(tileFit), `${name}, page ${number}`, least);
       // Nothing on the page may cover or cut a tile either.
       const covered = await page.evaluate(() => [...document.querySelectorAll('.game-tile')].filter(tile => {
         const box = tile.getBoundingClientRect();
-        return box.width > 0 && [[box.left + box.width / 2, box.bottom - 4], [box.left + box.width / 2, box.top + 4]].some(([x, y]) => !tile.contains(document.elementFromPoint(x, y)));
+        return !(box.width > 0) || [[box.left + box.width / 2, box.bottom - 4], [box.left + box.width / 2, box.top + 4]].some(([x, y]) => !tile.contains(document.elementFromPoint(x, y)));
       }).map(tile => tile.dataset.mode));
       assert.deepEqual(covered, [], `whole tiles on screen: ${name}, page ${number}`);
+      if (name.startsWith('TV')) assert.ok(await page.evaluate(() => [...document.querySelectorAll('.tile-release-status,.page-turn,.mode-pagination output')].filter(line => line.getClientRects().length).every(line => parseFloat(getComputedStyle(line).fontSize) >= Math.min(16, innerHeight * .022))), 'the small lines are readable: ' + name);
+      seen.push(...await page.locator('.game-tile').evaluateAll(tiles => tiles.map(tile => tile.dataset.mode)));
       if (number === 1) await page.screenshot({ path: `browser-screenshots/game-tiles-${name.replace(/ /g, '-')}.png` });
       const next = page.locator('#mode-pager:visible button:has-text("Next"):enabled');
       if (!await next.count()) break;
       await next.click();
     }
+    assert.deepEqual([seen.length, new Set(seen).size], [count, count], 'the pages hold every game once: ' + name);
     if (!options.isMobile) {
       // A keyboard or a remote's focus is a clear ring that no neighbour hides.
       await page.locator('.game-tile').first().focus();
@@ -102,7 +151,7 @@ try {
     const page = await open({ viewport: { width, height }, reducedMotion: 'reduce' }, '/?tv');
     const cards = page.locator('#game-carousel .carousel-card');
     await cards.first().waitFor();
-    const count = await cards.count();
+    assert.equal(await cards.count(), count);
     // On a TV the first press lands on the chosen game; the next one moves.
     await page.keyboard.press('ArrowRight');
     await page.waitForFunction(() => document.activeElement.matches('.carousel-card[aria-current="true"]'));
@@ -111,7 +160,7 @@ try {
       const id = await page.locator('.carousel-card[aria-current="true"]').getAttribute('data-mode');
       seen.push(id);
       await page.evaluate(() => { const name = document.querySelector('.carousel-card[aria-current="true"] .tile-wordmark'); return document.fonts.load(getComputedStyle(name).font, name.textContent); });
-      check(await page.evaluate(tileFit, '.carousel-card[aria-current="true"]'), `${id} on the ${width}x${height} shelf`);
+      check(await page.evaluate(tileFit, '.carousel-card[aria-current="true"]'), `${id} on the ${width}x${height} shelf`, height * .022);
       await page.keyboard.press('ArrowRight');
       await page.waitForFunction(before => document.querySelector('.carousel-card[aria-current="true"]').dataset.mode !== before, id, { timeout: 5000 });
     }

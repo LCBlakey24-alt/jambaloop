@@ -259,6 +259,33 @@ button.preview-cover:is(:hover,:focus-visible) .preview-film-badge { background:
   .home-bottom { display:none; }
   .home-shell { grid-template-rows:auto 32px minmax(0,1fr); }
 }
+/* A phone's four tiles share the space they are really given, whatever sits above them, so no row is cut off. The
+   sentence under the welcome steps aside where it would squeeze them (an ordinary phone in its browser is 390 × 664). */
+@media (max-width:760px),(max-height:500px) {
+  .launcher-content:has(> .mode-list:not([hidden])) { container-type:size; }
+  .home-shell .mode-list { --tile-gap:8px; --tile-edge:min(calc((100cqh - var(--tile-gap))/2),calc((100cqw - var(--tile-gap))/2),205px); gap:var(--tile-gap) !important; }
+}
+@media (max-width:760px) and (max-height:820px) {
+  .home-heading p { display:none; }
+}
+/* A very short phone keeps its buttons, tabs and filters, and gives the headings' room to the tiles and their names. */
+@media (max-width:479px) and (max-height:540px) {
+  .home-heading,.launcher-heading { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  html .home-shell .modes.home-panel { padding-block:0; }
+}
+/* A phone on its side: one row of four (app.js homePageSize), with the welcome and the filters on single lines. */
+@media (min-width:480px) and (max-height:500px) {
+  .home-intro { display:flex; align-items:center; justify-content:space-between; }
+  .home-eyebrow,.home-heading p,.launcher-heading p { display:none; }
+  .home-heading h1 { font-size:22px; margin:0; }
+  .home-actions { flex-wrap:nowrap; }
+  .launcher-toolbar { flex-direction:row; align-items:center; justify-content:space-between; }
+  html .home-shell .modes.home-panel { padding-block:0; }
+  .home-shell .mode-list {
+    --tile-edge:min(100cqh,calc((100cqw - 3 * var(--tile-gap))/4),245px);
+    grid-template-columns:repeat(4,minmax(0,var(--tile-edge))) !important; grid-template-rows:minmax(0,var(--tile-edge));
+  }
+}
 @media (prefers-reduced-motion:reduce) {
   body:not(.playing)::before,.game-preview { animation:none !important; }
   .game-tile { transition:none; }

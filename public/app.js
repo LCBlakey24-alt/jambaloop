@@ -596,6 +596,10 @@ function transitionHome() {
 }
 
 function homePageSize() {
+  // A TV shows two rows of tiles big enough to read from the sofa, then the next page (tv-screen.css).
+  if (document.documentElement.classList.contains('tv-screen') && matchMedia('(min-width: 901px) and (min-height: 501px)').matches) return 12;
+  // A phone on its side has room for one row (home-arcade.css).
+  if (matchMedia('(max-height: 500px)').matches) return 4;
   // Show every game on ordinary desktop screens; small/short displays retain paging.
   if (matchMedia('(min-width: 1100px) and (min-height: 700px)').matches) return homeLauncherModes().length;
   if (matchMedia('(max-width: 760px)').matches) return 4;

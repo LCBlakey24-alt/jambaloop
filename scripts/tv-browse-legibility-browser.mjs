@@ -177,7 +177,17 @@ for (const [width, height] of sizes) {
   assert.equal(await centre(), first, 'one complete trip returns to the first game');
   await page.locator('.carousel-view-toggle').click();
   await page.locator('#mode-list .game-tile').first().waitFor();
-  await check(page, 'home tiles', width, height, { root: 'body', noScroll: true, controls: [...homeControls, ...expectedModes.map(mode => '#mode-list .game-tile[data-mode="' + mode + '"]'), '.carousel-view-toggle'] });
+  // Twelve readable tiles at a time; the pages together hold every game.
+  const tiled = [];
+  for (let number = 1; ; number++) {
+    const shown = await page.locator('#mode-list .game-tile').evaluateAll(tiles => tiles.map(tile => tile.dataset.mode));
+    tiled.push(...shown);
+    await check(page, 'home tiles ' + number, width, height, { root: 'body', noScroll: true, controls: [...homeControls, ...shown.map(mode => '#mode-list .game-tile[data-mode="' + mode + '"]'), '.carousel-view-toggle', '#mode-pager .page-turn'] });
+    const next = page.locator('#mode-pager [data-direction="1"]:enabled');
+    if (!await next.count()) break;
+    await next.click();
+  }
+  assert.deepEqual([...tiled].sort(), [...expectedModes].sort(), 'the pages of tiles hold every game once');
   await page.locator('#mode-list .game-tile').first().click();
   await page.locator('#game-preview:not([hidden])').waitFor();
   await check(page, 'home game details', width, height, { root: 'body', noScroll: true, controls: ['#game-preview .preview-actions [data-action="party"]', '#game-preview [data-action="close-preview"]', '#game-preview [data-action="narrator-toggle"]'] });

@@ -68,3 +68,19 @@ html.tv-screen :focus-visible { outline: 4px solid #ffd34d !important; outline-o
     --tile-edge:min(calc((100dvh - 298px - 3 * var(--tile-gap, 10px))/4),calc((min(1400px, 100vw - 40px) - 8 * var(--tile-gap, 10px) - 8px)/9),192px) !important;
   }
 }
+
+/* A TV pages its tiles, twelve at a time (app.js homePageSize): all of them at once left names of 11 pixels at 720p. */
+@media (min-width:901px) and (min-height:501px) {
+  html.tv-screen body .home-shell .mode-list {
+    --tile-gap:clamp(8px,1.1vh,14px);
+    --tile-edge:min(calc((100dvh - var(--tv-tiles-above) - var(--tile-gap))/2),calc((100vw - 4 * var(--tv-floor) - 5 * var(--tile-gap) - 8px)/6),300px) !important;
+    grid-template-columns:repeat(6,minmax(0,var(--tile-edge))) !important;
+    grid-template-rows:none !important; grid-auto-rows:var(--tile-edge); gap:var(--tile-gap) !important;
+  }
+  html.tv-screen body .home-shell:not([data-home-view="carousel"]) .modes.home-panel:not(:has(.game-preview)) { grid-template-rows:auto minmax(0,1fr) auto !important; }
+  html.tv-screen body .home-shell .mode-pagination:not([hidden]) { display:flex !important; }
+}
+/* The small line on a tile is read from the sofa too: the TV's floor, or as near as a small tile has room for. */
+@media (min-width:761px) {
+  html.tv-screen .tile-art :is(.tile-players,.tile-release-status) { font-size:max(7cqmin,min(var(--tv-floor),10.6cqmin)); }
+}

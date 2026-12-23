@@ -6,14 +6,14 @@ import test from 'node:test';
 import {DEBATE_TWICE_UP_TO, debatePlan} from '../debate.js';
 import {gameGuides, guideForRoom, guideScenes, panelGuide} from '../public/guide-show.js';
 import {duoIntros, sharedIntros, spoken} from '../public/duo-intros.js';
-import {launcherPreview} from '../public/home-launcher.js';
+import {previewVoice} from '../public/voice-controls.js';
 import {playableTake} from '../public/outdated-recordings.js';
 
 test('Symbol Dash is introduced by one presenter from the current script, and no recording of the question race plays', () => {
   assert.deepEqual(duoIntros.quizrace.map(([host]) => host), ['max','max','max']);
   assert.ok(duoRecordings.quizrace?.length, 'original introduction remains archived');
   assert.equal(playableTake('quizrace'), undefined, 'the introduction that names the question race cannot play');
-  const preview = launcherPreview('quizrace');
+  const preview = previewVoice('quizrace', 'Symbol Dash');
   assert.match(preview, /Welcome to Symbol Dash!.*First across the line wins!/s);
   assert.doesNotMatch(preview, /up to twelve drivers|quiz race|right answer/i);
   assert.ok(duoRecordings['guide-quizrace']?.length, 'original guide remains archived');

@@ -12,6 +12,7 @@ import {carouselInfo, shelfSteps} from '../public/game-carousel.js';
 import {explainer, practicePlan, roomAnswerTypes} from '../public/learning.js';
 import {filmPlayer, openFilmGuide} from '../public/game-film.js';
 import {hasFilm} from '../public/film-list.js';
+import {previewVoice} from '../public/voice-controls.js';
 import {musicFor, recordedShowIds, titleStingFor} from '../public/game-media.js';
 import {gameGuides} from '../public/guide-scripts.js';
 import {guideScenes} from '../public/guide-show.js';
@@ -43,8 +44,9 @@ test('Bank remains registered alongside the original private-hand card tables an
     assert.match(html, /2–30/);
     assert.doesNotMatch(html, /\/covers\/classic|Show Classic|Recorded announcer/);
   }
-  // Since 1 December 2026 Max and Poppy's Bank introduction is recorded, so the preview credits the voice.
-  assert.match(launcherPreview('bank'), /Recorded: Max and Poppy[\s\S]*Voice generated with ElevenLabs/);
+  // Max and Poppy's Bank introduction is recorded, so its Listen panel would credit the voice. The voices are off, so no panel shows.
+  assert.match(previewVoice('bank', 'Bank'), /Recorded: Max and Poppy[\s\S]*Voice generated with ElevenLabs/);
+  assert.doesNotMatch(launcherPreview('bank'), /Recorded|ElevenLabs|narrator/);
 });
 
 test('Bank starts one untimed individual card game with explicit target and Joker settings', () => {

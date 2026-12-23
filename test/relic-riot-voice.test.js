@@ -9,6 +9,7 @@ import {gameGuides} from '../public/guide-scripts.js';
 import {narration} from '../public/narration-scripts.js';
 import {duoRecordings} from '../public/duo-recordings.js';
 import {filmModeIds, hasFilm} from '../public/film-list.js';
+import {previewVoice} from '../public/voice-controls.js';
 import {outdatedFilms, outdatedTakes, playableTake, withdrawnFilmCaptions} from '../public/outdated-recordings.js';
 import {relicAllowedVariants, relicTakeAllowed} from '../public/relic-riot-voice.js';
 import {explainer} from '../public/learning.js';
@@ -56,9 +57,9 @@ test('what the recordings and the written rules say tells the current rules', ()
   assert.equal(gameGuides.relicriot.length, withdrawnFilmCaptions.relicriot.words.length, 'the same scenes as the withdrawn film');
   const learn = explainer('relicriot', true);
   assert.doesNotMatch(learn, /videos\/relicriot\.mp4/, 'no outdated film in How to play');
-  const preview = launcherPreview('relicriot');
+  assert.doesNotMatch(launcherPreview('relicriot'), /preview-film|Recorded|narrator/);
+  const preview = previewVoice('relicriot', 'Relic Riot');
   assert.match(preview, /Recorded: Max and Poppy/);
-  assert.doesNotMatch(preview, /preview-film/);
   for (const [, text] of duoIntros.relicriot) assert.ok(preview.includes(spoken(text)), 'the transcript is exactly what the recording says');
 });
 

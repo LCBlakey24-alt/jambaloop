@@ -199,7 +199,7 @@ test('the home screen and lobby do not load any game view; the import map still 
   for (const key of [...Object.keys(viewImporters), ...Object.keys(featureImporters)])
     assert.equal(eager.has(key + '.js'), false, key + '.js is not loaded with the home screen');
   // Films, the guide shows and the welcome are not played any more (23 December 2026): nothing on the page loads them.
-  for (const unused of ['game-film.js', 'film-list.js', 'film-picture.js', 'film-picture-manifest.js', 'guide-show.js', 'welcome-show.js'])
+  for (const unused of ['game-film.js', 'film-list.js', 'film-picture.js', 'film-picture-manifest.js', 'guide-show.js', 'welcome-show.js', 'duo-recordings.js'])
     assert.equal(eager.has(unused), false, unused + ' is not loaded with the home screen');
   // Their own private helpers stay out too (round two: So Close's scale, the host-call passes, the recorded-prompt
   // and debate tables and the guide's script).
@@ -207,10 +207,12 @@ test('the home screen and lobby do not load any game view; the import map still 
     'so-close-scale.js', 'host-calls-2026-12-01.js', 'host-calls-2026-12-01b.js', 'host-calls-2026-12-26.js', 'prompt-recordings.js',
     'prompt-recordings-2026-12-01.js', 'debate-recordings.js', 'debate-recordings-2026-12-01.js', 'guide-scripts.js',
     // Relic Riot's TV fights (16 December 2026): fetched only by a Relic Riot TV, three.js later still.
-    'relic-fights.js', 'relic-fight-events.js', 'relic-fight-motion.js', 'relic-fight-draw.js', 'relic-fight-arena3d.js'])
+    'relic-fights.js', 'relic-fight-events.js', 'relic-fight-motion.js', 'relic-fight-draw.js', 'relic-fight-arena3d.js',
+    // The voices (off since 23 December 2026): voices.js fetches the player and its buttons only while they are on.
+    'narrator.js', 'voice-controls.js', 'narration-scripts.js', 'duo-intros.js', 'outdated-recordings.js'])
     assert.equal(eager.has(helper), false, helper + ' is not loaded with the home screen');
   // What the home screen does need from the splits stays static.
-  for (const shared of ['duo-intros.js', 'custom-quiz.js', 'answer-controls.js', 'moment-calls.js']) assert.ok(eager.has(shared), shared + ' stays static');
+  for (const shared of ['voices.js', 'custom-quiz.js', 'answer-controls.js', 'moment-calls.js']) assert.ok(eager.has(shared), shared + ' stays static');
   assert.ok(eager.size <= 81, `the home screen loads ${eager.size} modules`);
 
   const assets = createStaticAssets({mounts: [{prefix: '/', dir: publicDir}], background: false, recheckMs: 0});
@@ -282,7 +284,7 @@ test('round two: each split keeps one copy of what both sides use', async () => 
 test('round two: the screen fetches voice lines and the library only when they can be used', () => {
   const app = read('public/app.js');
   const voice = app.slice(app.indexOf('function prefetchVoice'), app.indexOf('function readQuestion'));
-  assert.match(voice, /if \(!session\?\.host \|\| !soundEnabled\) return;/, 'phones and a silent TV never fetch them');
+  assert.match(voice, /if \(!voicesOn \|\| !session\?\.host \|\| !soundEnabled\) return;/, 'nothing is fetched while the voices are off, on a phone or on a silent TV');
   assert.match(voice, /onDemand\.prefetch\('host-calls'\)/);
   assert.match(voice, /if \(readQuestions\) onDemand\.prefetch\('read-aloud'\)/);
   const reader = app.slice(app.indexOf('function readQuestion'), app.indexOf('/** The waiting room has the house music'));

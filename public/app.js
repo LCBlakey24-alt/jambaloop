@@ -42,7 +42,7 @@ import { modeVariables, sceneBackdrop } from './mode-style.js';
 import { launcherTile, launcherPreview, launcherCopy, homeLauncherModes, launcherRoute, launcherVariables, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
 import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carousel.js';
 import { playSting, stingFor } from './show-sting.js';
-import { canReadAloud, endOutlivedNarration, hasRecordedIntro, narrationPlaying, playScript, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration } from './narrator.js';
+import { canReadAloud, endOutlivedNarration, hasRecordedIntro, narrationPlaying, playScript, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration, voicesOn } from './voices.js';
 import { replayTimeline, replayRacers } from './race-replay.js';
 import { siteGuideView } from './site-guide.js';
 import { bloodmoonBeat, commentaryMomentKey, gameSfx, gameSfxFor, momentFor, potatoClockCall } from './moment-calls.js';
@@ -72,7 +72,7 @@ import { assetUrl } from './asset-url.js';
 
 const icons = (name, css = '') => `<img class="${css}" src="${assetUrl(`/icons/${name}.svg`)}" alt="">`;
 const modeName = id => modes.find(mode => mode[0] === id)?.[1] ?? '';
-// New Turnbuckle Tussle rooms use Move Match. Announcer and bell are TV-only and off by default.
+// New Turnbuckle Tussle rooms use Move Match. The bell is TV-only and off by default, and so is the announcer (voices.js).
 function slamFormatFields(saved) {
   const rules = saved?.slamFormat === 'main-event' ? saved.mainEventRules ?? {} : {};
   const opt = (list, value) => list.map(([id, label]) => `<option value="${id}" ${id === value ? 'selected' : ''}>${label}</option>`).join('');
@@ -90,7 +90,7 @@ function slamFormatFields(saved) {
     </div>
 
     ${box('meOpenAll', rules.openAllTogether === true, 'Open every pack together', 'Pack wheel with 6 or more players: the TV can open the rest at once.')}
-    ${box('meAnnouncer', rules.announcer === true, 'Announcer on the TV', 'The TV’s own speech voice reads short ring lines. Captions always show.')}
+    ${voicesOn ? box('meAnnouncer', rules.announcer === true, 'Announcer on the TV', 'The TV’s own speech voice reads short ring lines. Captions always show.') : rules.announcer ? '<input type="checkbox" name="meAnnouncer" checked hidden>' : ''}
     ${box('meBell', rules.bell === true, 'Ring bell on the TV', 'A bell made on the TV for the opening, knockouts and the Final Bell.')}
     <small>House collection: this TV keeps its own unlocks (no account). Pulled Foil and Prism cards are kept as trophies; in Pick every card plays as standard.</small></div>`;
 }
@@ -1636,7 +1636,7 @@ document.addEventListener('submit', async event => {
         selection:form.elements.meSelection.value, pace:form.elements.mePace.value,
         reaction:false, ruleset:'move-match',
         openAllTogether:!form.elements.meOpenAll.disabled && form.elements.meOpenAll.checked,
-        announcer:form.elements.meAnnouncer.checked, bell:form.elements.meBell.checked}}),
+        announcer:form.elements.meAnnouncer?.checked ?? false, bell:form.elements.meBell.checked}}),
       questionDifficulty:form.elements.questionDifficulty?.value ?? 'mixed',
       phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
       customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
@@ -2292,9 +2292,9 @@ function render(s) {
     ${host ? `<button class="button outline small tv-focus-toggle" data-action="tv-focus" title="Hide TV host controls while the captain runs the game" aria-pressed="${tvFocus}" aria-label="${tvFocus ? 'Exit TV focus' : 'TV focus'}">${icons('monitor-play', 'host-compact-icon')} <span>${tvFocus ? 'Exit TV focus' : 'TV focus'}</span></button>` : ''}
     ${host && !['lobby', 'waiting'].includes(s.phase) ? `<button class="button outline small room-tools-open" data-action="room-tools" aria-label="Room tools" aria-expanded="${roomToolsOpen}">${icons('users', 'host-compact-icon')} <span>Room tools</span></button>` : ''}
     ${host && s.phase !== 'lobby' ? `<button class="button outline small room-link" data-action="show-join" aria-label="Room ${s.code}">${icons('qr-code')} <span>Room ${s.code}</span></button>` : ''}
-    ${host && s.mode !== 'bank' && !cardTableModes.includes(s.mode) && soundEnabled && (canReadAloud() || s.mode === 'debate') ? `<button class="button outline small" data-action="read-aloud" aria-pressed="${readQuestions}" title="${canReadAloud() ? 'Read the public question or debate choices on this TV' : 'Play recorded debate questions on this TV where available'}">${icons(readQuestions ? 'message-square-text' : 'message-square-off')} <span>Read questions ${readQuestions ? 'on' : 'off'}</span></button>` : ''}
+    ${voicesOn && host && s.mode !== 'bank' && !cardTableModes.includes(s.mode) && soundEnabled && (canReadAloud() || s.mode === 'debate') ? `<button class="button outline small" data-action="read-aloud" aria-pressed="${readQuestions}" title="${canReadAloud() ? 'Read the public question or debate choices on this TV' : 'Play recorded debate questions on this TV where available'}">${icons(readQuestions ? 'message-square-text' : 'message-square-off')} <span>Read questions ${readQuestions ? 'on' : 'off'}</span></button>` : ''}
     ${host && window.AudioContext ? `<button class="button outline small" data-action="sound" aria-pressed="${soundEnabled}" aria-label="Sound ${soundEnabled ? 'on' : 'off'}">${icons(soundEnabled ? 'volume-2' : 'volume-x')} <span>Sound ${soundEnabled ? 'on' : 'off'}</span></button>` : ''}
-    ${host && ['lobby', 'waiting'].includes(s.phase) ? subtitlesButton('button outline small', icons('captions', 'host-compact-icon')) : ''}
+    ${voicesOn && host && ['lobby', 'waiting'].includes(s.phase) ? subtitlesButton('button outline small', icons('captions', 'host-compact-icon')) : ''}
     ${host && document.fullscreenEnabled ? `<button class="button outline small" data-action="fullscreen" aria-label="Fullscreen">${icons('maximize', 'host-compact-icon')} <span>Fullscreen</span></button>` : ''}
     <button class="button outline small room-safety-open" data-action="room-safety" ${s.contentSafety?.openReports ? `data-open-reports="${s.contentSafety.openReports}"` : ''} aria-label="Room safety${s.contentSafety?.openReports ? ', ' + s.contentSafety.openReports + ' open reports' : ''}">${host ? icons('shield-check', 'host-compact-icon') : '<span class="phone-utility-icon" aria-hidden="true"></span>'}<span>${host ? 'Room safety' : s.isCaptain ? 'Safety' : 'Report'}${s.contentSafety?.openReports ? ' (' + s.contentSafety.openReports + ')' : ''}</span></button>
     <button class="button outline small" data-action="leave" aria-label="Home">${host ? icons('house', 'host-compact-icon') : '<span class="phone-utility-icon" aria-hidden="true"></span>'}<span>Home</span></button></div>${host ? '<p class="small-host-note" role="note"><strong>This phone is acting as the TV.</strong> For a group, host on a laptop plugged into your TV instead.</p>' : ''}</div>
@@ -2302,7 +2302,7 @@ function render(s) {
     ${host && !['lobby', 'finished'].includes(s.phase) ? '<p class="stage-presence" id="stage-presence"></p>' : ''}
     ${(host || s.isCaptain) && !['lobby', 'finished', 'waiting'].includes(s.phase) && s.night.queue.length ? `<p class="live-lineup">Up next <strong>${modeName(s.night.queue[0]) || 'Unavailable game'}</strong>
       ${canControl ? '<button class="button outline small" data-action="night">Edit playlist</button>' : ''}</p>` : ''}
-    ${host && roomToolsOpen && !['lobby', 'waiting'].includes(s.phase) ? roomToolsView(s, { escape, extra: `<div class="room-tools-row">${subtitlesButton()}</div>` + endGameView(s, { escape, confirming: endConfirming(s) }) }) : ''}
+    ${host && roomToolsOpen && !['lobby', 'waiting'].includes(s.phase) ? roomToolsView(s, { escape, extra: (voicesOn ? `<div class="room-tools-row">${subtitlesButton()}</div>` : '') + endGameView(s, { escape, confirming: endConfirming(s) }) }) : ''}
     ${s.phase === 'lobby' ? endedEarlyView(s, { escape, modeName }) + (host || s.picker ? awaySeatsView(s, { escape }) : '') : ''}
     ${!host && s.captainCover ? captainCoverView(s, { escape, confirming: coverConfirm?.session === session && coverConfirm.token === coverToken(s) }) : ''}${body}${!host && s.captainNotice && captainNoticeSeen !== captainNoticeKey(s) ? captainNoticeView(s, { escape }) : ''}${!host ? captainEndGameView(s, { escape, confirming: endConfirming(s) }) : ''}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || offerError || raceError || slamError(s))}</p></section>`;
   syncHandset(s, host);
@@ -2732,9 +2732,12 @@ function receive(next, current) {
     }
     else if (next.mode === 'potato' && next.party?.passes > state.party?.passes) playCue(sound, next.mode, 'pass');
     soundMoments(before, after);
-    raceCommentary(before, after);
-    bloodmoonCommentary(state, next);
-    showCommentary(state, next);
+    raceEffects(before, after);
+    if (voicesOn) {
+      raceCommentary(before, after);
+      bloodmoonCommentary(state, next);
+      showCommentary(state, next);
+    }
   }
   checkSettingsPage(next, current);
   if (dialog.open && state && !settingsPage?.sending && (state.game !== next.game || state.phase === 'lobby' && next.phase !== 'lobby')) dialog.close();
@@ -2829,7 +2832,7 @@ function receive(next, current) {
   updateTimer();
 }
 
-// Max and Poppy react to the round on the TV (Sound on only): one short line,
+// While the voices are on (voices.js), Max and Poppy react to the round on the TV (Sound on only): one short line,
 // once per moment, never over another line, rotating through the variants.
 // Their lines (duo-scripts.js) arrive once Sound is on (prefetchVoice); a moment before then simply has no line.
 const hostCalls = () => onDemand.module('duo-scripts');
@@ -2837,11 +2840,12 @@ const reactionTurn = {};
 let reactedAt;
 /** Say the next variant of a reaction, unless someone is already talking. */
 function sayReaction(prefix, variants, options = {}) {
-  if (!soundEnabled || narrationPlaying() || !variants?.length) return;
+  if (!voicesOn || !soundEnabled || narrationPlaying() || !variants?.length) return;
   // `allowed` skips a variant whose words would be untrue at this moment; the rotation moves on to the next.
   // Hot Potato's Find the symbol asks nothing, so there a line about answers is skipped too.
   const asks = potatoCallsAllowed(variants, state?.potatoStyle);
   const allowed = variants.map((_, i) => (options.allowed?.[i] ?? true) && asks[i]);
+  if (!voicesOn) return;
   if (!allowed.some(Boolean)) return;
   let turn = reactionTurn[prefix] ?? -1;
   do turn = (turn + 1) % variants.length; while (!allowed[turn]);
@@ -2947,6 +2951,14 @@ function showCommentary(before, next) {
 let raceCalledAt = 0;
 /** Bloodmoon: Count Vesper narrates each public beat on the TV. */
 function bloodmoonCommentary(before, next) {
+/** A ram or a boost anywhere on the Symbol Dash track. */
+const freshPower = (before, next, kind) => next.race.racers.some(racer => racer.power === kind && before.race?.racers?.find(old => old.id === racer.id)?.power !== kind);
+function raceEffects(before, next) {
+  if (next.mode !== 'quizrace' || !next.race || next.phase !== 'race' || before.phase !== 'race') return;
+  if (freshPower(before, next, 'rammed')) playSfx(sound, 'wrong', { volume: 0.4 });
+  else if (!raceSound && freshPower(before, next, 'boost')) playSfx(sound, 'whoosh', { volume: 0.5 });
+}
+
   const kind = bloodmoonBeat(before, next);
   if (!kind) return;
   const current = session;
@@ -2968,9 +2980,9 @@ function raceCommentary(before, next) {
   if (['finished', 'race-standings'].includes(next.phase) && ['race', 'race-replay'].includes(before.phase)) return setTimeout(() => call('finish'), 900);
   if (next.phase !== 'race' || before.phase !== 'race') return;
   // Power-ups: a new ram or boost anywhere on the track gets a call.
-  const fresh = kind => next.race.racers.some(racer => racer.power === kind && before.race?.racers?.find(old => old.id === racer.id)?.power !== kind);
-  if (fresh('rammed')) { if (soundEnabled) playSfx(sound, 'wrong', { volume: 0.4 }); return call('ram', 5000); }
-  if (fresh('boost')) { if (!raceSound && soundEnabled) playSfx(sound, 'whoosh', { volume: 0.5 }); return call('boost', 5000); }
+  const fresh = kind => freshPower(before, next, kind);
+  if (fresh('rammed')) return call('ram', 5000);
+  if (fresh('boost')) return call('boost', 5000);
   if (fresh('blocked')) return call('blocked', 5000);
   if (fresh('miss')) return call('miss', 6000);
   // A long run of matches: flames on the TV, and Vince notices.
@@ -2996,7 +3008,7 @@ const promptReader = createPromptReader({
  * on, and the question reader with its recorded clips when Read questions is on as well. Phones never fetch them.
  */
 function prefetchVoice() {
-  if (!session?.host || !soundEnabled) return;
+  if (!voicesOn || !session?.host || !soundEnabled) return;
   onDemand.prefetch('host-calls');
   if (readQuestions) onDemand.prefetch('read-aloud');
 }
@@ -3004,7 +3016,7 @@ function prefetchVoice() {
 onDemand.onChange(({key, ok}) => { if (ok && key === 'public-prompt' && state) readQuestion(state); });
 function readQuestion(next) {
   prefetchVoice();
-  const enabled = session?.host && soundEnabled && readQuestions && !document.hidden && !reconnecting && !next?.pausedAt;
+  const enabled = voicesOn && session?.host && soundEnabled && readQuestions && !document.hidden && !reconnecting && !next?.pausedAt;
   // Until the reader is here nothing is read (rather than the device voice standing in for a recorded clip).
   const publicPrompt = onDemand.module('public-prompt')?.publicPrompt;
   promptReader.update(enabled && publicPrompt ? publicPrompt(next) : undefined, { enabled, expires: next?.ends });

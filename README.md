@@ -70,13 +70,16 @@ For the next coding session, read [**CLAUDE.md**](CLAUDE.md) and the [dated Clau
 
 **Deployment warning:** the Render service was configured to auto-deploy `main` on commit (see [the historical status note](docs/STATUS_2026-11-25.md)); treat any merge as a possible restart until the current service configuration is checked. The game server stores rooms, votes and scores in process memory, so a live deployment can interrupt an active session and lose its room state. Finish game sessions before merging where possible and verify the exact Render commit has reached **Live** before announcing release.
 
-### TV voiceover, co-hosts and game guides
+### Sound on the TV, and voices switched off
 
-The [full-match narration and original two-presenter roadmap](docs/FULL_MATCH_NARRATION_AND_DUO_ROADMAP.md) ([Issue #61](https://github.com/LCBlakey24-alt/jambaloop/issues/61)) records the original plan. This branch now includes recorded Double Act introductions, game guides and selected public stage and prompt narration. TV hosts the voice with matching on-screen writing/captions; phones stay quiet, simple controllers. The two presenters are original characters. Private roles, ballots and clues remain excluded from public narration.
+**The owner's direction, 23 December 2026:** sound effects and music in every game, and no voice-overs or explanation videos.
 
-Existing games retain their narrated how-to films with English captions where the recording still matches the current rules. Bank, Relic Riot and Colour Circuit have original illustrated guides, captions and written rules, with optional device speech where available; they do not claim newly recorded films or presenter performances. More or Less now uses its revised illustrated guide because its old how-to recording described the superseded elimination rule; its accurate short introduction and music remain. The game setup offers an on-demand preview. The host TV can also play the guide before the group starts. The production sources and rebuild instructions are in [the film library](scripts/show-films/README.md).
+- **What every moment sounds like** is one table, `public/sound-plan.js`: each game's sounds for being picked, starting, a question, locking in, the build-up, right, wrong, points, somebody out, the results and so on, with a written reason where a game has no such moment. `public/everyday-sounds.js` works out which moment it is, `public/game-motifs.js` makes the short tunes in each game's own notes, and `public/sfx.js` plays the recordings and the music. `test/sound-table.test.js` fails if an open game has a silent moment.
+- **Hear it:** `SITE=http://127.0.0.1:PORT node scripts/sound-check-browser.mjs classic` plays a real game and lists every sound the TV starts and every audio file it asks for.
+- **Voices** (the presenters, the spoken questions, the commentary and the device's own voice) are off at one switch, `voicesOn` in `public/voices.js`. While it is false nothing plays, downloads or waits for a voice, and no screen offers one. Setting it to true brings them back.
+- **How to play** is written steps on every screen. The films, the guide shows and the welcome film are not used. Their files, scripts and recording lists are all still in the repository (`public/videos`, `public/audio`, `public/game-film.js`, `public/welcome-show.js`); reverting the commit "How to play is written steps" brings them back.
 
-If a guide's audio plays with a blank picture, **Picture not showing?** switches to synchronised illustrations from that film. Sustained blank-picture checks can also recover automatically; narration, captions and playback time stay together. See [guide-picture recovery and its physical Fire TV verification limit](docs/GUIDE_PICTURE_RECOVERY_2026-11-29.md).
+The [narration and two-presenter roadmap](docs/FULL_MATCH_NARRATION_AND_DUO_ROADMAP.md) ([Issue #61](https://github.com/LCBlakey24-alt/jambaloop/issues/61)) and the sections below about Max and Poppy describe those recordings as they were, and as they would be with the switch on.
 
 ### Future feature — optional player profiles and lifetime game stats
 
@@ -206,9 +209,11 @@ Closest-number and put-in-order sessions offer five questions when you choose on
   - **Losing a heart:** when someone gets one wrong, their heart shatters into pixels with an 8-bit "hit" sound.
   - **Knocked out:** on their last heart, a big ✕ stamps across their mascot with a KO jingle, and they drop into the knocked-out row as everyone below moves up a rung.
   - **Phones:** each player's phone breaks their own heart with a short buzz.
-  - **Sounds:** synthesised in the browser, TV-only and opt-in.
+  - **Sounds:** synthesised in the browser and TV-only.
 
 - **Team Showdown** lets the host or captain choose two, three, or four balanced teams. Everyone answers on their own phone. Each round, a team earns the average of its players’ points, including misses. Highest team score wins, and players retain their individual scores.
+
+**Not in use since 23 December 2026 (see [Sound on the TV, and voices switched off](#sound-on-the-tv-and-voices-switched-off)).** The next four paragraphs describe the recorded voices and the welcome film.
 
 **Welcome to Jambaloop:** once a lobby-first room has players and a captain, the TV plays Max and Poppy's animated welcome. It covers what Jambaloop is, how the TV and phones work together, how to join, the captain's job, how answering works and the range of games. Each line has its own scene (`public/welcome-show.js`) and caption. It plays once per room and can be replayed from the lobby.
 - **Captain skip:** the captain can tap **Skip intro** on their phone, and the hosts sign off with a random quip ("Looks like this lot already know what they're doing!").

@@ -1,9 +1,7 @@
 // Live show lettering is shared by illustrated covers, previews and the game shelf.
 import { isComingSoon, openFirst, marbleRaceCapacity, modes, playerRange, partyModes } from './game-config.js';
 import { modeStyle, modeVariables } from './mode-style.js';
-import { narration, narratorAsset } from './narration-scripts.js';
-import { duoIntros, hosts, spoken, castNames } from './duo-intros.js';
-import { playableTake } from './outdated-recordings.js';
+import { previewVoice } from './voices.js';
 import { identityOf, identityVariables } from './game-identities.js';
 
 export const LAUNCHER_PAGE_SIZE = 8;
@@ -167,20 +165,7 @@ export function launcherPreview(id) {
         <h3>How to play</h3>
         <ol class="preview-steps">${steps.map((step,i)=>`<li><b>${String(i+1).padStart(2,'0')}</b><span>${step}</span></li>`).join('')}</ol>
       </section>
-      <div class="preview-voice">
-        <div class="narrator-controls">
-          <button type="button" class="narrator-toggle" data-action="narrator-toggle" data-mode="${key}"
-              aria-pressed="false" aria-label="Listen to ${name} introduction">
-            <span data-narrator-symbol aria-hidden="true">▶</span><span data-narrator-label>Listen to intro</span>
-          </button>
-          <span class="narrator-mode" data-narrator-status role="status">${playableTake(key)?'Recorded: '+castNames(duoIntros[key]):narratorAsset(key)?'Recorded announcer':'Device read-aloud'}</span>
-        </div>
-        <details class="narrator-script">
-          <summary>Read spoken introduction</summary>
-          ${playableTake(key) ? duoIntros[key].map(([host,text])=>`<p><b>${hosts[host].name}:</b> ${spoken(text)}</p>`).join('') : `<p>${narration[key]}</p>`}
-          ${narratorAsset(key) || playableTake(key) ? '<a class="narrator-credit" href="https://elevenlabs.io" target="_blank" rel="noopener noreferrer">Voice generated with ElevenLabs</a>' : ''}
-        </details>
-      </div>
+      ${previewVoice(key, name)}
       <div class="preview-actions">
         <button type="button" class="button primary" data-action="party" data-mode="${key}">Host a party <span aria-hidden="true">→</span></button>
         <button type="button" class="button outline" data-action="close-preview">Back to games</button>

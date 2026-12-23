@@ -123,7 +123,7 @@ export function finaleStage(finale, now) {
 }
 export function finalePhone(state, stage, { escape, icons, finish, canControl }) {
   return `<section class="game-panel finale-phone" data-finale="${stage}">${avatarView(state.player, escape)}
-    ${stage === 'wait' ? '<h1 role="status">Eyes on the TV!</h1><p>The final scores are being read out.</p>'
+    ${stage === 'wait' ? '<h1 role="status">Eyes on the TV!</h1><p>The final scores are on the big screen.</p>'
       // The server gives a winner their place only as the TV names them, so "You won!" is never early.
       : `<h1 role="status"${state.rank === 1 ? ' class="you-won"' : ''}>${state.rank === 1 ? 'You won!' : escape(state.player.name)}</h1>${finish}${state.rank === 1 ? '' : '<p>Now watch who wins…</p>'}`}
     ${canControl ? `<div class="actions"><button class="button outline" data-action="ceremony-skip">Skip to full results ${icons('arrow-right')}</button></div>` : ''}</section>`;

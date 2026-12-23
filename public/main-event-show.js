@@ -6,7 +6,7 @@
 // Changes from the look test: the wrestler data comes from the cleared roster (public/main-event-roster.js, both
 // Showstoppers and Hall of Fame), card faces use the roster's illustrated portraits with a code-drawn fallback, and the flat renderer can take a new stage without being rebuilt.
 // Sound (TT.audio) is opt-in and TV only: a Web Audio bell and the device's own speech voice, never a recording.
-import {presenterVoice} from './narrator.js';
+import {presenterVoice, voicesOn} from './voices.js';
 import {CLEARED, SHOWSTOPPERS, HALL_OF_FAME, CLASSES as ROSTER_CLASSES, damageFor} from './main-event-roster.js';
 
 const TT = {};
@@ -1613,7 +1613,8 @@ TT.createFlat = create;
 // Turnbuckle Tussle · Main Event look test, version 2: optional sound. Off by default; the captions on screen show
 // every bell and announcer line whether sound is on or not, and nothing here ever holds up the clock.
 // The ring bell is made in code with the Web Audio API (no sound file): a few inharmonic partials that decay like a
-// struck bell. The announcer is the device's own voice (speechSynthesis) reading short original lines.
+// struck bell. The announcer is the device's own voice (speechSynthesis) reading short original lines, while voices.js has
+// the voices on.
 {
 
 let ctx = null, enabled = false, lastT = null, voice = null;
@@ -1623,7 +1624,7 @@ function pickVoice() {
   const voices = speechSynthesis.getVoices();
   return presenterVoice() || voices.find(v => /^en/i.test(v.lang)) || null;
 }
-if (typeof window !== 'undefined' && 'speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { voice = pickVoice(); };
+if (voicesOn && typeof window !== 'undefined' && 'speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { voice = pickVoice(); };
 
 /** One strike of the bell at audio time `when`. */
 function strike(when) {
@@ -1648,7 +1649,7 @@ function ring(times) {
   for (let n = 0; n < times; n++) strike(now + n * .42);
 }
 function say(text) {
-  if (!('speechSynthesis' in window)) return;
+  if (!voicesOn || !('speechSynthesis' in window)) return; // the captions on screen still say it
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text.replace(/…/g, ', '));
   if (!voice) voice = pickVoice();
@@ -1672,7 +1673,7 @@ function setEnabled(on) {
     if (Ctx) ctx = new Ctx();
   }
   if (ctx && enabled && ctx.state === 'suspended') ctx.resume();
-  if (!enabled && 'speechSynthesis' in window) speechSynthesis.cancel();
+  if (voicesOn && !enabled && 'speechSynthesis' in window) speechSynthesis.cancel();
   if (enabled) ring(1); // a single test strike so people know it is on
   return enabled;
 }

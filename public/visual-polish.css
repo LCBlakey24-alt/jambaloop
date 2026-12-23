@@ -40,63 +40,8 @@
 .home-ambient::after { width:40vw; height:40vw; right:-10vw; bottom:-22vw; background:radial-gradient(circle,#8b62f933,transparent 65%); }
 .home-heading h1 em { background-size:200% 100%; }
 
-/* Tiles: a physical card that leans towards the pointer. */
-.game-tile, .home-shell .game-tile {
-  transform:perspective(820px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg)) translateY(var(--lift,0px));
-  transform-style:preserve-3d;
-  transition:transform .42s var(--ease-out-expo), border-color .2s, box-shadow .3s var(--ease-out-expo);
-  will-change:transform;
-}
-.game-tile[data-tilting] { transition:transform .09s linear, border-color .2s, box-shadow .3s; }
-.game-tile:hover, .game-tile:focus-visible,
-.home-shell .game-tile:hover, .home-shell .game-tile:focus-visible {
-  --lift:-5px;
-  transform:perspective(820px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg)) translateY(var(--lift));
-  box-shadow:inset 0 1px #ffffff2e, 0 18px 38px #05071599, 0 0 0 1px color-mix(in srgb,var(--game-accent) 40%,transparent),
-    0 10px 40px color-mix(in srgb,var(--game-accent) 22%,transparent);
-}
-.game-tile:active { --lift:-1px; transition-duration:.08s; }
-/* Moving specular light. */
-.game-tile::after {
-  content:''; position:absolute; inset:0; z-index:4; pointer-events:none; border-radius:inherit;
-  background:radial-gradient(circle at var(--glare-x,50%) var(--glare-y,-10%),#ffffff33,#ffffff08 38%,transparent 62%);
-  opacity:0; transition:opacity .35s;
-  mix-blend-mode:screen;
-}
-.game-tile:hover::after, .game-tile:focus-visible::after { opacity:1; }
-
-/* Every show now carries its own emblem; give it depth and a little life. */
-.tile-art .show-mark {
-  position:absolute; inset:auto 4% 9% auto; width:52%; height:auto; max-height:80%;
-  color:var(--game-accent); opacity:.26; z-index:0; pointer-events:none;
-  filter:drop-shadow(0 0 10px color-mix(in srgb,var(--game-accent) 40%,transparent));
-  transform:translateZ(0) rotate(-4deg);
-  transition:transform .6s var(--ease-out-expo), opacity .4s;
-}
-.tile-art .tile-wordmark, .tile-art .tile-strap { position:relative; z-index:2; }
-.game-tile:hover .show-mark, .game-tile:focus-visible .show-mark {
-  opacity:.42; transform:translate(-4%,-5%) rotate(2deg) scale(1.08);
-}
-.game-tile:hover .tile-wordmark { transform:translateZ(24px); }
-.tile-wordmark { transition:transform .5s var(--ease-out-expo); }
-
-/* Keep the whole library readable from its first frame. */
-.mode-list .game-tile { animation:tile-deal .2s var(--ease-out-expo); }
-.mode-list .game-tile .show-mark :is(path,circle,rect) {
-  stroke-dasharray:420; animation:mark-draw 1.4s var(--ease-in-out) backwards; animation-delay:inherit;
-}
-.mode-list .game-tile .show-mark { animation-delay:inherit; }
-
-/* Preview: the cover lifts out and the copy follows. */
-.game-preview .preview-cover { animation:preview-cover-in .62s var(--ease-out-expo) backwards; transform-style:preserve-3d; }
-.game-preview .preview-cover .tile-art {
-  transform:perspective(900px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));
-  transition:transform .45s var(--ease-out-expo);
-  box-shadow:0 26px 60px #04061299, 0 0 60px color-mix(in srgb,var(--game-accent) 16%,transparent);
-}
-.preview-cover[data-tilting] .tile-art { transition-duration:.09s; }
-.game-preview .preview-cover .show-mark { opacity:.36; }
-.game-preview .preview-cover .show-mark :is(path,circle,rect) { stroke-dasharray:420; animation:mark-draw 1.6s .15s var(--ease-in-out) backwards; }
+/* Preview: the tile, then the copy follows. */
+.game-preview .preview-cover { animation:preview-cover-in .4s var(--ease-out-expo) backwards; }
 .game-preview .preview-copy > * { animation:copy-rise .5s var(--ease-out-expo) backwards; }
 .game-preview .preview-copy > :nth-child(2){animation-delay:40ms}
 .game-preview .preview-copy > :nth-child(3){animation-delay:80ms}
@@ -191,9 +136,8 @@
 /* Celebration canvas sits above everything and never takes input. */
 .confetti-layer { position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:9999; }
 
-@keyframes tile-deal { from { transform:translateY(3px); } to { transform:translateY(0); } }
 @keyframes mark-draw { from { stroke-dashoffset:420; } to { stroke-dashoffset:0; } }
-@keyframes preview-cover-in { from { opacity:0; transform:translateY(16px) scale(.94) rotate(-2deg); } }
+@keyframes preview-cover-in { from { opacity:0; transform:translateY(12px); } }
 @keyframes copy-rise { from { opacity:0; transform:translateY(12px); } }
 @keyframes answer-deal { from { opacity:.75; transform:translateY(5px); } }
 @keyframes headline-in { from { opacity:.8; transform:translateY(5px); } }
@@ -217,14 +161,11 @@
 }
 
 @media (prefers-reduced-motion:reduce) {
-  .game-tile, .home-shell .game-tile, .game-preview .preview-cover .tile-art { transform:none !important; transition:border-color .2s, box-shadow .2s !important; }
-  .game-tile::after, .button.primary::before, .podium-place.place-1::after { display:none; }
-  .mode-list .game-tile, .mode-list .game-tile .show-mark :is(path,circle,rect), .game-preview .preview-cover,
-  .game-preview .preview-cover .show-mark :is(path,circle,rect), .game-preview .preview-copy > *,
+  .button.primary::before, .podium-place.place-1::after { display:none; }
+  .game-preview .preview-cover, .game-preview .preview-copy > *,
   .game.phase-enter .answers .answer, .game.phase-enter .question-panel h2, .game .answers .answer.correct,
   .game.player-only .question-panel, .timer.urgent, .podium-place, .podium-place > span,
   .game :is(.ranking li,.team-scoreboard li,.party-team-scores > div), .scene-backdrop > i { animation:none !important; }
-  .tile-art .show-mark, .game-tile:hover .show-mark, .game-tile:hover .tile-wordmark { transform:none; transition:none; }
   .button, .answers .answer, .preview-steps li { transition:none !important; transform:none !important; }
   .confetti-layer { display:none; }
 }

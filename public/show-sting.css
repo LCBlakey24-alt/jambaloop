@@ -51,11 +51,8 @@
 .show-sting[data-kind="title"] .sting-strap { letter-spacing:.12em; line-height:1.25; }
 .sting-illustration {
   display:block; justify-self:stretch; width:100%; aspect-ratio:1;
-  max-height:65vh; background:var(--id-bg2) var(--id-cover-small) center / cover no-repeat;
+  max-height:65vh; background:var(--id-tile) var(--id-cover) center / contain no-repeat;
   border-inline-start:2px solid var(--id-accent);
-}
-@media (min-width:1600px) {
-  .sting-illustration { background-image:var(--id-cover); }
 }
 @media (max-aspect-ratio:3/4) {
   .show-sting[data-kind="title"] .sting-card { grid-template-columns:1fr; width:min(85vw,52vh); }

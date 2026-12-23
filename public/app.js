@@ -12,7 +12,7 @@ import {defaultMoreLessDifficulty, moreLessDifficulties} from './more-less-setti
 import { gameViews, holdingView, onDemand } from './view-loader.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
-import { bindTilt, celebrate, countUp, prefersReducedMotion } from './motion.js';
+import { celebrate, countUp, prefersReducedMotion } from './motion.js';
 import { createScreenTransitions } from './screen-transitions.js';
 import { enforceTvLegibility } from './tv-legibility.js';
 import { fitHostQuestion } from './question-fit.js';
@@ -164,7 +164,6 @@ const app = document.querySelector('#app');
 const screenTransitions = createScreenTransitions();
 // The recap dialog sits beside the game surface and shows the same mascots.
 const showAvatars = bindRoomAvatars(document.body);
-bindTilt();
 bindImmersiveChrome();
 
 // Immersive TV: show host controls briefly on mouse, key or touch activity.
@@ -598,6 +597,10 @@ function transitionHome() {
 }
 
 function homePageSize() {
+  // A TV shows two rows of tiles big enough to read from the sofa, then the next page (tv-screen.css).
+  if (document.documentElement.classList.contains('tv-screen') && matchMedia('(min-width: 901px) and (min-height: 501px)').matches) return 12;
+  // A phone on its side has room for one row (home-arcade.css).
+  if (matchMedia('(max-height: 500px)').matches) return 4;
   // Show every game on ordinary desktop screens; small/short displays retain paging.
   if (matchMedia('(min-width: 1100px) and (min-height: 700px)').matches) return homeLauncherModes().length;
   if (matchMedia('(max-width: 760px)').matches) return 4;

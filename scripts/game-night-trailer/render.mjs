@@ -20,8 +20,8 @@ const images = {
   shadePhone:data(work+'/rushes/shade-phone-aim.png'),
   racePhone:data(work+'/rushes/quiz-race-crowd-30-phone320.png')
 };
-for (const name of readdirSync('public/covers').filter(n=>n.endsWith('.webp')&&!n.includes('-small')))
-  images[name.slice(0,-5)] = data('public/covers/'+name);
+for (const name of readdirSync('scripts/film-covers').filter(n=>n.endsWith('.webp')))
+  images[name.slice(0,-5)] = data('scripts/film-covers/'+name);
 const fonts = {Fredoka:data('public/fonts/fredoka.woff2'),Outfit:data('public/fonts/outfit.woff2')};
 const browser = await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--no-sandbox','--disable-dev-shm-usage']});
 try {

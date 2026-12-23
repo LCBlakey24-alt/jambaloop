@@ -22,7 +22,6 @@ test('each batch two show has its own studio, finale, palette and TV stage', () 
   assert.equal(new Set(batch.map(id => modeStyle(id).backdrop)).size, 3);
   for (const id of batch) {
     assert.ok(css.includes(`.game.host-screen[data-mode="${id}"]`), id + ' TV stage');
-    assert.ok(css.includes(`.tile-art[data-show="${id}"]`), id + ' launcher cover');
     const reveal = scoreReveal(true, { mode: id, ceremony: { starts: 0 } });
     assert.ok(reveal.includes(showIdentity(id).finale) && reveal.includes(showMark(id)));
     assert.ok(reveal.includes('data-action="ceremony-skip"'), 'finale stays skippable');

@@ -2,6 +2,17 @@
 
 [Game illustrations, controller examples and export sizes](GAME_ART_DIRECTION.md)
 
+## Game tiles (23 December 2026)
+
+The owner asked for a simpler tile for every game, keeping each game's fonts and colours. The 35 tile symbols in
+`public/covers/*.svg` are original flat vector drawings made for Jambaloop in `scripts/build-tile-covers.mjs`, with no
+stock, generated or third-party artwork. Each uses its own game's palette from `public/game-identities.js`; run the
+script after changing a palette or a symbol. The page sets the name in the game's existing typeface.
+
+The painted covers described in the older entries below are **no longer on the site**. The full-size versions moved to
+`scripts/film-covers/`, because the how-to films, the welcome film and the trailer are still built from them; the small
+versions were removed.
+
 ## Note for AI assistants: the official logos (16 December 2026)
 
 - **Jambaloop's logo has not changed.** Use the files listed below exactly as they are: do not redraw,

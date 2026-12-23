@@ -95,7 +95,7 @@ export function gameNightView(state, { canControl, escape, icons, host = false }
     else help = upcomingIssue ? `${upcomingIssue} · Edit the lineup or change the group size.` : `${capacityLabel(upcoming)} · Same room and phones`;
   }
   const icon = modesById.get(upcomingMode)?.[3] ?? 'list-start';
-  const poster = host && modesById.has(upcomingMode) ? assetUrl(`/covers/${upcomingMode}-small.webp`) : '';
+  const poster = host && modesById.has(upcomingMode) ? assetUrl(`/covers/${upcomingMode}.svg`) : '';
   const badge = leaders ? nightCup : poster
     ? `<img class="night-cover" alt="" decoding="async" src="${escape(poster)}">` : icons(icon);
   const label = queue.length ? 'UP NEXT' : leaders ? (leaders.shared ? 'GAME NIGHT · JOINT FIRST' : 'GAME NIGHT WINNER') : 'GAME NIGHT';

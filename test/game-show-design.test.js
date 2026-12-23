@@ -47,7 +47,7 @@ test('first three games have original distinct cover art and finale identity',()
     const mark=showMark(id);
     assert.match(mark,/aria-hidden="true"/);
     assert.match(mark,/focusable="false"/);
-    // Tiles show only the game's logo over its scene: no emblem badge.
+    // Tiles show the game's one symbol and its name: no emblem badge.
     for(const view of [launcherTile(mode),launcherPreview(id),launcherSetupArtwork(id)]){
       assert.ok(!view.includes('show-mark'));
       assert.ok(view.includes('data-show="'+id+'"'));
@@ -57,7 +57,7 @@ test('first three games have original distinct cover art and finale identity',()
     assert.ok(reveal.includes('data-action="ceremony-skip"'));
   }
 });
-test('every show has its own decorative emblem on its lobby card, kept off the launcher tiles',()=>{
+test('every show has its own decorative emblem for its closing title, kept off the launcher tiles',()=>{
   const marks=modes.map(([id])=>showMark(id));
   assert.equal(new Set(marks).size,modes.length,'Each emblem is distinct');
   for(const [index,mode] of modes.entries()){
@@ -76,5 +76,5 @@ test('every game carries its public name or its original closing title and emble
   }
   assert.ok(!scoreReveal(true, {mode:'unknown', ceremony:{}}).includes('show-finale-identity'));
   assert.equal(showMark('__proto__'),'');
-  assert.match(readFileSync(new URL('../public/game-views.js',import.meta.url),'utf8'),/class="lobby-tile"[^`]*\$\{showMark\(state\.mode\)\}/,'The lobby card carries the emblem');
+  assert.match(readFileSync(new URL('../public/game-views.js',import.meta.url),'utf8'),/class="lobby-tile" aria-hidden="true"><\/span>/,'The lobby card shows the tile symbol alone');
 });

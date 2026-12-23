@@ -197,7 +197,7 @@ test('every script that plays a recording or film asks for its versioned address
 
 test('the TV home loads display faces only for the shelf cards in reach', () => {
   const css = read('public/game-identities.css');
-  assert.match(css, /html body \.carousel-card\[aria-hidden="true"\] \.tile-art\[data-show\] \.tile-wordmark \{ font-family:var\(--head\),sans-serif !important; \}/);
+  assert.match(css, /\n\.carousel-card\[aria-hidden="true"\] \.tile-art \.tile-wordmark \{ font-family:var\(--head\),sans-serif; \}/);
   // The house face is what the rule falls back to, and every display face swaps in when it arrives.
   for (const face of read('public/fonts.css').match(/@font-face[^}]+/g)) assert.match(face, /font-display: ?swap/);
   // Only the cards within reach of the centre are shown (and so take their faces).

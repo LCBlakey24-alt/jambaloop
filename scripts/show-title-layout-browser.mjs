@@ -44,7 +44,7 @@ try {
           }
         }
         const bounds = art.getBoundingClientRect();
-        const expected = mode + (innerWidth >= 1600 ? '.webp' : '-small.webp');
+        const expected = mode + '.svg';
         if (bounds.width < 100 || bounds.height < 100 || !getComputedStyle(art).backgroundImage.includes('/' + expected)) {
           failures.push(mode + ' cover missing or incorrectly sized');
         }

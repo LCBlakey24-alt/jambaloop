@@ -32,10 +32,10 @@ test('stings wear the show identity, are decorative and respect reduced motion',
   assert.match(app, /const stingKind = enter \? stingFor\(renderedPhase, s, host\) : null;\s+if \(enter\) playSting\(stingKind, s, \{ reducedMotion: matchMedia/);
 });
 
-test('opening cards use their own shelf illustrations and final bands stay lightweight', () => {
+test('opening cards use their own tile symbol and final bands stay lightweight', () => {
   for (const [id] of modes) {
     const title = stingView('title', id);
-    assert.ok(title.includes(`--id-cover-small:url('/covers/${id}-small.webp')`), id);
+    assert.ok(title.includes(`--id-cover:url('/covers/${id}.svg')`), id);
     assert.match(title, /class="sting-illustration"/);
     assert.doesNotMatch(stingView('final', id), /class="sting-illustration"/);
   }

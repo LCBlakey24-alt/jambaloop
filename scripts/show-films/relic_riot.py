@@ -393,7 +393,7 @@ def card(im, kind, x, y, h, angle=0):
 
 @lru_cache(maxsize=1)
 def cover():
-    with Image.open(PUB / "covers/relicriot.webp") as src:
+    with Image.open(ROOT / "scripts/film-covers/relicriot.webp") as src:
         # The original cover's lower section is deliberately empty for tile lettering.
         pic = ImageOps.fit(
             src.convert("RGB").crop((42, 4, 758, 558)),

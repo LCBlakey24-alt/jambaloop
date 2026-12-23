@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - 'public/marble-preview/**'
-      - 'public/covers/marble*.webp'
+      - 'public/covers/marble.svg'
       - 'public/videos/marble.*'
       - 'public/game-film.js'
       - 'public/outdated-recordings.js'

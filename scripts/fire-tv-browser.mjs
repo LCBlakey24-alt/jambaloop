@@ -3,6 +3,7 @@
 // Phones still get the prompt, now with a "This screen is our TV" choice, and ?device opens the screen check.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {tileFit} from './tile-fit.mjs';
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
 const fireAgent='Mozilla/5.0 (Linux; Android 9; AFTKA Build/PS7633) AppleWebKit/537.36 (KHTML, like Gecko) Silk/120.4.1 Chrome/120.0.6099.230 Safari/537.36';
@@ -50,17 +51,16 @@ try{
   const unknown=await (await browser.newContext(tvStick(desktopAgent))).newPage();
   unknown.on('pageerror',e=>errors.push('unnamed tv: '+e.message));
   await unknown.goto(site,{waitUntil:'domcontentloaded'});
-  // Its 960×540 page shows the tile grid: the type and player count sit under the art, readable and never cut off.
+  // Its 960×540 page shows the tile grid: every name is whole and readable.
   await unknown.locator('.game-tile').first().waitFor({timeout:15000});
   await unknown.locator('.brand-intro').waitFor({state:'detached'});
   await unknown.waitForTimeout(500);
-  const caption=await unknown.evaluate(()=>[...document.querySelectorAll('.game-tile')].filter(t=>t.getBoundingClientRect().width>0).map(t=>{const art=t.querySelector('.tile-art').getBoundingClientRect();const info=t.querySelector('.tile-info').getBoundingClientRect();const kind=t.querySelector('.tile-kind');return {mode:t.dataset.mode,below:info.top>=art.bottom-1,inside:info.bottom<=t.getBoundingClientRect().bottom+1,font:parseFloat(getComputedStyle(kind).fontSize),cut:kind.scrollWidth>kind.clientWidth+1};}));
-  assert.ok(caption.length>=6);
-  assert.ok(caption.every(c=>c.below&&c.inside),'captions sit under the art: '+JSON.stringify(caption.filter(c=>!c.below||!c.inside)));
-  assert.ok(caption.every(c=>c.font>=9),'caption text is at least 9px');
+  const tiles=await unknown.evaluate(tileFit);
+  assert.ok(tiles.length>=6);
+  assert.ok(tiles.every(t=>t.font>=11),'tile names are at least 11px: '+JSON.stringify(tiles));
   for(let page=0;page<3;page++){
-    const cut=await unknown.evaluate(()=>[...document.querySelectorAll('.game-tile')].filter(t=>t.getBoundingClientRect().width>0).filter(t=>{const k=t.querySelector('.tile-kind');return k.scrollWidth>k.clientWidth+1;}).map(t=>t.dataset.mode));
-    assert.deepEqual(cut,[],'no game type is cut off (page '+(page+1)+')');
+    const cut=(await unknown.evaluate(tileFit)).filter(t=>t.cut).map(t=>t.mode);
+    assert.deepEqual(cut,[],'no game name is cut off (page '+(page+1)+')');
     if(page<2&&await unknown.locator('.mode-pagination [data-page-next], .mode-pagination button:has-text("Next")').count())await unknown.locator('.mode-pagination button:has-text("Next")').first().click().catch(()=>{});
     await unknown.waitForTimeout(300);
   }
@@ -136,11 +136,11 @@ try{
     await page.waitForTimeout(400);
     for(let pageNumber=0;pageNumber<4;pageNumber++){
       const report=await page.evaluate(()=>[...document.querySelectorAll('.game-tile')].filter(t=>t.getBoundingClientRect().width>0).map(t=>{
-        const k=t.querySelector('.tile-kind');const r=t.getBoundingClientRect();
+        const r=t.getBoundingClientRect();
         const box=t.closest('.launcher-content')?.getBoundingClientRect()??{left:0,right:innerWidth};
         const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
-        return {mode:t.dataset.mode,cut:k.scrollWidth>k.clientWidth+1,inside:r.right<=box.right+1&&r.left>=box.left-1,reachable:Boolean(hit&&t.contains(hit))};}));
-      assert.deepEqual(report.filter(t=>t.cut).map(t=>t.mode),[],`no type cut off (${name}, page ${pageNumber+1})`);
+        return {mode:t.dataset.mode,inside:r.right<=box.right+1&&r.left>=box.left-1,reachable:Boolean(hit&&t.contains(hit))};}));
+      assert.deepEqual((await page.evaluate(tileFit)).filter(t=>t.cut).map(t=>t.mode),[],`no name cut off (${name}, page ${pageNumber+1})`);
       assert.deepEqual(report.filter(t=>!t.inside||!t.reachable).map(t=>t.mode),[],`every tile is on screen (${name}, page ${pageNumber+1})`);
       const next=page.locator('.mode-pagination button:has-text("Next"):enabled');
       if(!await next.count())break;

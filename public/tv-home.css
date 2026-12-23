@@ -36,7 +36,6 @@
 /* ---------- Choosing a game ---------- */
 .picker-wall { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:10px; }
 .picker-tile { position:relative; aspect-ratio:1; min-width:0; padding:0; border:0; border-radius:8%; background:var(--id-tile); cursor:pointer; }
-.picker-tile[data-short] .tile-art { opacity:.55; }
 .picker-tile:disabled { cursor:default; }
 .picker-soon { align-self:center; margin:0; padding:0 1em; color:#aeb7d8; text-wrap:balance; }
 .picker-soon strong { color:#fff; }
@@ -124,3 +123,41 @@
   body.playing .is-gathering-tv .gather-actions .button:disabled { background:#2b3150; color:#aeb7d8; opacity:1; }
 }
 @media (prefers-reduced-motion:reduce) { .is-picking-tv .picker-tile { transition:none; } }
+
+/* ---------- Choosing a game on a phone ----------
+   The TV's wall under the captain's thumb: every game at once, what the lit one is, and one large button at the foot.
+   The tiles share whatever height is left, so nothing ever scrolls. */
+html.mobile-deck body:has(#app > .game.player-only > [data-picker-phone]) > .header { display:none; }
+html.mobile-deck body.playing #app > .game.player-only:has(> [data-picker-phone]) {
+  display:flex; flex-direction:column; gap:8px; box-sizing:border-box; height:100dvh; margin:0 auto; overflow:hidden;
+  padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+}
+body.playing #app#app > .player-only > .picker-phone { flex:1 1 0; box-sizing:border-box; min-height:0; width:100%; max-width:760px; margin:0 auto; display:grid; grid-template-rows:minmax(0,1fr) auto; gap:12px; }
+.picker-phone > .picker-wall { grid-template:repeat(var(--rows),minmax(0,160px)) / repeat(var(--cols),minmax(0,1fr)); align-content:stretch; gap:8px; min-height:0; }
+.picker-phone .picker-tile { aspect-ratio:auto; border-radius:14px; touch-action:manipulation; }
+.picker-phone > .picker-wall > [aria-current="true"] { outline:3px solid #ffd23f; outline-offset:2px; }
+.picker-phone > .picker-now { display:grid; place-items:center; min-height:0; }
+.picker-now > .picker-tile { width:min(72vw,46dvh,340px); aspect-ratio:1; border-radius:24px; cursor:default; }
+.picker-foot { display:grid; gap:10px; min-width:0; text-align:center; }
+.picker-foot :is(p,h2) { margin:0; }
+.picker-foot .picker-info { display:grid; gap:4px; padding:0; border:0; background:none; box-shadow:none; }
+.picker-foot [data-action="picker-settings"][hidden] { display:none; }
+.picker-foot .picker-kind { display:none; }
+.picker-foot .picker-name { color:var(--id-ink); font:var(--id-weight) clamp(24px,7.4vw,34px)/1.05 var(--id-display),'House Sans',sans-serif; text-transform:var(--id-case); }
+.picker-foot .picker-description { color:#e4e8f4; font-size:clamp(14px,4vw,17px); line-height:1.3; text-wrap:balance; }
+.picker-foot .picker-issue { color:#ffd23f; font-weight:700; }
+.picker-foot .picker-night-note { margin:2px auto 0; }
+.picker-foot .picker-hint { color:#fff; font-weight:700; } .picker-foot .picker-hint:empty { display:none; }
+#app .picker-foot .button { width:100%; min-height:54px; margin:0; }
+#app .picker-foot .picker-night { min-height:46px; }
+.picker-phone > .room-install-offer { grid-row:3; margin:0; } .picker-phone > .room-install-offer[hidden] { display:none; }
+/* Sideways: the wall on the left, the lit game and its button on the right. */
+@media (orientation:landscape) and (max-height:500px) {
+  body.playing #app#app > .player-only > .picker-phone { max-width:none; grid-template:minmax(0,1fr) auto / minmax(0,1.5fr) minmax(0,1fr); gap:0 16px; }
+  .picker-phone > .picker-wall { grid-row:1 / -1; gap:6px; }
+  .picker-phone > .picker-foot { grid-area:1 / 2; align-content:center; gap:8px; }
+  .picker-phone > .picker-now { grid-row:1 / -1; } .picker-now > .picker-tile { width:min(40vw,66dvh); }
+  .picker-foot .picker-name { font-size:clamp(20px,3.6vw,30px); } .picker-foot .picker-description { font-size:14px; }
+  .picker-phone > .room-install-offer { grid-area:2 / 2; }
+  #app .picker-foot .button { min-height:46px; }
+}

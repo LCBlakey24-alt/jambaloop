@@ -5,7 +5,7 @@ import { marbles } from '../public/marble-preview/layout.js';
 import { identities } from '../public/game-identities.js';
 import { homeLauncherModes, launcherModes, launcherRoute, launcherTile, launcherPreview, launcherSetupArtwork } from '../public/home-launcher.js';
 import { carouselInfo, carouselView, themeHome } from '../public/game-carousel.js';
-import { pickerPhone, pickerTv, stepMode } from '../public/lobby-picker.js';
+import { pickerPhone, pickerTv } from '../public/lobby-picker.js';
 
 test('Marble is discoverable on the home without pretending to be an ordinary scored room mode', () => {
   const home = homeLauncherModes();
@@ -54,9 +54,11 @@ test('the shared picker includes Marble and offers its race setup to the captain
     assert.match(full, /24 racing spots · other players watch/);
     assert.doesNotMatch(full, /data-action="picker-play" disabled/);
   }
-  assert.equal(stepMode('board', 1), 'marble');
-  assert.equal(stepMode('marble', -1), 'board');
-  assert.equal(stepMode('marble', 1), 'dice');
+  // On the wall it stands between Board Race and Dice Rally, for the TV and the captain alike.
+  for (const view of [pickerTv, pickerPhone]) {
+    const tiles = [...view(state, {escape:String, canDrive:true}).matchAll(/data-action="picker-tile" data-mode="(\w+)"/g)].map(([, id]) => id);
+    assert.deepEqual(tiles.slice(tiles.indexOf('marble') - 1, tiles.indexOf('marble') + 2), ['board', 'marble', 'dice']);
+  }
 });
 
 test('the Marble shelf applies its own presentation identity with one current card', () => {

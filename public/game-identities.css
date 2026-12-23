@@ -216,6 +216,15 @@ body .game[data-mode="dice"] { background:repeating-conic-gradient(from -90deg a
   .tile-wordmark, .tile-release-status { display:none; }
   .tile-art::before { margin:2px; background-position:center; background-size:auto 92cqmin; }
 }
+/* On the wall of games (lobby-picker.js): a game this room is too small for is dimmed, and on a phone the tiles are
+   upright, so the symbol and its name sit together in the middle and the name is always there to read. */
+.picker-tile[data-short] .tile-art { opacity:.55; }
+.picker-phone .picker-tile .tile-wordmark { display:grid; margin-bottom:3cqmin; font-size:max(11px,calc(var(--id-lettering) * .92cqmin)); }
+.picker-phone > .picker-wall .tile-players { display:none; }
+/* The one face too wide to be read on a tile this narrow. */
+@container (max-width:100px) { .picker-phone .picker-tile[data-mode="showdown"] .tile-wordmark { font-family:'House Sans',sans-serif; letter-spacing:-.065em; } }
+.picker-phone > .picker-wall .tile-art { justify-content:center; }
+.picker-phone > .picker-wall .tile-art::before { flex:0 1 76cqmin; margin:2px 2px 5cqmin; background-position:center; background-size:auto 100%; }
 /* A phone's preview has the name right beside the cover, and the film button along its foot. */
 @container (max-width:150px) {
   .preview-cover :is(.tile-wordmark, .tile-players, .tile-release-status) { display:none; }

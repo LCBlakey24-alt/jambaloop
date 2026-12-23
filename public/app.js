@@ -52,7 +52,7 @@ import { relicAllowedVariants } from './relic-riot-voice.js';
 import { musicFor, titleStingFor } from './game-media.js';
 import { playChiptune, playCue, playHeartbeat, playTick, playRulerTick, playTowerImpact } from './sound-cues.js';
 import { dipMusic, heartbeats, musicIsDucked, paceMusic, playMusic, playSfx, preloadSfx, stopMusic, tensionRate } from './sfx.js';
-import { bindPickerSwipe, gatherPhone, gatherTv, movePicker, pageClosedNote, paintSettingUp, pickerPhone, pickerTv, settingsSnapshot, showSettingsNote, stepMode } from './lobby-picker.js';
+import { gatherPhone, gatherTv, movePicker, pageClosedNote, paintSettingUp, pickerPhone, pickerTv, settingsSnapshot, showSettingsNote } from './lobby-picker.js';
 import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
 import { replyDraftKey, typingProgress, updateTypingProgress, withoutReplyCounts } from './typing-progress.js';
 import { boardLengths, boardRoute, boardDuration, durationLabel, suggestedTurnCap, boardRequiresChoice, boardPathChoices } from './board-route.js';
@@ -2537,7 +2537,6 @@ function render(s) {
   syncRoomSign(s);
   // Tumble Tray: the TV's tray (3D, or flat for reduced motion) lives across renders and replays each stored drop.
   if (s.mode === 'edge' || gameViews.module('over-the-edge-view')) syncEdgeStage(app, s, { host, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
-  if (s.phase === 'lobby' && s.picker) bindPickerSwipe(app, direction => stepPicker(direction));
   // Hot Potato: the potato arcs from the old holder's seat to the new one.
   animatePotato(host?app:null, s.code+'/'+s.game, matchMedia('(prefers-reduced-motion: reduce)').matches);
   // Someone who joined part-way through waits for the next lobby: their phone draws no race, and never fetched
@@ -3328,7 +3327,7 @@ function showGameError(error) {
 }
 
 // The game in front of the shelf on this screen (it can be a step ahead of the room).
-const centredPick = () => app.querySelector('.picker-carousel .carousel-card[aria-current], .picker-wall .picker-tile[aria-current="true"]')?.dataset.mode ?? state?.picker?.mode;
+const centredPick = () => app.querySelector('[data-picker-tv] .picker-tile[aria-current="true"], [data-picker-phone] .picker-tile[aria-current="true"]')?.dataset.mode ?? state?.picker?.mode;
 let lastLocalPick = 0, pickTimer;
 /** Show the room's game, unless this screen has just moved it itself: then look again once that has settled, so a
     pick made elsewhere in the same moment is never lost. */
@@ -3339,11 +3338,10 @@ function followPick() {
   if (session && state?.picker) movePicker(app, state.picker.mode, escape, playlistGroupSize(state));
 }
 
-/** One step along the shelf: move here at once, then tell the room. */
+/** One step along the wall: move here at once, then tell the room. */
 function stepPicker(direction, rows = false) {
+  // Along the tiles that can be played, or up and down a row.
   const wall = app.querySelector('.picker-wall');
-  if (!wall) return showPick(stepMode(centredPick(), direction));
-  // On the TV's wall: along the tiles that can be played, or up and down a row.
   const games = [...wall.querySelectorAll('.picker-tile')].map(tile => tile.dataset.mode), at = games.indexOf(centredPick());
   if (at < 0) return showPick(games.at(direction > 0 ? 0 : -1));
   const next = at + direction * (rows ? Number(wall.dataset.cols) : 1);
@@ -4466,7 +4464,6 @@ document.addEventListener('click', async event => {
   if (action === 'picker-open' && session && state?.phase === 'lobby') {
     return api('/' + session.code + '/browse', { open: true, game: state.game }).catch(error => showGameError(error));
   }
-  if (action === 'picker-step' && session && state?.picker) return stepPicker(Number(button.dataset.direction));
   if (action === 'picker-settings' && session && state?.picker && !isComingSoon(centredPick())) return centredPick() === 'marble'
     ? chooseMarble(button) : openDialog('configure', openingCategory(centredPick()), centredPick());
   // After Hours (18+) for the whole night: the games with grown-up prompts use them; nothing else changes.
@@ -4837,7 +4834,7 @@ document.addEventListener('keydown', event => {
   const rows = ['ArrowUp', 'ArrowDown'].includes(event.key) && Boolean(app.querySelector('.picker-wall'));
   if (!rows && !['ArrowLeft', 'ArrowRight'].includes(event.key) || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
   if (isTvScreen() || !session || !state?.picker || document.querySelector('dialog[open]')) return;
-  if (!app.querySelector('[data-action="picker-step"], .picker-tile:not([disabled])') || event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+  if (!app.querySelector('.picker-wall .picker-tile:not([disabled])') || event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
   event.preventDefault();
   stepPicker(['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 1, rows);
 });

@@ -80,10 +80,10 @@ test('Bank gives the held card more room on a tall portrait phone', () => {
   assert.ok(rules.some(rule => px(declaration(rule, 'width')) >= 100));
 });
 
-test('the captain picker held sideways puts the shelf beside its controls', () => {
-  const rules = cssRules(read('public/game-carousel.css')).filter(rule => /orientation:\s*landscape/.test(rule.media) && /picker-phone/.test(rule.selector));
-  assert.ok(rules.some(rule => /grid-template-columns/.test(rule.body) && /minmax\(0,\s*1fr\) minmax\(0,\s*1fr\)/.test(declaration(rule, 'grid-template-columns'))), 'two columns');
-  assert.ok(rules.some(rule => /picker-carousel\.is-phone/.test(rule.selector) && declaration(rule, 'grid-column') === '1'), 'the shelf takes the left column');
+test('the captain picker held sideways puts the wall beside its controls', () => {
+  const rules = cssRules(read('public/tv-home.css')).filter(rule => /orientation:\s*landscape/.test(rule.media) && /picker-phone/.test(rule.selector));
+  assert.ok(rules.some(rule => /minmax\(0,\s*1\.5fr\) minmax\(0,\s*1fr\)$/.test(declaration(rule, 'grid-template') ?? '')), 'two columns');
+  assert.ok(rules.some(rule => /picker-foot$/.test(rule.selector) && declaration(rule, 'grid-area') === '1 / 2'), 'the button stands in the right one');
 });
 
 test('the game name in the phone bar breaks between words, not inside one', () => {

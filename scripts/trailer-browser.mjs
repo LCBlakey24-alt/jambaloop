@@ -1,9 +1,11 @@
-// The films are not used since 23 December 2026 (owner: no explanation videos), so this check has nothing to open and is
-// out of the browser workflow. It is kept for the day they come back. site-guide-browser.mjs checks the written steps.
+// The films are not used since 23 December 2026 (owner: no explanation videos). Until they come back this check proves that none is
+// offered, fetched or waited for (voices-off.mjs); everything below runs again once voicesOn in public/voices.js is true.
 // Optional trailer on the standalone site guide. Run against a local server.
+import {whileVoicesAreOff} from './voices-off.mjs';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
+await whileVoicesAreOff('trailer');
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const output = process.env.SCREENSHOTS || 'browser-screenshots';

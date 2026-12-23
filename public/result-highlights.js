@@ -41,9 +41,11 @@ export function playerFinish(state, escape = String) {
   const count = state.playerCount;
   const points = state.player?.score ?? 0;
   if (!Number.isInteger(rank) || rank < 1 || !Number.isInteger(count) || count < 1) return '';
-  // Knockout has no points: its card shows the hearts left, or the question it ended on.
+  // Knockout has no points: its card shows the hearts left, or the question it ended on. Hot Potato's shows the catches.
   const { lives, finish } = state.player ?? {};
-  const scoreCard = finish ? `<div><small>${lives > 0 ? 'YOUR HEARTS' : 'YOU LASTED'}</small><strong>${lives > 0 ? lives : finish.match(/\d+/)?.[0] ?? '–'}</strong><span>${lives > 0 ? 'left' : 'questions'}</span></div>`
+  const caught = lives === undefined && finish?.match(/^\d+/)?.[0];
+  const scoreCard = finish && lives === undefined ? `<div><small>${caught ? 'YOU WERE CAUGHT' : 'YOUR POTATO'}</small><strong>${caught || escape(finish)}</strong><span>${caught ? caught === '1' ? 'time' : 'times' : 'this time'}</span></div>`
+    : finish ? `<div><small>${lives > 0 ? 'YOUR HEARTS' : 'YOU LASTED'}</small><strong>${lives > 0 ? lives : finish.match(/\d+/)?.[0] ?? '–'}</strong><span>${lives > 0 ? 'left' : 'questions'}</span></div>`
     : `<div><small>${state.teams?.length ? 'YOUR SCORE' : 'TOTAL SCORE'}</small><strong>${points.toLocaleString('en-GB')}</strong><span>points</span></div>`;
   // In a team game the team result decides who won, so the phone leads with the team's finish (an individual
   // "#1" beside a lost team result read as a win). The player's own rank stays in the scorecard below.

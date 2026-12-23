@@ -1,6 +1,6 @@
 // Show moments end to end: lock-in stamps land on the TV as phones lock in;
 // the reveal holds the answer through a drum-roll on the TV and the phones,
-// drops the wrong answers, then flares the right one; leaderboard rows slide
+// drops the wrong answers until two are left standing, then flares the right one; leaderboard rows slide
 // with their gains; the last five seconds get a heartbeat; reduced motion
 // shows the final state at once.
 import assert from 'node:assert/strict';
@@ -96,16 +96,20 @@ try{
   await tv.screenshot({path:'browser-screenshots/moments-2-drumroll.png'});
   const wrongCount = await tv.locator('.answers .answer').count() - 1;
   const observed = [];
+  let marked = 0;
   for (let elapsed = 0; elapsed < 3500; elapsed += 100) {
     await Promise.all(screens.map(page => page.clock.runFor(100)));
     const dropped = await tv.locator('.answers .answer.is-out').count();
+    if (dropped === wrongCount - 1 && !await tv.locator('.answers .answer.is-flare').count()) marked += await tv.locator('.answers .answer:not(.is-out):is(.correct,[aria-label*="correct" i])').count();
     if (dropped > 0 && dropped !== observed.at(-1)) {
       observed.push(dropped);
       if (dropped === 1) await tv.screenshot({path:'browser-screenshots/moments-3-dropping.png'});
     }
     if (await tv.locator('.answers .answer.correct.is-flare').count()) break;
   }
-  assert.deepEqual(observed, Array.from({length:wrongCount}, (_, i) => i + 1), 'each wrong answer drops separately before the flare');
+  // The last wrong answer stays up beside the right one, unmarked, until the flare: the final two.
+  assert.deepEqual(observed, Array.from({length:wrongCount - 1}, (_, i) => i + 1), 'wrong answers drop one at a time, down to the last two');
+  assert.equal(marked, 0, 'neither of the last two is marked while they stand together');
   await Promise.all(screens.map(page => page.clock.resume()));
   await tv.locator('.answers .answer.correct.is-flare').waitFor({timeout:3000});
   await phone.waitForFunction(()=>!document.querySelector('.game[data-verdict-hold]'),null,{timeout:3000});

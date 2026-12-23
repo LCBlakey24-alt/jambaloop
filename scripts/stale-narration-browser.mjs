@@ -1,14 +1,16 @@
-// The voices are off since 23 December 2026 (owner: no voice-overs), so this check has nothing to hear and is out of the
-// browser workflow. It is for when voicesOn in public/voices.js is true again. sound-check-browser.mjs checks the sound.
+// The voices are off since 23 December 2026 (owner: no voice-overs). Until they come back this check proves that none is
+// offered, fetched or waited for (voices-off.mjs); everything below runs again once voicesOn in public/voices.js is true.
 // Stale narration (13 December 2026): Spot the Bluff's lobby introduction ("MAX: They are bluffing…") stayed on the
 // TV after the room had moved on to Grid Gambit and then So Close, where its caption sat over Reveal answer.
 // A host line ends with the screen it was spoken for, and a caption never covers a TV control.
+import {whileVoicesAreOff} from './voices-off.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
 import {soundOn} from './sound-on.mjs';
 import {chooseGame,playWithSettings} from './settings-helpers.mjs';
+await whileVoicesAreOff('stale-narration');
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});

@@ -68,7 +68,9 @@ try{
     await captain.locator('[data-action="picker-open"]').tap();
     await tv.locator('[data-picker-tv]').waitFor({timeout:5000});
     await browse(mode);
-    assert.match(await tv.locator('.picker-centre').innerText(),/No After Hours version · plays as normal/,mode);
+    // The phone says so; the TV only speaks up when a game does have grown-up prompts.
+    assert.match(await captain.locator('.picker-centre').innerText(),/No After Hours version · plays as normal/,mode);
+    assert.doesNotMatch(await tv.locator('.picker-centre').innerText(),/After Hours/,mode);
     await chooseGame(captain);
     await tv.waitForFunction(m=>!document.querySelector('[data-picker-tv]')&&document.querySelector('.game')?.dataset.mode===m,mode,{timeout:10000});
     const s=await snap(host);

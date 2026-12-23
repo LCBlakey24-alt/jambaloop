@@ -251,9 +251,11 @@ for (const [width, height] of sizes) {
   await openMore(tv.page);
   await check(tv.page, 'lobby More page', width, height, { root: '#app', noScroll: true,
     controls: ['.more-tv h1', '.more-tv > header [data-action="lobby-page"]', '.more-game .lobby-game strong', '.more-game .facts-checked', '.night-panel [data-action="night"]'] });
-  // On a laptop's own address the Joining panel also carries its Wi-Fi advice, so its last button is a scroll away.
-  await tv.page.locator('.more-join [data-action="copy"]').scrollIntoViewIfNeeded();
-  await check(tv.page, 'More page, joining', width, height, { root: '.more-join', noScroll: true, controls: ['.more-join .join-url', '.more-join [data-action="copy"]'] });
+  // A TV has nowhere to paste a link, so the address is there to read and the copy button is not. On a laptop's own
+  // address the panel also carries its Wi-Fi advice, so its last line can be a scroll away.
+  assert.ok(await tv.page.locator('.more-join [data-action="copy"]').isHidden(), 'no copy button on a TV');
+  await tv.page.locator('.more-join .join-url').scrollIntoViewIfNeeded();
+  await check(tv.page, 'More page, joining', width, height, { root: '.more-join', noScroll: true, controls: ['.more-join .join-url'] });
   await tv.context.close();
 
   // 3. The fullest lobbies: Board Race for twelve, and an After Hours party game with its 18+ label.

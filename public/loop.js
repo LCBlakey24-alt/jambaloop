@@ -26,7 +26,7 @@ export function loopFace(mood = 'hello') {
     <g class="loop-eyes" fill="${navy}">${pupils}</g>
     <path class="loop-glad" d="M80 103q17-22 34 0M187 103q17-22 34 0" fill="none" stroke="${navy}" stroke-width="9" stroke-linecap="round"/>
     <g class="loop-smile">${smile}</g><g class="loop-open">${open}</g>
-    <path class="loop-hmm" d="M138 136q12-7 25-1" fill="none" stroke="${navy}" stroke-width="6" stroke-linecap="round"/>
+    <path class="loop-hmm" d="M137 134q15 6 27-4" fill="none" stroke="${navy}" stroke-width="6" stroke-linecap="round"/>
     <ellipse class="loop-oh" cx="150" cy="136" rx="9" ry="10.5" fill="${navy}"/></svg></span>`;
 }
 

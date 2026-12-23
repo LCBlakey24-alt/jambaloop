@@ -93,11 +93,12 @@ try{
         'browsing updates the background on both the TV and phones');
       await screen.locator(`.picker-tile[data-mode="${mode}"][aria-current="true"]`).waitFor({timeout:5000});
       // Marble Race once took the typeface off every name on the shelf while it was browsed (23 December 2026).
-      const faces = await screen.locator('.picker-tile .tile-wordmark').evaluateAll(names => names.map(name => {
-        const style = getComputedStyle(name), art = name.parentElement.getBoundingClientRect();
-        return style.fontFamily.includes(style.getPropertyValue('--id-display').replace(/['"]/g, '').trim()) && parseFloat(style.fontSize) > 9 && art.width > 0;
+      const wrong = await screen.locator('.picker-tile .tile-wordmark').evaluateAll(names => names.flatMap(name => {
+        const style = getComputedStyle(name), art = name.parentElement.getBoundingClientRect(), own = style.fontFamily.includes(style.getPropertyValue('--id-display').replace(/['"]/g, '').trim())
+          || (name.closest('[data-mode="showdown"]') && art.width <= 100); // its very wide letters give way on a narrow phone
+        return own && parseFloat(style.fontSize) > 9 && art.width > 0 ? [] : [`${name.textContent.trim()} ${style.fontSize}${own ? '' : ' in ' + style.fontFamily}`];
       }));
-      assert.ok(faces.length && faces.every(Boolean), 'every tile keeps its own typeface while ' + mode + ' is browsed');
+      assert.deepEqual(wrong, [], 'every tile keeps its own typeface, large enough to read, while ' + mode + ' is browsed');
       const art = await badge.evaluate(el => getComputedStyle(el,'::after').backgroundImage);
       assert.ok(art.includes('/covers/'+mode+'.svg'), 'room header follows the browsed poster on every screen');
     }

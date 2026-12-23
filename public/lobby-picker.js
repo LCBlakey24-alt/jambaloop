@@ -133,7 +133,7 @@ export function pickerTv(state, { escape, canDrive }) {
 const joinHost = state => { try { return new URL(state.joinUrl).host; } catch { return location.host; } };
 
 // Loop greets the first person to look at the TV and tells them how to get in.
-const waitingLines = [{ text: 'Hi, I’m Loop!', mood: 'hello' }, { text: 'Point your phone’s camera at the code to join.', mood: 'think' }, { text: 'First one in is the captain!', mood: 'happy' }];
+const waitingLines = [{ text: 'Hi, I’m Loop!', mood: 'hello' }, { text: 'Point your phone’s camera at the code to join.', mood: 'hello' }, { text: 'First one in is the captain!', mood: 'happy' }];
 
 /** The TV before the party starts: how to join, who is here, and the start button. */
 export function gatherTv(state, { escape }) {

@@ -127,7 +127,7 @@ The [29 November Easy replay edition](docs/EASY_REPLAY_CONTENT_REVIEW_2026-11-29
 
 Filter categories by group or search by name. The four new categories are **Art & Design**, **Games & Puzzles**, **Animals**, and **Space & Astronomy**. Each adds 20 questions across the four answer formats. They support up to 15 questions with mixed formats or five when you choose a single format.
 
-On the TV, **TV focus** hides host controls while the phone captain operates the game. Select **Exit TV focus** to bring them back. The shared screen shows round progress, a large countdown, live answers, and a top-three score panel after the reveal. The full leaderboard remains available below the question.
+On the TV, **TV focus** hides host controls while the phone captain operates the game. Select **Exit TV focus** to bring them back. The shared screen shows the question on its own for five seconds, then the answers with the countdown in the corner, then who has answered. The full leaderboard comes at the score breaks and at the end; with more than twelve players, **Full standings** lists everybody.
 
 ## Party lobby and phone display
 
@@ -149,7 +149,7 @@ The host and captain can reorder or skip upcoming games. **Pace for queued games
 
 **View recap** shows everyone in the room, accumulated stars and the latest 24 completed games. Ordinary phones can open it after the final game, even with an empty playlist. Equal stars and wins share an overall place. Team victories, individual ties, cooperative games and untimed practice are labeled according to their recorded outcomes. Older rooms keep their available results without fabricated details. This recap belongs to the current room and requires no account. See [Game Night settings and recap](docs/GAME_NIGHT_SETTINGS_AND_RECAP_2026-11-30.md) for the full behavior and verification scope.
 
-The captain or host chooses **Phone display** in game setup. **Show question and answers** puts the question and controls on each phone. **Answer controls only** keeps the question prompt on the TV and sends the buttons, number scroller, or ordering list to the phones.
+Phones show the question and the answers by default. The captain or host can change **Phone display** on the settings page. **Show question and answers** puts the question and controls on each phone. **Answer controls only** keeps the question prompt on the TV and sends the buttons, number scroller, or ordering list to the phones.
 
 ## Private questions and party games
 
@@ -259,7 +259,7 @@ For quiz modes, the TV counts up from last place to first. Larger rooms see seve
 
 After a quiz game, **Review questions** shows the answers and each player’s results. Phones get a personal scorecard with rounds won, best streak, and final rank. With **Answer controls only**, the TV retains the full prompts in the review.
 
-After the final leaderboard, choose **Replay this game** to reopen the lobby with the same settings and players. Choose **Play again with this group** to open setup before the next game. Both options keep the room code. You can switch modes, categories, formats, and styles between games. Rematches use unseen questions whenever available. The host or captain can **Pause timer** in timed trivia or Hot Potato. The remaining time stays on screen, locked answers are kept, and speed bonuses use active play time. The host can switch sound cues on from the game screen. Turn on **Auto-reveal answers** during setup to reveal the answer once eligible players have submitted. The room gives temporarily disconnected phones a short grace period before advancing without them. The host can still reveal manually. The TV shows live submission progress and a vote breakdown after each reveal.
+After the final leaderboard, choose **Play again, same settings**, **New settings** or **Back to lobby**. All three keep the room code and everybody in it. You can switch modes, categories, formats, and styles between games. Rematches use unseen questions whenever available. The host or captain can **Pause timer** in timed trivia or Hot Potato. The remaining time stays on screen, locked answers are kept, and speed bonuses use active play time. The host can switch sound cues on from the game screen. Turn on **Auto-reveal answers** during setup to reveal the answer once eligible players have submitted. The room gives temporarily disconnected phones a short grace period before advancing without them. The host can still reveal manually. The TV shows live submission progress and a vote breakdown after each reveal.
 
 Keep the server running for the whole game. Rooms are stored in memory. If the join QR uses the wrong network address, set `PUBLIC_URL` to one all devices can reach. For example, `PUBLIC_URL=http://192.168.1.20:3000 npm start` on macOS or Linux.
 

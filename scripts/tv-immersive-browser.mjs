@@ -23,7 +23,7 @@ async function room(browser,mode,size,extra={}){
   const tv=await context.newPage();
   tv.on('pageerror',error=>errors.push(mode+': '+error.message));
   await tv.goto(site,{waitUntil:'domcontentloaded',timeout:30000});
-  await tv.locator('.roster-panel').waitFor({timeout:15000});
+  await tv.locator('.ready-tv').waitFor({timeout:15000});
   const advance=async()=>{const s=await snap(host);const r=await api.request.post(site+'/api/rooms/'+code+'/advance',{headers:{'x-game-key':host},data:{phase:s.phase,index:s.index,game:s.game}});assert.equal(r.status(),204);};
   return {tv,advance,snap,host,keys,api,code};
 }

@@ -133,7 +133,7 @@ async function expandedNightChecks(errors){
     await keepTestSeatsOnline(site,room.code,seats.filter((_,index)=>index!==1),streams.signal);
     const tv=await memberPage(tvContext,{code:room.code,key:room.host,host:true},errors);
     const phone=await memberPage(phoneContext,{code:room.code,key:seats[1].key,host:false},errors);
-    await tv.locator('.roster-panel').waitFor();
+    await tv.locator('.ready-tv').waitFor();
     const state=key=>request(tvContext,'/'+room.code,key??room.host);
     let snapshot=await state();
     assert.equal((await state(seats[1].key)).isCaptain,false,'the recap phone is not a captain');
@@ -336,7 +336,7 @@ try{
   const tv=await context.newPage();
   tv.on('pageerror',error=>errors.push(error.message));
   await tv.goto(site,{waitUntil:'domcontentloaded',timeout:30000});
-  await tv.locator('.roster-panel').waitFor({timeout:15000});
+  await tv.locator('.ready-tv').waitFor({timeout:15000});
   const lobbyPhoto=tv.locator('img.player-avatar').first();
   await lobbyPhoto.waitFor({timeout:10000});
   assert.ok(await lobbyPhoto.evaluate(node=>node.src.startsWith('blob:')&&node.complete&&node.naturalWidth>0));

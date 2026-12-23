@@ -84,7 +84,7 @@ try {
       await page.goto(site,{waitUntil:'domcontentloaded',timeout:30000});
       return {context:c,page};
     };
-    await host.locator('.roster-panel [data-action="advance"]').click();
+    await host.locator('.ready-tv [data-action="advance"]').click();
     await host.locator('.fork-game[data-fork-phase="party-teams"]').waitFor({timeout:15000});
     const states=await Promise.all(players.map(snap));
     assert.equal(states[0].total,4);

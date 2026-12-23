@@ -68,6 +68,7 @@ function gameTargets(root, state, {host = false} = {}) {
 
   // A game panel is a content surface, not the page/chrome. Pick the first
   // visible main panel; never animate the Game Night footer or a power tray.
+  if (state.phase === 'lobby' && game.classList.contains('is-ready-tv')) return find('.ready-tv > header');
   const panels = find('.game-panel:not(.power-bar):not(.round-leaders):not(.lobby-guide)');
   const main = panels.find(panel => panel.getClientRects().length && !panel.closest('[hidden]'));
   if (!main) return find('.game > h1');

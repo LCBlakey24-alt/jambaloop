@@ -89,7 +89,7 @@ try{
     await open(players[1].key,false,{viewport:{width:320,height:640},isMobile:true,hasTouch:true}),
     await open(players[2].key,false,{viewport:{width:844,height:390},isMobile:true,hasTouch:true}),
   ];
-  await tv.page.locator('.roster-panel').waitFor({timeout:15000});
+  await tv.page.locator('.ready-tv').waitFor({timeout:15000});
   const start=await api.request.post(site+'/api/rooms/'+code+'/advance',{headers:{'x-game-key':hostKey},data:{phase:'lobby',game:1,index:0}});
   assert.equal(start.status(),204);
 

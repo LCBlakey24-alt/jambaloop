@@ -73,7 +73,7 @@ const lobbySummary = state => visibleText(lobbyView({
   code: '123456', game: 1, total: 1, seconds: 0, connected: 4, playerCount: 4, readyCount: 0, isCaptain: true,
   playStyle: 'individual', teamCount: 2, players: [], teamPreview: [], player: { name: 'Ada', ready: false },
   captainName: 'Ada', joinUrl: 'https://example.test/?join=123456', qr: '', ...state,
-}, { host: true, escape, icons: () => '', modeName: id => modes.find(([key]) => key === id)[1] })
+}, { host: true, page: 'more', escape, icons: () => '', modeName: id => modes.find(([key]) => key === id)[1] })
   .match(/<div class="lobby-game-copy">([\s\S]*?)<\/div><\/div>/)[1]);
 
 test('the card tables\' lobby says what the table is, not "1 round"', () => {

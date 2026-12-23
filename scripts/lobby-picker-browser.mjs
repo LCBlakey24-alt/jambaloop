@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {modeStyle} from '../public/mode-style.js';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
-import {chooseGame} from './settings-helpers.mjs';
+import { chooseGame, openMore, closeMore } from './settings-helpers.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -113,7 +113,7 @@ try{
 
   // 3. Play chooses the game and closes the carousel; it can be reopened.
   await chooseGame(captain);
-  await tv.locator('.lobby-game').waitFor({timeout:5000});
+  await tv.locator('.ready-tv').waitFor({timeout:5000});
   const chosen=await snap(host);
   assert.equal(chosen.mode,'dice'); assert.equal(chosen.picker,undefined);
   await captain.locator('[data-action="picker-open"]').click();
@@ -143,11 +143,12 @@ try{
   await chooseGame(captain);
   const response = await configured;
   assert.equal(response.status(), 204, 'captain configures Don’t Look!');
-  await tv.locator('.host-screen[data-mode="dontlook"][data-phase="lobby"] .lobby-game').waitFor();
-  await guest.locator('.player-only[data-mode="dontlook"] .phone-lobby').waitFor();
+  await tv.locator('.host-screen[data-mode="dontlook"][data-phase="lobby"] .ready-tv').waitFor();
+  await guest.locator('.player-only[data-mode="dontlook"] .hand-lobby').waitFor();
   assert.equal((await snap(host)).playerCount, 2);
 
   // A short preset must offer a whole playable lineup for these two people.
+  await openMore(tv);
   await tv.locator('.night-panel [data-action="night"]').click();
   await tv.locator('[data-night-edit="preset"][data-minutes="15"]').click();
   const editor = tv.locator('.playlist-editor li > strong');
@@ -162,6 +163,7 @@ try{
   assert.equal(savedResponse.status(), 204, 'two-player preset saves');
   assert.deepEqual((await snap(host)).night.queue, ['potato', 'soclose', 'moreless']);
   await tv.locator('.night-panel h2').filter({hasText:'Hot Potato'}).waitFor();
+  await closeMore(tv);
   await captain.locator('.game[data-mode="dontlook"]').waitFor();
   assert.equal((await snap(bo.key)).player.name, 'Bo', 'the guest remains in the same room');
   await tv.locator('.host-screen button[data-action="advance"]:visible').first().click();

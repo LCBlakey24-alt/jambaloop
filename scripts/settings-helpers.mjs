@@ -27,3 +27,14 @@ export async function showMoreOptions(page) {
   const more = page.locator('.settings-page [data-more-settings]');
   if (await more.getAttribute('aria-expanded') !== 'true') await more.click();
 }
+
+// The TV's ready screen has two pages: the game itself, and More (practice, captain, computer players, the join link
+// and Game Night). "Back" on More returns to the ready screen.
+export async function openMore(tv) {
+  await tv.locator('.ready-tv [data-action="lobby-page"][data-page="more"]').click();
+  await tv.locator('.more-tv').waitFor({ timeout: 5000 });
+}
+export async function closeMore(tv) {
+  await tv.locator('.more-tv > header [data-action="lobby-page"]').click();
+  await tv.locator('.ready-tv').waitFor({ timeout: 5000 });
+}

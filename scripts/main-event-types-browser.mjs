@@ -440,7 +440,7 @@ try {
     const phones = [await screen({phone:true}), await screen({landscape:true}), await screen({reduced:true})];
     await mount(tv, royal);
     for (const [index, page] of phones.entries()) await mount(page, royal, royal.seats[index]);
-    await tv.waitForSelector('.lobby-tile, .lobby', {timeout:15000});
+    await tv.waitForSelector('.ready-tv, .hand-lobby', {timeout:15000});
     const lobbyText = await tv.evaluate(() => document.body.innerText);
     assert.match(lobbyText, /Battle Royal/, 'the TV lobby names the match type');
     await checkMatchSettings(tv);
@@ -517,7 +517,7 @@ try {
     const phones = [await screen({phone:true}), await screen({landscape:true})];
     await mount(tv, gauntlet);
     for (const [index, page] of phones.entries()) await mount(page, gauntlet, gauntlet.seats[index]);
-    await tv.waitForSelector('.lobby-tile, .lobby', {timeout:15000});
+    await tv.waitForSelector('.ready-tv, .hand-lobby', {timeout:15000});
     await startMatch(gauntlet);
     let stripShot = false, waitShot = false, entranceSeen = false;
     const taps = await playOut(gauntlet, [...phones, null, null], {onPass:async tv1 => {
@@ -572,7 +572,7 @@ try {
     const phones = [await screen({phone:true}), await screen({landscape:true})];
     await mount(tv, cup);
     for (const [index, page] of phones.entries()) await mount(page, cup, cup.seats[index]);
-    await tv.waitForSelector('.lobby-tile, .lobby', {timeout:15000});
+    await tv.waitForSelector('.ready-tv, .hand-lobby', {timeout:15000});
     await startMatch(cup);
     let bracketShot = false;
     const taps = await playOut(cup, [...phones, null, null, null], {onPass:async tv1 => {
@@ -610,7 +610,7 @@ try {
     const phones = [await screen({phone:true}), await screen({landscape:true}), await screen({reduced:true})];
     await mount(tv, big);
     for (const [index, page] of phones.entries()) await mount(page, big, big.seats[index]);
-    await tv.waitForSelector('.lobby-tile, .lobby', {timeout:15000});
+    await tv.waitForSelector('.ready-tv, .hand-lobby', {timeout:15000});
     await startMatch(big);
     await tv.waitForSelector('.me-pick-screen .me-stables', {timeout:15000});
     await tv.waitForFunction(() => !document.querySelector('.show-sting'), null, {timeout:15000});

@@ -74,11 +74,13 @@ try{
   await chooseGame(tv);
   await tv.locator('.host-screen[data-mode="soclose"][data-phase="lobby"]').waitFor({timeout:5000});
   await tv.locator('.duo-caption').waitFor({timeout:10000});
-  // The lobby's quick switch, as the TV host taps it.
-  const quick=tv.locator('.lobby-switcher button[data-mode]:not([data-mode="soclose"])').first();
-  const other=await quick.getAttribute('data-mode');
-  await quick.click();
-  await playWithSettings(tv);
+  // Change game on the ready screen, as the TV host presses it, then the next game on the shelf.
+  await tv.locator('.ready-tv [data-action="picker-open"]').click();
+  await tv.locator('[data-picker-tv]').waitFor({timeout:5000});
+  const other='wheel';
+  await post('/browse',{mode:other,game:(await snap()).game});
+  await tv.waitForFunction(mode=>document.querySelector('.game')?.dataset.mode===mode,other,{timeout:5000});
+  await chooseGame(tv);
   await tv.locator(`.host-screen[data-mode="${other}"][data-phase="lobby"]`).waitFor({timeout:5000});
   await tv.locator('.duo-caption').waitFor({state:'detached',timeout:1500});
   await staysClear(tv,/./,3000,'So Close\'s introduction does not run on over the next game');

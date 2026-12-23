@@ -180,7 +180,7 @@ try {
     const host=await ctx.newPage();
     host.on('pageerror',error=>errors.push(error.message));
     await host.goto(site,{waitUntil:'domcontentloaded',timeout:30000});
-    await host.locator('.roster-panel').waitFor({timeout:15000});
+    await host.locator('.ready-tv').waitFor({timeout:15000});
 
     const phoneCtx=await browser.newContext({viewport:width===1280?{width:320,height:568}:{width:390,height:844},isMobile:true,hasTouch:true});
     await phoneCtx.addInitScript(({code,key})=>{

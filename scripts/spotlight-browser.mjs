@@ -92,7 +92,7 @@ try{
     const host=await ctx.newPage();
     host.on('pageerror',error=>errors.push(error.message));
     await host.goto(site,{waitUntil:'domcontentloaded',timeout:30000});
-    await host.locator('.roster-panel').waitFor({timeout:15000});
+    await host.locator('.ready-tv').waitFor({timeout:15000});
     assert.match(await host.locator('.studio-publisher').textContent(),/ROOKIE QUEST GAMES/,'TV lobby credits the publishing label');
     // API-joined phones have no live stream until their browser opens below. Refresh their
     // presence after loading the TV, as a real connected phone does during the lobby.

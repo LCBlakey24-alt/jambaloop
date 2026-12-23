@@ -37,7 +37,7 @@ try{
     const phone=await phoneContext.newPage();
     phone.on('pageerror',e=>pageErrors.push(e.message));
     await phone.goto(site,{waitUntil:'domcontentloaded',timeout:30000});
-    await host.locator('.roster-panel').waitFor({timeout:15000});
+    await host.locator('.ready-tv').waitFor({timeout:15000});
     const started=await context.request.post(site+'/api/rooms/'+code+'/advance',{
       headers:{'x-game-key':hostKey},data:{game:1,index:0,phase:'lobby'},
     });

@@ -69,8 +69,12 @@ export function captainCovers(room, key, now = Date.now()) {
   return key !== undefined && key === room.captain && room.players.has(key) && tvGone(room, now);
 }
 
-// "Away for a while": a phone that has been disconnected this long loses the captain's role to the phone that
-// has been connected longest, and its seat can be removed in the lobby. LONG_AWAY_MS is for tests only.
+// How long the captain's phone must have been gone before somebody else is made captain (owner, 23 December 2026).
+// With presence checked every 3 seconds, that is 10 to 15 seconds. CAPTAIN_AWAY_MS is for tests only.
+export const captainAwayMs = /^\d+$/.test(process.env.CAPTAIN_AWAY_MS ?? '') ? Number(process.env.CAPTAIN_AWAY_MS) : 10_000;
+
+// "Away for a while": a phone that has been disconnected this long can have its seat removed in the lobby.
+// LONG_AWAY_MS is for tests only.
 export const longAwayMs = /^\d+$/.test(process.env.LONG_AWAY_MS ?? '') ? Number(process.env.LONG_AWAY_MS) : 120_000;
 export function longAway(room, key, now = Date.now()) {
   return !isConnected(room, key, now) && now - (room.lastSeen.get(key) ?? 0) >= longAwayMs;

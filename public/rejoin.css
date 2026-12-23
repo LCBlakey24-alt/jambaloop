@@ -1,0 +1,34 @@
+/* Carrying on after dropping out (owner, 23 December 2026): the room code that is always on the TV, the TV's line
+   about a new captain, and the phone's "Were you already playing?" choice. */
+
+/* The TV. Both sit outside #app, so drawing a new scene never flashes them. app.js finds the code a clear place on
+   the stage floor (its bottom 7.4%), in the middle unless buttons are there. --sign-trim is the game's own colour. */
+.room-sign,.captain-news{position:fixed;z-index:58;left:50%;margin:0;transform:translateX(-50%);pointer-events:none;white-space:nowrap;
+  font-family:"House Sans",system-ui,sans-serif;font-size:calc(1.5*min(1vw,1.7778vh));line-height:1;color:#fff}
+.room-sign{bottom:0;height:7.4%;display:flex;align-items:center;gap:.5em;font-weight:600}
+.room-sign b{font-size:1.28em;font-weight:800;letter-spacing:.06em;font-variant-numeric:tabular-nums;color:var(--sign-trim,#ffcf4a)}
+.room-sign-short,.room-sign[data-short] .room-sign-long{display:none}
+.room-sign[data-short] .room-sign-short{display:inline}
+/* Buttons right across the floor: the curtain at the top is always clear. */
+.room-sign[data-place="top"]{bottom:auto;top:0;height:5%}
+.captain-news{top:1.2vh;z-index:61;padding:.6em 1.1em;border-radius:99px;font-size:calc(1.7*min(1vw,1.7778vh));font-weight:700;
+  background:#101426;border:2px solid var(--sign-trim,#ffcf4a);max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.captain-news[data-lobby]{top:auto;bottom:1.2vh}
+.room-sign[hidden],.captain-news[hidden]{display:none}
+@media (max-width:760px){.room-sign{display:none}.captain-news{font-size:15px}}
+
+/* The phone's choice: big buttons, a face and a name. Fits a 320 by 568 screen with six names. */
+.rejoin{display:flex;flex-direction:column;min-width:0}
+.rejoin h2{padding-inline-end:36px;overflow-wrap:anywhere}
+.rejoin h2:focus{outline:none}
+.rejoin-seats{display:grid;gap:10px;margin:12px 0 0}
+#dialog-content .rejoin-seat{display:flex;align-items:center;justify-content:flex-start;gap:14px;width:100%;min-width:0;min-height:72px;padding:8px 14px;text-align:left}
+.rejoin-seat img{flex:none;width:52px;height:52px;border-radius:12px;background:#fff}
+.rejoin-seat strong{min-width:0;font-size:1.25rem;line-height:1.15;overflow-wrap:anywhere}
+.rejoin-seats.is-many{grid-template-columns:1fr 1fr;gap:8px}
+#dialog-content .is-many .rejoin-seat{gap:8px;padding:6px 8px;min-height:64px}
+.is-many .rejoin-seat img{width:40px;height:40px}
+.is-many .rejoin-seat strong{font-size:1rem;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.rejoin .error:empty{display:none}
+.rejoin-other{display:flex;gap:8px;margin-top:12px}
+#dialog-content .rejoin-other .button{flex:1;min-height:48px}

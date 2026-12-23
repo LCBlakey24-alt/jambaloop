@@ -20,7 +20,7 @@ export function scoreReveal(phase, room) {
   if (!room.ceremony) return '';
   const finale = showIdentity(room.mode)?.finale ?? modes.find(([id]) => id === room.mode)?.[1];
   return `<section class="game-panel score-ceremony" id="score-ceremony" ${phase ? '' : 'hidden'}>
-    <div class="eyebrow">FINAL SCORE REVEAL</div>
+    <div class="eyebrow">${room.mode === 'knockout' ? 'FINAL STANDINGS' : 'FINAL SCORE REVEAL'}</div>
     ${finale ? `<div class="show-finale-identity">${showMark(room.mode)}<span>${finale}</span></div>` : ''}
     <div id="ceremony-frame"></div>
     <div class="ceremony-actions"><button class="button primary small" data-action="ceremony-next">Next</button>
@@ -38,7 +38,7 @@ export function revealFrames(players, awards = []) {
   }).reverse();
   const leading = ascending.slice(-3);
   const remaining = ascending.slice(0, -3);
-  const frames = [{ label: 'The scores are in', rows: [], milliseconds: introTime, sound: 'intro' }];
+  const frames = [{ label: players[0]?.finish ? 'The dust has settled' : 'The scores are in', rows: [], milliseconds: introTime, sound: 'intro' }];
   for (let index = 0; index < remaining.length; index += 12) {
     const rows = remaining.slice(index, index + 12);
     frames.push({ label: 'The countdown begins', rows, milliseconds: listTime(rows.length), sound: 'list' });
@@ -83,7 +83,7 @@ export function frameView(frame, escape, icons) {
     <span class="ceremony-rank">#${rank}</span><strong>Team ${escape(team.name)}</strong>
     <span>Captain ${escape(team.captain)}</span><span>${team.score} round ${team.score === 1 ? 'win' : 'wins'}</span></li>` : `<li style="--appear:${Math.min(index, 9)}">
     <span class="ceremony-rank">#${rank}</span>${avatarView(player, escape)}<strong>${escape(player.name)}</strong>
-    <span>${player.score.toLocaleString()} pts</span></li>`).join('');
+    <span>${player.finish ?? player.score.toLocaleString() + ' pts'}</span></li>`).join('');
   return `<div class="ceremony-slide ${frame.rows.length === 1 ? 'ceremony-spotlight' : ''} ${frame.rows[0].rank === 1 ? 'ceremony-winner' : ''}">
     <h2>${frame.label}</h2><ol class="ceremony-ranks">${rows}</ol></div>`;
 }
@@ -98,7 +98,7 @@ function standView(frame, escape) {
     <h2>${frame.label}</h2><ol class="ceremony-stand" data-places="${frame.places}">${spots.map((spot, index) => {
       const row = frame.stand[index], fresh = index === frame.stand.length - 1;
       return `<li data-spot="${spot}"${row ? fresh ? ' data-fresh' : ' data-named' : ' data-empty'}>${row ? `<span class="stand-player">${avatarView(row.player, escape)}
-        <strong>${escape(row.player.name)}</strong><span class="stand-score">${row.player.score.toLocaleString('en-GB')} pts</span></span><b class="stand-rank">${place(row.rank)}</b>` : '<b class="stand-rank" aria-hidden="true">?</b>'}</li>`;
+        <strong>${escape(row.player.name)}</strong><span class="stand-score">${row.player.finish ?? row.player.score.toLocaleString('en-GB') + ' pts'}</span></span><b class="stand-rank">${place(row.rank)}</b>` : '<b class="stand-rank" aria-hidden="true">?</b>'}</li>`;
     }).join('')}</ol></div>`;
 }
 

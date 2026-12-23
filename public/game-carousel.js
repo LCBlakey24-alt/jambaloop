@@ -62,7 +62,7 @@ export const shelfSteps = {
   board: ['Choose individual pieces or teams.', 'Roll, then answer the square you land on.', 'The furthest piece wins. Points break ties.'],
   marble: ['Pick your marble.', 'Then watch gravity do the rest: no buttons.', 'First across the line wins.'],
   dice: ['Bank ×1 or ride the dice.', 'Riders: 7+ doubles, 11+ trebles, 6 or under busts.', 'Answer on your phone.'],
-  knockout: ['Everyone starts with three lives.', 'A wrong answer costs a life.', 'Last one standing wins.'],
+  knockout: ['Everyone starts with three hearts.', 'A wrong answer breaks one.', 'Last one standing wins.'],
   moreless: ['Read the comparison.', 'Choose your answer on your phone.', 'Play for points, or one miss and you are out.'],
   soclose: ['Read the question and its unit.', 'Scroll to your best guess.', 'The four closest score. Spot on earns 200.'],
   wayoff: ['Everyone guesses the same number.', 'The furthest guess is out.', 'Last one left wins.'],

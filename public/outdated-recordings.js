@@ -48,13 +48,16 @@ import { duoRecordings } from './duo-recordings.js';
 // talk about right answers, so neither plays and the device voice reads the current script.
 // So Close (22 December 2026) now scores the four closest places. Its guide and film mention only 100 for the closest
 // and 200 for an exact guess, so they are withdrawn; its short introduction ("Closest wins") is still true and plays.
+// Knockout (23 December 2026) is six rounds of five questions. Its guide and film say ten in each, so they are withdrawn;
+// its short introduction (three lives, last one standing) is still true and plays.
 export const outdatedTakes = Object.freeze(new Set([
   'guide-wheel', 'guide-dice', 'dice', 'guide-marble', 'slamdeck', 'guide-slamdeck',
   'quizrace', 'guide-quizrace', 'guide-gridgambit', 'guide-bluff', 'guide-shade', 'guide-potato', 'guide-debate', 'guide-soclose',
+  'guide-knockout',
 ]));
 export const outdatedFilms = Object.freeze(new Set([
   'relicriot', 'wheel', 'dice', 'marble', 'slamdeck',
-  'quizrace', 'gridgambit', 'bluff', 'shade', 'potato', 'debate', 'soclose',
+  'quizrace', 'gridgambit', 'bluff', 'shade', 'potato', 'debate', 'soclose', 'knockout',
 ]));
 
 /**

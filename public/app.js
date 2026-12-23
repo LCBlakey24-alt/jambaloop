@@ -28,7 +28,7 @@ import { chosenMascot, markTakenMascots, mascotName, mascotPicker, mascotUrl, re
 // A redeploy restarts the server with new game files: reload once to fetch them (see app-build.js).
 const watchBuild = buildWatcher();
 import { awardMoment, awardView, currentFrame, finalePhone, finaleStage, frameView, ownAwardShelf, revealFrames, showdownFrames, scoreReveal } from './ceremony.js';
-import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues } from './scoring.js';
+import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, heartsOnly, pointValues } from './scoring.js';
 import { cupSetup, cupView, cupMaxGames, gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, surpriseLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
 import { cloneNightEntries, settingsForNightEntry, currentNightEntry, nightEntryMode } from './night-settings.js';
 import { bindNightPoster, gameNightRecapView } from './game-night-recap.js';
@@ -1212,7 +1212,7 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
         ? 'Choose Power Lane for double points on its special tiles, or Question Trail for four extra question spaces. The die sets movement and question level.'
         : game === 'wheel' ? 'The wheel picks a different category until it has used them all' + (form.elements.classicRules.value === 'classic' ? '. ' : ', and a twist for each question. ') + scoringNote
         : game === 'dice' ? (form.elements.classicRules.value === 'classic' ? 'Two dice set the points multiplier for each question. ' : 'Each player banks ×1 or rides the dice before every roll. ') + scoringNote
-        : game === 'knockout' ? 'Wrong or missed answers cost a life. Six levels of ten questions that get harder; it runs until one player is left, with a closest-number decider after question 60.'
+        : game === 'knockout' ? 'Wrong or missed answers cost a life. Six rounds of five questions that get harder; it runs until one player is left, with a closest-number decider after question 30.'
         : game === 'showdown' && style === 'teams' ? 'Highest average per player wins one round point. A tie earns none.' : scoringNote;
       updateSupply();
     };
@@ -1717,7 +1717,7 @@ const teamTag = player => {
 };
 // In the crowded full list a long name is cut short, so the team's mark goes in front of it.
 const leaderboard = (players, {markFirst = false} = {}) => `<ol class="ranking">${players.map(player => `<li><span>${avatarView(player, escape)}${rankOf(players, player)}. ${markFirst ? teamTag(player) : ''}${escape(player.name)}${computerTag(player)}${markFirst ? '' : teamTag(player)}</span>
-  <strong>${player.lives === undefined ? '' : lifeLabel(player.lives) + ' · '}${player.score.toLocaleString()} pts</strong></li>`).join('')}</ol>`;
+  <strong>${player.finish ?? `${player.lives === undefined ? '' : lifeLabel(player.lives) + ' · '}${player.score.toLocaleString()} pts`}</strong></li>`).join('')}</ol>`;
 
 function fullLeaderboard(players, title) {
   if (players.length <= 12) return leaderboard(players);
@@ -1728,7 +1728,7 @@ function standings(players) {
   return players.slice(0, 3).map(player => {
     const rank = rankOf(players, player);
     return `<div class="podium-place place-${rank}"><span>${rank === 1 ? '★ #1' : '#' + rank}</span>
-      <strong>${escape(player.name)}</strong><small data-count-up>${player.score.toLocaleString()} pts</small></div>`;
+      <strong>${escape(player.name)}</strong>${player.finish ? `<small>${player.finish}</small>` : `<small data-count-up>${player.score.toLocaleString()} pts</small>`}</div>`;
   }).join('');
 }
 
@@ -1737,7 +1737,7 @@ function responseTarget(state) {
 }
 
 function showsScoresEachQuestion(s) {
-  return (s.scoreInterval ?? 1) === 1;
+  return !heartsOnly(s.mode) && (s.scoreInterval ?? 1) === 1;
 }
 
 function nextQuestionLabel(s) {
@@ -1919,7 +1919,7 @@ const onePageResults = s => onStage(s.mode) && s.mode !== 'catchup' && Number.is
 /** Everything the one-screen results leave out: this player's own figures, the whole table and the answers. */
 function allResultsView(s) {
   const own = s.player && s.phase === 'finished' ? `<dl class="personal-scorecard"><div><dt>Rounds won</dt><dd>${s.player.wins} / ${s.index + 1}</dd></div><div><dt>Best streak</dt><dd>${s.player.bestStreak}</dd></div><div><dt>${s.teams.length ? 'Your own rank' : 'Final rank'}</dt><dd>#${s.rank}</dd></div></dl>` : '';
-  return `<div class="eyebrow">FINAL RESULTS</div><h2>${s.playerCount > s.players.length ? 'Top 10' : 'Everyone’s scores'}</h2>${s.teams.length && s.mode !== 'board' ? teamScoreboard(s.teams, s.player?.team) : ''}
+  return `<div class="eyebrow">FINAL RESULTS</div><h2>${s.playerCount > s.players.length ? 'Top 10' : heartsOnly(s.mode) ? 'Everyone' : 'Everyone’s scores'}</h2>${s.teams.length && s.mode !== 'board' ? teamScoreboard(s.teams, s.player?.team) : ''}
     ${leaderboard(s.players)}${own}${s.review?.length ? reviewView(s.review, escape, formatNumber) : ''}${gameNightView(s, { canControl: s.isCaptain, escape, icons, host: false })}`;
 }
 
@@ -2086,7 +2086,7 @@ function render(s) {
       ${['knockout','wayoff'].includes(s.mode) ? '<p class="status">Places follow survival. Players out together share a place.</p>'
         : speedBrokeTie(s.players) && !(host && !s.teams.length && speedBrokeTie(s.players.slice(0, 2))) ? '<p class="status">Level on points? The faster average places higher.</p>' : ''}
       ${board ? teamList(s, ownTeam?.id, true) : s.teams.length ? teamScoreboard(s.teams, ownTeam?.id) : ''}
-      ${s.teams.length && (host || s.playerCount <= s.players.length) ? '<h2>Individual scores</h2>' : ''}
+      ${s.teams.length && (host || s.playerCount <= s.players.length) ? `<h2>${heartsOnly(s.mode) ? 'Every player' : 'Individual scores'}</h2>` : ''}
       ${host ? `<div class="podium">${standings(s.players)}</div>` : ''}
       ${host ? '' : ownAwardShelf(s.ownAwards, icons)}
       ${!host ? `<dl class="personal-scorecard"><div><dt>Rounds won</dt><dd>${s.player.wins} / ${s.index + 1}</dd></div><div><dt>Best streak</dt><dd>${s.player.bestStreak}</dd></div><div><dt>${ownTeam ? 'Your own rank' : 'Final rank'}</dt><dd>#${s.rank}</dd></div></dl>` : ''}
@@ -2161,7 +2161,7 @@ function render(s) {
         ${revealed && won && showLiveScores && s.earned ? `<b class="points-pop" aria-hidden="true">+${s.earned.toLocaleString()}</b>` : ''}
       </div>` : '';
     body = `${host ? '<div class="tv-round' + (showdown ? ' showdown-round' : '') + '">' : ''}<div class="game-panel question-panel ${revealed ? 'is-reveal' : ''}" data-question-version="${s.questionVersion ?? 0}">
-      <div class="eyebrow round-kicker"><span>${knockout && s.playerCount > 1 ? (s.decider ? 'THE DECIDER' : `LEVEL ${s.level} OF 6 · QUESTION ${s.index + 1}`) : `${board ? 'TURN' : 'QUESTION'} ${s.index + 1} OF ${s.total}`}</span>
+      <div class="eyebrow round-kicker"><span>${knockout && s.playerCount > 1 ? (s.decider ? 'THE DECIDER' : `ROUND ${s.level} OF 6 · QUESTION ${s.index + 1}`) : `${board ? 'TURN' : 'QUESTION'} ${s.index + 1} OF ${s.total}`}</span>
         <span>${escape(s.quizTitle || categoryName(question.category))}</span>${host ? '' : questionLevelBadge(question.difficulty)}</div>
       ${board || rally ? rollRecap(s) : ''}${board ? boardPrediction(s, host) : ''}${scoringLine}${twistQuestionBanner(s, { host })}${lifeInfo}
       ${ownTeam && s.playStyle === 'teams' ? `<p class="your-team" style="--team:${ownTeam.color}">Team ${escape(ownTeam.name)}${showdown ? ' · Captain ' + escape(ownTeam.captain) : ''}${showLiveScores ? ' · ' + ownTeam.score.toLocaleString() + (showdown ? (ownTeam.score === 1 ? ' round win' : ' round wins') : ' pts') : ''}</p>` : ''}
@@ -2281,9 +2281,9 @@ function render(s) {
   const result = !host && s.phase === 'reveal' && !isEstimateShow(s.mode) ? won ? 'win' : s.selection !== undefined ? 'miss' : 'skip'
     : !host && s.phase === 'question' && s.selection !== undefined ? 'locked' : '';
   const completed = ['reveal', 'score-break', 'party-reveal','sketch-reveal'].includes(s.phase) ? s.index + 1 : s.index;
-  // Knockout shows its six levels rather than sixty dots.
+  // Knockout shows its six rounds rather than thirty dots.
   const levels = s.mode === 'knockout' && s.level;
-  const track = showProgress ? levels ? `<div class="round-track" role="img" aria-label="Level ${s.level} of 6">
+  const track = showProgress ? levels ? `<div class="round-track" role="img" aria-label="Round ${s.level} of 6">
     ${Array.from({ length: 6 }, (_, index) => `<i class="${index < s.level - 1 ? 'done' : index === s.level - 1 ? 'current' : ''}"></i>`).join('')}</div>`
     : `<div class="round-track" role="img" aria-label="${completed} of ${s.total} rounds completed">
     ${Array.from({ length: s.total }, (_, index) => `<i class="${index < completed ? 'done' : index === s.index ? 'current' : ''}"></i>`).join('')}</div>` : '';

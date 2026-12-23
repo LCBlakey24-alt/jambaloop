@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {setTimeout as pause} from 'node:timers/promises';
 import {test} from 'node:test';
-import {armStrike, clearStrikeTimers, endStrikeReplay, publicStrike, startStrike, strikeAbsent, strikeRanks, strikeStartIssue,
+import {armStrike, clearStrikeTimers, endStrikeReplay, publicStrike, startStrike, strikeAbsent, strikeFinish, strikeRanks, strikeStartIssue,
   shiftStrikeClocks, submitStrike} from '../strike-room.js';
 import {simulate} from '../public/strike-sim.js';
 import {launchFor, zoneFor} from '../public/strike-meters.js';
@@ -318,6 +318,12 @@ test('Final Pin: six or more players play heats of three or four, and the heat w
   const other = state.finalists.find(id => id !== state.champion);
   assert.equal(ranks.get(other), 2);
   for (const id of state.order.filter(id => !state.finalists.includes(id))) assert.equal(ranks.get(id), 3);
+  // In words, whatever number of racks this room had asked for.
+  assert.equal(strikeFinish(room, state.champion), 'Champion');
+  assert.equal(strikeFinish(room, other), 'Finalist');
+  for (const id of state.order.filter(id => !state.finalists.includes(id))) assert.equal(strikeFinish(room, id), 'Out in the heats');
+  assert.equal(strikeFinish(room, 'p99'), 'Watching');
+  assert.deepEqual(publicStrike(room, room.host).results.map(row => row.finish), ['Champion', 'Finalist', ...Array(5).fill('Out in the heats')]);
 });
 
 test('Final Pin: Bowl later skips a turn without a mark; Finish without them puts a bowler out of this rack only', t => {

@@ -262,6 +262,16 @@ Marble Race coverage and replay, followed by Brain Ladder private practice, rema
 
 **Reuse:** the Stop button, the server-run throw and the "watch the TV, it is already decided" replay all exist in Pinfall Party, and the rocks are the equal-sized pucks of Edge Slide above. Build one of the two first and share its collisions. Nothing about aiming may depend on the phone's speed: the phone sends the two stopped values, the server slides the rock.
 
+### Crazy golf — no name yet (creator's idea, 23 December 2026; "at some point")
+
+**Status: idea recorded, not approved for building.** The creator asked only for "a crazy golf game at some point"; everything below is a suggestion to agree first.
+
+**Suggested shape:** short, silly holes seen from above or behind the ball on the TV, each with one joke obstacle that moves on a timer everyone can see (a windmill, a drawbridge, a loop, a see-saw). On the phone, the two stops players already know: stop the line for the direction, then stop the bar for the power. Everybody plays the same hole, fewest shots wins it, with a limit of about six shots so nobody is stuck. Three, six or nine holes. No question bank.
+
+**Large groups:** one ball at a time is too slow for a big room. Everybody aims in the same few seconds and all the balls roll together, as in Pin Storm, passing through each other so that nobody's shot is spoiled.
+
+**Reuse:** Pinfall Party's Stop button, start-spot and power rules, server-run throw, shared volley and replay, and its rolling, wall and knock recordings. New work: walls at any angle, slopes, moving obstacles, a hole that catches a slow ball and lets a fast one skip over, and the holes themselves. Obstacles must move by the server's clock and ticks, so that every screen shows the shot the server decided.
+
 ### Shared implementation and queue
 
 After the existing game-finishing and content work, prototype **Edge Slide first**, then Bowling. This is an engineering recommendation: a track with equal-sized pucks offers a smaller first physics experiment than a bowling pin system. Both add a skill-based experience without needing a question bank.

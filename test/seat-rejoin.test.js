@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { setTimeout as pause } from 'node:timers/promises';
 import { test } from 'node:test';
 import { decodeRoom, encodeRoom } from '../room-handover.js';
+import { noteHere, phoneGone, quietPhoneMs } from '../room-presence.js';
 import { awayPeople, awaySeatNamed, carryOn, forgetSeat, openSeat, seatAwayMs } from '../seat-rejoin.js';
 import { rejoinView, seatsPerPage } from '../public/rejoin.js';
 import { lobby, openLive, start, startServer, until } from './stuck-rooms-helpers.js';
@@ -51,6 +52,25 @@ test('a pass opens the same seat, and only the newest one does', () => {
   assert.deepEqual(openSeat(room, 'a'), { key: undefined, moved: true });
   forgetSeat(room, 'a');
   assert.equal(room.seatPasses.size, 0);
+});
+
+test('a phone that goes silent has gone, even if its stream still looks open; one that never spoke is judged by its stream', () => {
+  const now = 1_000_000;
+  const room = { host: 'tv', players: new Map([['a', { id: '1', name: 'Alex' }], ['b', { id: '2', name: 'Sam' }]]), waiting: new Map(),
+    lastSeen: new Map([['a', now], ['b', now]]), liveConnections: new Map([['a', {}], ['b', {}]]) };
+  noteHere(room, 'a', now + 3000);
+  noteHere(room, 'tv', now);
+  noteHere(room, 'stranger', now);
+  assert.deepEqual([...room.heard.keys()], ['a'], 'players only');
+  assert.equal(phoneGone(room, 'a', 0, now + 3000 + quietPhoneMs - 1), false, 'one late word is allowed for');
+  assert.equal(phoneGone(room, 'a', 0, now + 3000 + quietPhoneMs), true);
+  assert.equal(phoneGone(room, 'a', 10_000, now + 3000 + quietPhoneMs), false);
+  assert.equal(phoneGone(room, 'b', 0, now + 600_000), false);
+  assert.deepEqual(awayPeople(room, now + 3000 + quietPhoneMs).map(seat => seat.name), ['Alex']);
+  // A new stream starts afresh, and anything else the phone asks for counts as well.
+  room.lastSeen.set('a', now + 12_000);
+  assert.equal(phoneGone(room, 'a', 0, now + 13_000), false);
+  assert.equal(decodeRoom(JSON.parse(JSON.stringify(encodeRoom(room).data))).heard, undefined, 'a new server listens for itself');
 });
 
 test('mid-question: the seat comes back with its score, answer, captaincy and place; the old phone is told', options, async t => {
@@ -234,10 +254,11 @@ test('claims and the list are limited like joins', options, async t => {
 
 test('the choice is plain, escaped, and a page of names at a time', () => {
   const escape = value => String(value).replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
-  const seats = Array.from({ length: 8 }, (_, i) => ({ id: 'id' + i, name: i ? 'Player ' + i : '<b>Zed</b>', mascot: i === 1 ? '../secret' : 'fox' }));
+  const seats = Array.from({ length: seatsPerPage + 2 }, (_, i) => ({ id: 'id' + i, name: i ? 'Player ' + i : '<b>Zed</b>', mascot: i === 1 ? '../secret' : 'fox' }));
   const first = rejoinView({ seats }, { escape });
   assert.match(first, /Were you already playing\?/);
   assert.match(first, /I’m new/);
+  assert.equal(seatsPerPage, 8);
   assert.equal(first.match(/data-action="rejoin-pick"/g).length, seatsPerPage);
   assert.doesNotMatch(first, /<b>Zed|secret/);
   assert.match(first, /More names/);

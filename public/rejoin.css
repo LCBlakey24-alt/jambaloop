@@ -15,20 +15,84 @@
   background:#101426;border:2px solid var(--sign-trim,#ffcf4a);max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 .captain-news[data-lobby]{top:auto;bottom:1.2vh}
 .room-sign[hidden],.captain-news[hidden]{display:none}
-@media (max-width:760px){.room-sign{display:none}.captain-news{font-size:15px}}
+@media (max-width:760px){.room-sign{display:none}}
+/* The other phones: over the game's name in the bar at the top, so nothing moves under a thumb and the bar's buttons
+   stay clear. */
+html.mobile-deck .captain-news:not([hidden]){top:calc(var(--phone-top,0px) + max(8px,env(safe-area-inset-top)));bottom:auto;left:max(10px,env(safe-area-inset-left));transform:none;
+  display:flex;align-items:center;min-height:46px;max-width:calc(100vw - 124px);padding:4px 14px;border-radius:12px;font-size:14px;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+/* The new captain's own notice takes one short row, so the page it is on still fits. */
+html.mobile-deck #app > .one-screen > .captain-notice{display:flex;align-items:center;gap:10px;margin:6px 0 0;padding:7px 10px}
+html.mobile-deck #app > .one-screen > .captain-notice p{flex:1;min-width:0;margin:0;font-size:13.5px;line-height:1.3}
 
-/* The phone's choice: big buttons, a face and a name. Fits a 320 by 568 screen with six names. */
+/* The phone's choice: big buttons, a face and a name. Eight names fit every phone (320 by 480, 667 by 331). */
 .rejoin{display:flex;flex-direction:column;min-width:0}
 .rejoin h2{padding-inline-end:36px;overflow-wrap:anywhere}
 .rejoin h2:focus{outline:none}
+html.mobile-deck #dialog-content .rejoin > :is(h2,h2+p){padding-inline-end:58px}
 .rejoin-seats{display:grid;gap:10px;margin:12px 0 0}
 #dialog-content .rejoin-seat{display:flex;align-items:center;justify-content:flex-start;gap:14px;width:100%;min-width:0;min-height:72px;padding:8px 14px;text-align:left}
 .rejoin-seat img{flex:none;width:52px;height:52px;border-radius:12px;background:#fff}
 .rejoin-seat strong{min-width:0;font-size:1.25rem;line-height:1.15;overflow-wrap:anywhere}
-.rejoin-seats.is-many{grid-template-columns:1fr 1fr;gap:8px}
+.rejoin-seats.is-many{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #dialog-content .is-many .rejoin-seat{gap:8px;padding:6px 8px;min-height:64px}
 .is-many .rejoin-seat img{width:40px;height:40px}
-.is-many .rejoin-seat strong{font-size:1rem;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.is-many .rejoin-seat strong{font-size:1rem;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.is-many .rejoin-seat strong.is-long{font-size:.84rem}
+@media (max-width:380px){.is-many .rejoin-seat strong.is-long{font-size:.77rem}}
 .rejoin .error:empty{display:none}
 .rejoin-other{display:flex;gap:8px;margin-top:12px}
 #dialog-content .rejoin-other .button{flex:1;min-height:48px}
+@media (max-height:560px) and (orientation:portrait){
+  .rejoin-seats{gap:7px;margin-top:8px}
+  .rejoin-seats.is-many{gap:7px}
+  #dialog-content .is-many .rejoin-seat{gap:7px;padding:4px 7px;min-height:58px}
+  .is-many .rejoin-seat img{width:36px;height:36px}
+  .rejoin-other{margin-top:9px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  html.mobile-deck #dialog[open]:has(.rejoin){width:min(760px,calc(100% - 14px))}
+  .rejoin-seats{gap:8px;margin-top:8px}
+  .rejoin-seats:not(.is-many){grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+  .rejoin-seats.is-many{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .rejoin-other{margin-top:9px}
+}
+
+/* Joining, on one screen as well. A short phone leaves out the picture of the player card; held sideways, the code
+   and name are side by side. While the camera is open it is the only thing on the page. */
+html.mobile-deck #dialog-content:has(> .join-scan > .qr-scanner:not([hidden])) > :is(.join-card,#join-form,.join-resume-link){display:none}
+@media (max-width:950px) and (max-height:620px){
+  html.mobile-deck #dialog-content > .join-scan > .join-scan-or[aria-hidden]{display:none}
+  html.mobile-deck #dialog-content:has(> .join-scan) > .join-card{display:none}
+}
+@media (max-width:950px) and (max-height:560px){
+  html.mobile-deck #dialog-content > :is(.join-card,.join-resume-link){display:none}
+  html.mobile-deck #dialog-content > #join-form{margin-top:4px;gap:6px}
+  html.mobile-deck #join-form #join-room-code{min-height:48px}
+  html.mobile-deck #join-form .mascot-picker legend{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media (orientation:landscape) and (min-width:550px) and (max-height:500px){
+  html.mobile-deck #dialog[open]:has(#join-form){width:min(760px,calc(100% - 14px))}
+  html.mobile-deck #dialog-content:has(> .join-scan){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:0 14px;align-content:start}
+  html.mobile-deck #dialog-content > .join-scan{margin:0;padding-inline-end:58px;align-content:center}
+  html.mobile-deck #dialog-content > .join-intro h2{font-size:23px}
+  html.mobile-deck #dialog-content > :is(#join-form,.join-resume-link){grid-column:1/-1}
+  html.mobile-deck #dialog-content > #join-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px 14px;align-items:start}
+  #join-form > *{grid-column:1/-1}
+  #join-form > :is(.join-room-field,.join-privacy){grid-column:1}
+  #join-form > :is(label:not(.join-room-field),.join-room-submit){grid-column:2}
+  #join-form > .join-privacy{grid-row:4;align-self:center}
+  #join-form > .join-room-submit{grid-row:4}
+  #join-form #join-room-code,#join-form #join-player-name{min-height:50px}
+}
+/* The phone's home page, with or without a room to go back to. */
+@media (orientation:portrait) and (min-height:661px) and (max-height:720px){
+  html.mobile-deck [data-home-shell].phone-home-on > section.phone-home{gap:8px;padding-block:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom))}
+  html.mobile-deck .phone-home-on .phone-home-logo img{width:170px}
+  html.mobile-deck .phone-home-on .phone-join{padding:12px 14px;gap:7px}
+  html.mobile-deck .phone-home-on .phone-join :is(#home-room-code,.phone-join-submit){min-height:52px}
+}
+@media (orientation:portrait) and (max-height:520px){
+  html.mobile-deck .phone-home-on .phone-join h2{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%)}
+  html.mobile-deck .phone-home-on .phone-resume-wrap ~ .phone-home-foot > .phone-home-host{display:none}
+  html.mobile-deck .phone-home-on .phone-resume-wrap ~ .phone-join{padding-block:7px;gap:4px}
+}

@@ -13,18 +13,13 @@
 import { randomBytes } from 'node:crypto';
 import { isComputerKey } from './computer-players.js';
 import { mascotOf } from './public/mascots.js';
-import { liveConnection } from './room-presence.js';
+import { phoneGone } from './room-presence.js';
 
 const testSetting = (name, fallback) => /^\d+$/.test(process.env[name] ?? '') ? Number(process.env[name]) : fallback;
 // How long a phone must have been gone before its seat is offered: longer than a page reload or a dropped stream.
 // SEAT_AWAY_MS is for tests only.
 export const seatAwayMs = testSetting('SEAT_AWAY_MS', 6000);
 const keepOldPasses = 100;
-
-/** True once a phone has had no live stream and sent nothing for `ms`. Computer players are never away. */
-export function phoneGone(room, key, ms, now = Date.now()) {
-  return !isComputerKey(key) && !liveConnection(room, key) && now - (room.lastSeen?.get(key) ?? 0) >= ms;
-}
 
 const everyone = room => [...room.players, ...room.waiting];
 
@@ -85,6 +80,7 @@ function retire(room, pass) {
 
 /** A removed seat takes its pass with it: that phone is simply not in the room any more. */
 export function forgetSeat(room, seatKey) {
+  room.heard?.delete(seatKey);
   for (const [pass, key] of room.seatPasses ?? []) if (key === seatKey) {
     room.seatPasses.delete(pass);
     for (const [id, held] of room.joinAttempts ?? []) if (held === pass) room.joinAttempts.delete(id);

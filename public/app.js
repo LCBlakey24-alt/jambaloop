@@ -228,6 +228,7 @@ let stream;
 let lastUpdate = 0;
 let streamReady = false;
 let nextConnect = 0;
+let lastHere = 0;
 let offset = 0;
 let submittingAnswer;
 let raceSending;
@@ -1984,10 +1985,10 @@ function placeRoomSign() {
   roomSign.dataset.place = 'top';
 }
 addEventListener('resize', () => placeRoomSign());
-/** The TV names a new captain for a few seconds. `s` is undefined when the room is left. */
+/** The TV and the other phones name a new captain for a few seconds. `s` is undefined when the room is left. */
 function showCaptainNews(s) {
   const news = s?.captainNews;
-  if (s && (!session?.host || !news || captainNewsSeen === s.code + '/' + news.version)) return;
+  if (s && (!news || captainNewsSeen === s.code + '/' + news.version)) return;
   clearTimeout(captainNewsTimer);
   captainNews.hidden = !news;
   if (!news) return;
@@ -3523,7 +3524,7 @@ async function connect() {
   lastUpdate = Date.now();
   try {
     const response = await fetch('/api/rooms/' + current.code + '/live', {
-      headers: { 'x-game-key': current.key },
+      headers: { 'x-game-key': current.key, ...(!current.host && { 'x-says-here': '1' }) },
       signal: controller.signal,
     });
     noteBuild(watchBuild, response);
@@ -4155,6 +4156,7 @@ document.addEventListener('click', async event => {
         form.elements.code.value = code;
         scanner.hidden = true;
         content.querySelector('.join-scan').classList.add('is-done');
+        content.querySelector('.join-scan-or').removeAttribute('aria-hidden');
         content.querySelector('.join-scan-or').textContent = 'Room ' + code + ' found. Add your name below.';
         updateJoinCard(form);
         stopScan = undefined;
@@ -4166,6 +4168,7 @@ document.addEventListener('click', async event => {
     } catch (error) {
       scanner.hidden = true;
       content.querySelector('.join-scan-button').hidden = false;
+      content.querySelector('.join-scan-or').removeAttribute('aria-hidden');
       content.querySelector('.join-scan-or').textContent = error?.name === 'NotAllowedError' ? 'Camera access was not allowed. Type the code instead.' : 'The camera could not start. Type the code instead.';
     }
     return;
@@ -4991,6 +4994,12 @@ setInterval(() => {
     if (Date.now() - lastPoll >= 3500) refresh();
     if (Date.now() >= nextConnect) connect();
   } else if (Date.now() - lastUpdate > 2500 && !streamReady) refresh();
+  // A phone says it is still here: one that dies or loses its signal can leave its live stream looking open for minutes,
+  // and its seat and the captain's role wait on that (room-presence.js on the server).
+  if (!session.host && streamReady && Date.now() - lastHere >= 2800) {
+    lastHere = Date.now();
+    api('/' + session.code + '/here', {}).catch(() => {});
+  }
   askForKeep();
 }, 1000);
 setInterval(() => {

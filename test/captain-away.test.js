@@ -1,48 +1,16 @@
 // The captain's phone has gone: somebody who is here is made captain, in every part of an evening (owner, 23 December
-// 2026). A real server; phones are live streams, as on the night. CAPTAIN_AWAY_MS shortens the 10 seconds here,
-// except in the last test, which keeps the real clock.
+// 2026). A real server; phones are live streams, as on the night. CAPTAIN_AWAY_MS shortens the 10 seconds here;
+// captain-away-clock.test.js keeps the real clock.
 import assert from 'node:assert/strict';
 import { setTimeout as pause } from 'node:timers/promises';
 import { test } from 'node:test';
 import { captainAwayMs } from '../room-presence.js';
 import { captainNoticeView } from '../public/captain-cover-view.js';
 import { pageClosedNote, settingsSnapshot } from '../public/lobby-picker.js';
-import { names, openLive, start, startServer, until } from './stuck-rooms-helpers.js';
+import { liveRoom, start, startServer, until } from './stuck-rooms-helpers.js';
 
 const quick = { CAPTAIN_AWAY_MS: '1000' };
 const options = { timeout: 90_000 };
-const settings = { mode: 'classic', category: 'mixed', format: 'choice', count: 5, seconds: 0 };
-
-/** A room with the TV and each phone on its own live stream, joined in order. */
-async function liveRoom(t, server, extra = {}, count = 3) {
-  const { code, host } = await server.ok('', undefined, { ...settings, ...extra }, 201);
-  const path = '/' + code;
-  const tv = openLive(t, server, code, host);
-  await tv.ready;
-  const phones = [];
-  for (const name of names.slice(0, count)) {
-    const { key } = await server.ok(path + '/join', undefined, { name }, 201);
-    const live = openLive(t, server, code, key);
-    await live.ready;
-    phones.push({ name, key, live, id: (await server.ok(path, key)).player.id });
-    await pause(5);
-  }
-  const room = { code, path, host, server, tv, phones };
-  room.view = (key = host) => server.ok(path, key);
-  room.captain = async () => (await room.view()).captainId;
-  room.advance = async key => { const s = await room.view(); return server.call(path + '/advance', key, { game: s.game, phase: s.phase, index: s.index, lobbyVersion: s.lobbyVersion }); };
-  /** The captain's phone goes; the next person takes over by the presence check alone. */
-  room.handOver = async (from, to) => {
-    from.live.close();
-    await until(() => to.live.last()?.isCaptain === true, to.name + ' to be made captain', 12_000);
-    assert.deepEqual([to.live.last().captainNotice.id, to.live.last().captainNotice.reason], [to.id, 'away']);
-    assert.equal(to.live.last().captainNotice.at, undefined);
-    await until(() => room.tv.last()?.captainNews?.name === to.name, 'the TV to be told');
-    assert.equal(await room.captain(), to.id);
-  };
-  room.back = async phone => { phone.live = openLive(t, server, code, phone.key); await phone.live.ready; await until(() => phone.live.last(), phone.name + ' back'); };
-  return room;
-}
 
 test('ten seconds, and the words are short', () => {
   assert.equal(captainAwayMs, 10_000);
@@ -137,21 +105,4 @@ test('the Wi-Fi drops for everybody: the first phone back does not take the role
   await room.back(alex);
   await pause(6500);
   assert.equal(await room.captain(), alex.id, 'the captain is back and keeps the role');
-});
-
-test('on the real clock: not on a short lock or a reload, then within about 15 seconds', options, async t => {
-  const server = await startServer(t);
-  const room = await liveRoom(t, server, {}, 2);
-  const [alex, sam] = room.phones;
-  alex.live.close();
-  await pause(7000);
-  assert.equal(await room.captain(), alex.id, 'locked for seven seconds');
-  await room.back(alex);
-  await pause(4000);
-  assert.equal(await room.captain(), alex.id);
-  const left = Date.now();
-  alex.live.close();
-  await until(() => sam.live.last()?.isCaptain === true, 'Sam to be made captain', 20_000);
-  const took = Date.now() - left;
-  assert.ok(took >= 9900 && took <= 16_000, took + ' ms');
 });

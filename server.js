@@ -22,7 +22,7 @@ import { cupActive, cupLineup, createCup, recordCupResult, publicCup } from './c
 import { queuedSettings as cupSettings, nightEntryIssue as cupEntryIssue } from './public/night-settings.js';
 import { recordNightResult as storeNightResult, publicNightResults } from './game-night-results.js';
 import { captainMayMove, tvStepNote, tvStepWhenGone } from './public/captain-controls.js';
-import { captainAwayMs, captainCovers, isConnected, liveConnection, longAway, presentDuringQuestion, responseTarget, spendFreeMiss, touchPlayer, trackConnection, tvGone, watchQuestionPresence } from './room-presence.js';
+import { captainAwayMs, captainCovers, isConnected, liveConnection, longAway, noteHere, phoneGone, presentDuringQuestion, responseTarget, spendFreeMiss, touchPlayer, trackConnection, tvGone, watchQuestionPresence } from './room-presence.js';
 import { boardLengths, boardRoute, boardPath, boardPathChoices, boardFork, boardFinish, boardMappedPosition, boardRequiresChoice, boardStopsAtFork, boardCornerPower, boardPowers, compareBoardTeams } from './public/board-route.js';
 import { teamPlayModes, defaultPlayStyle, defaultTeamCount, validPlayStyle, requiredPlayers, teamAssignments } from './public/team-play.js';
 import { partyModes, startParty, advanceParty, advancePartyWhenReady, expireParty, rescuePotato, submitParty, publicParty, partyWhoIsIn, armBluffUnmask, syncPartyTimer } from './party-games.js';
@@ -57,7 +57,7 @@ import { networkInterfaces } from 'node:os';
 import { inviteOriginOptions, qrJoinUrl } from './room-invite.js';
 import { createStaticAssets } from './static-assets.js';
 import { isRoomMember, positiveSetting, requestBudget } from './room-http.js';
-import { awayPeople, awaySeatNamed, carryOn, forgetSeat, openSeat, phoneGone } from './seat-rejoin.js';
+import { awayPeople, awaySeatNamed, carryOn, forgetSeat, openSeat } from './seat-rejoin.js';
 import { giveMascots, seatMascot, takenMascots } from './mascot-room.js';
 import { mascotOf } from './public/mascots.js';
 import { armWheel, finishTurn, publicWheelTurn, readyWheel, shiftWheel, startWheel, stopWheel, takeFlick, wheelSpin } from './wheel-room.js';
@@ -470,6 +470,12 @@ app.use('/api/rooms/:code', (req, res, next) => {
   res.locals.room = room;
   res.locals.key = key;
   res.locals.member = member;
+  // A phone saying it is still here (room-presence.js), every few seconds. It moves nothing on and keeps no room alive.
+  if (req.path === '/here' && req.method === 'POST') {
+    if (!member) return res.status(403).json({ error: 'Join the room to continue.' });
+    noteHere(room, key);
+    return res.sendStatus(204);
+  }
   // Anonymous probes must not keep rooms alive or advance timers/game phases.
   if (member) {
     room.updated = Date.now();
@@ -690,10 +696,10 @@ function setCaptain(room, key, reason, by) {
 }
 
 /**
- * A captain whose phone has gone (no live stream and nothing heard for captainAwayMs, 10 seconds; a page reload or
- * a moment's lock is shorter) hands the role to somebody who is here: the person whose phone has been connected
- * longest, never a computer player or anyone away (owner, 5 and 23 December 2026). Worked out when presence is
- * checked, every 3 seconds, and on each request rather than on a timer of its own.
+ * A captain whose phone has gone (phoneGone, for captainAwayMs, 10 seconds; a page reload or a moment's lock is
+ * shorter) hands the role to somebody who is here: the person whose phone has been connected longest, never a
+ * computer player or anyone away (owner, 5 and 23 December 2026). Worked out when presence is checked, every 3
+ * seconds, and on each request rather than on a timer of its own, so a restart has none to lose.
  *
  * When the whole room drops at once (the Wi-Fi), the first phone back must not take the role from a captain a second
  * behind it: `captainAwaySince` counts only while somebody else is here. Returns true when the role moved.
@@ -703,9 +709,12 @@ function passCaptainIfAway(room, now = Date.now()) {
   const captain = room.captain;
   const order = [...room.players.keys()];
   const since = key => room.connectedSince?.get(key) ?? Infinity;
-  const next = captain === undefined || !room.players.has(captain) || !phoneGone(room, captain, 0, now) ? undefined
-    : order.filter(key => key !== captain && !isComputerKey(key) && liveConnection(room, key))
-      .sort((a, b) => since(a) - since(b) || order.indexOf(a) - order.indexOf(b))[0];
+  const others = captain === undefined || !room.players.has(captain) || !phoneGone(room, captain, 0, now) ? []
+    : order.filter(key => key !== captain && !isComputerKey(key));
+  const live = others.filter(key => liveConnection(room, key) && !phoneGone(room, key, 0, now));
+  // A phone that cannot hold a live stream asks every few seconds instead: it is here too, but comes second.
+  const next = (live.length ? live : others.filter(key => !phoneGone(room, key, captainAwayMs / 2, now)))
+    .sort((a, b) => since(a) - since(b) || order.indexOf(a) - order.indexOf(b))[0];
   if (next === undefined) { room.captainAwaySince = undefined; return false; }
   room.captainAwaySince ??= now;
   // A phone that never opened a live stream has only polled: it is given the older two minutes.
@@ -713,7 +722,7 @@ function passCaptainIfAway(room, now = Date.now()) {
   if (!gone || now - room.captainAwaySince < captainSettleMs) return false;
   room.captainAwaySince = undefined;
   // Back again, the old captain is an ordinary player whose time here starts afresh: not the next in line.
-  room.connectedSince?.delete(captain);
+  if (room.connectedSince?.has(captain)) room.connectedSince.set(captain, now);
   setCaptain(room, next, 'away');
   return true;
 }
@@ -943,8 +952,8 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     const { at, ...notice } = room.captainChange;
     state.captainNotice = notice;
   }
-  // The TV says who the new captain is for a few seconds, whichever way the role moved.
-  if (isHost && room.captainChange && Date.now() - room.captainChange.at < captainNewsMs && captain) state.captainNews = { version: room.captainChange.version, name: captain.name };
+  // The TV and the other phones say who the new captain is for a few seconds, whichever way the role moved.
+  if (key !== room.captain && room.captainChange && Date.now() - room.captainChange.at < captainNewsMs && captain) state.captainNews = { version: room.captainChange.version, name: captain.name };
   // The captain's phone only: who the role can be passed to (names and ids that every screen already has).
   if (key === room.captain && !waiting) state.captainChoices = [...room.players]
     .filter(([other]) => other !== key && !isComputerKey(other)).map(([other, { id, name }]) => ({ id, name, here: isConnected(room, other) }));
@@ -1182,7 +1191,7 @@ app.post('/api/rooms/:code/invite', async (req, res) => {
   }
 });
 
-app.get('/api/rooms/:code/live', (_req, res) => {
+app.get('/api/rooms/:code/live', (req, res) => {
   const { room, key, member } = res.locals;
   if (!member) return res.status(403).json({ error: 'Join the room to continue.' });
   if (liveConnection(room, key)) {
@@ -1196,6 +1205,8 @@ app.get('/api/rooms/:code/live', (_req, res) => {
     room.updated = Date.now();
   });
   trackConnection(room, key, res);
+  // This page will say "here" every few seconds: from now on its silence means something.
+  if (req.get('x-says-here')) noteHere(room, key);
   sendState(room, key, res);
 });
 

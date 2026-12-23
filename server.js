@@ -13,7 +13,7 @@ import { answerPicks, armHearts, clearHearts, heartsBoard, openHearts } from './
 import { soClosePoints } from './so-close-scoring.js';
 import { estimateFloor, ESTIMATE_LIMIT } from './public/answer-controls.js';
 import { deskAwards, nextCeremonyStep, openCeremony, ownFinale } from './awards.js';
-import { revealFrames, showdownFrames } from './public/ceremony.js';
+import { revealFrames, sharedFinales, showdownFrames } from './public/ceremony.js';
 import { twistModes, usesTwists, rideStake, classicStake, drawWheelTwist, canPass, diceChoices as diceChoiceIds } from './public/quiz-twists.js';
 import { answerStake, publicTwist, rideResult, scoreDanger, scoreSteal } from './quiz-twists-room.js';
 import { answerValue, boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, heartsOnly, pointValues, roundMultiplier } from './public/scoring.js';
@@ -1151,6 +1151,7 @@ function sendState(room, key, client, ranked, counts) {
 
 /** Times the end-of-game show, so the TV and every phone are at the same place in it. Games with an engine of their own only say that it has begun. */
 function timeFinale(room) {
+  if (room.phase === 'finished' && sharedFinales.includes(room.mode)) room.ceremony ??= { starts: Date.now(), skipped: false };
   if (room.phase !== 'finished' || !room.ceremony || room.ceremony.steps) return;
   const { starts, skipped } = room.ceremony, ranked = rankings(room), ranks = finishRanks(room, ranked, comparePlayers);
   room.ceremony = { ...openCeremony(room.mode === 'showdown' ? showdownFrames(room.teams, room.awards)

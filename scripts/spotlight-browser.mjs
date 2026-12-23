@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import { homeLauncherModes } from '../public/home-launcher.js';
-import {settingsPage} from './settings-helpers.mjs';
+import {settingsPage, fullResults} from './settings-helpers.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,
@@ -190,10 +190,7 @@ try{
       await host.locator('.spotlight-game[data-spotlight-phase="spotlight-reveal"]').waitFor({timeout:15000});
     }
     await host.locator('.spotlight-game [data-action="advance"]').click(); // show final standings
-    await host.locator('[data-action="ceremony-skip"]').click({timeout:15000});
-    await host.locator('.spotlight-game[data-spotlight-phase="finished"]').waitFor({timeout:15000});
-    assert.equal(await host.locator('.spotlight-final-ranking li').count(),3);
-    assert.equal(await host.locator('.results-winner-banner').count(),1,'TV gets a scored winner highlight');
+    assert.equal(await (await fullResults(host)).count(),3);
     await contestant.page.locator('.phone-results').waitFor({timeout:15000});
     assert.equal(await contestant.page.locator('.results-player-finish').count(),1,'Player sees their final score and rank');
     for(const [pw,ph] of [[390,844],[844,390]]){
@@ -222,7 +219,7 @@ try{
     }
     assert.match(await host.locator('.studio-publisher').textContent(),/ROOKIE QUEST GAMES/,'Final TV screen restores publisher credit');
     const finalFit=await host.evaluate(()=>{
-      const board=document.querySelector('.spotlight-game').getBoundingClientRect();
+      const board=document.querySelector('.results').getBoundingClientRect();
       return {bottom:board.bottom,scrollWidth:document.scrollingElement.scrollWidth,
         scrollHeight:document.scrollingElement.scrollHeight};
     });

@@ -3,7 +3,7 @@ import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import {brainPuzzleBank} from '../brain-ladder.js';
 import { homeLauncherModes } from '../public/home-launcher.js';
-import {settingsPage} from './settings-helpers.mjs';
+import {settingsPage, fullResults} from './settings-helpers.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({
@@ -269,8 +269,7 @@ try {
       await host.locator('.brain-next').click();
       if(level<levelCount-1)await host.locator('.brain-game[data-brain-phase="brain-question"]').waitFor({timeout:15000});
     }
-    await host.locator('.brain-game[data-brain-phase="finished"]').waitFor({timeout:15000});
-    assert.equal(await host.locator('.brain-final-leaders li').count(),3);
+    assert.equal(await (await fullResults(host)).count(),3);
     assert.equal((await state()).party.remaining,3,'Every contestant with a life remaining survives');
     await fit(host,width,height,'Brain Ladder final results');
     await host.screenshot({path:'browser-screenshots/brain-tv-final-'+width+'x'+height+'.png'});

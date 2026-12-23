@@ -27,7 +27,7 @@ import { chosenMascot, markTakenMascots, mascotName, mascotPicker, mascotUrl, re
 
 // A redeploy restarts the server with new game files: reload once to fetch them (see app-build.js).
 const watchBuild = buildWatcher();
-import { awardMoment, awardView, currentFrame, finalePhone, finaleStage, frameView, ownAwardShelf, revealFrames, showdownFrames, scoreReveal } from './ceremony.js';
+import { awardMoment, awardView, currentFrame, finalePhone, finaleStage, frameView, ownAwardShelf, revealFrames, showdownFrames, scoreReveal, sharedFinales } from './ceremony.js';
 import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, heartsOnly, pointValues } from './scoring.js';
 import { cupSetup, cupView, cupMaxGames, gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, surpriseLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
 import { cloneNightEntries, settingsForNightEntry, currentNightEntry, nightEntryMode } from './night-settings.js';
@@ -793,6 +793,7 @@ function checkSettingsPage(next, current) {
 }
 
 let dialogAsked = 0;
+let dialogOpener;
 function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = false } = {}) {
   // Choosing a game, or changing the chosen game's settings, is a full-screen page of its own (settings-page.js).
   const page = mode === 'configure' || launch;
@@ -1380,7 +1381,11 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
   }
   content.querySelector('h2').id = 'dialog-title';
   const wasOpen = dialog.open;
-  if (!wasOpen) dialog.showModal();
+  if (!wasOpen) {
+    // Read before it opens: the page behind may draw again while it is open, and this button with it.
+    dialogOpener = app.contains(document.activeElement) ? document.activeElement : undefined;
+    dialog.showModal();
+  }
   if (mode === 'join') {
     const form = content.querySelector('#join-form');
     showChosenMascot(form);
@@ -2144,7 +2149,7 @@ function render(s) {
       rerender:() => { if (session === mainEventSession && state?.mainEvent) render(state); }});
   } else if (s.mode === 'slamdeck' && s.slam) {
     body = slamDeckView(s, {host, canControl, escape, icons, pending:slamActionIsPending(s)});
-  } else if (s.party) {
+  } else if (s.party && !(host && s.phase === 'finished' && sharedFinales.includes(s.mode))) {
     // A playing captain cannot cut these steps short while the TV is there (public/captain-controls.js).
     const heldForTv = !host && s.isCaptain && tvStepWithFallback(s.mode, s.phase) && !s.tvAway;
     body = partyView(s, { host, canControl: canControl && !heldForTv, escape, icons, reply: partyReply, pauseButton: heldForTv ? '' : pauseButton })
@@ -4809,6 +4814,12 @@ dialog.addEventListener('cancel', event => {
 });
 dialog.addEventListener('close', () => {
   if (dialog.open) return;
+  // The browser hands the highlight back to the button that opened this. If the room has drawn that button again
+  // since, it has nowhere to go, and a remote would start again from nothing: give it to the new one.
+  const opener = dialogOpener;
+  dialogOpener = undefined;
+  if (opener?.dataset.action && !opener.isConnected && (document.activeElement === document.body || dialog.contains(document.activeElement)))
+    app.querySelector(`[data-action="${CSS.escape(opener.dataset.action)}"]`)?.focus({ preventScroll: true });
   endSettingsPage();
   dialog.classList.remove('settings-page');
   stopScan?.(); stopScan = undefined;

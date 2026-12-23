@@ -27,7 +27,7 @@ import { chosenMascot, markTakenMascots, mascotName, mascotPicker, mascotUrl, re
 
 // A redeploy restarts the server with new game files: reload once to fetch them (see app-build.js).
 const watchBuild = buildWatcher();
-import { syncLead } from './question-lead.js';
+import { leadLeft, syncLead } from './question-lead.js';
 import { awardMoment, awardView, currentFrame, finalePhone, finaleStage, frameView, ownAwardShelf, revealFrames, showdownFrames, scoreReveal, sharedFinales } from './ceremony.js';
 import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, heartsOnly, pointValues } from './scoring.js';
 import { cupSetup, cupView, cupMaxGames, gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, surpriseLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
@@ -2749,8 +2749,14 @@ function potatoTension() {
   for (const left of heartbeats(from, to)) playHeartbeat(sound, { at: remaining - left, tension: 1 - left / 30, quiet: musicIsDucked() });
 }
 
+let lastLeadBeat;
 function updateLead() {
-  if (syncLead(app, state, Date.now() + offset) === 'opened' && session?.host && soundEnabled) playSfx(sound, 'card-place-1', { volume: 0.7 });
+  const now = Date.now() + offset, opened = syncLead(app, state, now) === 'opened';
+  if (!session?.host || !soundEnabled || !state) return;
+  if (opened) return playMoment(state.mode, 'answers-in');
+  // A soft beat for each second the question stands alone. Paused, the same second is never played again.
+  const beat = everyday()?.leadBeat(leadLeft(state, now)), key = `${state.game}/${state.index}/${state.phase}/${state.party?.turn ?? ''}/${beat}`;
+  if (beat && key !== lastLeadBeat) { lastLeadBeat = key; playMoment(state.mode, 'lead'); }
 }
 
 function updateTimer() {
@@ -2772,7 +2778,8 @@ function updateTimer() {
   timer.closest('.tv-clock, .potato-stage-clock, .phase-timer-bar, .catch-clock')?.style.setProperty('--clock-fill', `${fraction * 100}%`);
   clockTension(timer.closest('.game'), { fraction, remaining, paused: Boolean(state.pausedAt), live: state.phase === 'question' });
   // A tick each second through the last ten on the TV, sharper in the last five, in every game with a clock.
-  const tick = session?.host && soundEnabled ? everyday()?.clockTick(state, remaining) : undefined;
+  // Not while the question stands alone: the clock waits at its full time then, which may be ten seconds or fewer.
+  const tick = session?.host && soundEnabled && !leadLeft(state, Date.now() + offset) ? everyday()?.clockTick(state, remaining) : undefined;
   if (tick) {
     const beat = `${state.game}/${state.index}/${state.phase}/${secondsLeft}`;
     if (beat !== lastQuestionTick) { lastQuestionTick = beat; playTick(sound, tick === 'urgent'); }

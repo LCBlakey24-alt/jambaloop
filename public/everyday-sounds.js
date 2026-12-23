@@ -205,6 +205,9 @@ function watchMoments(replay) {
 export const everydaySounds = (before, next, options) => momentsOf(before, next, options)
   .flatMap(([moment, at]) => soundsFor(next.mode, moment).map(([name, volume, wait]) => [name, volume, at + wait]));
 
+/** Which second of the question on its own has just begun, 4 down to 1, from the milliseconds left before its answers. */
+export const leadBeat = left => left > 0 && left <= 4000 ? Math.ceil(left / 1000) : undefined;
+
 /** The seconds that tick aloud: the last ten of any clock on the TV, the last five sharper. Untimed play never ticks. */
 export function clockTick(s, remainingMs) {
   if (!s?.ends || s.pausedAt || !(remainingMs > 0) || remainingMs > 10000 || s.phase === 'party-potato' || s.phase === 'lobby') return undefined;

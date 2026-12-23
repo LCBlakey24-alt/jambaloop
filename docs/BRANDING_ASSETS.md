@@ -388,6 +388,7 @@ The owner asked for sound effects on every game and no voice-overs. The new soun
 | Tune | Where it is heard |
 | --- | --- |
 | `picked`, `allready`, `start` | A game is picked; everybody is ready; the title card of a game with no recorded sting (Tumble Tray, The Night Broker, Pinfall Party, Turnbuckle Tussle) |
+| `wait`, `answers` | A soft beat each second while the question stands alone; its answers open |
 | `question`, `turn`, `final`, `lock`, `allin`, `timeup` | A question; the next round or turn; the last round; an answer in; everybody in; out of time |
 | `riser`, `right`, `wrong`, `points`, `loss`, `scores`, `out` | The build-up, the verdict, points up or down, the score break, somebody out |
 | `twist`, `danger`, `power` | Wheel twists, doubled questions, Danger, Board Race and Dice Rally powers |

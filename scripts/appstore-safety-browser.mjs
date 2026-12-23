@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {keepTestSeatsOnline} from './keep-test-seats.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32006';
 const browser = await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN || '/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
 const errors = [];
+const seats = new AbortController();
 await mkdir('browser-screenshots',{recursive:true});
 const base = {mode:'classic',category:'mixed',format:'choice',count:5,seconds:0};
 
@@ -39,6 +41,9 @@ try {
   const state = () => call(path,created.host);
   const people = [];
   for (const name of ['Alex','Blair','Casey']) people.push(await call(path+'/join',undefined,{name},201));
+  // Alex and Blair's phones stay on. A room with a phone that has gone quiet asks everyone joining whether that seat is
+  // theirs, before anything else: on a slow runner this check met that question instead of the adult declaration.
+  await keepTestSeatsOnline(site, created.code, people.slice(0,2), seats.signal);
   const tv = await member({code:created.code,key:created.host,host:true},{width:1280,height:720,tv:true});
   const phone = await member({code:created.code,key:people[2].key,host:false},{width:320,height:568});
   await tv.locator('[data-action="room-safety"]').waitFor();
@@ -151,4 +156,4 @@ try {
   assert.equal((await call('/'+race.code,race.host)).phase,'lobby');
   console.log('PASS: reporting/removal also works during Marble Race and returns to the main family lobby');
   assert.deepEqual(errors,[],'No uncaught browser errors');
-} finally { await browser.close(); }
+} finally { seats.abort(); await browser.close(); }

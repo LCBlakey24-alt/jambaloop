@@ -52,6 +52,11 @@ async function screens(code, host, phoneKey) {
 async function checkFinale(tv, game, selector) {
   const results = {};
   await tv.waitForTimeout(4000); // past the final-round card
+  // A big group's result opens on the top ten; "Full standings" lists everybody.
+  if (selector.startsWith('.full-standings') && size > 12) {
+    assert.equal(await tv.locator('.results > .ranking > li').count(),10,game+': the top ten come first');
+    await tv.locator('.full-standings > summary').click();
+  }
   for (const [width,height] of [[1280,720],[1920,1080]]) {
     await tv.setViewportSize({width,height});
     await tv.waitForTimeout(700);
@@ -108,7 +113,7 @@ try {
     console.log('PASS spotlight: the phone plays along privately and the TV shows only the count');
     for (let guard = 0; guard < size*5+5; guard++) { if ((await r.get(r.host)).phase === 'finished') break; await r.advance(); }
     await fullResults(view.tv);
-    await checkFinale(view.tv,'spotlight','.results > .ranking > li');
+    await checkFinale(view.tv,'spotlight',size > 12 ? '.full-standings .ranking > li' : '.results > .ranking > li');
     assert.deepEqual(view.errors,[]);
     streams.abort(); await view.close(); await api.close();
   }
@@ -156,7 +161,7 @@ try {
       if (state.phase === 'grid-pick') await playTurn(false); else await r.advance();
     }
     await fullResults(view.tv);
-    await checkFinale(view.tv,'gridgambit','.results > .ranking > li');
+    await checkFinale(view.tv,'gridgambit',size > 12 ? '.full-standings .ranking > li' : '.results > .ranking > li');
     assert.deepEqual(view.errors,[]);
     streams.abort(); await view.close(); await api.close();
   }

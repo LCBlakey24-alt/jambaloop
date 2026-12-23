@@ -8,7 +8,7 @@ const mobileQuery = '(max-width: 680px), (pointer: coarse) and (max-width: 950px
 
 /** Smaller than this and the words are too small to read; a page that still does not fit may then be scrolled. */
 const SMALLEST = .74;
-/** What a thumb presses keeps this height on the glass however small the page around it is drawn. */
+/** What a thumb presses keeps this height and width on the glass however small the page around it is drawn. */
 const THUMB = 44;
 /** Buttons, and the answers that stop being buttons once one is locked in: they keep the size they were pressed at. */
 const THUMBS = 'button, .answers > .answer, .brain-answer, .moreless-option, .spotlight-choice';
@@ -23,16 +23,18 @@ export function fitPhone() {
   page.style.removeProperty('--fit');
   delete page.dataset.fit;
   const fits = () => page.scrollHeight <= page.clientHeight + 1;
-  for (const button of page.querySelectorAll('[data-thumb]')) { button.style.removeProperty('min-height'); delete button.dataset.thumb; }
+  for (const button of page.querySelectorAll('[data-thumb]')) { button.style.removeProperty('min-height'); button.style.removeProperty('min-width'); delete button.dataset.thumb; }
   if (!fits()) {
-    // Those that are thumb-high at full size but would not be at the smallest: each grows as the page shrinks.
-    let thumbs = [...page.querySelectorAll(THUMBS)].map(button => [button, button.offsetHeight]).filter(([, height]) => height >= THUMB - 1 && height * SMALLEST < THUMB);
+    // Those that are thumb-sized at full size but would not be at the smallest: each grows as the page shrinks.
+    const shrinks = size => size >= THUMB - 1 && size * SMALLEST < THUMB;
+    let thumbs = [...page.querySelectorAll(THUMBS)].map(button => [button, button.offsetHeight, button.offsetWidth]).filter(([, height]) => shrinks(height));
     for (const [button] of thumbs) button.dataset.thumb = '';
     const draw = size => {
       page.style.setProperty('--fit', String(size));
-      for (const [button, height] of thumbs) {
-        if (height * size < THUMB) button.style.setProperty('min-height', `${Math.ceil(THUMB / size)}px`, 'important');
-        else button.style.removeProperty('min-height');
+      const least = `${Math.ceil(THUMB / size)}px`;
+      for (const [button, height, width] of thumbs) {
+        if (height * size < THUMB) button.style.setProperty('min-height', least, 'important'); else button.style.removeProperty('min-height');
+        if (shrinks(width) && width * size < THUMB) button.style.setProperty('min-width', least, 'important'); else button.style.removeProperty('min-width');
       }
       return fits();
     };
@@ -40,7 +42,7 @@ export function fitPhone() {
     let good = draw(SMALLEST) ? SMALLEST : 0;
     if (!good && thumbs.length) {
       // Everything on the screen comes first: on the shortest screens the buttons shrink with the page after all.
-      for (const [button] of thumbs) button.style.removeProperty('min-height');
+      for (const [button] of thumbs) { button.style.removeProperty('min-height'); button.style.removeProperty('min-width'); }
       thumbs = [];
       if (draw(SMALLEST)) good = SMALLEST;
     }

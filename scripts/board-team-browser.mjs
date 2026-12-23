@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
-import {settingsPage} from './settings-helpers.mjs';
+import {settingsPage,startParty} from './settings-helpers.mjs';
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({
   headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',
@@ -30,8 +30,6 @@ try {
     await form.locator('input[name="playStyle"][value="'+style+'"]').check();
     if(style==='teams')await form.locator('select[name="teamCount"]').selectOption(String(groups));
     await form.locator('button[type="submit"]').click();
-    await page.locator('[data-action="party-skip"]').click();
-    await page.locator('[data-action="configure"]').waitFor({timeout:15000});
     await page.locator('.room-code').waitFor({timeout:15000});
     const code=(await page.locator('.room-code').innerText()).trim();
     assert.match(code,/^\d{6}$/);
@@ -45,6 +43,8 @@ try {
     const streams = new AbortController();
     context.once('close', () => streams.abort());
     await keepTestSeatsOnline(site,code,seats,streams.signal);
+    await startParty(page);
+    await page.locator('[data-action="configure"]').waitFor({timeout:15000});
     await page.waitForFunction(n=>document.querySelectorAll('.ready-tv .ready-name').length===n,
       players,{timeout:15000});
     // Teams are shown as teams; everyone for themselves is one row of faces.

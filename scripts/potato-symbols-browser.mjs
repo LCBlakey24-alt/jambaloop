@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdir } from 'node:fs/promises';
+import { soundOn } from './sound-on.mjs';
 import { chromium } from 'playwright';
 import { tileName } from '../public/race-symbols.js';
 import { tensionRate } from '../public/sfx.js';
@@ -78,8 +79,11 @@ try {
   for (const key of room.keys) phones.push(await open(room, key, false, 390, 844));
   await tv.locator('[data-action="configure"]').first().click();
   const form = tv.locator('#configure-form');
-  assert.equal(await form.getByLabel('How to pass').inputValue(), 'questions', 'questions unless the host changes it');
-  await form.getByLabel('How to pass').selectOption({ label: 'Find the symbol' });
+  // A short list is a row of big buttons over the form's own select (the settings page, 22 December 2026).
+  const howToPass = form.getByRole('group', { name: 'How to pass' });
+  assert.equal(await form.locator('select[name="potatoStyle"]').inputValue(), 'questions', 'questions unless the host changes it');
+  await howToPass.getByRole('button', { name: 'Find the symbol' }).click();
+  assert.equal(await form.locator('select[name="potatoStyle"]').inputValue(), 'symbols');
   assert.equal(await form.locator('[name="questionDifficulty"]').isVisible(), false, 'there are no questions to grade');
   const applied = tv.waitForResponse(response => response.url().endsWith('/configure') && response.request().method() === 'POST');
   await form.locator('[type="submit"]').click();
@@ -89,8 +93,7 @@ try {
   await tv.screenshot({ path: `${shots}/potato-symbols-lobby-tv-1280x720.png` });
 
   // ---- Sound on, before the first potato ----
-  const sound = tv.locator('[data-action="sound"]');
-  if (await sound.getAttribute('aria-pressed') !== 'true') await sound.click();
+  await soundOn(tv);
   await tv.waitForFunction(() => window.roomAudio.some(track => !track.paused));
 
   // ---- One phone has the grid; nobody else is told about it ----
@@ -232,7 +235,7 @@ try {
   // ---- Untimed practice stays at normal, without a heartbeat ----
   const practice = await table({ potatoSeconds: 0, potatoStyle: 'symbols' }, ['Dee', 'Eli']);
   const quietTv = await open(practice, practice.host, true, 960, 540);
-  await quietTv.locator('[data-action="sound"]').click();
+  await soundOn(quietTv);
   await practice.start();
   await quietTv.locator('.potato-ring').waitFor();
   await later(600000);

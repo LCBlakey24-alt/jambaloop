@@ -28,6 +28,13 @@ export async function showMoreOptions(page) {
   if (await more.getAttribute('aria-expanded') !== 'true') await more.click();
 }
 
+/** "Host game night" opens a waiting room. The party can start once somebody is in it: "Start the party" on the TV. */
+export async function startParty(tv) {
+  await tv.locator('[data-gather-tv]').waitFor({ timeout: 15000 });
+  await tv.locator('[data-gather-tv] [data-action="party-start"]:not([disabled])').click({ timeout: 15000 });
+  await tv.locator('[data-gather-tv]').waitFor({ state: 'detached', timeout: 15000 });
+}
+
 // The TV's ready screen has two pages: the game itself, and More (practice, captain, computer players, the join link
 // and Game Night). "Back" on More returns to the ready screen.
 export async function openMore(tv) {
@@ -46,4 +53,34 @@ export async function fullResults(tv) {
   if (await skip.isVisible()) await skip.click({ timeout: 5000 }).catch(() => {});
   await tv.locator('#post-ceremony .results').waitFor({ timeout: 10_000 });
   return tv.locator('.results > .ranking > li');
+}
+
+/** Wait for the fonts and every entrance animation, so that a page is measured where it comes to rest. */
+export async function settled(page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    const ending = animation => { const end = animation.effect?.getComputedTiming().endTime; return Number.isFinite(end) && end <= 3000; };
+    await Promise.race([Promise.all(document.getAnimations().filter(ending).map(animation => animation.finished.catch(() => {}))),
+      new Promise(done => setTimeout(done, 3500))]);
+  });
+}
+
+/** Put away this player's own awards, which open over their results one at a time. */
+export async function putAwayAwards(phone, wait = 2500) {
+  const award = phone.locator('#award-moment[open] [data-award-close]');
+  await award.waitFor({ timeout: wait }).catch(() => {});
+  for (let left = 8; left && await award.isVisible(); left--) {
+    await award.click({ timeout: 5000 }).catch(() => {});
+    await phone.waitForTimeout(150);
+  }
+}
+
+/** A phone's results are one screen; every score, the answers and the Game Night are in the "All results" box. */
+export async function openAllResults(phone) {
+  await phone.locator('[data-action="phone-results"]').first().waitFor({ timeout: 15_000 });
+  await putAwayAwards(phone);
+  await phone.locator('[data-action="phone-results"]').first().click();
+  const box = phone.locator('#dialog[open] #dialog-content');
+  await box.waitFor({ timeout: 5000 });
+  return box;
 }

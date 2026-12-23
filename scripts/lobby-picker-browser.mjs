@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {modeStyle} from '../public/mode-style.js';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
-import { chooseGame, openMore, closeMore } from './settings-helpers.mjs';
+import { chooseGame, openMore, closeMore, startParty } from './settings-helpers.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -18,16 +18,18 @@ try{
   const tv=await tvContext.newPage(); watch(tv);
   await tv.goto(site,{waitUntil:'domcontentloaded'});
   await tv.locator('[data-action="party"]').first().click();
-  // It opens as a waiting room; this script skips the intro to reach the carousel.
+  // It opens as a waiting room; the carousel follows when the party starts.
   await tv.locator('[data-gather-tv]').waitFor({timeout:15000});
-  await tv.locator('[data-action="party-skip"]').click();
-  await tv.locator('[data-picker-tv]').waitFor({timeout:15000});
+  // Nobody is here yet, so there is no party to start.
+  assert.ok(await tv.locator('[data-action="party-start"]').isDisabled(),'the party waits for its first player');
   const {code,key:host}=JSON.parse(await tv.evaluate(()=>sessionStorage.getItem('quizmas-session')));
-  assert.equal(await tv.locator('.screen-mode-title').innerText(),'Pick a game');
   const api=await browser.newContext();
   const snap=async key=>(await api.request.get(site+'/api/rooms/'+code,{headers:{'x-game-key':key}})).json();
   const join=async name=>(await api.request.post(site+'/api/rooms/'+code+'/join',{data:{name}})).json();
   const ada=await join('Ada'); const bo=await join('Bo');
+  await startParty(tv);
+  await tv.locator('[data-picker-tv]').waitFor({timeout:15000});
+  assert.equal(await tv.locator('.screen-mode-title').innerText(),'Pick a game');
   const open=async key=>{const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     await ctx.addInitScript(({code,key})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:false})),{code,key});
     const p=await ctx.newPage();watch(p);await p.goto(site,{waitUntil:'domcontentloaded'});await p.locator('[data-picker-phone]').waitFor({timeout:15000});return p;};

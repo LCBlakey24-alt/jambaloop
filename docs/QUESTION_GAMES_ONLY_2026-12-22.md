@@ -50,3 +50,54 @@ badge and answering instructions are on the phones and the settings page. Kept o
 The captain can hand the job to anybody connected: **Make someone else captain** in the lobby and results, the ★ button at
 the top of the phone during a game. The TV can still choose a captain too. The server checks it is the captain (or the TV)
 asking and tells the new captain on their phone.
+
+# Second round of feedback (23 December 2026)
+
+Also built and tested on the branch; check Render before calling it live.
+
+## The question first, then the answers
+
+`questionLead(env)` in `room-clock.js`: the question stands alone for five seconds on the TV and the phones, then the
+answers appear on both together, and only then does the timer start. The server holds the answers back and refuses an early
+one (409); it is not only an animation. **Show answers** ends the wait. Hot Potato and Catch Up run against a clock
+that is already ticking, so they do not wait. `JAMBALOOP_QUESTION_LEAD_MS=0` switches it off for test runs.
+Checks: `test/question-lead.test.js` and `scripts/question-lead-browser.mjs`.
+
+## The order of a night
+
+Pick a game → the captain goes through its settings page → everybody taps **Ready** → play → finish → **Play again, same
+settings**, **New settings** or **Back to lobby**. The ready screen shows the game, who is ready and the code; practice,
+computer players and links are on its **More** page.
+
+- **Leaving by accident:** the room code is always on the TV. Entering it again offers the seats whose phones have gone,
+  so a player picks who they are and carries on with their score.
+- **Captain gone:** another connected player becomes captain by themselves after about ten to fifteen seconds.
+- **Phones** are one screen high in every game: nothing scrolls the page or hides below it.
+
+## The Studio Stage
+
+`public/live-art/stage.css` lays out every open question game the same way: the question on a plate, answers on podiums, the
+clock in the top corner, the code and the next button on the floor. Each game keeps its **own colours and lettering** from
+`public/game-identities.js`. `fitStage()` in `public/question-fit.js` sizes the question and the answers separately, so
+a long question never shrinks short answers. All of them end on the same podium countdown and results page.
+
+- **Results:** up to twelve players are listed; a bigger group sees its top ten and a **Full standings** button; team games
+  show the teams first.
+- **Awards** also open on the winner's own phone and stay until they close them.
+- **Mascots:** 24 original drawn mascots replace player photos.
+- **Tiles:** one flat symbol, the game's own lettering and colours.
+
+## Game changes
+
+- **Knockout:** five questions a round and no points. After a question the TV shows everybody's hearts, breaks them for wrong
+  answers, and only then reveals who picked what.
+- **Hot Potato:** five minutes a potato, a find-the-symbol option, and music that climbs and speeds up as the clock runs down.
+- **Spin the Wheel:** everybody gets a spin and flicks the wheel with a thumb on their own phone; its speed follows the flick.
+  Neighbouring wedges never share a colour.
+- **Fork in the Tracks** (still Coming Soon): typed prompts, teams on the TV first with time to move, one prompt at a time, and
+  each phone says what to do now.
+
+## Sound on, voices and films off
+
+See [Sound on the TV, and voices switched off](../README.md#sound-on-the-tv-and-voices-switched-off). No credits were
+spent and no recording was deleted.

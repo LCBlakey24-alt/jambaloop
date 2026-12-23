@@ -207,6 +207,20 @@ html.mobile-deck body:not(.playing) .header .nav, html.mobile-deck body.playing 
   .mobile-deck .player-only [data-order] li > span:nth-child(2) { overflow-wrap: anywhere; }
   .mobile-deck .player-only [data-editor="order"] > .button { margin-top: 2px; }
 }
+/* A phone lying down, putting things in order: Lock in and the captain's own button share the last row, so four rows of
+   arrows keep a thumb's size (23 December 2026). */
+@media (orientation: landscape) and (max-height: 350px) {
+  .mobile-deck .player-only .question-panel:has(> [data-editor="order"]):has(> .round-footer .captain-next) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 8px; align-content: start; }
+  .mobile-deck .player-only .question-panel:has(> .round-footer .captain-next) > [data-editor="order"] { display: contents; }
+  .mobile-deck .player-only .question-panel:has(> [data-editor="order"]):has(> .round-footer .captain-next) > *,
+  .mobile-deck .player-only .question-panel:has(> .round-footer .captain-next) > [data-editor="order"] > [data-order] { grid-column: 1 / -1; }
+  .mobile-deck .player-only .question-panel:has(> .round-footer .captain-next) > [data-editor="order"] > .button { grid-column: 1; align-self: end; }
+  .mobile-deck .player-only .question-panel:has(> [data-editor="order"]) > .round-footer:has(.captain-next) { grid-column: 2; }
+  /* With the TV away, "End game early" is one line under the game rather than a box of its own. */
+  html.mobile-deck .game.player-only > .captain-end-game:not(:has(.end-game-confirm)) { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 0; padding: 0 10px; border-width: 1px; }
+  html.mobile-deck .game.player-only > .captain-end-game:not(:has(.end-game-confirm)) .captain-cover-lead { margin: 0; }
+  html.mobile-deck .game.player-only > .captain-end-game:not(:has(.end-game-confirm)) .captain-cover-lead span { display: none; }
+}
 
 
 /* Every live player phase is one continuous controller surface. Never clip a

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { keepTestSeatsOnline } from './keep-test-seats.mjs';
-import { playWithSettings, settingsPage, showMoreOptions } from './settings-helpers.mjs';
+import { playWithSettings, settingsPage, showMoreOptions, startParty } from './settings-helpers.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 await mkdir('browser-screenshots', { recursive: true });
@@ -268,9 +268,10 @@ try {
   await host.click();
   await playWithSettings(home, () => pick(home, 'count', '7'));
   await home.locator('[data-gather-tv]').waitFor({ timeout: 15000 });
-  await home.locator('[data-action="party-skip"]').click();
-  await home.locator('.lobby-settings-line', { hasText: /7/ }).waitFor({ timeout: 20000 });
   const own = JSON.parse(await home.evaluate(() => sessionStorage.getItem('quizmas-session')));
+  await call('/' + own.code + '/join', { name: 'Kit' });
+  await startParty(home);
+  await home.locator('.ready-settings', { hasText: /7/ }).waitFor({ timeout: 20000 });
   const opened = await call('/' + own.code, undefined, own.key);
   assert.deepEqual([opened.picker ?? null, opened.mode, opened.total], [null, 'brain', 7], 'the room opens on the game and settings from the tile');
   await home.context().close();

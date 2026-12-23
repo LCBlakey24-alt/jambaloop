@@ -59,13 +59,15 @@ function shrink(panel, name, boxes, floor) {
 }
 // Every question game's plate and answers: the shared question page first, then the games with a page of their own.
 const plates = ':scope > h2, :scope.moreless-stage > h1, .catch-question, .brain-readout > h1, .rare-prompt > h1, .spotlight-question > h2, .so-close-reveal-prompt, .gg-questionset > h1, .edge-question';
-const podiums = '.answers > .answer, .catch-options > li, .moreless-option, .spotlight-choice, .brain-answer, .edge-options > li';
+const podiums = '.answers > .answer, .catch-options > li, .moreless-option, .spotlight-choice, .brain-answer, .edge-options > li, .gg-answer';
 export function fitStage(panel) {
   if (!panel) return;
   panel.classList.add('fit-measuring');
-  shrink(panel, '--fit-q', [...panel.querySelectorAll(plates)], .4);
-  shrink(panel, '--fit-a', [...panel.querySelectorAll(podiums)], .36);
+  const fits = [['--fit-q', [...panel.querySelectorAll(plates)], .4], ['--fit-a', [...panel.querySelectorAll(podiums)], .36]];
+  const sizes = fits.map(([name, boxes, floor]) => shrink(panel, name, boxes, floor));
   panel.classList.remove('fit-measuring');
+  // Lines can balance differently once words may break again: one more step if that made a text a line taller.
+  fits.forEach(([name, boxes, floor], i) => { if (sizes[i] > floor && boxes.some(spills)) panel.style.setProperty(name, Math.max(floor, sizes[i] - .06).toFixed(2)); });
 }
 
 export function fitHostQuestion(root) {

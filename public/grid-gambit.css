@@ -312,3 +312,13 @@ html body.playing .game.player-only[data-mode="gridgambit"] .game-top .screen-mo
     min-height:39px;padding-block:2px;
   }
 }
+
+/* The six topics on an upright phone: one full-width button each, so "Entertainment" and "Astronomy" stay whole words
+   (23 December 2026). The presenter's picture made way for them. */
+.gg-phone .gg-turn-call::before { display:none; }
+@media (orientation: portrait) {
+  .gg-phone [data-gg-topics] .gg-picks { grid-template-columns:minmax(0,1fr); grid-auto-rows:minmax(44px,auto); gap:7px; }
+  .gg-phone .gg-picks .gg-topic { grid-template-columns:auto minmax(0,1fr) auto; grid-template-rows:auto; align-items:center; align-content:center; gap:0 12px; min-height:clamp(44px,8.6dvh,78px); padding:4px 14px; }
+  .gg-phone .gg-topic .gg-topic-mark { grid-row:1; }
+  .gg-phone .gg-topic strong { overflow-wrap:break-word; }
+}

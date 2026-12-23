@@ -855,6 +855,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     // Someone who joined part-way through is only told whether the game they are waiting on is over.
     waitingAtResults: waiting && phase === 'finished' ? true : undefined,
     readyCount: phase === 'lobby' ? counts.ready : undefined, lobbyVersion: room.lobbyVersion,
+    notReadyCount: phase === 'lobby' ? counts.notReady.length : undefined, notReady: phase === 'lobby' ? counts.notReady.slice(0, 2) : undefined,
     pausedAt: !waiting && room.pausedAt ? room.pausedAt : undefined, clockVersion: room.clockVersion,
     night: publicNightState(room), cup: publicCup(room), difficulty: room.difficulty, questionDifficulty: room.questionDifficulty, phaseTimers: room.phaseTimers, sketchDifficulty: room.sketchDifficulty, raceQuestionSeconds:room.raceQuestionSeconds, prediction: publicPrediction(room, key),
     scoring: room.scoring, boardSpeed: room.boardSpeed, boost: roundMultiplier(room.scoring, index, room.count),
@@ -1110,15 +1111,20 @@ function liveCounts(room) {
   const ids = new Set();
   let ready = 0;
   let computers = 0;
+  // The captain is ready when they press Start, so nobody waits for them to say so first (owner, 23 December 2026:
+  // the captain picks and sets up the game, everyone says they are ready, then it starts).
+  const captain = room.players.has(room.captain) ? room.captain : room.players.keys().next().value;
+  const notReady = [];
   for (const [key, player] of room.players) {
     if (!isConnected(room, key)) continue;
     ids.add(player.id);
-    if (player.ready) ready++;
+    if (player.ready || key === captain) ready++;
+    else notReady.push(player.name);
     if (isComputerKey(key)) computers++;
   }
   // `connected` counts the computer players (they count towards a game's minimum); the lobby shows people and
   // computer players separately from `computers`.
-  return { ids, ready, computers, connected: ids.size, target: responseTarget(room) };
+  return { ids, ready, notReady, computers, connected: ids.size, target: responseTarget(room) };
 }
 
 function canWriteLive(client) {

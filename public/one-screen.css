@@ -1,0 +1,153 @@
+/*
+ * One screen per page on a phone (owner, 23 December 2026: "all phone screens should be locked to that screen's
+ * dimensions, and not disappear underneath"). The page is exactly as tall as the visible part of the phone; its main
+ * panel takes what the top bar leaves. A page that would still be too tall is drawn a little smaller (fitPhone in
+ * mobile-deck.js sets --fit); only one that would then be unreadably small may scroll.
+ */
+html.mobile-deck body.playing #app:has(> .one-screen) { overflow:hidden; }
+html.mobile-deck body.playing #app > .game.one-screen {
+  box-sizing:border-box; display:flex; flex-direction:column; gap:0; max-width:none !important; min-height:0 !important;
+  width:calc(100%/var(--fit,1)) !important; height:calc(100%/var(--fit,1)) !important; margin:0; padding:5px 8px max(8px,env(safe-area-inset-bottom));
+  overflow:hidden; scale:var(--fit,1); transform-origin:0 0;
+}
+html.mobile-deck body.playing #app > .game.one-screen[data-fit="scroll"] { overflow-y:auto; overscroll-behavior:contain; }
+html.mobile-deck body.playing #app > .one-screen > * { flex:0 0 auto; }
+html.mobile-deck body.playing #app > .one-screen > .scene-backdrop { flex:none; }
+html.mobile-deck body.playing #app > .one-screen > .game-top { position:static; margin-bottom:0; }
+html.mobile-deck body.playing #app > .one-screen > .error:empty { display:none; }
+/* The page's main panel: the last one, after any notice above it. */
+html.mobile-deck body.playing #app > .one-screen > :is(.game-panel,.tv-round):not(.night-panel,.cup-panel) { flex:1 0 auto; box-sizing:border-box; margin-bottom:0; }
+
+/* ------------------------------------------------------------- the lobby -- */
+.hand-lobby { --hand-accent:var(--id-accent,var(--pink)); display:flex; flex-direction:column; gap:12px; text-align:center; }
+html.mobile-deck body.playing .game .hand-lobby.game-panel { padding:14px; border-radius:18px; border:0; color:var(--id-ink,var(--ink)); background:color-mix(in srgb,var(--id-surface,var(--panel)) 92%,transparent); }
+html.mobile-deck .game .hand-lobby > :is(h2,p,ol) { margin:0; }
+html.mobile-deck .game .hand-lobby .hand-you { display:flex; flex-direction:column; align-items:center; gap:10px; margin:auto 0 0; font-size:clamp(24px,7.6vw,34px); line-height:1.1; }
+.hand-you .player-avatar { width:min(26vw,15dvh); height:min(26vw,15dvh); margin:0; flex:none; border:4px solid var(--hand-accent); background-color:#fffaf0; }
+.hand-you small { display:block; margin-top:6px; font:700 15px/1.2 'House Sans',sans-serif; letter-spacing:0; text-transform:none; color:var(--hand-accent); }
+.hand-game { display:grid; gap:4px; font-size:15px; line-height:1.3; }
+.hand-game > strong { font-size:19px; }
+.hand-game .lobby-after-dark { font-weight:800; }
+.hand-ready { display:grid; gap:8px; margin:auto 0; }
+html.mobile-deck #app .hand-ready > .button { width:100%; min-height:64px; justify-content:center; font-size:21px; border-radius:16px; }
+html.mobile-deck #app .hand-ready > .hand-ready-button[aria-pressed="true"] { background:#1d8a50; border-color:#1d8a50; color:#fff; }
+html.mobile-deck #app .hand-ready > .hand-ready-button[aria-pressed="true"] img { filter:brightness(0) invert(1); }
+html.mobile-deck .game .hand-ready > p { margin:0; min-height:1.3em; font-size:16px; font-weight:650; }
+.hand-tools { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+html.mobile-deck #app .hand-tools > .hand-tool { min-height:50px; justify-content:center; gap:8px; font-size:15px; border-radius:14px; }
+.hand-tools > .hand-tool:only-child, .hand-tools > .hand-tool:last-child:nth-child(odd) { grid-column:1/-1; }
+.hand-steps { margin:auto 0; padding:0; display:grid; gap:12px; list-style:none; counter-reset:step; text-align:left; }
+html.mobile-deck .game .hand-steps > li { counter-increment:step; display:grid; grid-template-columns:34px minmax(0,1fr); gap:12px; align-items:center; font-size:17px; line-height:1.35; }
+.hand-steps > li::before { content:counter(step); display:grid; place-items:center; width:34px; height:34px; border-radius:50%; background:var(--hand-accent); color:var(--id-on-accent,#101626); font-weight:800; }
+html.mobile-deck .game .hand-lobby .phone-content-notes { font-size:13px; }
+html.mobile-deck #app .hand-lobby > .button { width:100%; min-height:50px; justify-content:center; }
+.hand-lobby > .hand-done { margin-top:auto; }
+.hand-lobby .computer-players { margin:0; border:0; padding:0; text-align:left; }
+.hand-lobby .computer-players-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.hand-lobby .computer-players-list li { flex-wrap:nowrap; }
+.hand-lobby .computer-players-list small { display:block; }
+.hand-lobby .computer-players-list .button { padding-inline:9px; font-size:13px; }
+.hand-lobby .hand-pass { display:grid; gap:8px; justify-items:stretch; }
+.hand-lobby .away-seats { margin:0; text-align:left; }
+@media (prefers-reduced-motion:no-preference) {
+  .hand-ready[data-all-ready] > .button { animation:hand-go 1.4s ease-in-out infinite; }
+}
+@keyframes hand-go { 50% { transform:scale(1.03); box-shadow:0 0 0 6px color-mix(in srgb,var(--hand-accent) 35%,transparent); } }
+
+/* The one button that starts the game is filled in, unlike the captain's outlined extras. */
+html.mobile-deck #app .hand-ready > .button.primary:not([aria-pressed="true"]):enabled { background:var(--hand-accent) !important; border-color:var(--hand-accent) !important; color:var(--id-on-accent,#101626) !important; }
+html.mobile-deck #app .hand-ready > .button.primary:not([aria-pressed="true"]):enabled img { filter:none !important; }
+
+/* ----------------------------------------------------------- the results -- */
+.phone-results { display:flex; flex-direction:column; gap:12px; text-align:center; }
+html.mobile-deck #app .phone-results > h1 { margin:auto 0 0; font-size:clamp(26px,8.4vw,40px) !important; line-height:1.1; overflow-wrap:anywhere; }
+html.mobile-deck #app .phone-results > .results-player-finish { width:100%; margin:0; box-sizing:border-box; }
+.phone-results .own-awards { margin:0; gap:6px; } .phone-results .own-awards > h2 { display:none; }
+.hand-top { display:grid; gap:6px; margin:0; padding:0; list-style:none; text-align:left; }
+.hand-top > li { display:grid; grid-template-columns:22px 34px minmax(0,1fr) auto; align-items:center; gap:10px; padding:5px 12px; border-radius:12px; background:color-mix(in srgb,var(--id-surface2,var(--panel)) 80%,transparent); font-size:16px; }
+.hand-top > li[data-you] { outline:2px solid var(--id-accent,var(--pink)); }
+.hand-top > li > b { text-align:center; } .hand-top > li > span:not(.player-avatar) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:650; }
+.hand-top .player-avatar { width:34px; height:34px; margin:0; background-color:#fffaf0; }
+.hand-after { display:grid; gap:8px; margin:auto 0 0; }
+html.mobile-deck #app .hand-after > .actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:0; width:100%; }
+html.mobile-deck #app .hand-after > .actions > .button { width:100%; min-height:50px; justify-content:center; padding-inline:8px; font-size:16px; border-radius:14px; }
+html.mobile-deck #app .hand-after > .actions > .button.primary { grid-column:1/-1; min-height:58px; font-size:19px; }
+html.mobile-deck #app .hand-after > .actions:has(> [data-action="night-next"]) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+html.mobile-deck #app .hand-after > .actions:has(> [data-action="night-next"]) > .outline { font-size:14px; } html.mobile-deck #app .hand-after > .actions:has(> [data-action="night-next"]) > .outline img { display:none; }
+html.mobile-deck .game .hand-after > .status { margin:0; font-size:17px; font-weight:650; }
+.hand-all { min-height:44px; border:0; background:none; color:inherit; font:650 15px/1.2 'House Sans',sans-serif; text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
+
+/* Two or more awards sit side by side, so a page with a full shelf is no taller. */
+html.mobile-deck #app .phone-results .own-awards:has(> .own-award + .own-award) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+html.mobile-deck #app .phone-results .own-awards:has(> .own-award + .own-award):not(:has(> .own-award:nth-of-type(3))) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.phone-results .own-awards:has(> .own-award + .own-award) > .own-award { flex-direction:column; justify-content:center; gap:4px; min-height:60px; padding:6px 4px; text-align:center; }
+.phone-results .own-awards:has(> .own-award + .own-award) .award-medal { width:30px !important; border-width:3px !important; }
+.phone-results .own-awards:has(> .own-award + .own-award) .own-award strong { font-size:13px; line-height:1.15; }
+.phone-results .own-awards:has(> .own-award + .own-award) .own-award small { display:none; }
+html.mobile-deck #app > .one-screen > .hand-all { align-self:center; }
+
+/* --------------------------------------------------- questions and turns -- */
+/* The question is a sentence to read, not a title: never capitals, never squeezed together. */
+html.mobile-deck #app .one-screen .question-panel > h2 { text-transform:none !important; letter-spacing:normal !important; font-size:clamp(19px,5.5vw,26px) !important; line-height:1.25 !important; text-wrap:pretty; }
+/* The scores between questions: the title and this player's row in the middle, the captain's button at the foot. */
+html.mobile-deck body.playing #app > .one-screen > .score-break { display:flex; flex-direction:column; gap:14px; text-align:center; }
+.one-screen > .score-break > .score-break-head { display:contents; }
+.one-screen > .score-break > .score-break-head > div { margin-top:auto; } .one-screen > .score-break .eyebrow { display:none; }
+html.mobile-deck #app .one-screen > .score-break h1 { margin:0; font-size:clamp(24px,7.4vw,34px); }
+.one-screen > .score-break > .score-break-stage { margin-bottom:auto; }
+html.mobile-deck #app .one-screen > .score-break > .score-break-head > .button { order:3; width:100%; min-height:54px; justify-content:center; }
+html.mobile-deck .game.one-screen > .score-break > .score-break-wait { order:3; margin:0; }
+/* Board Race: only a power this player can use now takes room; the team list already shows what is held. */
+html.mobile-deck body.playing #app > .one-screen > .power-bar.game-panel { flex:0 0 auto; margin-top:6px; padding:10px 12px; }
+#app > .one-screen > .power-bar > .power-row:has(> .button:disabled), html.mobile-deck #app > .one-screen > .power-bar:not(:has(.button:enabled,.power-note)) { display:none; }
+.one-screen > .power-bar > .eyebrow { display:none; }
+.one-screen > .power-bar > .power-row { padding:6px 10px; }
+
+/* Catch Up: the two sides beside each other. */
+html.mobile-deck #app .one-screen .catch-sides { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
+html.mobile-deck #app .one-screen > .catch-game > .catch-actions { display:block; margin-top:auto; }
+html.mobile-deck #app .one-screen > .catch-game > .catch-actions > .button { width:100%; justify-content:center; }
+html.mobile-deck #app .one-screen > .catch-game { display:flex; flex-direction:column; gap:10px; }
+html.mobile-deck #app .one-screen .catch-side h3 { flex-direction:column; align-items:flex-start; gap:2px; }
+html.mobile-deck #app .one-screen .catch-side h3 small { font-size:12px; }
+html.mobile-deck #app .one-screen .catch-side li { min-width:0; max-width:100%; } .one-screen .catch-side li > span:last-child { overflow:hidden; text-overflow:ellipsis; }
+/* Spotlight Wheel: the contestant and the expert share a row; the bar at the top already names the step. */
+html.mobile-deck #app .one-screen .spotlight-cast { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+html.mobile-deck #app .one-screen .spotlight-head { display:none; }
+html.mobile-deck #app .one-screen :is(.spotlight-role-note,.spotlight-along-head) { margin:4px 0; text-align:center; }
+
+html.mobile-deck #app .one-screen .spotlight-nameplate { display:grid; justify-items:start; gap:1px; min-width:0; }
+html.mobile-deck #app .one-screen .spotlight-nameplate strong { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.one-screen .spotlight-question-stage:has(.spotlight-along-head) > .spotlight-role-note { display:none; }
+@media (max-height:540px) {
+  html.mobile-deck #app .one-screen .spotlight-options { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+  html.mobile-deck #app .one-screen .spotlight-choice { min-height:50px; }
+}
+
+/* A very short phone: a full award shelf stands in for the top three, which "All results" still shows. */
+@media (max-height:540px) {
+  .phone-results:has(.own-award + .own-award) > .hand-top { display:none; }
+  /* The answers after a round: the right one and yours; the others go. */
+  .one-screen > .question-panel.is-reveal > .answers > .answer[data-dim="true"]:not(.selected), .one-screen > .question-panel.is-reveal > .question-source { display:none; }
+  .award-moment { padding-block:12px; } .award-moment-card { gap:6px; } .award-moment .award-medal { width:min(36vw,24vh); margin:4px 0; }
+}
+
+/* ------------------------------------------------------- held sideways -- */
+@media (orientation:landscape) and (max-height:500px) {
+  html.mobile-deck body.playing #app > .game.one-screen.player-only { max-width:none; }
+  .hand-lobby[data-page="ready"] { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); align-content:center; gap:10px 18px; }
+  .hand-lobby[data-page="ready"] > * { grid-column:1; } .hand-lobby[data-page="ready"] > :is(.hand-ready,.hand-tools) { grid-column:2; }
+  .hand-lobby[data-page="ready"] > .hand-ready { grid-row:1/4; align-self:end; } .hand-lobby[data-page="ready"] > .hand-tools { grid-row:4/8; align-self:start; }
+  html.mobile-deck .game .hand-lobby .hand-you { flex-direction:row; justify-content:center; text-align:left; margin:0; }
+  .hand-you .player-avatar { width:56px; height:56px; }
+  html.mobile-deck #app .hand-tools > .hand-tool { min-height:46px; }
+  .phone-results { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:8px 18px; align-content:center; }
+  .phone-results > * { grid-column:1; } .phone-results > :is(.hand-top,.hand-after) { grid-column:2; }
+  .phone-results > .hand-top { grid-row:1/4; align-self:end; } .phone-results > .hand-after { grid-row:4/8; align-self:start; margin:0; }
+  /* Spin the Wheel: the wheel on the left, what to do on the right. So Close and Way Off: the ruler beside the number box. */
+  .one-screen .spotlight-stage:has(.spotlight-along-head) > .spotlight-wheel-side { display:none; }
+  html.mobile-deck #app .one-screen > .wheel-turn { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; justify-items:center; }
+  html.mobile-deck #app .one-screen > .wheel-turn > .wheel-handset { width:min(230px,66dvh); height:auto; aspect-ratio:1; margin:0; }
+  html.mobile-deck #app .one-screen .so-close-editor { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-auto-rows:auto; gap:8px 14px; align-items:center; }
+  html.mobile-deck #app .one-screen .so-close-editor > * { grid-column:2; margin:0; } html.mobile-deck #app .one-screen .so-close-editor > .so-close-wheel { grid-column:1; grid-row:1/5; align-self:stretch; }
+}

@@ -197,7 +197,8 @@ const checks = {
     const phone = await s.open('/', { tv: false, width: 390, height: 844, session: { code: p.code, key: p.people[0].key, host: false } });
     for (const mode of ['classic', 'wheel', 'potato', 'tracks']) {
       await pickGame(p, mode);
-      await phone.locator('.hand-lobby').waitFor();
+      // The phone hears of the new game in its own time: the last game's page looks the same until then.
+      await phone.locator(`.game.player-only[data-mode="${mode}"] .hand-lobby`).waitFor({ timeout: 8000 });
       const state = await p.state();
       assert.equal(state.briefing ?? state.guide, undefined, 'no guide runs on the server');
       await pause(1200);

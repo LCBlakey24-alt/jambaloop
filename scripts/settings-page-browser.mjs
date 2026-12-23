@@ -227,7 +227,7 @@ try {
       await page.keyboard.press('ArrowDown');
       on = await focus();
     }
-    assert.ok(on.submit, 'the arrows reach the big button');
+    assert.ok(on.submit, `the arrows reach the big button, after ${rows.join(' > ')}`);
     for (const name of ['Topic', 'Question difficulty', 'Questions', 'Time per question', 'How are you playing?', 'Rules', 'More options']) assert.ok(rows.some(row => row.startsWith(name)), `the remote passes ${name}: ${rows}`);
     // Back up to Questions, one to the side, OK, and down again to the button.
     for (let press = 0; press < 40 && on.name !== 'Questions'; press++) { await page.keyboard.press('ArrowUp'); on = await focus(); }
@@ -254,7 +254,31 @@ try {
     assert.equal(chosen(await night.state()), kept);
     await page.context().close();
   }
-  console.log('PASS: a TV remote reaches every setting and the button at the end');
+  // The page counts the questions these settings leave. However long that takes, the remote still reaches the button,
+  // and pressing it early plays as soon as the count is in: the press is neither lost nor sent before its time.
+  {
+    const night = await pickerRoom();
+    const page = await screen(night, night.host, { width: 1280, height: 720, tv: true });
+    let answer; const counted = new Promise(resolve => { answer = resolve; });
+    await page.route('**/api/settings-options', async route => { await counted; await route.continue(); });
+    await call('/' + night.code + '/browse', { mode: 'dice', game: 1 }, night.host);
+    await browseTo(page, 'dice');
+    await page.locator('[data-action="picker-play"]').focus();
+    await page.keyboard.press('Enter');
+    const form = await settingsPage(page);
+    assert.equal(await form.locator('[data-supply-note]').innerText(), 'Checking available questions…');
+    const onButton = () => page.evaluate(() => document.activeElement.matches('.settings-foot [type="submit"]'));
+    for (let press = 0; press < 40 && !await onButton(); press++) await page.keyboard.press('ArrowDown');
+    assert.ok(await onButton(), 'the remote reaches the big button while the questions are still being counted');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(400);
+    assert.ok((await night.state()).picker, 'nothing is chosen until the count is in');
+    answer();
+    await page.locator('[data-action="configure"]').waitFor({ timeout: 15000 });
+    assert.equal((await night.state()).mode, 'dice', 'the early press chooses the game');
+    await page.context().close();
+  }
+  console.log('PASS: a TV remote reaches every setting and the button at the end, however slowly the questions are counted');
 
   // 7. Host a party on a game's own tile: the page comes first, Back opens no room, and the room then plays that game.
   const home = await screen(undefined, undefined, { width: 1280, height: 720 });

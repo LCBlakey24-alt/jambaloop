@@ -371,7 +371,7 @@ export function gameSfxFor(before, next) {
       else if (entered('blood-verdict') && party.verdict?.banished) sounds.push(['blood-banish', 0.35, 0]);
       break;
     case 'wayoff':
-      if (next.wayOut && !before.wayOut) sounds.push(['wayoff-drop', 0.45, 0]);
+      if (next.wayOut && !before.wayOut) sounds.push(['wayoff-drop', 0.45, 1.4]);
       break;
     case 'catchup':
       if (entered('catch-result') && party.result?.caught) sounds.push(['catch-caught', 0.5, 0]);

@@ -94,8 +94,6 @@ body.playing .game.host-screen:is([data-mode="soclose"], [data-mode="wayoff"]) :
   background: repeating-linear-gradient(90deg, #eac278 0 1px, transparent 1px 5%) top / 100% 35% no-repeat, #174c4e;
   border-color: #e4bd76;
 }
-.game.host-screen[data-mode="wayoff"] :is(.so-close-round-winner, .way-out) { background: #28371b; border-color: #e6c667; }
-.game.host-screen[data-mode="wayoff"] .way-out-player { background: #414a25; }
 .game[data-mode="wayoff"] .so-close-actual { color: #ffe078; }
 .game.host-screen:is([data-mode="soclose"], [data-mode="wayoff"]) .round-value strong { font-variant-numeric: tabular-nums; }
 

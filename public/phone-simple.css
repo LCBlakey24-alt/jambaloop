@@ -377,12 +377,6 @@ html.mobile-deck .game.player-only[data-mode="showdown"] .game-top .screen-mode-
   /* Grid Gambit's arch stood empty above the turn card: the show's own picture now stands in it. */
   html.mobile-deck body.playing .game.player-only .gg-phone > .gg-body:has(.gg-follow) { --wait-art-top: 22%; --wait-art-size: min(40vw, 20dvh, 170px); }
 }
-/* The phone's own locked guess while it waits for So Close's and Way Off's reveal (its own number only). */
-html.mobile-deck .game.player-only .so-close-own-guess { margin: 10px auto 0; padding: 8px 14px; width: fit-content; max-width: 100%;
-  border-radius: var(--hand-radius, 10px); background: color-mix(in srgb, var(--id-surface2, #223) 85%, transparent);
-  border: 1px solid color-mix(in srgb, var(--id-accent, #fc6) 55%, transparent); font-size: 15px; }
-html.mobile-deck .game.player-only .so-close-own-guess b { color: var(--id-accent, #ffbf68); font-variant-numeric: tabular-nums; }
-
 /* 2. The captain's Settings at 320px: two dropdowns side by side cut their words short ("20 second:"). Below
    360px each dropdown in Settings takes the full width. */
 @media (max-width: 359px) {

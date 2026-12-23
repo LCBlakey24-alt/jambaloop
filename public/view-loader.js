@@ -83,7 +83,7 @@ export const viewExports = Object.freeze({
   'bluff-view': ['bluffView'],
   'punchline-show': ['punchlinePresentationToggle', 'punchlineRoundView'],
   'so-close-view': ['soCloseView', 'soCloseRevealView'],
-  'so-close-reveal': ['presentationFrame'],
+  'so-close-reveal': ['presentationFrame', 'phoneFrame', 'untilAnswer'],
   'so-close-ruler': ['createRulerMotion'],
   'sketch-canvas': ['connectSketchPainter', 'paintSketchBoard', 'clearSketch'],
   'potato-stage': ['potatoCircleView', 'potatoStanding', 'standingLine', 'animatePotato', 'potatoHeat', 'potatoSymbolsView', 'thawPotato'],

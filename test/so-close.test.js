@@ -150,7 +150,7 @@ test('So Close server releases the actual answer and results on schedule',{timeo
   await call('/'+code+'/answer',a.key,{game,index,option:0});
   await next();
   const {estimateReveal}=await call('/'+code,host);
-  assert.equal(estimateReveal.version,2,'New rounds use the individual reveal plan');
+  assert.equal(estimateReveal.version,3,'New rounds use the slower reveal plan');
   const plan=revealPlan(estimateReveal);
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,Math.max(0,estimateReveal.starts+ms-Date.now())));
   await wait(plan.duration-plan.actual+150);

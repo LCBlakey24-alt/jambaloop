@@ -7,8 +7,11 @@ import { teams, modes, maximumTeams } from './game-config.js';
 export const teamPlayModes = Object.freeze([
   'classic','wheel','board','dice','knockout','punchline','cards','quizrace','showdown','tracks','rare','edge',
 ]);
-export const defaultTeamCount = mode => mode === 'showdown' || mode === 'tracks' ? 2 : 4;
-export const defaultPlayStyle = mode => ['board','showdown','tracks'].includes(mode) ? 'teams' : 'individual';
+// Two or three people cannot fill four teams, so a small group (when it is known) starts with fewer,
+// and in Board Race everyone gets their own piece.
+const smallGroup = players => players > 0 && players < 4;
+export const defaultTeamCount = (mode, players = 0) => mode === 'showdown' || mode === 'tracks' ? 2 : smallGroup(players) ? Math.max(2, players) : 4;
+export const defaultPlayStyle = (mode, players = 0) => ['showdown','tracks'].includes(mode) || (mode === 'board' && !smallGroup(players)) ? 'teams' : 'individual';
 export function validPlayStyle(mode,style) {
   return modes.some(([id])=>id===mode) &&
     (mode === 'tracks' ? style === 'teams' : style==='individual' || (style==='teams' && teamPlayModes.includes(mode)));

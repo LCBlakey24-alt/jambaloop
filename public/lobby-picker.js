@@ -1,7 +1,7 @@
 // Lobby-first hosting: the room opens on a carousel of every game. The
 // captain swipes through it on their phone; the TV shows the same 3D shelf
 // gliding in step and re-themes to the game in front. Playing a game closes
-// the carousel and the TV introduces it.
+// the carousel.
 import {assetUrl} from './asset-url.js';
 import { isComingSoon, marbleRaceCapacity, afterHoursModes, maximumPlayers, sharedSeats, DEFAULT_OFFER_RULES, resolvedOfferFormat } from './game-config.js';
 import { capacityLabel, playlistGroupSize, queuedGameIssue, queuedSettings } from './game-night.js';
@@ -127,8 +127,7 @@ export function pickerTv(state, { escape, canDrive }) {
         ${roomFaces(state, escape, true)}
         ${pickerHint(state, state.playerCount ? `${captain} is choosing on their phone` : 'Waiting for players to join', 'tv', escape)}
         ${canDrive ? `${chooseButton(state.picker.mode, count)}
-        <span class="picker-room-actions">${settingsButton(state.picker.mode)}
-        <button type="button" class="button outline" data-action="welcome-play">▶ Play the welcome</button></span>` : ''}
+        <span class="picker-room-actions">${settingsButton(state.picker.mode)}</span>` : ''}
         ${nightSwitch(state, canDrive)}</div>
     </div></section>`;
 }
@@ -153,8 +152,7 @@ export function gatherTv(state, { escape }) {
         <p>Waiting for the first player…</p>
       </div>`}
       <div class="gather-actions"><button type="button" class="button primary gather-start" data-action="party-start" ${count ? '' : 'disabled'}>Everyone’s in · Start the party</button>
-        <p class="picker-hint">${count ? `${captain || 'The captain'} can also start it from their phone` : 'The first player to join is the captain'}</p>
-        <button type="button" class="gather-skip" data-action="party-skip">Skip the intro and go to the games</button></div>
+        <p class="picker-hint">${count ? `${captain || 'The captain'} can also start it from their phone` : 'The first player to join is the captain'}</p></div>
     </div></section>`;
 }
 
@@ -170,8 +168,7 @@ export function gatherPhone(state, { escape, canDrive }) {
       <p class="gather-count" role="status">${count === 1 ? 'You’re first to join' : `${count} players in the room`}</p>
     </div>
     <p class="gather-next">${canDrive ? 'When everyone’s here, start the party. You’ll pick the game.' : `Watch the TV. ${captain} will start the party.`}</p>
-    ${canDrive ? `<div class="actions"><button type="button" class="button primary" data-action="party-start">Start the party</button></div>
-      <button type="button" class="gather-skip" data-action="party-skip">Skip the intro</button>` : ''}
+    ${canDrive ? `<div class="actions"><button type="button" class="button primary" data-action="party-start">Start the party</button></div>` : ''}
     <div class="room-install-offer" data-install-slot hidden></div>
   </section>`;
 }
@@ -219,7 +216,6 @@ export function pickerPhone(state, { escape, canDrive }) {
   return `<section class="game-panel picker-phone" data-picker-phone ${canDrive ? 'data-driver' : ''} data-night="${state.afterHoursNight ? 'on' : 'off'}">
     <div class="eyebrow">${canDrive ? 'CHOOSE THE NEXT GAME' : 'GAME CAROUSEL'}</div>
     ${pickerHint(state, canDrive ? 'Swipe left or right. The TV follows you.' : `${captain} is choosing. Watch the TV.`, canDrive ? 'captain' : undefined, escape)}
-    ${welcomePanel(state, canDrive)}
     <div class="game-carousel picker-carousel is-phone">${shelf(state.picker.mode, count)}</div>
     <p class="picker-phone-info" aria-live="polite"><strong class="picker-name" data-picker-name>${escape(name)}</strong><small data-picker-players>${groupLabel(state.picker.mode, count)}</small>${nightNote(state.picker.mode, state.afterHoursNight)}</p>
     ${canDrive ? `<div class="picker-controls"><button type="button" class="button outline" data-action="picker-step" data-direction="-1" aria-label="Previous game">‹</button>
@@ -260,22 +256,6 @@ export function bindPickerSwipe(root, onStep) {
     // A child can lose its implicit touch capture when the shelf takes over.
     if (event.target === track) cancel(event);
   });
-}
-
-/** On phones while Max and Poppy are on: the captain can skip or choose. */
-function welcomePanel(state, canDrive) {
-  if (!state.welcome) return '';
-  const body = state.welcome === 'asking'
-    ? canDrive ? `<p>Everyone here has played before. Watch the intro again?</p>
-      <div class="actions"><button type="button" class="button outline" data-action="welcome-tour">▶ Play the intro</button>
-      <button type="button" class="button primary" data-action="welcome-skip">Skip, let's play</button></div>`
-      : '<p>The captain is deciding whether to replay the intro.</p>'
-    : state.welcome === 'playing'
-      ? canDrive ? `<p>Max and Poppy are saying hello on the TV.</p>
-        <div class="actions"><button type="button" class="button primary" data-action="welcome-skip" style="grid-column:1 / -1">Skip intro</button></div>`
-        : '<p>Watch the TV: Max and Poppy are saying hello.</p>'
-      : '<p>Off we go!</p>';
-  return `<div class="picker-welcome" role="status">${body}</div>`;
 }
 
 export const stepMode = (mode, direction) => ids[wrapIndex(indexOf(mode) + direction, ids.length)];

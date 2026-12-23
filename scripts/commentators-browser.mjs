@@ -1,7 +1,11 @@
+// The voices are off since 23 December 2026 (owner: no voice-overs). Until they come back this check proves that none is
+// offered, fetched or waited for (voices-off.mjs); everything below runs again once voicesOn in public/voices.js is true.
 // Guest commentators: Baz and Clive call Knockout; Vince calls Symbol Dash.
+import {whileVoicesAreOff} from './voices-off.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {soundOn} from './sound-on.mjs';
+await whileVoicesAreOff('commentators');
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
 const errors=[];

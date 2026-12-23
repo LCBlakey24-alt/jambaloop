@@ -5,11 +5,13 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { keepTestSeatsOnline } from './keep-test-seats.mjs';
-import { playWithSettings, settingsPage, showMoreOptions } from './settings-helpers.mjs';
+import { playWithSettings, settingsPage, showMoreOptions, startParty } from './settings-helpers.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 await mkdir('browser-screenshots', { recursive: true });
-const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome',
+  // GitHub's machines have no graphics card, and Chrome no longer draws 3D in software unless it is asked to.
+  args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const errors = [];
 const seats = new AbortController();
 
@@ -104,7 +106,7 @@ try {
     await line.waitFor({ timeout: 10000 });
     assert.equal(await line.innerText(), `Mixed Bag · Hard · 5 questions · 60s each · ${state.teamCount} teams`);
   }
-  for (const page of [tv, captain]) assert.equal(await page.locator('[data-action="configure"]:visible', { hasText: 'Change settings' }).count(), 1, 'the TV and the captain can change them');
+  for (const page of [tv, captain]) assert.equal(await page.locator('[data-action="configure"]:visible', { hasText: 'Settings' }).count(), 1, 'the TV and the captain can change them');
   assert.equal(await guest.locator('[data-action="configure"]').count(), 0, 'other players cannot');
   assert.equal(await tv.locator('.lobby-detail:visible').count(), 0, 'the TV keeps the rest behind the scenes');
   await tv.screenshot({ path: 'browser-screenshots/settings-page-tv-lobby.png' });
@@ -225,7 +227,7 @@ try {
       await page.keyboard.press('ArrowDown');
       on = await focus();
     }
-    assert.ok(on.submit, 'the arrows reach the big button');
+    assert.ok(on.submit, `the arrows reach the big button, after ${rows.join(' > ')}`);
     for (const name of ['Topic', 'Question difficulty', 'Questions', 'Time per question', 'How are you playing?', 'Rules', 'More options']) assert.ok(rows.some(row => row.startsWith(name)), `the remote passes ${name}: ${rows}`);
     // Back up to Questions, one to the side, OK, and down again to the button.
     for (let press = 0; press < 40 && on.name !== 'Questions'; press++) { await page.keyboard.press('ArrowUp'); on = await focus(); }
@@ -252,7 +254,31 @@ try {
     assert.equal(chosen(await night.state()), kept);
     await page.context().close();
   }
-  console.log('PASS: a TV remote reaches every setting and the button at the end');
+  // The page counts the questions these settings leave. However long that takes, the remote still reaches the button,
+  // and pressing it early plays as soon as the count is in: the press is neither lost nor sent before its time.
+  {
+    const night = await pickerRoom();
+    const page = await screen(night, night.host, { width: 1280, height: 720, tv: true });
+    let answer; const counted = new Promise(resolve => { answer = resolve; });
+    await page.route('**/api/settings-options', async route => { await counted; await route.continue(); });
+    await call('/' + night.code + '/browse', { mode: 'dice', game: 1 }, night.host);
+    await browseTo(page, 'dice');
+    await page.locator('[data-action="picker-play"]').focus();
+    await page.keyboard.press('Enter');
+    const form = await settingsPage(page);
+    assert.equal(await form.locator('[data-supply-note]').innerText(), 'Checking available questions…');
+    const onButton = () => page.evaluate(() => document.activeElement.matches('.settings-foot [type="submit"]'));
+    for (let press = 0; press < 40 && !await onButton(); press++) await page.keyboard.press('ArrowDown');
+    assert.ok(await onButton(), 'the remote reaches the big button while the questions are still being counted');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(400);
+    assert.ok((await night.state()).picker, 'nothing is chosen until the count is in');
+    answer();
+    await page.locator('[data-action="configure"]').waitFor({ timeout: 15000 });
+    assert.equal((await night.state()).mode, 'dice', 'the early press chooses the game');
+    await page.context().close();
+  }
+  console.log('PASS: a TV remote reaches every setting and the button at the end, however slowly the questions are counted');
 
   // 7. Host a party on a game's own tile: the page comes first, Back opens no room, and the room then plays that game.
   const home = await screen(undefined, undefined, { width: 1280, height: 720 });
@@ -268,9 +294,10 @@ try {
   await host.click();
   await playWithSettings(home, () => pick(home, 'count', '7'));
   await home.locator('[data-gather-tv]').waitFor({ timeout: 15000 });
-  await home.locator('[data-action="party-skip"]').click();
-  await home.locator('.lobby-settings-line', { hasText: /7/ }).waitFor({ timeout: 20000 });
   const own = JSON.parse(await home.evaluate(() => sessionStorage.getItem('quizmas-session')));
+  await call('/' + own.code + '/join', { name: 'Kit' });
+  await startParty(home);
+  await home.locator('.ready-settings', { hasText: /7/ }).waitFor({ timeout: 20000 });
   const opened = await call('/' + own.code, undefined, own.key);
   assert.deepEqual([opened.picker ?? null, opened.mode, opened.total], [null, 'brain', 7], 'the room opens on the game and settings from the tile');
   await home.context().close();

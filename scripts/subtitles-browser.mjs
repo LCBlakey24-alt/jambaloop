@@ -1,11 +1,15 @@
+// The voices are off since 23 December 2026 (owner: no voice-overs). Until they come back this check proves that none is
+// offered, fetched or waited for (voices-off.mjs); everything below runs again once voicesOn in public/voices.js is true.
 // Subtitles are off by default with an accessibility toggle (22 December 2026): the hosts speak without words on
 // the TV, one press shows them at once, and the choice is kept for every later line, film and visit on that screen.
+import {whileVoicesAreOff} from './voices-off.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
 import {soundOn} from './sound-on.mjs';
 import {chooseGame} from './settings-helpers.mjs';
+await whileVoicesAreOff('subtitles');
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});

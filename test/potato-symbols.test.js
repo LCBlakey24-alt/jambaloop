@@ -218,9 +218,9 @@ test('the holder\'s phone names the symbol and gives every square a name; the ot
 });
 
 test('the lobby, playlist, guide and spoken calls describe the version being played', () => {
-  const lobby = (potatoStyle, host = true) => lobbyView({ code: '123456', game: 1, mode: 'potato', potatoStyle, total: 3, potatoSeconds: 300, seconds: 0, connected: 4, playerCount: 4, readyCount: 0, isCaptain: true,
+  const lobby = (potatoStyle, host = true, page = host ? 'more' : 'how') => lobbyView({ code: '123456', game: 1, mode: 'potato', potatoStyle, total: 3, potatoSeconds: 300, seconds: 0, connected: 4, playerCount: 4, readyCount: 0, isCaptain: true,
     playStyle: 'individual', teamCount: 2, format: 'choice', questionDifficulty: 'mixed', players: [], teamPreview: [], player: { name: 'Ada', ready: false }, captainName: 'Ada', joinUrl: 'https://example.test/?join=123456', qr: '' },
-  { host, escape, icons: () => '', modeName: () => 'Hot Potato' });
+  { host, page, escape, icons: () => '', modeName: () => 'Hot Potato' });
   assert.match(lobby('symbols'), /Find the symbol to pass it · 3 potatoes · 5 minutes each · fewest catches wins/);
   for (const host of [true, false]) assert.doesNotMatch(lobby('symbols', host), /levels 1–6|Facts checked|Question bank updated|receives questions/);
   assert.match(lobby('symbols', false), /names a symbol above a grid of symbols/);
@@ -256,9 +256,9 @@ test('the lobby, playlist, guide and spoken calls describe the version being pla
 test('every spoken call on the TV goes through that check, whichever moment asked for it', () => {
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   const say = app.slice(app.indexOf('function sayReaction('), app.indexOf('function hostReaction('));
-  const run = (potatoStyle, variants, allowed) => {
+  const run = (potatoStyle, variants, allowed, voicesOn = true) => {
     const heard = [];
-    const context = vm.createContext({ soundEnabled: true, narrationPlaying: () => false, reactionTurn: {}, state: { potatoStyle }, potatoCallsAllowed, playScript: (key, take) => heard.push(take[0][1]) });
+    const context = vm.createContext({ voicesOn, soundEnabled: true, narrationPlaying: () => false, reactionTurn: {}, state: { potatoStyle }, potatoCallsAllowed, playScript: (key, take) => heard.push(take[0][1]) });
     vm.runInContext(say, context);
     for (let i = 0; i < 4; i++) context.sayReaction('react-test', variants, allowed ? { allowed } : {});
     return heard;
@@ -268,4 +268,5 @@ test('every spoken call on the TV goes through that check, whichever moment aske
   assert.deepEqual(run('questions', lines), ['Answer fast!', 'It is getting hot.', 'Tick tock.', 'Answer fast!']);
   assert.deepEqual(run(undefined, lines, [true, false, true]), ['Answer fast!', 'Tick tock.', 'Answer fast!', 'Tick tock.']);
   assert.deepEqual(run('symbols', lines.slice(0, 1)), [], 'nothing left to say is silence, not a loop');
+  assert.deepEqual(run('questions', lines, undefined, false), [], 'and with the voices off (voices.js) nothing is said at all');
 });

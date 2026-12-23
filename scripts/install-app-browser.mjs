@@ -130,7 +130,7 @@ try {
   let loads = 0;
   live.on('load', () => loads++);
   await live.goto(site, { waitUntil: 'load' });
-  await live.locator('.phone-lobby').waitFor({ timeout: 15000 });
+  await live.locator('.hand-lobby').waitFor({ timeout: 15000 });
   assert.equal(loads, 1);
   flip = true;
   await live.waitForFunction(() => JSON.parse(sessionStorage.getItem('jambaloop-build-reloads') || '[]').length >= 1, null, { timeout: 20000 });
@@ -141,8 +141,8 @@ try {
   const settled = loads;
   await live.waitForTimeout(8000);
   assert.equal(loads, settled, 'no further reloads once each build has been seen');
-  await live.locator('.phone-lobby').waitFor({ timeout: 15000 });
-  assert.match(await live.locator('.phone-welcome').innerText(), /Ada/, 'the phone is back in its room');
+  await live.locator('.hand-lobby').waitFor({ timeout: 15000 });
+  assert.match(await live.locator('.hand-lobby .hand-you').innerText(), /Ada/, 'the phone is back in its room');
   console.log(`PASS: an update reloads the phone ${reloads} time(s) for new game files, never in a loop, and keeps its room`);
   assert.deepEqual(errors, [], 'no page errors');
 } finally {

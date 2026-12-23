@@ -11,8 +11,8 @@ import {once} from 'node:events';
 
 const settings = {category:'mixed', count:5, seconds:20, format:'choice'};
 
-async function launch(t, preview) {
-  const env = {...process.env, PORT:'0', PUBLIC_URL:'', RENDER_EXTERNAL_URL:''};
+async function launch(t, preview, more = {}) {
+  const env = {...process.env, PORT:'0', PUBLIC_URL:'', RENDER_EXTERNAL_URL:'', ...more};
   delete env.NODE_TEST_CONTEXT;
   delete env.JAMBALOOP_TURNBUCKLE_PREVIEW;
   if (preview) env.JAMBALOOP_TURNBUCKLE_PREVIEW = 'on';
@@ -60,6 +60,32 @@ test('the public release opens the question games and refuses every other game, 
     assert.equal((await call(path+'/playlist',{queue:[mode],version:night.version,game},room.host)).status,409);
   }
   assert.equal((await call(path+'/configure',{...settings,mode:'classic',game},room.host)).status,204,'the carousel remains usable');
+});
+
+test('a playlist from before a game was put away names that game, and stays put', {timeout:30000}, async t => {
+  const kept = {ROOM_SEAL_KEY:'a'.repeat(64), ROOM_HANDOVER_URL:'', JAMBALOOP_QUESTION_LEAD_MS:'0'};
+  const before = client(await launch(t,true,kept));
+  const room = await (await before('',{...settings,format:'boolean',seconds:0,mode:'classic'})).json();
+  const path = '/' + room.code;
+  for (const name of ['Ada','Bo','Cy']) assert.equal((await before(path+'/join',{name})).status,201);
+  const state = async call => (await call(path,undefined,room.host)).json();
+  let at = await state(before);
+  assert.equal((await before(path+'/playlist',{queue:['punchline'],version:at.night.version,game:at.game},room.host)).status,204);
+  for (let step = 0; step < 60 && at.phase !== 'finished'; step++) {
+    await before(path+'/advance',{game:at.game,phase:at.phase,index:at.index,lobbyVersion:at.lobbyVersion},room.host);
+    at = await state(before);
+  }
+  assert.equal(at.phase,'finished');
+  const copy = await (await before(path+'/keep',undefined,room.host)).json();
+
+  const after = client(await launch(t,false,kept));
+  assert.equal((await after('/restore',{room:copy.room,faces:copy.faces},room.host)).status,201);
+  at = await state(after);
+  assert.deepEqual(at.night.queue,['punchline']);
+  const refused = await after(path+'/playlist/next',{game:at.game,version:at.night.version},room.host);
+  assert.equal(refused.status,409);
+  assert.equal((await refused.json()).error,'Punchline Party is coming soon. Remove it from the playlist to continue.');
+  assert.deepEqual((await state(after)).night.queue,['punchline'],'nothing else is lost');
 });
 
 test('the Cup presets need only open games', () => {

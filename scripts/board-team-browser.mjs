@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
-import {settingsPage} from './settings-helpers.mjs';
+import {settingsPage,startParty} from './settings-helpers.mjs';
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({
   headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',
@@ -30,8 +30,6 @@ try {
     await form.locator('input[name="playStyle"][value="'+style+'"]').check();
     if(style==='teams')await form.locator('select[name="teamCount"]').selectOption(String(groups));
     await form.locator('button[type="submit"]').click();
-    await page.locator('[data-action="party-skip"]').click();
-    await page.locator('[data-action="configure"]').waitFor({timeout:15000});
     await page.locator('.room-code').waitFor({timeout:15000});
     const code=(await page.locator('.room-code').innerText()).trim();
     assert.match(code,/^\d{6}$/);
@@ -45,14 +43,14 @@ try {
     const streams = new AbortController();
     context.once('close', () => streams.abort());
     await keepTestSeatsOnline(site,code,seats,streams.signal);
-    await page.waitForFunction(count=>document.querySelectorAll('.lobby-team').length===count,
-      groups,{timeout:15000});
-    await page.waitForFunction(n=>document.querySelector('.roster-panel h2')?.textContent?.includes('('+n+')'),
+    await startParty(page);
+    await page.locator('[data-action="configure"]').waitFor({timeout:15000});
+    await page.waitForFunction(n=>document.querySelectorAll('.ready-tv .ready-name').length===n,
       players,{timeout:15000});
-    const preview=page.locator('.roster-panel .lobby-team-preview');
-    assert.equal(await preview.isVisible(),true,'Balanced team preview missing');
+    // Teams are shown as teams; everyone for themselves is one row of faces.
+    assert.equal(await page.locator('.ready-tv .ready-teams > section:visible').count(),style==='teams'?groups:0,'Balanced team preview');
     await page.screenshot({path:`browser-screenshots/board-${style}-lobby-${width}x${height}.png`});
-    await page.locator('.roster-panel [data-action="advance"]').click();
+    await page.locator('.ready-tv [data-action="advance"]').click();
     // The lane is chosen at the junction, not at the start: the first turn goes straight to the roll.
     await page.locator('.turn-copy [data-action="roll"]').waitFor({timeout:15000});
     assert.equal(await page.locator('.board-path-picker').count(),0,'no lane choice before the piece reaches the junction');

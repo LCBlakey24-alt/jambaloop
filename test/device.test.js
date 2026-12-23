@@ -74,7 +74,7 @@ test('on a TV the page is laid out 1280 wide and marked as the TV; elsewhere not
   assert.ok(!laptop.classes.has('tv-screen'));
 });
 
-test('the app: TVs never get the phone prompt or the phone layout, phones can say "This screen is our TV", and tile captions sit under the art', () => {
+test('the app: TVs never get the phone prompt or the phone layout, phones can say "This screen is our TV", and tiles are left alone', () => {
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.match(app, /const smallScreen = \(\) => !isTvScreen\(\) && \(matchMedia\('\(max-width: 760px\)'\)\.matches \|\| \(hasTouchscreen\(\) &&/);
   assert.match(app, /data-screen="tv"[^>]*>This screen is our TV: host here<\/button>/);
@@ -84,9 +84,7 @@ test('the app: TVs never get the phone prompt or the phone layout, phones can sa
   assert.match(readFileSync(new URL('../public/mobile-deck.js', import.meta.url), 'utf8'), /const phoneLayout = \(\) => media\.matches && !isTvScreen\(\);/);
   assert.match(readFileSync(new URL('../public/index.html', import.meta.url), 'utf8'), /data-action="device">On a TV\?<\/button>/);
   const css = readFileSync(new URL('../public/tv-screen.css', import.meta.url), 'utf8');
-  assert.match(css, /\.game-tile \{ display: grid !important; grid-template-rows: minmax\(0, 1fr\) auto; \}/, 'the caption is a row of its own, under the art');
-  assert.match(css, /\.tile-info \{\n  position: static !important;/);
-  assert.match(css, /@container \(max-width: 250px\) \{[\s\S]*?\.tile-players-word \{ display: none; \}/, 'tiles shorten "1+ players" rather than cutting the type off');
+  assert.doesNotMatch(css, /\.tile-info|\.tile-art/, 'a tile is one design everywhere, with no caption strip added for some screens');
 });
 
 test('touch is read from the hardware: an Android TV stick has touch events but no touchscreen', async () => {

@@ -2,7 +2,7 @@
 // Start the server with TEST_WHEEL_TWISTS=double,straight,steal,danger,steal so every twist appears in five spins
 // (without it the draw is random and the per-twist checks below are skipped).
 // Checks: the TV lists the four twists before the first spin; whoever's turn it is spins without scrolling at 320×568,
-// 390×844 and 844×390; the landed twist appears on the TV and every phone (with no animation when motion is reduced);
+// 390×844 and 844×390; the landed twist appears on the TV and every phone, or no card at all for Straight (no animation when motion is reduced);
 // Steal and Danger are explained on the TV after the reveal and never as a list on a phone; a phone's own outcome
 // line is its own (at most one phone is told it stole); no phone scrolls sideways. Screenshots in browser-screenshots/.
 // Pass on Danger (owner, 6 December 2026): only a Danger question shows a Pass button, at least 44px tall and inside
@@ -51,7 +51,7 @@ try {
   const cy = await screen(code, keys[2], false, { width: 844, height: 390 });
   const phones = [ada, bo, cy];
   let state = await call('/' + code, host);
-  assert.match(await tv.locator('.lobby').innerText(), /twist/i, 'the TV lobby names the twist rules');
+  assert.match(await tv.locator('.ready-how').innerText(), /a twist: Double, Steal, Danger or Straight/i, 'the TV lobby names the twists');
   await call('/' + code + '/advance', host, { game: state.game, phase: state.phase, index: state.index, lobbyVersion: state.lobbyVersion });
   const seen = new Set();
   for (let round = 0; ; round++) {
@@ -90,13 +90,18 @@ try {
     assert.ok(names[twist], 'the server chose a twist: ' + twist);
     const firstOfKind = !seen.has(twist);
     seen.add(twist);
-    for (const page of [tv, ...phones]) assert.match(await page.locator('.twist-card').innerText(), names[twist], 'every screen shows the landed twist');
+    // Straight changes nothing, so its question carries no card.
+    for (const page of [tv, ...phones]) {
+      if (twist === 'straight') assert.equal(await page.locator('.twist-card').count(), 0, 'a straight question has no twist card');
+      else assert.match(await page.locator('.twist-card').innerText(), names[twist], 'every screen shows the landed twist');
+    }
     if (twist === 'danger') assert.match(await ada.locator('.twist-card').innerText(), /wrong answer costs/i);
     if (round === 0) { await ada.screenshot({ path: `${shots}/wheel-twists-captain-question-320.png` }); await cy.screenshot({ path: `${shots}/wheel-twists-question-landscape-844.png` }); }
     // Pass on Danger: the button is there on a Danger question only, and fits each phone.
     for (const page of phones) assert.equal(await page.locator('[data-action="danger-pass"]').count(), twist === 'danger' ? 1 : 0, 'Pass only on Danger');
     assert.equal(await tv.locator('[data-action="danger-pass"]').count(), 0, 'never on the TV');
     if (twist === 'danger') {
+      await ada.screenshot({ path: `${shots}/danger-pass-phone-320.png` });
       for (const [page, label] of [[ada, '320'], [bo, '390'], [cy, '844']]) {
         const passButton = page.locator('[data-action="danger-pass"]');
         await passButton.scrollIntoViewIfNeeded();
@@ -108,7 +113,6 @@ try {
         assert.match(await passButton.innerText(), /^Pass/);
         await noSideScroll(page, 'danger pass ' + label);
       }
-      await ada.screenshot({ path: `${shots}/danger-pass-phone-320.png`, fullPage: true });
       await bo.screenshot({ path: `${shots}/danger-pass-phone-390.png` });
       // Ada passes and stays passed; Bo passes, then answers instead.
       await ada.locator('[data-action="danger-pass"]').tap();

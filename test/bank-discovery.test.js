@@ -11,7 +11,9 @@ import {homeLauncherModes, launcherCopy, launcherPreview, launcherTile} from '..
 import {carouselInfo, shelfSteps} from '../public/game-carousel.js';
 import {explainer, practicePlan, roomAnswerTypes} from '../public/learning.js';
 import {filmPlayer, openFilmGuide} from '../public/game-film.js';
-import {hasFilm, musicFor, recordedShowIds, titleStingFor} from '../public/game-media.js';
+import {hasFilm} from '../public/film-list.js';
+import {previewVoice} from '../public/voice-controls.js';
+import {musicFor, recordedShowIds, titleStingFor} from '../public/game-media.js';
 import {gameGuides} from '../public/guide-scripts.js';
 import {guideScenes} from '../public/guide-show.js';
 import {duoIntros, spoken} from '../public/duo-scripts.js';
@@ -42,8 +44,9 @@ test('Bank remains registered alongside the original private-hand card tables an
     assert.match(html, /2–30/);
     assert.doesNotMatch(html, /\/covers\/classic|Show Classic|Recorded announcer/);
   }
-  // Since 1 December 2026 Max and Poppy's Bank introduction is recorded, so the preview credits the voice.
-  assert.match(launcherPreview('bank'), /Recorded: Max and Poppy[\s\S]*Voice generated with ElevenLabs/);
+  // Max and Poppy's Bank introduction is recorded, so its Listen panel would credit the voice. The voices are off, so no panel shows.
+  assert.match(previewVoice('bank', 'Bank'), /Recorded: Max and Poppy[\s\S]*Voice generated with ElevenLabs/);
+  assert.doesNotMatch(launcherPreview('bank'), /Recorded|ElevenLabs|narrator/);
 });
 
 test('Bank starts one untimed individual card game with explicit target and Joker settings', () => {
@@ -72,7 +75,7 @@ test('Bank starts one untimed individual card game with explicit target and Joke
   assert.equal(asksFacts('bank'), false);
 });
 
-test('Bank teaches its exact card rules and publishes its captioned film', () => {
+test('Bank teaches its exact card rules and keeps its captioned film on disk', () => {
   const html = explainer('bank', true);
   assert.match(html, /card game with no questions/);
   assert.match(html, /Starter and replacement earn zero/);
@@ -80,7 +83,7 @@ test('Bank teaches its exact card rules and publishes its captioned film', () =>
   assert.match(html, /Joker wipes both/);
   assert.match(html, /15, 25 or 35.*20, 30 or 40/);
   assert.match(html, /wins immediately/);
-  assert.match(html, /\/videos\/bank\.mp4/);
+  assert.doesNotMatch(html, /\/videos\/|<video/, 'How to play is the written rules alone');
   assert.equal(hasFilm('bank'), true);
   assert.match(filmPlayer('bank', 'Bank'), /bank\.vtt/);
   const fallback = {close() {}};
@@ -92,7 +95,6 @@ test('Bank teaches its exact card rules and publishes its captioned film', () =>
   assert.equal(duoRecordings.bank?.length, duoIntros.bank.length);
   assert.equal(duoRecordings['guide-bank']?.length, gameGuides.bank.length);
   assert.ok(existsSync(new URL('public/audio/duo/bank.mp3', root)) && existsSync(new URL('public/audio/duo/guide-bank.mp3', root)));
-  assert.match(html, /Narrated film · English captions available/);
   assert.equal(narration.bank, duoIntros.bank.map(([, text]) => spoken(text)).join(' '), 'readable intro matches device speech exactly');
   for (const [, , scene] of gameGuides.bank) assert.ok(guideScenes.includes(scene), scene);
   // Bank's own late-night theme and title sting (ElevenLabs Music and Sound Effects, 1 December 2026).
@@ -107,8 +109,6 @@ test('Bank teaches its exact card rules and publishes its captioned film', () =>
 
 test('Bank promotes the prepared original artwork and all 55 exact cards without altering ranks or suits', () => {
   const copies = [
-    ['art/cover.webp', 'public/covers/bank.webp'],
-    ['art/cover-small.webp', 'public/covers/bank-small.webp'],
     ['art/stage.webp', 'public/live-art/bank-set.webp'],
     ['art/phone.webp', 'public/live-art/phone/bank.webp'],
   ];

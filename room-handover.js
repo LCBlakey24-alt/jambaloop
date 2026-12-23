@@ -18,7 +18,7 @@ export const KEEP_MAX_AGE_MS = 20 * 60 * 1000;
 
 // Room fields that belong to this server process only: timers, open connections and caches. They are
 // rebuilt after a restore (see resumeRoom in server.js).
-const TRANSIENT = new Set(['clients', 'liveConnections', 'deadline', 'timer', 'autoTimer', 'hostUpdate', 'briefingTimer',
+const TRANSIENT = new Set(['clients', 'liveConnections', 'heard', 'deadline', 'timer', 'autoTimer', 'hostUpdate', 'briefingTimer',
   'welcomeTimer', 'forkTimer', 'edgeTimer', 'wheelTimer', 'estimateTimers', 'heartsTimer', 'strikeTimer', 'strikeIdle', 'offerTimer', 'slamTimer', 'mainEventTimer', 'qr', 'marbleInvite', 'kept', 'keepWarned', 'computerTimer', 'computerTimerDue']);
 
 /** The 32-byte key from ROOM_SEAL_KEY, or undefined when rooms are not kept. */

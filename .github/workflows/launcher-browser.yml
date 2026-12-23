@@ -23,21 +23,12 @@ on:
       - 'public/index.html'
       - 'public/app.js'
       - 'public/room-keeper.js'
-      - 'public/videos/**'
-      - 'public/game-film.js'
-      - 'public/film-picture*'
-      - 'scripts/film-picture-browser.mjs'
       - 'public/site-guide.js'
       - 'scripts/site-guide-browser.mjs'
-      - 'scripts/trailer-browser.mjs'
-      - 'public/videos/game-night-trailer.*'
       - 'public/live-control-state.js'
       - 'scripts/live-control-focus-browser.mjs'
       - 'public/game-media.js'
       - 'public/learning.js'
-      - 'public/guide-scripts.js'
-      - 'public/duo-recordings.js'
-      - 'scripts/film-library-browser.mjs'
       - 'public/game-night*'
       - 'public/night-settings.js'
       - 'game-night-*.js'
@@ -149,6 +140,10 @@ on:
       - 'scripts/live-layout-browser.mjs'
       - 'scripts/bloodmoon-glance-browser.mjs'
       - 'scripts/fire-tv-browser.mjs'
+      - 'public/covers/**'
+      - 'scripts/build-tile-covers.mjs'
+      - 'scripts/tile-fit.mjs'
+      - 'scripts/game-tiles-browser.mjs'
       - 'scripts/launcher-browser.mjs'
       - 'scripts/show-title-layout-browser.mjs'
       - 'public/show-sting.*'
@@ -256,16 +251,28 @@ on:
       - 'scripts/tv-answer-pages-browser.mjs'
       - 'scripts/question-types-browser.mjs'
       - 'scripts/question-level-browser.mjs'
+      - 'scripts/question-lead-browser.mjs'
+      - 'public/question-lead.js'
       - 'public/question-level.js'
       - 'scripts/show-moments-browser.mjs'
       - 'scripts/knockout-browser.mjs'
       - 'scripts/lobby-picker-browser.mjs'
+      - 'scripts/sound-check-browser.mjs'
+      # While the voices and films are off, each of these proves that none is offered or fetched.
+      - 'scripts/voices-off.mjs'
       - 'scripts/welcome-show-browser.mjs'
       - 'scripts/host-reactions-browser.mjs'
       - 'scripts/stale-narration-browser.mjs'
       - 'scripts/subtitles-browser.mjs'
-      - 'public/welcome-show.js'
-      - 'public/narrator.js'
+      - 'scripts/film-library-browser.mjs'
+      - 'scripts/film-picture-browser.mjs'
+      - 'scripts/trailer-browser.mjs'
+      - 'public/voices.js'
+      - 'public/everyday-sounds.js'
+      - 'public/sound-*.js'
+      - 'public/game-motifs.js'
+      - 'public/sfx.js'
+      - 'public/show-sting.js'
       - 'public/prompt-reader.js'
       - 'public/moment-calls.js'
       - 'public/debate-recordings.js'
@@ -297,6 +304,8 @@ permissions:
 
 env:
   JAMBALOOP_TURNBUCKLE_PREVIEW: "on"
+  # Checks answer at once; the five-second question lead has a check of its own (scripts/question-lead-browser.mjs).
+  JAMBALOOP_QUESTION_LEAD_MS: "0"
 
 jobs:
   browser-layout:
@@ -329,9 +338,10 @@ jobs:
           test -n "$CHROME_BIN"
           node scripts/launcher-browser.mjs
           node scripts/show-title-layout-browser.mjs
+          node scripts/site-guide-browser.mjs
+          # The films are off: these prove that none is offered or fetched.
           node scripts/film-library-browser.mjs
           node scripts/film-picture-browser.mjs
-          node scripts/site-guide-browser.mjs
           node scripts/trailer-browser.mjs
       - name: Check TV browsing readability and the Relic rules guide
         env:
@@ -355,6 +365,10 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
           RESTORE_PORT=32140 node scripts/room-restore-browser.mjs
           BANK_RESTORE_PORT=32142 node scripts/bank-restore-browser.mjs
+      - name: The question first, then the answers and the timer together (starts its own server)
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          timeout 180 node scripts/question-lead-browser.mjs
       - name: Upload screen captures on success or failure
         if: always()
         uses: actions/upload-artifact@v4
@@ -393,9 +407,12 @@ jobs:
             suites: main-event main-event-types
           # Keep the rendering budget and small phone checks out of the long controller run.
           - group: Living room
-            suites: strike-budget house-audio race-scenery-budget race-start collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell
+            suites: strike-budget race-scenery-budget race-start collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell
+          # Whole games with Sound on: every moment is heard, and no voice or film is fetched.
+          - group: Sound
+            suites: sound-check house-audio
           - group: Controllers
-            suites: lobby-picker settings-page welcome-show host-reactions stale-narration subtitles phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls mascots after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
+            suites: game-tiles lobby-picker settings-page welcome-show host-reactions stale-narration subtitles phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls mascots after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

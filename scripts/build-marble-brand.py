@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export the Marble cover, background and outlined/transparent wordmarks.
+"""Export the Marble background and outlined/transparent wordmarks.
 
 The two interface illustration masters live in scripts/marble-art.
 The independently approved film plates live in scripts/show-films/art. This exporter resizes them; it never stretches the
@@ -23,14 +23,6 @@ LINES = (("MARBLE", 195), ("RACE", 390))
 
 
 def export_art():
-    with Image.open(ART / "cover.webp") as source:
-        if source.width != source.height:
-            raise ValueError("The Marble game tile needs its own square master")
-        cover = source.convert("RGB")
-    for name, side in (("marble.webp", 410), ("marble-small.webp", 192)):
-        cover.resize((side, side), Image.Resampling.LANCZOS).save(
-            ROOT / "public/covers" / name, quality=85, method=6
-        )
     with Image.open(ART / "hero.webp") as source:
         # Generated landscape masters are within one pixel of 16:9. Cover-fit
         # that rounding difference rather than distorting the circles.
@@ -83,4 +75,4 @@ def export_wordmarks():
 if __name__ == "__main__":
     export_art()
     export_wordmarks()
-    print("Exported square410/192 covers, TV/phone hero plates and transparent wordmarks")
+    print("Exported TV/phone hero plates and transparent wordmarks")

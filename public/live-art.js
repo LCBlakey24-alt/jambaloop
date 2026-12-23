@@ -17,7 +17,7 @@ const families = {
 // It takes the place of the painted sets above on the TV and of the phone artwork, so it is one small sheet and
 // no pictures. The painted sets are kept: a game leaves this list to have its own back.
 export const stageModes = Object.freeze(['classic', 'wheel', 'board', 'dice', 'knockout', 'potato', 'showdown', 'spotlight',
-  'brain', 'rare', 'soclose', 'wayoff', 'catchup', 'moreless', 'gridgambit', 'edge']);
+  'brain', 'rare', 'soclose', 'wayoff', 'catchup', 'moreless', 'gridgambit', 'edge', 'tracks']);
 export const onStage = mode => stageModes.includes(mode);
 const byMode = new Map(Object.entries(families).flatMap(([family, modes]) =>
   modes.map(mode => [mode, family])));

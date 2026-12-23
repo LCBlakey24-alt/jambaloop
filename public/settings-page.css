@@ -18,7 +18,7 @@ html #dialog.settings-page #dialog-content { height: 100%; padding: 0; overflow:
 /* The title bar: back to choosing a game, and which game this is. */
 .settings-page .settings-head { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--card); min-width: 0; }
 .settings-page .settings-head > .button { flex: none; padding-inline: 14px; }
-.settings-page .settings-head .mode-thumb { display: block; flex: none; width: 48px; height: 48px; border-radius: 10px; background: var(--id-cover-small) center/cover no-repeat; }
+.settings-page .settings-head .mode-thumb { display: block; flex: none; width: 48px; height: 48px; border-radius: 10px; background: var(--id-cover) center/cover no-repeat; }
 html #dialog.settings-page .button.outline { min-height: 48px; border: 2px solid var(--line); background: var(--page); color: var(--text); }
 .settings-page .settings-head > div { min-width: 0; }
 html #dialog.settings-page .settings-head h2 { margin: 0; padding: 0; color: var(--text); font-family: var(--head); font-weight: 700; font-size: 24px; line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; outline: none; animation: none; }
@@ -31,6 +31,7 @@ html #dialog.settings-page .settings-form { display: grid; grid-template-rows: m
 .settings-page .settings-foot { padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--card); }
 html #dialog.settings-page .settings-foot > [type="submit"] { width: 100%; min-height: 58px; font-size: 19px; justify-content: center; background: var(--pick); color: var(--pick-ink); border-color: transparent; }
 html #dialog.settings-page .settings-foot > [type="submit"] img { filter: none; }
+html #dialog.settings-page .settings-foot > [type="submit"][aria-disabled="true"] { opacity: .6; }
 html #dialog.settings-page .settings-foot .error { margin: 0 0 8px; color: #ffb3c0 !important; font-size: 15px; }
 
 /* One group after another. */

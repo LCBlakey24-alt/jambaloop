@@ -203,6 +203,8 @@ test('legacy Fork expansion remains archived while live play uses private three-
     const own = forkSentenceDecks[afterDark ? 'afterDark' : 'family'];
     const other = forkSentenceDecks[afterDark ? 'family' : 'afterDark'];
     startForkRound(room, quiet);
+    assert.equal(room.phase, 'party-teams');
+    advanceFork(room, quiet);
     for (let step = 0; step < forkSentenceStages.length; step++) {
       const kind = forkSentenceStages[step].kind;
       for (const card of room.party.hands.flat()) {
@@ -211,7 +213,8 @@ test('legacy Fork expansion remains archived while live play uses private three-
       }
       assert.equal(publicFork(room, room.host).hand, undefined);
       assert.equal(publicFork(room, room.party.driverKey).hand, undefined);
-      if (step < 2) { advanceFork(room, quiet); advanceFork(room, quiet); }
+      // Lock the picks, then Track A's new prompt, then Track B's.
+      if (step < 2) for (let press = 0; press < 3; press++) advanceFork(room, quiet);
     }
     clearTimeout(room.forkTimer);
   }

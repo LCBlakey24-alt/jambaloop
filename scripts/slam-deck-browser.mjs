@@ -253,7 +253,7 @@ try {
   const labels = ['phone-320', 'phone-landscape', 'phone-reduced'];
   await mount(tv, room);
   for (const [index, page] of phones.entries()) await mount(page, room, room.seats[index]);
-  await tv.waitForSelector('.lobby-tile', {timeout:15000});
+  await tv.waitForSelector('.ready-tv', {timeout:15000});
   await shot(tv, 'tv-lobby');
 
   const lobby = await api(room.path, room.host);

@@ -1,10 +1,14 @@
+// The films are not used since 23 December 2026 (owner: no explanation videos). Until they come back this check proves that none is
+// offered, fetched or waited for (voices-off.mjs); everything below runs again once voicesOn in public/voices.js is true.
 // Run against a local app: SITE=http://localhost:32000 node scripts/film-picture-browser.mjs
 // Tests actual images/clock/captions and injects only the missing-picture failure.
+import {whileVoicesAreOff} from './voices-off.mjs';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {filmPictures} from '../public/film-picture-manifest.js';
 import {pictureAt} from '../public/film-picture.js';
+await whileVoicesAreOff('film-picture');
 
 const site = process.env.SITE || 'http://localhost:32000';
 const browser = await chromium.launch({headless:true, executablePath:process.env.CHROME_BIN || '/usr/bin/google-chrome',

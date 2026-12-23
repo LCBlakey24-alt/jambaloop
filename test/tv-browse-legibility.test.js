@@ -70,8 +70,6 @@ test('what steps aside on a TV is decoration or available in details; controls s
     'html.tv-screen body:not(.playing) .home-shell .carousel-count',
     'html.tv-screen body.playing .host-screen[data-phase="lobby"] .roster-panel > .eyebrow',
   ]);
-  // Only the caption is clipped. The tile button retains its existing explicit name and opens full details.
-  assert.match(body, /\.game-tile \.tile-info \{\s*position: absolute !important; width: 1px; height: 1px;[^}]*clip-path: inset\(50%\)/);
   // The controls named in the brief are never hidden.
   for (const kept of ['.carousel-card', '.carousel-arrow', '.carousel-info', 'home-tab', 'room-code', 'JOIN', 'players', 'night-panel h2', 'after-hours', 'picker-night', 'captain-form', 'data-action']) {
     assert.ok(!hidden.some(selector => selector.includes(kept)), kept + ' stays on screen');

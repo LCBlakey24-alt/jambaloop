@@ -34,7 +34,7 @@ try {
     const player = await context.newPage();
     player.on('pageerror', error => errors.push(error.message));
     await player.goto(site, { waitUntil: 'domcontentloaded', timeout: 30000 });
-    await player.locator('.phone-lobby').waitFor({ timeout: 15000 });
+    await player.locator('.hand-lobby').waitFor({ timeout: 15000 });
     const advance = await context.request.post(site + '/api/rooms/' + code + '/advance', {
       headers: { 'x-game-key': host }, data: { game: 1, index: 0, phase: 'lobby' }
     });
@@ -48,18 +48,21 @@ try {
       const app = document.querySelector('#app');
       const choices = [...document.querySelectorAll('.question-panel .answer[data-action="answer"]')];
       return {
-        scrollMode: getComputedStyle(app).overflowY,
-        appWidth: app.scrollWidth,
-        clientWidth: app.clientWidth,
+        // One screen (owner, 23 December 2026): nothing scrolls, so everything must be on the glass at once.
+        scrollMode: getComputedStyle(app).overflowY, fit: document.querySelector('#app > .one-screen')?.dataset.fit ?? 'whole',
+        off: [...document.querySelectorAll('.game-top button, .player-timer .timer, .question-panel > h2, .question-panel .answer, .question-panel button')]
+          .filter(part => part.checkVisibility()).filter(part => { const box = part.getBoundingClientRect(); return box.left < -1 || box.top < -1 || box.right > innerWidth + 1 || box.bottom > innerHeight + 1; })
+          .map(part => part.className || part.tagName),
         hiddenChoices: choices.filter(choice => Boolean(choice.closest('[data-deck-hidden]'))).length,
         pagerVisible: [...document.querySelectorAll('.mobile-pager')].some(nav => !nav.hidden),
         choicesMinHeight: Math.min(...choices.map(choice => choice.getBoundingClientRect().height))
       };
     });
-    assert.equal(layout.scrollMode, 'auto', 'Quiz phone must allow one continuous scroll');
+    assert.equal(layout.scrollMode, 'hidden', 'A question is one locked screen');
+    assert.notEqual(layout.fit, 'scroll', 'An ordinary question never needs scrolling');
     assert.equal(layout.hiddenChoices, 0, 'No question options may be hidden behind another page');
     assert.equal(layout.pagerVisible, false, 'Do not paginate an active question');
-    assert.ok(layout.appWidth <= layout.clientWidth + 2, 'Horizontal overflow on ' + width + 'x' + height + ': ' + JSON.stringify(layout));
+    assert.deepEqual(layout.off, [], 'Everything is on the screen at ' + width + 'x' + height + ': ' + JSON.stringify(layout));
     assert.ok(layout.choicesMinHeight >= 55, 'Tappable answers should be comfortable in both orientations');
     await player.screenshot({ path: `browser-screenshots/player-question-${width}x${height}.png`, fullPage: false });
 

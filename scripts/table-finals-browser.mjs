@@ -9,6 +9,7 @@ import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {queuedSettings} from '../public/night-settings.js';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
+import {fullResults} from './settings-helpers.mjs';
 
 const port=Number(process.env.FINALS_PORT)||34230;
 const site='http://127.0.0.1:'+port;
@@ -71,10 +72,14 @@ async function check({players,mode='strike',...settings}) {
     },{code,key:room.host,host:true});
     const tv=await context.newPage();
     await tv.goto(site+'/?tv',{waitUntil:'domcontentloaded'});
-    await tv.locator('.strike-standings, .edge-finished .edge-board').waitFor();
-    const wanted=mode==='edge'?state.party.teams?.length??players:settings.strikeTeams||players;
-    for(const [width,height] of [[1280,720],[1920,1080]]) {
+    // Tumble Tray ends on the shared results page, after the places are counted down: everybody up to twelve, and
+    // above that the teams or the top ten, with "Full standings" one press away.
+    if(mode==='edge') await fullResults(tv); else await tv.locator('.strike-standings').waitFor();
+    const everyone=tv.locator('.results > .full-standings > summary'),drawer=mode==='edge'&&await everyone.count()>0;
+    const all=mode==='edge'?players:settings.strikeTeams||players, first=state.party?.teams?.length||10;
+    for(const [width,height,wanted] of [[1280,720],[1920,1080]].flatMap(size=>drawer?[[...size,first],[...size,all]]:[[...size,all]])) {
       await tv.setViewportSize({width,height});
+      if(drawer&&await everyone.evaluate(node=>node.parentElement.open)!==(wanted===all)) await everyone.click();
       let seen;
       for(let tries=0;tries<20;tries++) {
         seen=await tv.evaluate(()=>{
@@ -88,20 +93,21 @@ async function check({players,mode='strike',...settings}) {
             }
             return !box.height||box.bottom>bottom+2||box.right>right+2||box.top<-2||box.left<-2;
           };
-          const rows=[...document.querySelectorAll('.strike-standings > li, .edge-finished .edge-board li')];
+          const rows=[...document.querySelectorAll('.strike-standings > li, .results > :is(.ranking,.team-scoreboard) > li, .results > .full-standings[open] .ranking > li')].filter(row=>row.checkVisibility());
+          const nameOf=row=>row.querySelector('.name')??row;
           return {
-            rows:rows.length, cutRows:rows.filter(cut).map(row=>row.querySelector('.name, .edge-name').textContent),
-            small:rows.map(row=>parseFloat(getComputedStyle(row.querySelector('.name, .edge-name')).fontSize)).filter(size=>size<15.9*innerHeight/720),
+            rows:rows.length, cutRows:rows.filter(cut).map(row=>nameOf(row).textContent),
+            small:rows.map(row=>parseFloat(getComputedStyle(nameOf(row)).fontSize)).filter(size=>size<15.9*innerHeight/720),
             card:[...document.querySelectorAll('.strike-finale .strike-card')].filter(cut).length,
             spilled:[...document.querySelectorAll('.strike-finale td.frame')].filter(cell=>Math.min(...[...cell.querySelectorAll('.boxes > *')].map(box=>box.getBoundingClientRect().left))<cell.getBoundingClientRect().left-1).length,
-            buttons:[...document.querySelectorAll('.strike-replay button, .edge-finished .actions button')].map(button=>({label:button.textContent.trim(),cut:cut(button)})),
+            buttons:[...document.querySelectorAll('.strike-replay button, .results > .actions button')].filter(button=>button.checkVisibility()).map(button=>({label:button.textContent.trim(),cut:cut(button)})),
           };
         });
         if(!seen.cutRows.length&&!seen.small.length&&!seen.card&&!seen.spilled&&!seen.buttons.some(button=>button.cut)) break;
         await pause(100);
       }
-      const where=`${label}, ${width}x${height}`;
-      await tv.screenshot({path:`browser-screenshots/table-final-${label}-${width}.png`});
+      const where=`${label}, ${width}x${height}${drawer?wanted===all?', everybody':', first list':''}`;
+      await tv.screenshot({path:`browser-screenshots/table-final-${label}-${width}${drawer&&wanted===all?'-everybody':''}.png`});
       assert.equal(seen.rows,wanted,where+': everybody is in the standings');
       assert.deepEqual(seen.cutRows,[],where+': no bowler is cut off');
       assert.deepEqual(seen.small,[],where+': the standings can be read across a room');

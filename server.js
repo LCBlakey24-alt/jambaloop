@@ -1,19 +1,19 @@
-import {hasNarratedGuide} from './public/game-media.js';
 import {defaultCommonAnswerSeconds,defaultRaceAnswerSeconds,answerDurations,oldAnswerDurations,symbolDurations,questionTime,gradedModes,questionDifficulties,validatePhaseTimers,phaseTimerField,offeredRaceSettings,offeredRaceStyle,potatoDurations,defaultPotatoSeconds,potatoStyles,defaultPotatoStyle} from './public/play-controls.js';
 import {settingsOptions} from './settings-options.js';
 import {publicInfo} from './public-info.js';
 import {textSafetyIssue, customQuizSafetyIssue, ensureContentSafety, publicContentSafety, contentSafetyDetails, submitContentReport, resolveContentReport} from './content-safety.js';
 import {scoreShowdownRound, publicShowdownRound} from './public/showdown.js';
-import { clockExpired, roomTask, setClockPaused, stopDeadline, watchDeadline } from './room-clock.js';
+import { clockExpired, roomTask, setClockPaused, stopDeadline, watchDeadline, questionLead } from './room-clock.js';
 import { caughtLast, finishRanks as orderedFinishRanks, placementRanks, survivalOrder } from './result-ranks.js';
-import { potatoCaughtId, potatoContenders, potatoOrder, potatoPlacings } from './potato-results.js';
+import { potatoCaughtId, potatoContenders, potatoFinish, potatoOrder, potatoPlacings } from './potato-results.js';
 import { estimateRevealVersion } from './public/so-close-reveal.js';
 import { estimateStage, clearEstimateTimers, scheduleEstimateStages } from './estimate-reveal.js';
 import { answerPicks, armHearts, clearHearts, heartsBoard, openHearts } from './knockout-hearts.js';
 import { soClosePoints } from './so-close-scoring.js';
 import { estimateFloor, ESTIMATE_LIMIT } from './public/answer-controls.js';
 import { deskAwards, nextCeremonyStep, openCeremony, ownFinale } from './awards.js';
-import { revealFrames, showdownFrames } from './public/ceremony.js';
+import { hasLead } from './public/question-lead.js';
+import { revealFrames, sharedFinales, showdownFrames } from './public/ceremony.js';
 import { twistModes, usesTwists, rideStake, classicStake, drawWheelTwist, canPass, diceChoices as diceChoiceIds } from './public/quiz-twists.js';
 import { answerStake, publicTwist, rideResult, scoreDanger, scoreSteal } from './quiz-twists-room.js';
 import { answerValue, boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, heartsOnly, pointValues, roundMultiplier } from './public/scoring.js';
@@ -22,7 +22,7 @@ import { cupActive, cupLineup, createCup, recordCupResult, publicCup } from './c
 import { queuedSettings as cupSettings, nightEntryIssue as cupEntryIssue } from './public/night-settings.js';
 import { recordNightResult as storeNightResult, publicNightResults } from './game-night-results.js';
 import { captainMayMove, tvStepNote, tvStepWhenGone } from './public/captain-controls.js';
-import { captainCovers, isConnected, liveConnection, longAway, presentDuringQuestion, responseTarget, spendFreeMiss, touchPlayer, trackConnection, tvGone, watchQuestionPresence } from './room-presence.js';
+import { captainAwayMs, captainCovers, isConnected, liveConnection, longAway, noteHere, phoneGone, phoneInDoubt, presentDuringQuestion, responseTarget, spendFreeMiss, touchPlayer, trackConnection, tvGone, watchQuestionPresence } from './room-presence.js';
 import { boardLengths, boardRoute, boardPath, boardPathChoices, boardFork, boardFinish, boardMappedPosition, boardRequiresChoice, boardStopsAtFork, boardCornerPower, boardPowers, compareBoardTeams } from './public/board-route.js';
 import { teamPlayModes, defaultPlayStyle, defaultTeamCount, validPlayStyle, requiredPlayers, teamAssignments } from './public/team-play.js';
 import { partyModes, startParty, advanceParty, advancePartyWhenReady, expireParty, rescuePotato, submitParty, publicParty, partyWhoIsIn, armBluffUnmask, syncPartyTimer } from './party-games.js';
@@ -57,6 +57,7 @@ import { networkInterfaces } from 'node:os';
 import { inviteOriginOptions, qrJoinUrl } from './room-invite.js';
 import { createStaticAssets } from './static-assets.js';
 import { isRoomMember, positiveSetting, requestBudget } from './room-http.js';
+import { awayPeople, awaySeatNamed, carryOn, forgetSeat, openSeat } from './seat-rejoin.js';
 import { giveMascots, seatMascot, takenMascots } from './mascot-room.js';
 import { mascotOf } from './public/mascots.js';
 import { armWheel, finishTurn, publicWheelTurn, readyWheel, shiftWheel, startWheel, stopWheel, takeFlick, wheelSpin } from './wheel-room.js';
@@ -74,6 +75,7 @@ const gzipJSON = promisify(gzip);
 const app = express();
 const rooms = new Map();
 const nightViews = new WeakMap();
+const captainNewsMs = 10_000;
 const port = process.env.PORT || 3000;
 const maxRooms = positiveSetting('MAX_ROOMS', 128);
 const idleRoomMs = positiveSetting('ROOM_IDLE_MS', 4 * 60 * 60 * 1000);
@@ -104,7 +106,7 @@ const iconRoot = fileURLToPath(new URL('./node_modules/lucide-static/icons/', im
 const previewGames = ['on', 'off'].includes(process.env.JAMBALOOP_TURNBUCKLE_PREVIEW)
   ? process.env.JAMBALOOP_TURNBUCKLE_PREVIEW === 'on' : Boolean(process.env.NODE_TEST_CONTEXT && !process.env.RENDER_EXTERNAL_URL);
 const isGameComingSoon = mode => Boolean(mode) && !previewGames && (mode === 'marble' || modes.some(([id]) => id === mode)) && !isOpenGame(mode);
-const comingSoonMessage = mode => `${mode === 'marble' ? 'Marble Race' : modes.find(([id]) => id === mode)?.[1] ?? 'That game'} is coming soon. Choose another game.`;
+const comingSoonMessage = (mode, next = 'Choose another game.') => `${mode === 'marble' ? 'Marble Race' : modes.find(([id]) => id === mode)?.[1] ?? 'That game'} is coming soon. ${next}`;
 const staticAssets = createStaticAssets({
   transformPage: html => previewGames
     ? html.replace('<meta name="jambaloop-coming-soon" content="on">', '<meta name="jambaloop-coming-soon" content="off">') : html,
@@ -455,13 +457,25 @@ app.use('/api/rooms/:code', (req, res, next) => {
     return res.status(404).json({ error: 'Room not found. Check the code and try again.' });
   }
   if (movingOut) return reconnectLater(res, 1);
-  const key = req.get('x-game-key');
+  const presented = req.get('x-game-key');
   // Computer players act inside the server only: no request may carry a bot's reserved key.
-  if (isComputerKey(key)) return res.status(403).json({ error: 'Join the room to continue.' });
+  if (isComputerKey(presented)) return res.status(403).json({ error: 'Join the room to continue.' });
+  // A seat carried on from another phone opens with that phone's pass only (seat-rejoin.js). The phone it left is
+  // told so, whatever it asks for, except for the routes that need no seat at all.
+  const { key, moved } = openSeat(room, presented);
+  if (moved && !['/join', '/rejoin', '/away', '/mascots'].includes(req.path)) {
+    return res.status(403).json({ error: 'You carried on from another phone.', code: 'seat-moved' });
+  }
   const member = isRoomMember(room, key);
   res.locals.room = room;
   res.locals.key = key;
   res.locals.member = member;
+  // A phone saying it is still here (room-presence.js), every few seconds. It moves nothing on and keeps no room alive.
+  if (req.path === '/here' && req.method === 'POST') {
+    if (!member) return res.status(403).json({ error: 'Join the room to continue.' });
+    noteHere(room, key);
+    return res.sendStatus(204);
+  }
   // Anonymous probes must not keep rooms alive or advance timers/game phases.
   if (member) {
     room.updated = Date.now();
@@ -521,12 +535,13 @@ app.post('/api/rooms/:code/content-report', (req, res) => {
 // quiz, answer, drawing or hidden phase-specific copy of the reported content.
 function clearReportedGame(room, removePlayerId) {
   stopDeadline(room);
-  for (const timer of [room.timer, room.autoTimer, room.hostUpdate, room.briefingTimer, room.welcomeTimer, room.forkTimer]) clearTimeout(timer);
+  for (const timer of [room.timer, room.autoTimer, room.hostUpdate, room.forkTimer]) clearTimeout(timer);
   clearEstimateTimers(room);
   clearOfferTimer(room);
   const players = new Map([...room.players, ...room.waiting]);
   const removedKey = [...players].find(([, player]) => player.id === removePlayerId)?.[0];
   if (removedKey) {
+    forgetSeat(room, removedKey);
     players.delete(removedKey);
     room.lastSeen.delete(removedKey);
     room.liveConnections.delete(removedKey);
@@ -534,7 +549,7 @@ function clearReportedGame(room, removePlayerId) {
       if (clientKey === removedKey) { room.clients.delete(client); client.end(); }
     }
   }
-  const kept = Object.fromEntries(['code', 'host', 'clients', 'liveConnections', 'lastSeen', 'joinOptions', 'joinUrl', 'qr', 'guides', 'contentSafetyState', 'keepRevision']
+  const kept = Object.fromEntries(['code', 'host', 'clients', 'liveConnections', 'lastSeen', 'joinOptions', 'joinUrl', 'qr', 'contentSafetyState', 'keepRevision', 'seatPasses', 'oldPasses']
     .filter(name => room[name] !== undefined).map(name => [name, room[name]]));
   const game = room.game + 1;
   const revision = room.revision;
@@ -677,21 +692,38 @@ function setCaptain(room, key, reason, by) {
   // The last captain's settings page closes with their role.
   if (room.settingUp?.by === 'captain') room.settingUp = undefined;
   room.captain = key;
-  room.captainChange = { version: (room.captainChange?.version ?? 0) + 1, id: room.players.get(key).id, reason, ...(by && { by }) };
+  room.captainChange = { version: (room.captainChange?.version ?? 0) + 1, id: room.players.get(key).id, reason, ...(by && { by }), at: Date.now() };
 }
 
 /**
- * A captain whose phone has been disconnected for longer than longAwayMs (2 minutes) hands the role to the
- * phone that has been connected longest (owner, 5 December 2026). Worked out when presence is checked and on
- * each request rather than on a timer of its own. Returns true when the role moved.
+ * A captain whose phone has gone (phoneGone, for captainAwayMs, 10 seconds; a page reload or a moment's lock is
+ * shorter) hands the role to somebody who is here: the person whose phone has been connected longest, never a
+ * computer player or anyone away (owner, 5 and 23 December 2026). Worked out when presence is checked, every 3
+ * seconds, and on each request rather than on a timer of its own, so a restart has none to lose.
+ *
+ * When the whole room drops at once (the Wi-Fi), the first phone back must not take the role from a captain a second
+ * behind it: `captainAwaySince` counts only while somebody else is here. Returns true when the role moved.
  */
+// Two of the checks 3 seconds apart, with a little to spare.
+const captainSettleMs = Math.min(captainAwayMs, 5500);
 function passCaptainIfAway(room, now = Date.now()) {
-  if (room.captain === undefined || !room.players.has(room.captain) || !longAway(room, room.captain, now)) return false;
+  const captain = room.captain;
   const order = [...room.players.keys()];
   const since = key => room.connectedSince?.get(key) ?? Infinity;
-  const next = order.filter(key => key !== room.captain && !isComputerKey(key) && isConnected(room, key, now))
+  const others = captain === undefined || !room.players.has(captain) || !phoneInDoubt(room, captain, now) ? []
+    : order.filter(key => key !== captain && !isComputerKey(key));
+  const live = others.filter(key => liveConnection(room, key) && !phoneGone(room, key, 0, now));
+  // A phone that cannot hold a live stream asks every few seconds instead: it is here too, but comes second.
+  const next = (live.length ? live : others.filter(key => !phoneGone(room, key, captainAwayMs / 2, now)))
     .sort((a, b) => since(a) - since(b) || order.indexOf(a) - order.indexOf(b))[0];
-  if (next === undefined) return false;
+  if (next === undefined) { room.captainAwaySince = undefined; return false; }
+  room.captainAwaySince ??= now;
+  // A phone that never opened a live stream has only polled: it is given the older two minutes.
+  const gone = room.connectedSince?.has(captain) ? phoneGone(room, captain, captainAwayMs, now) : longAway(room, captain, now);
+  if (!gone || now - room.captainAwaySince < captainSettleMs) return false;
+  room.captainAwaySince = undefined;
+  // Back again, the old captain is an ordinary player whose time here starts afresh: not the next in line.
+  if (room.connectedSince?.has(captain)) room.connectedSince.set(captain, now);
   setCaptain(room, next, 'away');
   return true;
 }
@@ -748,7 +780,8 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
   const visible = !waiting && (phase === 'question' || phase === 'reveal');
   const hiddenScores = room.scoreInterval !== 1 && !['lobby', 'finished'].includes(phase);
   const publicPlayer = ({ rounds, fastest, slowest, misses, comebacks, lifeLostAt, outAt, returning, rightTime, rights, freeMissUsed, freeMissAt, quietQuestions, ...entry }) => phase === 'lobby' && isHost
-    ? { ...entry, connected: counts.ids.has(entry.id) } : phase === 'finished' && heartsOnly(room.mode) ? { ...entry, finish: heartsFinish({ ...entry, outAt }) } : entry;
+    ? { ...entry, connected: counts.ids.has(entry.id) } : phase === 'finished' && heartsOnly(room.mode) ? { ...entry, finish: heartsFinish({ ...entry, outAt }) }
+    : phase === 'finished' && room.mode === 'potato' ? { ...entry, finish: potatoFinish(room, entry) } : entry;
   const revealed = phase === 'reveal';
   // Knockout's hearts come before its answers: who lost one is out from the hearts scene on, the answer only after it.
   const heartsOut = room.mode === 'knockout' && !waiting && (phase === 'hearts' || revealed);
@@ -822,13 +855,8 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     // The TV and captain only, in the lobby: seats whose phones have been away for a while and can be removed.
     awaySeats: phase === 'lobby' && controlsRoom(room, key) ? longAwaySeats(room).map(({ id, name }) => ({ id, name })) : undefined,
     endedEarly: phase === 'lobby' && !waiting && !room.marble && room.endedEarly ? { mode: room.endedEarly.mode } : undefined,
-    welcome: phase === 'lobby' && !waiting ? room.welcome : undefined,
     // The waiting room before "Start the party": join, but no carousel yet.
     gathering: phase === 'lobby' && !waiting && room.picker && room.gathering ? true : undefined,
-    // The chosen game's "how to play" guide is on the TV.
-    briefing: phase === 'lobby' && !waiting && !room.picker ? room.briefing : undefined,
-    // TV only: everyone here has played or seen the welcome before.
-    everyoneReturning: isHost && players.size > 0 && [...players.values()].every(entry => entry.returning) || undefined,
     connected: counts.connected, computerCount: counts.computers || undefined, waitingCount: room.waiting.size, responseTarget: counts.target,
     // Someone who joined part-way through is only told whether the game they are waiting on is over.
     waitingAtResults: waiting && phase === 'finished' ? true : undefined,
@@ -917,7 +945,12 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     qr: isHost ? qr : undefined, joinUrl: isHost ? joinUrl : undefined,
     joinOptions: isHost ? room.joinOptions : undefined };
   // The captain's phone only: a short "you are the captain now" notice after the role has moved to them.
-  if (key === room.captain && !waiting && room.captainChange?.id === player?.id) state.captainNotice = { ...room.captainChange };
+  if (key === room.captain && !waiting && room.captainChange?.id === player?.id) {
+    const { at, ...notice } = room.captainChange;
+    state.captainNotice = notice;
+  }
+  // The TV and the other phones say who the new captain is for a few seconds, whichever way the role moved.
+  if (key !== room.captain && room.captainChange && Date.now() - room.captainChange.at < captainNewsMs && captain) state.captainNews = { version: room.captainChange.version, name: captain.name };
   // The captain's phone only: who the role can be passed to (names and ids that every screen already has).
   if (key === room.captain && !waiting) state.captainChoices = [...room.players]
     .filter(([other]) => other !== key && !isComputerKey(other)).map(([other, { id, name }]) => ({ id, name, here: isConnected(room, other) }));
@@ -1112,7 +1145,17 @@ function sendState(room, key, client, ranked, counts) {
   client.write(JSON.stringify(roomState(room, key, ranked, counts)) + '\n');
 }
 
+/** Times the end-of-game show, so the TV and every phone are at the same place in it. Games with an engine of their own only say that it has begun. */
+function timeFinale(room) {
+  if (room.phase === 'finished' && sharedFinales.includes(room.mode)) room.ceremony ??= { starts: Date.now(), skipped: false };
+  if (room.phase !== 'finished' || !room.ceremony || room.ceremony.steps) return;
+  const { starts, skipped } = room.ceremony, ranked = rankings(room), ranks = finishRanks(room, ranked, comparePlayers);
+  room.ceremony = { ...openCeremony(room.mode === 'showdown' ? showdownFrames(room.teams, room.awards)
+    : revealFrames(ranked.map(player => ({ id: player.id, score: player.score, lives: player.lives, rank: ranks.get(player.id) })), room.awards), starts), skipped };
+}
+
 function publish(room, hostOnly = false) {
+  timeFinale(room);
   syncPartyTimer(room,publish);
   recordNightResult(room);
   room.revision++;
@@ -1155,7 +1198,7 @@ app.post('/api/rooms/:code/invite', async (req, res) => {
   }
 });
 
-app.get('/api/rooms/:code/live', (_req, res) => {
+app.get('/api/rooms/:code/live', (req, res) => {
   const { room, key, member } = res.locals;
   if (!member) return res.status(403).json({ error: 'Join the room to continue.' });
   if (liveConnection(room, key)) {
@@ -1169,6 +1212,8 @@ app.get('/api/rooms/:code/live', (_req, res) => {
     room.updated = Date.now();
   });
   trackConnection(room, key, res);
+  // This page will say "here" every few seconds: from now on its silence means something.
+  if (req.get('x-says-here')) noteHere(room, key);
   sendState(room, key, res);
 });
 
@@ -1195,15 +1240,17 @@ app.post('/api/rooms/:code/join', (req, res) => {
   // Joining counts queued players too; Board Race keeps room for a Teams switch. A person always comes before a
   // computer player: in the lobby, the latest bot gives up its seat (it waits on the bench).
   // Marble keeps the same room when entered from a lower-capacity game. Admit a full grid and a spectator.
+  const nameTaken = () => [...room.players.values(), ...room.waiting.values()].some(player => player.name.toLowerCase() === name.toLowerCase());
+  // The name of somebody whose phone has gone: most likely it is them, so they are offered that seat.
+  const own = awaySeatNamed(room, name);
+  if (own) return res.status(409).json({ error: own.name + ' is already in this game, but their phone has gone.', code: 'seat-away', seat: own });
   const joinLimit = room.marble ? Math.max(maximumPlayers(room.mode), marbleRaceCapacity + 1) : maximumPlayers(room.mode);
   const seats = () => room.players.size + room.waiting.size;
   // Returning to a smaller game can leave the room over capacity. A failed join cannot displace a bot.
   if (seats() > joinLimit || (seats() === joinLimit && (room.phase !== 'lobby' || humanCount(room) === room.players.size))) {
     return res.status(409).json({ error: 'This room is full.' });
   }
-  if ([...room.players.values(), ...room.waiting.values()].some(player => player.name.toLowerCase() === name.toLowerCase())) {
-    return res.status(409).json({ error: 'That nickname is taken.' });
-  }
+  if (nameTaken()) return res.status(409).json({ error: 'That nickname is taken.' });
   const key = token();
   const id = token();
   const seenQuestions = deviceHistory(req.body);
@@ -1245,6 +1292,40 @@ app.post('/api/rooms/:code/ready', (req, res) => {
     publish(room, true);
   }
   res.sendStatus(204);
+});
+
+// Carry on as yourself (seat-rejoin.js). Whoever has the room code can see who is away: ids, names and mascots.
+app.get('/api/rooms/:code/away', (req, res) => {
+  const { room } = res.locals;
+  const retry = joinBudget.retryIn('away/' + room.code + '/' + req.ip);
+  if (retry) return res.set('Retry-After', String(retry)).status(429).json({ error: 'Too many requests. Wait a moment and try again.' });
+  res.json({ seats: awayPeople(room) });
+});
+
+// Take an away seat back, on this phone. The seat is unchanged; this phone gets a new key for it and the old one
+// stops working. The first phone to ask gets it: from then on the seat is no longer away.
+app.post('/api/rooms/:code/rejoin', (req, res) => {
+  const { room, member } = res.locals;
+  if (member) return res.status(409).json({ error: 'You are already in this room.' });
+  const retry = joinBudget.retryIn(room.code + '/' + req.ip);
+  if (retry) return res.set('Retry-After', String(retry)).status(429).json({ error: 'Too many attempts to join. Wait a moment and try again.' });
+  const { player: playerId, attempt } = req.body ?? {};
+  if (typeof playerId !== 'string') return res.status(400).json({ error: 'Choose who you are.' });
+  if (adultConfirmationNeeded(res, room, req.body, !cupActive(room) && (room.afterDark || room.afterHoursNight), 'player')) return;
+  const seenQuestions = deviceHistory(req.body);
+  if (!seenQuestions) return res.status(400).json({ error: invalidHistoryMessage });
+  const seat = carryOn(room, playerId, typeof attempt === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(attempt) ? attempt : undefined);
+  if (seat.error) return res.status(seat.status).json({ error: seat.error, code: seat.code, seats: awayPeople(room) });
+  for (const id of seenQuestions) room.seen.add(id);
+  // As for a new player: a phone that has not confirmed ends an earlier "everyone here is 18 or over".
+  if (req.body?.adultConfirmed !== true && room.contentSafetyState) room.contentSafetyState.adultConfirmed = false;
+  // Nothing of the phone that left stays open on the seat.
+  for (const [client, clientKey] of room.clients) if (clientKey === seat.key) { room.clients.delete(client); client.end(); }
+  touchPlayer(room, seat.key);
+  room.updated = Date.now();
+  room.kept = undefined;
+  res.status(201).json({ key: seat.pass, name: seat.player.name, mascot: mascotOf(seat.player.avatar) });
+  publish(room);
 });
 
 // Which mascots are in use, so the join form can mark them. Asked for before joining, so it says only that:
@@ -1361,6 +1442,7 @@ app.post('/api/rooms/:code/party', (req, res) => {
   if (typeof req.body?.text === 'string') req.body.text = req.body.text.replace(/[\r\n\t]+/g, ' ');
   const issue = textSafetyIssue(req.body?.text, {family: !res.locals.room.afterDark});
   if (issue) return res.status(400).json({error: issue.message, code: issue.code});
+  if (leadHeld(res.locals.room)) return res.status(409).json({error: notYet});
   const [status, message] = submitParty(res.locals.room, res.locals.key, req.body, publish, notifyPlayers);
   if (message) return res.status(status).json({ error: message });
   if (status === 204 && ['party-write', 'party-vote'].includes(res.locals.room.phase)) {
@@ -1734,7 +1816,8 @@ function openQuestion(room, { replacement = false } = {}) {
   // Who is here during this question: a phone away for all of it may be given a free miss, and team averages
   // count only the members who were here. A replacement Board Race card keeps the same record.
   if (!replacement || !(room.questionPresence instanceof Set)) watchQuestionPresence(room);
-  room.opened = Date.now();
+  // The question alone first: its answers open, and its timer starts, a few seconds from now (question-lead.js).
+  room.opened = Date.now() + questionLead();
   room.ends = room.seconds ? room.opened + room.seconds * 1000 : 0;
   if (room.privateQuestions) {
     // Select unseen facts first, then oldest repeats across both formats.
@@ -1756,6 +1839,18 @@ function openQuestion(room, { replacement = false } = {}) {
   watchDeadline(room, () => reveal(room));
   publish(room);
 }
+
+const notYet = 'The answers open in a moment.';
+/** Whether the question is still on its own. A phone whose clock runs a touch fast may be a moment early. */
+const leadHeld = room => hasLead(room.phase) && Date.now() < (room.opened ?? 0) - 400;
+function openAnswersNow(room) {
+  const early = room.opened - Date.now();
+  room.opened -= early;
+  if (room.ends) room.ends -= early;
+  room.clockVersion = (room.clockVersion ?? 0) + 1;
+  watchRoomClock(room);
+}
+const watchRoomClock = room => watchDeadline(room, () => room.phase === 'question' ? reveal(room) : expireParty(room, publish));
 
 function readyTurn(room) {
   room.answers.clear();
@@ -2052,7 +2147,7 @@ app.post('/api/rooms/:code/pause', (req, res) => {
   clearTimeout(room.autoTimer);
   room.autoTimer = undefined;
   if (!paused) {
-    watchDeadline(room, () => room.phase === 'question' ? reveal(room) : expireParty(room, publish));
+    watchRoomClock(room);
     scheduleReveal(room);
   }
   publish(room);
@@ -2078,17 +2173,23 @@ app.post('/api/rooms/:code/advance', (req, res) => {
   if (room.mode === 'punchline' && (room.party?.show?.enabled || room.party?.show?.version > 0)
       && req.body?.punchlineVersion !== room.party.show.version) return res.sendStatus(204);
   if(req.body?.clockVersion!==undefined && req.body.clockVersion!==room.clockVersion)return res.sendStatus(204);
+  // Fork in the Tracks shows one new prompt at a time: a second tap on Track A's must not skip Track B's.
+  if(room.mode==='tracks' && req.body?.showing!==undefined && req.body.showing!==room.party?.showing)return res.sendStatus(204);
   // The captain's phone is the remote control: it moves every step on that the TV can, except the few
   // listed in public/captain-controls.js. Checked after the stale-request guard above, so a tap that
   // arrives just after the game has moved on into one of those steps is ignored, not refused.
   if (key !== room.host && !captainMayMove(room.mode, room.phase, tvAway(room), tvGone(room)))
     return res.status(403).json({ error: tvStepNote(room.mode, room.phase) });
   if (room.pausedAt) return res.status(409).json({ error: 'Resume the timer before advancing.' });
+  // While the question stands alone, Next brings its answers in at once; it never skips the question.
+  if (leadHeld(room)) {
+    openAnswersNow(room);
+    publish(room);
+    return res.sendStatus(204);
+  }
   if (room.phase === 'lobby') {
     if (isGameComingSoon(room.mode)) return res.status(409).json({error:comingSoonMessage(room.mode)});
     if (room.picker) return res.status(409).json({ error: 'Choose a game from the carousel first.' });
-    room.welcome = undefined;
-    setBriefing(room, undefined);
     const minimum = requiredPlayers(room.mode,room.playStyle,room.teamCount,minimumPlayers(room.mode));
     // Computer players count towards a game's minimum, but at least one person must be playing.
     if (!humanEntries(room).some(([playerKey]) => isConnected(room, playerKey))) return res.status(409).json({ error: 'At least one person must be playing. Computer players cannot play on their own.' });
@@ -2144,9 +2245,7 @@ app.post('/api/rooms/:code/advance', (req, res) => {
       room.phase = 'finished';
       // Awards are for people: computer players never take Quick Draw, On a Roll or any other award.
       room.awards = deskAwards([...room.players.values()].filter(player => !isComputer(player)));
-      const ranked = rankings(room), ranks = finishRanks(room, ranked, comparePlayers);
-      room.ceremony = openCeremony(room.mode === 'showdown' ? showdownFrames(room.teams, room.awards)
-        : revealFrames(ranked.map(player => ({ id: player.id, score: player.score, lives: player.lives, rank: ranks.get(player.id) })), room.awards));
+      room.ceremony = { starts: Date.now(), skipped: false };
       publish(room);
     } else if (scoreCheckpointDue(room)) {
       openScoreBreak(room);
@@ -2261,7 +2360,7 @@ app.post('/api/rooms/:code/draft', (req, res) => {
   const { value, index, game, questionVersion = 0 } = req.body ?? {};
   if (!player) return res.status(403).json({ error: 'Join the room to answer.' });
   const question = room.questions[index];
-  const open = room.phase === 'question' && game === room.game && index === room.index && questionVersion === room.questionVersion && !clockExpired(room) && !room.pausedAt;
+  const open = room.phase === 'question' && game === room.game && index === room.index && questionVersion === room.questionVersion && !clockExpired(room) && !room.pausedAt && !leadHeld(room);
   if (!open || room.privateQuestions || question?.type !== 'estimate' || player.lives === 0 || room.answers.has(key)
     || !Number.isSafeInteger(value) || value < estimateFloor(question) || value > ESTIMATE_LIMIT) return res.sendStatus(204);
   room.drafts ??= new Map();
@@ -2294,6 +2393,7 @@ function submitAnswer(room, key, body) {
   if (!player) return [403, 'Join the room to answer.'];
   if (room.phase !== 'question' || game !== room.game || index !== room.index || questionVersion !== room.questionVersion || clockExpired(room)) return [409, 'This question has closed.'];
   if (room.pausedAt) return [409, 'The timer is paused. Try again when it resumes.'];
+  if (leadHeld(room)) return [409, notYet];
   const question = room.privateRound?.get(key) ?? room.questions[index];
   // Estimates show no range while guessing, so any whole number is a fair guess.
   const valid = question.type === 'estimate' ? Number.isSafeInteger(option) && option >= estimateFloor(question) && option <= ESTIMATE_LIMIT
@@ -2327,6 +2427,7 @@ function passQuestion(room, key, body) {
   if (room.phase !== 'question' || game !== room.game || index !== room.index || questionVersion !== room.questionVersion || clockExpired(room)) return [409, 'This question has closed.'];
   if (!canPass(room.mode, room.classicRules, room.motion)) return [409, 'Pass is only for Danger questions.'];
   if (room.pausedAt) return [409, 'The timer is paused. Try again when it resumes.'];
+  if (leadHeld(room)) return [409, notYet];
   if (player.lives === 0) return [409, 'You’re out of lives for this game.'];
   // An answer locks in on the first tap, as everywhere else: a pass can become an answer, never the reverse.
   if (room.answers.has(key) && !room.answers.get(key).pass) return [409, 'Your answer is already locked in.'];
@@ -2417,8 +2518,6 @@ function loadCupGame(room, settings) {
   room.game++;
   room.picker = undefined;
   room.gathering = undefined;
-  room.welcome = undefined;
-  setBriefing(room, undefined);
   resetGame(room, settings, {keepWaiting:true});
   publish(room);
 }
@@ -2503,7 +2602,7 @@ app.post('/api/rooms/:code/playlist/next', (req, res) => {
   if (room.phase !== 'finished' || game !== room.game || version !== room.night.version || !room.night.queue.length) {
     return res.status(409).json({ error: 'Check the current game and playlist before loading the next game.' });
   }
-  if (isGameComingSoon(room.night.queue[0])) return res.status(409).json({error:'Turnbuckle Tussle is coming soon. Remove it from the playlist to continue.'});
+  if (isGameComingSoon(room.night.queue[0])) return res.status(409).json({error:comingSoonMessage(room.night.queue[0], 'Remove it from the playlist to continue.')});
   const next = prepareNightNext(room, {readSettings, withAfterHoursNight, groupSize, capacityError});
   if (next.error) return res.status(next.status).json({error:next.error});
   if (adultConfirmationNeeded(res, room, req.body, next.settings.afterDark)) return;
@@ -2531,93 +2630,36 @@ app.post('/api/rooms/:code/configure', (req, res) => {
   if (adultConfirmationNeeded(res, room, req.body, settings.afterDark)) return;
   const tooMany = capacityError(settings.mode, settings.playStyle, groupSize(room));
   if (tooMany) return res.status(409).json({ error: tooMany });
-  const picked = Boolean(room.picker);
   acceptAdultConfirmation(room, req.body, settings.afterDark);
   resetGame(room, settings);
   // Choosing a game closes the lobby's game carousel.
   room.picker = undefined;
-  // A game picked from the carousel is explained on the TV first, once per
-  // game per room, only if it has narration and the room didn't skip intros.
-  room.briefed ??= new Set();
-  if (picked && room.guides && !room.briefed.has(settings.mode) && hasNarratedGuide(settings.mode, settings.rareScoring === 'panel', room.players.size, liveCounts(room).connected)) setBriefing(room, 'playing');
-  else setBriefing(room, undefined);
   publish(room);
   res.sendStatus(204);
 });
 
-// The "how to play" guide for the chosen game: the TV plays it, phones are
-// told to watch, and it never holds the room up if the TV goes away.
-function setBriefing(room, to) {
-  clearTimeout(room.briefingTimer);
-  room.briefing = to;
-  if (!to) return;
-  room.briefed?.add(room.mode);
-  room.briefingTimer = setTimeout(() => roomTask(room, 'briefing', () => {
-    if (!room.briefing) return;
-    room.briefing = undefined;
-    publish(room);
-  }), Number(process.env.BRIEFING_LIMIT_MS) || 240_000);
-  room.briefingTimer.unref?.();
-}
-// 'play' (re)starts it and 'skip' ends it: the captain or the TV. 'end' is the
-// TV saying the guide has finished.
-app.post('/api/rooms/:code/briefing', (req, res) => {
-  const { room, key } = res.locals;
-  const action = req.body?.action;
-  if (!['play', 'skip', 'end'].includes(action)) return res.status(400).json({ error: 'Unknown guide action.' });
-  if (action === 'end' ? key !== room.host : !controlsRoom(room, key)) return res.status(403).json({ error: 'Only the captain or TV host can do that.' });
-  if (room.phase !== 'lobby' || req.body?.game !== room.game || room.picker) return res.status(409).json({ error: 'The lobby has moved on.' });
-  if (action === 'play' && room.briefing) return res.status(409).json({ error: 'The guide is already playing.' });
-  setBriefing(room, action === 'play' ? 'playing' : undefined);
-  publish(room);
-  res.sendStatus(204);
-});
-
-// Max and Poppy's welcome, in step on every screen. The TV starts it ('start',
-// or 'ask' when everyone has played before); the captain or TV can 'skip', or
-// answer 'ask' with 'tour'; the TV ends it.
-// 'party' is the "Start the party" button on the TV or the captain's phone: it
-// closes the waiting room and plays the welcome (or asks a returning room).
-const welcomeMoves = { party: [undefined, 'playing'], start: [undefined, 'playing'], ask: [undefined, 'asking'], tour: ['asking', 'playing'], skip: [['playing', 'asking'], 'skipping'], end: [null, undefined] };
+// "Start the party" on the TV or the captain's phone closes the waiting room and opens the game shelf. (The path keeps
+// the name it had when a welcome film played first.)
 app.post('/api/rooms/:code/welcome', (req, res) => {
   const { room, key } = res.locals;
   const action = req.body?.action;
-  const move = Object.hasOwn(welcomeMoves, action) ? welcomeMoves[action] : undefined;
-  if (!move) return res.status(400).json({ error: 'Unknown welcome action.' });
-  const hostOnly = ['start', 'ask', 'end'].includes(action);
-  if (hostOnly ? key !== room.host : !controlsRoom(room, key)) return res.status(403).json({ error: 'Only the captain or TV host can do that.' });
+  if (!['party', 'start', 'ask', 'tour', 'skip', 'end'].includes(action)) return res.status(400).json({ error: 'Unknown welcome action.' });
+  if (!controlsRoom(room, key)) return res.status(403).json({ error: 'Only the captain or TV host can do that.' });
   if (room.phase !== 'lobby' || req.body?.game !== room.game) return res.status(409).json({ error: 'The lobby has closed.' });
-  if (action === 'party' && !room.gathering) return res.status(409).json({ error: 'The party has already started.' });
-  if (action === 'party' && !room.players.size) return res.status(409).json({ error: 'Wait for at least one player to join.' });
-  const [from] = move;
-  const everyoneBack = [...room.players.values()].every(entry => entry.returning);
-  const to = action === 'party' && everyoneBack ? 'asking' : move[1];
-  const current = room.welcome;
-  const allowed = from === null || (Array.isArray(from) ? from.includes(current) : from === current);
-  if (!allowed) return res.status(409).json({ error: 'The welcome has moved on.' });
-  room.welcome = to;
+  // A page opened before 23 December 2026 can still ask for the welcome film: there is nothing to play or skip.
+  if (action !== 'party') return res.sendStatus(204);
+  if (!room.gathering) return res.status(409).json({ error: 'The party has already started.' });
+  if (!room.players.size) return res.status(409).json({ error: 'Wait for at least one player to join.' });
   room.gathering = false;
-  // Starting the party properly means the hosts explain each game too.
-  if (action === 'party') room.guides = true;
-  // The TV normally ends the welcome. If it has gone away, the room moves on
-  // by itself so phones are never left waiting on it.
-  armWelcome(room);
   publish(room);
   res.sendStatus(204);
 });
-
-function armWelcome(room) {
-  clearTimeout(room.welcomeTimer);
-  const to = room.welcome;
-  if (!to) return;
-  const limit = Number(process.env.WELCOME_LIMIT_MS) || { playing: 100_000, asking: 90_000, skipping: 20_000 }[to];
-  room.welcomeTimer = setTimeout(() => roomTask(room, 'welcome', () => {
-    if (room.welcome !== to) return;
-    room.welcome = undefined;
-    publish(room);
-  }), limit);
-  room.welcomeTimer.unref?.();
-}
+// The same for the guide such a page could show before a game: the how-to-play steps are written now.
+app.post('/api/rooms/:code/briefing', (req, res) => {
+  const { room, key } = res.locals;
+  if (!controlsRoom(room, key)) return res.status(403).json({ error: 'Only the captain or TV host can do that.' });
+  res.sendStatus(204);
+});
 
 // The lobby's shared game carousel: the captain (or TV) scrolls it and every
 // screen follows. { mode } moves it; { open: true } reopens it from a lobby.
@@ -2708,6 +2750,7 @@ app.post('/api/rooms/:code/remove-seat', (req, res) => {
   if (!seat) return res.sendStatus(204);
   const [seatKey, player] = seat;
   if (!longAway(room, seatKey)) return res.status(409).json({ error: player.name + '’s phone is connected or has only just gone. Only a seat away for a while can be removed.' });
+  forgetSeat(room, seatKey);
   room.players.delete(seatKey);
   room.lastSeen.delete(seatKey);
   room.connectedSince?.delete(seatKey);
@@ -2934,6 +2977,9 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
   for (const key of [room.host, ...room.players.keys(), ...room.waiting.keys()]) room.lastSeen.set(key, now + restoreGraceMs);
   room.updated = now;
   room.presence = undefined;
+  // A room sealed while a welcome film or a guide was on carries on without it.
+  for (const name of ['welcome', 'briefing', 'briefed', 'guides']) delete room[name];
+  room.captainAwaySince = undefined;
   // Screens ignore an update older than the one they are showing. After a crash the TV's copy can be a few
   // updates behind what they last saw, so a restored room counts on from well beyond it: further than any
   // room publishes in the 20 minutes a copy stays valid.
@@ -2976,9 +3022,10 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
 }
 
 function resumeTimers(room, now = Date.now()) {
+  timeFinale(room); // a room kept by a server from before the shared running order
   const live = !['lobby', 'finished'].includes(room.phase);
   if (room.ends && !room.pausedAt && live && (room.phase === 'question' || partyModes.includes(room.mode)))
-    watchDeadline(room, () => room.phase === 'question' ? reveal(room) : expireParty(room, publish));
+    watchRoomClock(room);
   if (room.phase === 'rolling' && room.motion) {
     room.timer = setTimeout(() => roomTask(room, 'roll', () => openQuestion(room)), Math.max(0, (room.motion.ends ?? now) - now));
   }
@@ -2992,8 +3039,6 @@ function resumeTimers(room, now = Date.now()) {
   if (show && show.until > now) {
     setTimeout(() => roomTask(room, 'replay end', () => { if (room.replayShow === show) publish(room); }), show.until - now + 50).unref();
   }
-  if (room.briefing) setBriefing(room, room.briefing);
-  armWelcome(room);
   if (room.mode === 'tracks') armForkReveal(room, publish);
   armBluffUnmask(room, publish);
   planComputers(room, computerHooks, now);
@@ -3014,7 +3059,7 @@ function moveOut(reason) {
   console.log('Handing rooms over:', reason);
   for (const room of rooms.values()) roomTask(room, 'hand over', () => {
     stopDeadline(room);
-    for (const timer of [room.timer, room.autoTimer, room.hostUpdate, room.briefingTimer, room.welcomeTimer, room.forkTimer, room.edgeTimer, room.wheelTimer]) clearTimeout(timer);
+    for (const timer of [room.timer, room.autoTimer, room.hostUpdate, room.forkTimer, room.edgeTimer, room.wheelTimer]) clearTimeout(timer);
     clearEstimateTimers(room);
     stopComputers(room);
     clearStrikeTimers(room);

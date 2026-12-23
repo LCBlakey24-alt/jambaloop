@@ -38,21 +38,13 @@
   position:relative;isolation:isolate;overflow:hidden;
   background:#173e32;border:1px solid #8c8d5a;border-inline-start:4px solid var(--gg-gold);border-radius:5px;
 }
-/* Portrait cropped from the unlettered, green-ink presenter plate in the Grid Gambit film. */
-.gg-board-intro::before,.gg-turn-call::before {
-  content:"";position:absolute;z-index:-1;inset:0 0 0 auto;width:var(--gg-portrait);
-  background:linear-gradient(90deg,#173e32,transparent 25%),
-    url('/live-art/gridgambit-presenter.webp') right 34%/100% auto no-repeat;
-}
 .gg-board-intro {
-  --gg-portrait:clamp(86px,10vw,142px);
   justify-content:space-between;min-height:clamp(48px,8dvh,90px);
-  padding:5px calc(var(--gg-portrait) + 12px) 5px clamp(10px,1.2vw,20px);
+  padding:5px clamp(10px,1.2vw,20px);
 }
 .gg-turn-call {
-  --gg-portrait:clamp(100px,32vw,150px);
   display:grid;align-content:center;gap:4px;min-height:clamp(74px,11dvh,106px);
-  padding:8px calc(var(--gg-portrait) + 4px) 8px 12px;
+  padding:8px 12px;
 }
 .gg-board-intro > div {min-width:0}
 .gg-board-intro h1 {font-size:clamp(22px,2.4vw,42px)}
@@ -210,7 +202,7 @@
  .gg-phone .gg-turn-call .gg-instruction {line-height:1.15;margin:0}
 
  .gg-phone .gg-follow {padding:4px}.gg-phone .gg-player-seal {display:none}
- .gg-turn-call {--gg-portrait:80px;min-height:43px;gap:2px;padding-block:3px}
+ .gg-turn-call {min-height:43px;gap:2px;padding-block:3px}
  .gg-phone .gg-questionset,.gg-menu section:not([hidden]) {gap:5px}
  .gg-phone h1,.gg-phone .gg-questionset h1 {font-size:19px}
  .gg-phone .gg-controls {padding-bottom:5px}
@@ -228,17 +220,9 @@
   .gg-topic-mark {background:ButtonText;forced-color-adjust:none}
   .gg-square,.gg-stage .gg-value {border:1px solid CanvasText}
 }
-/* The filmed set also frames the live question, with a solid ink field under type. */
 .gg-tv:is([data-gg-phase="grid-question"],[data-gg-phase="grid-reveal"],[data-gg-phase="finished"]) .gg-body,
 .gg-phone .gg-follow {position:relative;isolation:isolate}
-.gg-tv:is([data-gg-phase="grid-question"],[data-gg-phase="grid-reveal"],[data-gg-phase="finished"]) .gg-body::before {
-  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:linear-gradient(90deg,#102c26 0%,#102c26eb 42%,#102c269c 70%,#102c2644),
-    url('/live-art/trivia-gridgambit.webp') center right/cover no-repeat;opacity:.72}
-.gg-phone .gg-follow {overflow:hidden;border:1px solid #4f735d;border-radius:9px}
-.gg-phone .gg-follow::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:linear-gradient(90deg,#12382fea,#12382fc9 56%,#12382f95),
-    url('/live-art/phone/gridgambit.webp') right center/cover;opacity:.94}
+.gg-phone .gg-follow {overflow:hidden;border:1px solid #4f735d;border-radius:9px;background:#12382f}
 .gg-controls > .gg-back {min-height:44px;font-size:14px}
 .gg-phone .gg-sign {margin-right:0}
 .gg-phone .gg-personal {margin-left:auto}
@@ -311,4 +295,14 @@ html body.playing .game.player-only[data-mode="gridgambit"] .game-top .screen-mo
   .gg-phone[data-gg-phase="grid-pick"] .gg-turn-call {
     min-height:39px;padding-block:2px;
   }
+}
+
+/* The six topics on an upright phone: one full-width button each, so "Entertainment" and "Astronomy" stay whole words
+   (23 December 2026). The presenter's picture made way for them. */
+.gg-phone .gg-turn-call::before { display:none; }
+@media (orientation: portrait) {
+  .gg-phone [data-gg-topics] .gg-picks { grid-template-columns:minmax(0,1fr); grid-auto-rows:minmax(44px,auto); gap:7px; }
+  .gg-phone .gg-picks .gg-topic { grid-template-columns:auto minmax(0,1fr) auto; grid-template-rows:auto; align-items:center; align-content:center; gap:0 12px; min-height:clamp(44px,8.6dvh,78px); padding:4px 14px; }
+  .gg-phone .gg-topic .gg-topic-mark { grid-row:1; }
+  .gg-phone .gg-topic strong { overflow-wrap:break-word; }
 }

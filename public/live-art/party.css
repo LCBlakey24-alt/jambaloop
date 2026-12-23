@@ -136,11 +136,6 @@
   .host-screen[data-mode="debate"] .debate-stage > small { color: #f6c1a6; }
   .host-screen[data-mode="debate"] .debate-side { min-height: clamp(100px,19dvh,220px); }
   .host-screen[data-mode="debate"] .debate-stage > .debate-cue { font-variant-numeric: tabular-nums; }
-  body.playing .host-screen[data-mode="tracks"] .fork-game {
-    background: linear-gradient(180deg,#17201dc2 0,#15201be5 37%,#101917f5 80%), var(--live-set) center 45% / cover !important;
-  }
-  .host-screen[data-mode="tracks"] .fork-intro { border-bottom: 1px solid #9b8858; }
-  .host-screen[data-mode="tracks"] .fork-judge-label { color: #f6dfae; background: #263029; border-color: #b29a65; }
 }
 
 /* Shape the live response wall as a row of named player tickets. Avatars
@@ -213,28 +208,9 @@
   .host-screen[data-mode="debate"] .debate-side > small { font-size: clamp(16px,2.2dvh,26px); }
 }
 
-/* The public board reads like the film's wooden points cabinet. Keep each
-   team's coloured lettering and the spared/hit treatments from the game. */
-.host-screen[data-mode="tracks"] .fork-track:not([data-hit],[data-saved]) { background: #1c2723ec; }
-.host-screen[data-mode="tracks"] .fork-slot.fork-tile.empty { background: #17211ed6; }
-.host-screen[data-mode="tracks"] .fork-slot.fork-tile.empty strong { color: #b4c1af; }
-.host-screen[data-mode="tracks"] .fork-slot.fork-tile.filled {
-  background: linear-gradient(135deg,#fff2cb,#e3c99b);
-  color: #26382e;
-  border-radius: 6px;
-  border-color: #718f76;
-  box-shadow: inset 0 0 0 3px #f4e1b3, inset 0 0 0 4px #a2875f;
-}
-.host-screen[data-mode="tracks"] .fork-slot.fork-tile.filled.sabotage {
-  background: linear-gradient(140deg,#ffedcf,#ecbe9b);
-  color: #512b20;
-  border-color: #bc7e5a;
-}
-.host-screen[data-mode="tracks"] .fork-slot.fork-tile.filled :is(strong,small) { color: inherit; }
-
 /* A family-size ballot leaves enough room to read every punchline from the
    sofa. Larger ballots keep the existing compact grid and scrolling access. */
-@media (min-width: 761px) and (min-height: 560px) {
+@media (min-width: 761px) and (min-height:520px) {
   .host-screen:is([data-mode="punchline"],[data-mode="cards"]):is([data-phase="party-vote"],[data-phase="party-reveal"]) .party-panel > h1 {
     margin-block: .22em;
     font-size: clamp(27px,5.4dvh,70px);

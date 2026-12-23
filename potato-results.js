@@ -42,6 +42,13 @@ export function potatoOrder(room) {
   return [...ordered, ...others];
 }
 
+/** What a player finished on, in words: Hot Potato has no points to show. */
+export function potatoFinish(room, player) {
+  if (!potatoEntrant(room, player)) return 'Watched';
+  if (potatoMatch(room)) { const caught = catchesOf(room, player.id); return caught === 1 ? '1 catch' : `${caught} catches`; }
+  return room.potatoSeconds === 0 ? undefined : potatoCaughtId(room) === player.id ? 'Caught' : 'Safe';
+}
+
 /** Final places by public id, for entrants only. Untimed practice places nobody. */
 export function potatoPlacings(room) {
   if (room.potatoSeconds === 0) return new Map();

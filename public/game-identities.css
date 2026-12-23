@@ -66,9 +66,10 @@ body .game[data-mode] .game-top { color:var(--id-ink); }
 .game:is(.host-screen,[data-phase="lobby"]) .screen-mode-icon { position:relative; }
 .game:is(.host-screen,[data-phase="lobby"]) .screen-mode-icon::after {
   content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
-  background:var(--id-cover-small) center 38% / cover no-repeat;
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--id-accent) 65%,transparent);
+  background:var(--id-cover) center / 122% auto no-repeat, var(--id-tile);
 }
+/* The room's bar on a phone squeezed this badge to 29 × 44 pixels, which cut the symbol's sides off. */
+.game.player-only[data-phase="lobby"] .game-top .screen-mode-icon { width:30px; height:30px; flex:0 0 30px; }
 
 /* ---------------------------------------------------------------- type -- */
 body .game[data-mode] :is(h1, .game-panel > h2, .eyebrow, .tv-clock .timer, .potato-timer, .timer,
@@ -171,49 +172,55 @@ body .game[data-mode="dice"] { background:repeating-conic-gradient(from -90deg a
 @keyframes id-comic-pop { from { transform:scale(.92) rotate(-1.5deg); } }
 
 /* ------------------------------------------------------ launcher tiles -- */
-/* Poster artwork has two sizes. Only a large cover requests the larger image.
-   The caption uses the show's self-hosted type and ink for every placement. */
-html body .tile-art[data-show] {
-  container-type:inline-size; background:var(--id-bg2); box-shadow:none;
-  padding:0; justify-content:flex-end;
+/* One simple design for every game, wherever its tile appears (owner, 23 December 2026): a flat field in the game's
+   own colour, one flat symbol, the name in the game's own face, and one small line. Sizes are shares of the tile
+   itself, so the name keeps its shape from a small phone to the largest TV. The symbol is drawn on the same field
+   colour (scripts/build-tile-covers.mjs), so its edges never show. */
+.tile-art {
+  position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+  box-sizing:border-box; width:100%; height:100%; min-width:0; min-height:0; overflow:hidden;
+  container-type:size; background:var(--id-tile); color:var(--id-ink); text-align:center; pointer-events:none;
+  /* A hairline, so the darkest fields still have an edge against the dark page. */
+  border-radius:inherit; box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--id-ink) 14%,transparent);
 }
-html body .tile-art[data-show]::before {
-  content:""; position:absolute; inset:0; z-index:0;
-  background:var(--id-cover-small) center 35% / cover no-repeat;
+/* The symbol has whatever height the name leaves above it, up to one shared size, so the two never touch. 116% puts the
+   foot of the drawing, not its blank margin, at the foot of that space. */
+.tile-art::before {
+  content:""; flex:1 1 0; min-height:0; align-self:stretch; margin:2px 2px 5cqmin;
+  background:var(--id-cover) center top / auto min(62cqmin,116%) no-repeat;
 }
-@container (min-width: 206px) {
-  html body .tile-art[data-show]::before { background-image:var(--id-cover); }
+.tile-wordmark {
+  display:grid; justify-items:center; margin:0 0 3.5cqmin;
+  font:var(--id-weight) calc(var(--id-lettering) * 1cqmin)/1 var(--id-display),'House Sans',sans-serif;
+  text-transform:var(--id-case); letter-spacing:0; white-space:nowrap;
 }
-/* Only the selected poster needs full detail. Neighbouring cards are smaller in perspective. */
-.carousel-card:not([aria-current="true"]) .tile-art[data-show]::before {
-  background-image:var(--id-cover-small);
+.tile-wordmark > span { display:block; }
+/* On a TV (--tv-floor, tv-browse.css) this line meets the reading floor, or as near as a small tile has room for. */
+.tile-players, .tile-release-status {
+  display:flex; align-items:center; gap:.35em; margin:0 0 6cqmin; white-space:nowrap;
+  font:700 max(7cqmin, 11px, min(var(--tv-floor,0px),10.6cqmin))/1.1 'House Sans',system-ui,sans-serif; letter-spacing:.01em;
 }
-/* Off-screen shelf buttons still exist for remote navigation. Load their art on approach. */
-.carousel-card[aria-hidden="true"] .tile-art[data-show]::before { content:none; background-image:none; }
-html body .tile-art[data-show]::after {
-  content:""; inset:0; z-index:1; border:0; border-radius:0;
-  background:linear-gradient(to top,var(--id-bg2) 0%,var(--id-bg2) 14%,transparent 70%);
+.tile-release-status svg { width:.95em; height:.95em; flex:none; }
+/* Coming Soon: the same tile, quieter. */
+.tile-art[data-soon] { filter:saturate(.3) brightness(.75); }
+/* Off-screen shelf buttons still exist for remote navigation. A shelf card beyond reach is fully faded, so its symbol
+   and its game's face are only fetched as it comes within reach (faster loading, 6 December 2026). */
+.carousel-card[aria-hidden="true"] .tile-art::before { content:none; background-image:none; }
+.carousel-card[aria-hidden="true"] .tile-art .tile-wordmark { font-family:var(--head),sans-serif; }
+/* Too small for a line of text: first the player count goes, then the name, which is always beside a tile this small. */
+@container (max-width:119px) {
+  .tile-players { display:none; }
+  .tile-wordmark:has(+ .tile-players) { margin-bottom:9cqmin; }
 }
-html body .tile-art[data-show] .tile-wordmark {
-  position:relative; z-index:2; display:block; width:96%; max-width:96%; margin:0 0 4%; padding:0;
-  font-family:var(--id-display),var(--head),sans-serif !important;
-  font-weight:var(--id-weight) !important; text-transform:var(--id-case) !important;
-  font-size:clamp(6px,var(--cover-type,12cqw),70px) !important; line-height:.99;
-  letter-spacing:0; font-style:normal; color:var(--id-ink); text-align:center;
-  background:none; transform:none; text-shadow:none;
+@container (max-width:89px) {
+  .tile-wordmark, .tile-release-status { display:none; }
+  .tile-art::before { margin:2px; background-position:center; background-size:auto 92cqmin; }
 }
-/* ...and their display faces (faster loading, 6 December 2026). A shelf card beyond reach is fully faded, so its
-   wordmark keeps the house face and the browser does not download that game's font for the home screen. A card
-   takes its own face when it comes within reach, still faded at the back, so the face is ready by the time it
-   reaches the front. */
-html body .carousel-card[aria-hidden="true"] .tile-art[data-show] .tile-wordmark { font-family:var(--head),sans-serif !important; }
-html body .tile-art[data-show] .tile-wordmark > span:last-child {
-  color:var(--id-accent); text-shadow:none; filter:none;
-}
-html body .tile-art:is([data-show="tracks"],[data-show="spotlight"],[data-show="bluff"],[data-show="showdown"],[data-show="slamdeck"]) { --cover-type:10.8cqw; }
-html body .tile-art:is([data-show="knockout"],[data-show="sketch"],[data-show="shade"]) { --cover-type:15cqw; }
-html body .tile-art:is([data-show="cards"],[data-show="sketch"],[data-show="punchline"])::after {
-  background:linear-gradient(to top,var(--id-surface) 10%,var(--id-surface) 19%,transparent 64%);
+/* A phone's preview has the name right beside the cover, and the film button along its foot. */
+@container (max-width:150px) {
+  .preview-cover :is(.tile-wordmark, .tile-players, .tile-release-status) { display:none; }
+  .preview-cover .tile-art::before { margin:2px; background-position:center; background-size:auto 92cqmin; }
+  button.preview-cover .tile-art::before { margin-bottom:24cqmin; background-size:auto 76cqmin; }
 }
 
 /* Gameplay panels retain the quieter vector scenes under their content. */
@@ -243,17 +250,14 @@ body .game[data-mode] .game-panel:not(.game-panel .game-panel) {
   body .game.host-screen.immersive[data-mode] > .scene-backdrop > i { display:none; }
 }
 .lobby-tile { display:grid; place-items:center; flex:none; width:clamp(56px,9vw,92px); aspect-ratio:1; overflow:hidden;
-  border-radius:var(--id-radius,10px); border:2px solid var(--id-accent);
-  background:var(--id-cover-small) center / cover no-repeat, var(--id-bg2); box-shadow:0 4px 14px #0006; }
-.lobby-tile .show-mark { width:50%; height:auto; padding:9%; border-radius:50%; color:var(--id-accent);
-  background:color-mix(in srgb,var(--id-bg2) 86%,transparent); border:2px solid var(--id-accent); }
+  border-radius:var(--id-radius,10px); background:var(--id-cover) center / cover no-repeat, var(--id-tile); }
 html body .show-sting .sting-bar:nth-child(2) {
   background:linear-gradient(color-mix(in srgb,var(--id-surface2) 55%,transparent),color-mix(in srgb,var(--id-surface2) 55%,transparent)),
     var(--id-scene) center / cover no-repeat, var(--id-surface2);
 }
 /* Setup picker: each game shows a thumbnail of its own tile. */
 .mode-options .mode-thumb { display:block; width:38px; aspect-ratio:1; border-radius:8px; margin-bottom:4px;
-  background:var(--id-cover-small) center / cover no-repeat, var(--id-bg2); border:1.5px solid var(--id-accent); box-shadow:0 2px 6px #0005; }
+  background:var(--id-cover) center / cover no-repeat, var(--id-tile); }
 
 /* On a phone, the captain's room controls (move the game on, pause the timer)
    look the same in every game and unlike any answer or play button, so nobody

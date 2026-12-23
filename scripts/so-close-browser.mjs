@@ -89,18 +89,18 @@ try{
     await open(players[1].key,false,{viewport:{width:320,height:640},isMobile:true,hasTouch:true}),
     await open(players[2].key,false,{viewport:{width:844,height:390},isMobile:true,hasTouch:true}),
   ];
-  await tv.page.locator('.roster-panel').waitFor({timeout:15000});
+  await tv.page.locator('.ready-tv').waitFor({timeout:15000});
   const start=await api.request.post(site+'/api/rooms/'+code+'/advance',{headers:{'x-game-key':hostKey},data:{phase:'lobby',game:1,index:0}});
   assert.equal(start.status(),204);
 
-  // 3. Phones show only the wheel controller (TV-first), with units but no range.
+  // 3. Phones show the question (owner, 22 December 2026) and the wheel controller, with units but no range.
   const round=await snap(hostKey);
   const {question}=round;
   assert.equal(question.type,'estimate');
   for(const [i,{page}] of phones.entries()){
     await page.locator('.so-close-editor').waitFor({timeout:15000});
     const text=await page.locator('.so-close-editor').innerText();
-    assert.doesNotMatch(await page.locator('.game').innerText(),new RegExp(question.prompt.slice(0,25).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')),'Phone defaults to answer-only controls');
+    assert.ok((await page.locator('.game').innerText()).includes(question.prompt.slice(0,25)),'the question is on the phone');
     if(question.unit&&question.unit!=='year')assert.ok(text.includes(question.unit),'Wheel shows the unit');
     assert.equal(await page.locator('.question-panel .round-status').count(),0,'Open estimate uses its own wheel instructions');
     await noSideScroll(page,'phone '+i+' question');

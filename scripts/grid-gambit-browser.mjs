@@ -7,7 +7,7 @@ import {gridQuestionCatalogue} from '../grid-gambit-bank.js';
 import {categories} from '../public/game-config.js';
 import {questionHistoryLimit} from '../public/question-history.js';
 import {phaseSeconds} from '../public/play-controls.js';
-import {playWithSettings} from './settings-helpers.mjs';
+import {playWithSettings, fullResults, startParty} from './settings-helpers.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const output = process.env.GRID_SCREENSHOTS || 'browser-screenshots';
@@ -130,8 +130,7 @@ try {
   // Its settings page opens before the room; the TV chooses Grid Gambit with them once the party has started.
   await tv.locator('#game-preview [data-action="party"]').click();
   await playWithSettings(tv);
-  await action(tv,'party-skip').click();
-  await action(tv,'configure').waitFor();
+  await tv.locator('[data-gather-tv]').waitFor();
   const host = await session(tv);
   const url = site+'/api/rooms/'+host.code;
   async function snapshot(key=host.key) {
@@ -151,7 +150,13 @@ try {
     const form = page.locator('#join-form');
     await form.locator('input[name="name"]').fill(name);
     await send(page,form.locator('button[type="submit"]').first(),'join',true);
-    await page.locator('.phone-lobby').waitFor();
+    if (!phones.size) {
+      // The first player in is the captain; the TV starts the party and the game chosen from the tile is loaded.
+      await page.locator('[data-gather-phone]').waitFor();
+      await startParty(tv);
+      await action(tv,'configure').waitFor();
+    }
+    await page.locator('.hand-lobby').waitFor();
     const seat = await session(page);
     phones.set(name,{name,page,key:seat.key});
   }
@@ -337,13 +342,13 @@ try {
     if (round===0) await denied(driver.key,{...version,action:'pick',tile:pick.id});
   }
   assert.equal(new Set(firstTurns).size,phones.size,'each player received a turn before the rotation repeated');
-  await tv.locator('[data-gg-final]').waitFor();
+  await fullResults(tv);
   const result = await snapshot();
   assert.equal(result.phase,'finished');
   assert.equal(used.size,36);
   const actualScores = new Map(result.players.map(player=>[player.name,player.score]));
   assert.deepEqual(actualScores,scores,'final standings match every independently scored answer');
-  await fit(tv,'[data-gg-final]');
+  await fit(tv,'.results');
   await capture(tv,'final-tv');
   await send(tv,action(tv,'quick-replay'),'rematch');
   for (const phone of phones.values()) {

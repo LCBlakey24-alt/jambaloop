@@ -8,6 +8,7 @@
 // turns to drop three counters each and answer for the pot on a Fire TV (D-pad), a 320px phone, a landscape phone
 // and a reduced-motion 320px phone: a banked pot, a missed pot whose counters go back on the tray, and a pot timer
 // that runs out; play-along guesses stay private; no answer key or seed before the verdict.
+import {fullResults} from './settings-helpers.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
@@ -173,8 +174,8 @@ try {
     if (state.phase === 'edge-watch') { await advance(); continue; }
     throw new Error('Unexpected phase ' + state.phase);
   }
-  await tv.locator('.edge-finished').waitFor({timeout: 15000});
-  await portrait.locator('.edge-finished').waitFor({timeout: 15000});
+  await fullResults(tv);
+  await portrait.locator('.phone-results').waitFor({timeout: 15000});
   const final = await snap(host);
   assert.equal(final.party.rounds, 6);
   assert.ok(final.party.winners.length >= 1, 'the game names a winner');
@@ -367,13 +368,12 @@ try {
     if (state.phase === 'edge-watch') { await squad.post(squad.host, 'advance'); continue; }
     throw new Error('Unexpected phase ' + state.phase);
   }
-  await teamTv.locator('.edge-finished').waitFor({timeout: 15000});
-  await anaPhone.locator('.edge-finished').waitFor({timeout: 15000});
+  await fullResults(teamTv);
+  await anaPhone.locator('.phone-results').waitFor({timeout: 15000});
   const teamFinal = await squad.get(squad.host);
   assert.ok(teamFinal.party.winnerTeams.length >= 1, 'a winning team');
   assert.ok(teamDrops > 0, 'teams earned and dropped counters');
-  assert.match(await teamTv.locator('.edge-final-head h1').innerText(), /Team /);
-  assert.match(await anaPhone.locator('.edge-note').innerText(), /Team \w+ finished/);
+  assert.match(await teamTv.locator('.results > h1').innerText(), /Team|teams/);
   for (const team of teamFinal.party.teams) {
     for (const member of team.members) assert.equal(teamFinal.party.scores.find(row => row.id === member.id).points, team.points, 'members carry their team’s points');
   }
@@ -542,8 +542,8 @@ try {
     }
     throw new Error('Unexpected phase ' + state.phase);
   }
-  await potTv.locator('.edge-finished').waitFor({timeout: 15000});
-  await niaPhone.locator('.edge-finished').waitFor({timeout: 15000});
+  await fullResults(potTv);
+  await niaPhone.locator('.phone-results').waitFor({timeout: 15000});
   const potFinal = await potRoom.get(potRoom.host);
   assert.equal(potFinal.party.style, 'pot');
   assert.equal(potFinal.index, 6, 'three players, six questions: two rounds of one turn each');
@@ -599,7 +599,7 @@ try {
     }
     throw new Error('Unexpected phase ' + state.phase);
   }
-  await potTeamTv.locator('.edge-finished').waitFor({timeout: 15000});
+  await fullResults(potTeamTv);
   const potTeamFinal = await potTeams.get(potTeams.host);
   assert.equal(teamTurnDroppers.length, 6, 'two teams, six questions: three rounds of one turn each');
   assert.equal(new Set(teamTurnDroppers).size, 4, 'every member took a turn');

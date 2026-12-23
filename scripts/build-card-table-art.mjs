@@ -44,13 +44,6 @@ function convert(input, args, output) {
 
 const modes = ['relicriot', 'colourcircuit'];
 for (const mode of modes) {
-  const master = root + 'scripts/card-table-art/masters/' + mode + '.webp';
-  for (const [suffix, size, targetBytes] of [['', 800, 82000], ['-small', 360, 22500]]) {
-    convert(master, [
-      '-filter', 'Lanczos', '-resize', `${size}x${size}`, '-strip', '-define', 'webp:method=6',
-      '-define', `webp:target-size=${targetBytes}`, '-define', 'webp:pass=6', '-quality', '80'
-    ], root + 'public/covers/' + mode + suffix + '.webp');
-  }
   // Each crop follows a landmark in the play set, away from the TV's readout.
   const crop = mode === 'relicriot' ? '740x740+0+35' : '810x810+630+0';
   convert(root + 'public/live-art/' + mode + '-set.webp', [
@@ -72,4 +65,4 @@ for (const move of [...heroIds, 'jab', 'ward', 'mend', 'idea', 'rattle']) {
   thumbnail('relic-moves/' + move, '256x192');
 }
 
-console.log('Wrote twelve original character portraits, two card-table scenes, shelf covers, phone backgrounds and Moonmoss thumbnails.');
+console.log('Wrote twelve original character portraits, two card-table scenes, phone backgrounds and Moonmoss thumbnails.');

@@ -49,7 +49,7 @@ try {
   // The paged join screen turns to the name and mascot page by itself.
   const name = phone.locator('#join-player-name');
   await name.waitFor({ state: 'visible', timeout: 8000 });
-  assert.equal(await phone.locator('.mascot-picker input:checked').count(), 1, 'a mascot is already chosen');
+  assert.equal(await phone.locator('#join-form .mascot-picker input:checked').count(), 1, 'a mascot is already chosen');
   await name.fill('Scanner');
   await phone.locator('.join-room-submit').tap();
   await phone.waitForFunction(expected => JSON.parse(sessionStorage.getItem('quizmas-session') || '{}').code === expected, code, { timeout: 10000 });

@@ -36,8 +36,8 @@ try{
   const open=async(key,isHost,options)=>{const ctx=await browser.newContext(options);await ctx.addInitScript(({code,key,isHost})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:isHost})),{code,key,isHost});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(site,{waitUntil:'domcontentloaded'});return p;};
   const tv=await open(host,true,{viewport:{width:1280,height:720}});
   const phone=await open(players[1].key,false,{viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
-  await tv.locator('.lobby-game').waitFor({timeout:15000});
-  assert.match(await tv.locator('.lobby-game').innerText(),/league of 3 races/i,'the lobby says it is a league');
+  await tv.locator('.ready-tv').waitFor({timeout:15000});
+  assert.match(await tv.locator('.ready-tv').innerText(),/league of 3 races/i,'the lobby says it is a league');
   const s=await snap(host);
   await api.request.post(site+'/api/rooms/'+code+'/advance',{headers:{'x-game-key':host},data:{game:s.game,phase:s.phase,index:s.index,lobbyVersion:s.lobbyVersion}});
   const circuits=['short','medium','long'],themes=['desert','snow','jungle'];

@@ -205,7 +205,7 @@ GAME = {
 
 @lru_cache(maxsize=36)
 def cover(mode, width):
-    with Image.open(ROOT / "public/covers" / (mode + ".webp")) as src:
+    with Image.open(ROOT / "scripts/film-covers" / (mode + ".webp")) as src:
         return ImageOps.fit(src.convert("RGB"), (width, width), method=Image.Resampling.LANCZOS)
 
 

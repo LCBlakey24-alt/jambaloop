@@ -191,25 +191,6 @@
 .game[data-mode="quizrace"] .race-personal-finish {border-color:var(--neon-cyan);background:#0d0a2c;box-shadow:0 0 22px #1dfbe033}
 .game[data-mode="quizrace"] .race-personal-finish strong {color:#fff;text-shadow:0 0 14px var(--neon-cyan)}
 
-/* ============================================================ TILES ===== */
-.tile-art[data-show="board"] {
-  background:radial-gradient(ellipse at 50% 55%,#2d5a3e,#163022 65%),#163022;
-  box-shadow:inset 0 0 0 5px #5a3a22,inset 0 0 0 6px #e8c59166;
-}
-.tile-art[data-show="board"] .tile-wordmark {font-family:'Club Race',Georgia,serif;color:#f4ead2}
-.tile-art[data-show="dice"] {
-  background:repeating-conic-gradient(from 0deg at 50% -8%,#e9c46a14 0deg 3deg,transparent 3deg 12deg),radial-gradient(ellipse at 50% 30%,#5c1a2c,#24090f 75%);
-  box-shadow:inset 0 0 0 2px #b8913f,inset 0 0 0 6px #24090f,inset 0 0 0 7px #e9c46a66;
-}
-.tile-art[data-show="dice"] .tile-wordmark {letter-spacing:.04em;background:linear-gradient(180deg,#fff1c2,#e9c46a 60%,#a77b2c);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
-.tile-art[data-show="dice"] .tile-wordmark > span:last-child {filter:none}
-.tile-art[data-show="quizrace"] {
-  background:linear-gradient(180deg,#160f45,#07061a 70%);
-  box-shadow:inset 0 0 0 1px #1dfbe088,0 0 22px #1dfbe022;
-}
-.tile-art[data-show="quizrace"] .tile-wordmark {color:#fff;text-shadow:0 0 6px #fff8,0 0 18px #1dfbe0}
-.tile-art[data-show="quizrace"] .tile-wordmark > span:last-child {color:#ff3fb4;text-shadow:0 0 6px #fff6,0 0 18px #ff3fb4}
-
 /* =========================================================== MOTION ===== */
 @media (prefers-reduced-motion:no-preference) {
   /* Board Race: the right card flips face-up on the reveal. */
@@ -293,7 +274,7 @@
    points above a three-line question, so Pause timer and Reveal answer were cut off at the bottom and the answer
    count sat over the answers (57px to 61px too tall; 13px to 17px at 1080p). The roll card now sits at the right
    of the turn line (and on a short TV every question game's answer tiles are a little shorter: tv-immersive.css). */
-@media (min-width: 761px) and (min-height: 560px) {
+@media (min-width: 761px) and (min-height:520px) {
   body.playing .immersive[data-mode="board"] .question-panel > .roll-recap { position: absolute; top: clamp(12px, 4.8dvh, 52px); right: clamp(16px, 2.9vw, 56px); margin: 0; z-index: 1; }
 }
 

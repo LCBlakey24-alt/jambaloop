@@ -22,8 +22,10 @@ const room = (mode, overrides = {}) => ({
   raceLength: 'medium', raceTrack: 'neon', raceDifficulty: 'mixed', players: [], teamPreview: [], player: { name: 'Ada', ready: false },
   captainName: 'Ada', joinUrl: 'https://example.test/?join=123456', qr: '', ...overrides,
 });
-const tv = (mode, overrides) => lobbyView(room(mode, overrides), { host: true, escape, icons: () => '', modeName });
-const phone = (mode, overrides) => lobbyView(room(mode, overrides), { host: false, escape, icons: () => '', modeName });
+// The TV's ready screen is only the game, the code and who is ready; its summary and practice are behind More.
+const ready = (mode, overrides) => lobbyView(room(mode, overrides), { host: true, escape, icons: () => '', modeName });
+const tv = (mode, overrides) => lobbyView(room(mode, overrides), { host: true, escape, icons: () => '', modeName, page: 'more' });
+const phone = (mode, overrides) => lobbyView(room(mode, overrides), { host: false, escape, icons: () => '', modeName, page: 'how' });
 /** The TV lobby's game summary as plain text, one line per row. */
 const summary = html => html.match(/<div class="lobby-game-copy">([\s\S]*?)<\/div><\/div>/)[1]
   .replace(/<[^>]+>/g, '\n').split('\n').map(line => line.trim()).filter(Boolean).join('\n');
@@ -76,6 +78,7 @@ test('team wording only where the game has teams, sides or a team option', () =>
 
 test('the facts date shows only in games that ask factual questions', () => {
   const facts = /Facts checked to \d{1,2} [A-Z][a-z]+ \d{4}/;
+  assert.match(tv('knockout',{quizTitle:'Our quiz'}),/Your quiz starts the ladder; built-in questions follow if players remain\./);
   for (const view of [tv, phone]) {
     for (const mode of ['dontlook', 'brain', 'bloodmoon', 'shade', 'samepage', 'sketch', 'punchline', 'cards', 'bluff', 'tracks', 'topanswers', 'debate', 'quizrace']) {
       assert.doesNotMatch(view(mode), facts, `${mode} has no facts to check`);
@@ -85,13 +88,12 @@ test('the facts date shows only in games that ask factual questions', () => {
     }
     assert.doesNotMatch(view('classic', { quizTitle: 'Our quiz' }), facts, 'a room’s own quiz is not ours to date');
     assert.match(view('debate'),/Debates updated 20 December 2026/);
-    assert.match(view('knockout',{quizTitle:'Our quiz'}),/Your quiz starts the ladder; built-in questions follow if players remain\./);
     assert.doesNotMatch(view('classic',{quizTitle:'Our quiz'}),/built-in questions follow|Question bank updated/);
   }
 });
 
 test('Start and Continue name the right thing for every game', () => {
-  const start = mode => tv(mode).match(/data-action="advance"[^>]*>([^<]*)/)[1].trim();
+  const start = mode => ready(mode).match(/data-action="advance"[^>]*>([^<]*)/)[1].trim();
   for (const mode of releasedGameIds) {
     const expected = ['board', 'quizrace'].includes(mode) ? 'Start race' : partyModes.includes(mode) ? 'Start game' : 'Start quiz';
     assert.equal(start(mode), expected, mode);

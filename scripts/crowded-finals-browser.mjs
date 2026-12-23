@@ -10,8 +10,8 @@ import {keepTestSeatsOnline} from './keep-test-seats.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 // The finals that list everybody. Quizzes show a top ten with a "Full standings" button, checked separately below.
-const everybody=['debate','samepage','tracks','brain','rare','topanswers','sketch','punchline','cards','spotlight','bluff'];
-const topTen=['classic','knockout','soclose','wayoff','showdown'];
+const everybody=['debate','samepage','tracks','topanswers','sketch','punchline','cards','bluff'];
+const topTen=['classic','knockout','soclose','wayoff','showdown','brain','rare','spotlight'];
 const modes=process.env.FINAL_MODES?.split(',')??[...everybody,...topTen];
 const names=['Bartholomew','Gwendolyn','Persephone','Maximilian','Ada','Jo','Christopher','Alexandria'];
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',
@@ -72,7 +72,11 @@ const readRows=wanted=>{
   const shown=new Set(),cut=[],small=[];
   for(const row of document.querySelectorAll('.host-screen :is(ol,ul) > li, .host-screen .fork-individual-results > div')) {
     if(row.closest('.night-panel,details:not([open])')) continue;
-    const name=wanted.find(value=>row.textContent.replace(/\s+/g,' ').includes(value+' ')||row.textContent.includes(value)&&!wanted.some(other=>other!==value&&other.startsWith(value)&&row.textContent.includes(other)));
+    // Each piece of text on its own: "Bartholomew 1" beside "0 points" must not read as "Bartholomew 10 points".
+    const words=document.createTreeWalker(row,NodeFilter.SHOW_TEXT),pieces=[];
+    while(words.nextNode()) pieces.push(words.currentNode.data.replace(/\s+/g,' ').trim());
+    const text=pieces.filter(Boolean).join(' · ')+' ';
+    const name=wanted.find(value=>text.includes(value+' ')||text.includes(value)&&!wanted.some(other=>other!==value&&other.startsWith(value)&&text.includes(other)));
     const box=row.getBoundingClientRect();
     if(!name||!box.height) continue;
     let top=0,bottom=innerHeight,left=0,right=innerWidth;
@@ -120,8 +124,9 @@ async function check(mode,count,teams=false) {
     const tv=await context.newPage();
     await tv.goto(site+'/?tv',{waitUntil:'domcontentloaded'});
     await tv.locator('.host-screen[data-phase="finished"]').waitFor();
-    // Quizzes list up to twelve, then the top ten.
-    const quiz=topTen.includes(mode),expected=quiz&&count>12?game.players.slice(0,10):game.players;
+    // Quizzes list up to twelve, then the top ten. With teams the TV shows the teams, and one button shows every player.
+    const teamsFirst=await tv.locator('.results > .team-scoreboard').count()>0;
+    const quiz=topTen.includes(mode),expected=teamsFirst?[]:quiz&&count>12?game.players.slice(0,10):game.players;
     for(const [width,height] of [[1280,720],[1920,1080]]) {
       await tv.setViewportSize({width,height});
       const where=`${mode}${teams?' in teams':''}, ${count} players, ${width}x${height}`;
@@ -139,11 +144,12 @@ async function check(mode,count,teams=false) {
       // The left column holds the teams and both drawers: none may be below the panel's edge. (Some games draw their own final.)
       const below=await tv.evaluate(()=>{ const panel=document.querySelector('.results')?.getBoundingClientRect(); return !panel?[]:[...document.querySelectorAll('.results > .team-scoreboard > li, .results > details > summary')].filter(item=>item.getBoundingClientRect().bottom>panel.bottom-1).map(item=>item.textContent.replace(/\s+/g,' ').trim().slice(0,40)); });
       assert.deepEqual(below,[],where+': the teams and drawers are on the panel');
-      if(teams) assert.equal(await tv.locator('.results > .ranking > li .team-tag b').count(),expected.length,where+': every row says which team');
+      if(teamsFirst) assert.equal(await tv.locator('.results > .team-scoreboard > li').count()>1&&await tv.locator('.results > .team-scoreboard > li').first().isVisible(),true,where+': the teams are on the page');
+      if(teams) assert.equal(await tv.locator('.full-standings .ranking > li .team-tag i').count(),count,where+': every row says which team');
       assert.ok(seen.buttons.length>=2,where+': the next choices are offered');
       assert.deepEqual(seen.lostIcons,[],where+': every button icon can be seen');
       assert.deepEqual(seen.buttons.filter(button=>!button.reachable),[],where+': every button can be reached');
-      if(!quiz||count<=12) continue;
+      if(!teamsFirst&&(!quiz||count<=12)) continue;
       const drawer=tv.locator('.full-standings > summary');
       await drawer.click();
       const all=await tv.evaluate(readRows,game.players);
@@ -153,7 +159,7 @@ async function check(mode,count,teams=false) {
       assert.deepEqual(all.small,[],where+', full standings: the rows can be read across a room');
       assert.deepEqual(all.buttons.filter(button=>!button.reachable),[],where+', full standings: every button can be reached');
       await drawer.click();
-      assert.equal(await tv.locator('.results > .ranking').isVisible(),true,where+': closing it brings the top ten back');
+      assert.equal(await tv.locator(teamsFirst?'.results > .team-scoreboard':'.results > .ranking').isVisible(),true,where+': closing it brings the first list back');
     }
     console.log(`PASS ${mode}${teams?' in teams':''} with ${count}`);
   } finally {

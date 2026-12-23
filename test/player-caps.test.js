@@ -111,19 +111,19 @@ test('the phone playlist editor flags outgrown games and disables adding them', 
 test('a lineup planned before anyone joins waits for enough players and can then load without requeuing', async () => {
   const room = await roomWith(0);
   const lobby = await room.state();
-  await request(room.path + '/playlist', room.host, {game: lobby.game, version: lobby.night.version, queue: ['board']}, 204);
-  for (const name of ['Jo', 'Kit', 'Bo']) await request(room.path + '/join', undefined, {name}, 201);
+  await request(room.path + '/playlist', room.host, {game: lobby.game, version: lobby.night.version, queue: ['rare']}, 204);
+  for (const name of ['Jo', 'Kit']) await request(room.path + '/join', undefined, {name}, 201);
   const finished = await finish(room);
   const next = {game: finished.game, version: finished.night.version};
   const refused = await request(room.path + '/playlist/next', room.host, next, 409);
-  assert.match(refused.error, /4 players for 4 teams/);
+  assert.match(refused.error, /3 players/);
   assert.deepEqual((await room.state()).night, finished.night);
-  const fourth = await request(room.path + '/join', undefined, {name: 'Ari'}, 201);
+  const third = await request(room.path + '/join', undefined, {name: 'Ari'}, 201);
   await request(room.path + '/playlist/next', room.host, next, 204);
-  const player = await request(room.path, fourth.key);
-  assert.equal(player.playerCount, 4);
+  const player = await request(room.path, third.key);
+  assert.equal(player.playerCount, 3);
   assert.equal(player.player.name, 'Ari');
-  assert.equal(player.mode, 'board');
+  assert.equal(player.mode, 'rare');
   assert.equal(player.phase, 'lobby');
 });
 

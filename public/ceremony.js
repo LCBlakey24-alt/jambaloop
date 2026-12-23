@@ -16,6 +16,9 @@ const listTime = rows => 3600 + rows * 450;
 const awardFrames = awards => awards.map((award, index) => (
   { awards: [award], number: index + 1, of: awards.length, rows: [], hold: awardHold, milliseconds: awardTime, sound: 'award' }));
 
+/** Games with pages of their own that end like the quizzes do: the podium countdown, then the shared results page. */
+export const sharedFinales = ['spotlight', 'brain', 'rare', 'moreless', 'gridgambit', 'edge'];
+
 export function scoreReveal(phase, room) {
   if (!room.ceremony) return '';
   const finale = showIdentity(room.mode)?.finale ?? modes.find(([id]) => id === room.mode)?.[1];
@@ -123,7 +126,7 @@ export function finaleStage(finale, now) {
 }
 export function finalePhone(state, stage, { escape, icons, finish, canControl }) {
   return `<section class="game-panel finale-phone" data-finale="${stage}">${avatarView(state.player, escape)}
-    ${stage === 'wait' ? '<h1 role="status">Eyes on the TV!</h1><p>The final scores are being read out.</p>'
+    ${stage === 'wait' ? '<h1 role="status">Eyes on the TV!</h1><p>The final scores are on the big screen.</p>'
       // The server gives a winner their place only as the TV names them, so "You won!" is never early.
       : `<h1 role="status"${state.rank === 1 ? ' class="you-won"' : ''}>${state.rank === 1 ? 'You won!' : escape(state.player.name)}</h1>${finish}${state.rank === 1 ? '' : '<p>Now watch who wins…</p>'}`}
     ${canControl ? `<div class="actions"><button class="button outline" data-action="ceremony-skip">Skip to full results ${icons('arrow-right')}</button></div>` : ''}</section>`;

@@ -1,12 +1,16 @@
+// The voices are off since 23 December 2026 (owner: no voice-overs). Until they come back this check proves that none is
+// offered, fetched or waited for (voices-off.mjs); everything below runs again once voicesOn in public/voices.js is true.
 // Stale narration (13 December 2026): Spot the Bluff's lobby introduction ("MAX: They are bluffing…") stayed on the
 // TV after the room had moved on to Grid Gambit and then So Close, where its caption sat over Reveal answer.
 // A host line ends with the screen it was spoken for, and a caption never covers a TV control.
+import {whileVoicesAreOff} from './voices-off.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
 import {soundOn} from './sound-on.mjs';
 import {chooseGame,playWithSettings} from './settings-helpers.mjs';
+await whileVoicesAreOff('stale-narration');
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
@@ -74,11 +78,13 @@ try{
   await chooseGame(tv);
   await tv.locator('.host-screen[data-mode="soclose"][data-phase="lobby"]').waitFor({timeout:5000});
   await tv.locator('.duo-caption').waitFor({timeout:10000});
-  // The lobby's quick switch, as the TV host taps it.
-  const quick=tv.locator('.lobby-switcher button[data-mode]:not([data-mode="soclose"])').first();
-  const other=await quick.getAttribute('data-mode');
-  await quick.click();
-  await playWithSettings(tv);
+  // Change game on the ready screen, as the TV host presses it, then the next game on the shelf.
+  await tv.locator('.ready-tv [data-action="picker-open"]').click();
+  await tv.locator('[data-picker-tv]').waitFor({timeout:5000});
+  const other='wheel';
+  await post('/browse',{mode:other,game:(await snap()).game});
+  await tv.waitForFunction(mode=>document.querySelector('.game')?.dataset.mode===mode,other,{timeout:5000});
+  await chooseGame(tv);
   await tv.locator(`.host-screen[data-mode="${other}"][data-phase="lobby"]`).waitFor({timeout:5000});
   await tv.locator('.duo-caption').waitFor({state:'detached',timeout:1500});
   await staysClear(tv,/./,3000,'So Close\'s introduction does not run on over the next game');

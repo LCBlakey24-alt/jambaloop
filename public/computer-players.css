@@ -12,29 +12,13 @@
 .computer-full,.computer-players-note{margin:0;font-size:.92em;opacity:.85}
 .computer-players-note{margin:8px 0}
 .players.face-wall li .computer-tag{margin:2px 0 0}
-.computer-remove{margin-top:4px;min-height:44px;min-width:44px;padding:2px 12px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:.8em;cursor:pointer}
-.computer-remove:focus-visible,.computer-add .button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.computer-add .button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 @media (max-width:400px){.computer-players{padding:9px}.computer-add .button{flex:1 1 30%;padding-inline:6px}}
 .computer-add .button{white-space:nowrap}
 @media (max-width:400px){.computer-add .button{font-size:.92em}}
 /* In Bank's saved-banks strip the name is clipped to one line, so the label sits on its own line beneath it. */
 .bank-standings .bank-player-name .computer-tag{display:block;width:max-content;max-width:100%;margin:1px 0 0;overflow:hidden;text-overflow:ellipsis}
 .bank-phone-cardline .computer-tag{justify-self:start;margin-left:0}
-/* The TV lobby: the add buttons share the "Players" heading's line, so the lobby keeps its height. */
-.roster-head{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;min-width:0}
-.roster-head h2{flex:none}
-.computer-players.compact{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:0;padding:0;border:0;background:none;min-width:0;flex-wrap:nowrap}
-.computer-players.compact .button{min-height:0;padding:.3em .7em;line-height:1.15}
-.computer-compact-label{font-size:.85em;opacity:.85;white-space:nowrap}
-p.computer-players.compact{font-size:.85em;opacity:.85;text-align:right}
-/* The TV's roster wall: the label sits top left on a bot's tile and its Remove (×) top right, above the picture. */
+/* The TV's roster wall: the label sits top left on a bot's tile above the picture. */
 .host-screen ul.face-wall > li > small.computer-tag{left:5px;right:auto;max-width:calc(100% - 3em);margin:0;overflow:hidden;text-overflow:ellipsis;background:#2b3a67;letter-spacing:.02em}
-.host-screen ul.face-wall > li > .computer-remove{position:absolute;top:5px;right:5px;width:2.2em;height:2.2em;min-width:0;min-height:0;margin:0;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid #fff9;background:#000b;color:#fff;font:800 .8em/1 'House Sans',sans-serif}
-.host-screen ul.face-wall > li > .computer-remove:focus-visible{outline-offset:0}
 .wall-name > .computer-level{font:inherit;font-weight:600;opacity:.85}
-/* On a TV every word stays at or above the sofa floor (public/tv-browse.css, scripts/tv-browse-legibility-browser.mjs). */
-@media (min-width:761px){
-  html.tv-screen body.playing .host-screen[data-phase="lobby"] .roster-panel .computer-players.compact :is(.button, .computer-compact-label),
-  html.tv-screen body.playing .host-screen[data-phase="lobby"] .roster-panel p.computer-players.compact,
-  html.tv-screen body.playing .host-screen[data-phase="lobby"] .roster-panel ul.players.face-wall > li > .computer-remove{font-size:var(--tv-meta) !important}
-}

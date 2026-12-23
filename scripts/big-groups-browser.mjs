@@ -4,6 +4,7 @@
 // thirty names on one screen at 720p and 1080p without clipping or dropping below the legibility floor.
 // Bloodmoon (scripts/bloodmoon-capacity-check.mjs), Symbol Dash (quiz-race-crowd-browser.mjs) and
 // Pinfall Party (strike-crowd-browser.mjs) have their own scripts.
+import { fullResults } from './settings-helpers.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
@@ -51,6 +52,11 @@ async function screens(code, host, phoneKey) {
 async function checkFinale(tv, game, selector) {
   const results = {};
   await tv.waitForTimeout(4000); // past the final-round card
+  // A big group's result opens on the top ten; "Full standings" lists everybody.
+  if (selector.startsWith('.full-standings') && size > 12) {
+    assert.equal(await tv.locator('.results > .ranking > li').count(),10,game+': the top ten come first');
+    await tv.locator('.full-standings > summary').click();
+  }
   for (const [width,height] of [[1280,720],[1920,1080]]) {
     await tv.setViewportSize({width,height});
     await tv.waitForTimeout(700);
@@ -106,8 +112,8 @@ try {
     await view.tv.screenshot({path:`browser-screenshots/big-spotlight-${size}-tv-expert.png`});
     console.log('PASS spotlight: the phone plays along privately and the TV shows only the count');
     for (let guard = 0; guard < size*5+5; guard++) { if ((await r.get(r.host)).phase === 'finished') break; await r.advance(); }
-    await view.tv.locator('.spotlight-final-ranking').waitFor({timeout:20000});
-    await checkFinale(view.tv,'spotlight','.spotlight-final-ranking li');
+    await fullResults(view.tv);
+    await checkFinale(view.tv,'spotlight',size > 12 ? '.full-standings .ranking > li' : '.results > .ranking > li');
     assert.deepEqual(view.errors,[]);
     streams.abort(); await view.close(); await api.close();
   }
@@ -154,11 +160,8 @@ try {
       if (state.phase === 'finished') break;
       if (state.phase === 'grid-pick') await playTurn(false); else await r.advance();
     }
-    await view.tv.waitForFunction(()=>document.querySelector('.game')?.dataset.phase==='finished',null,{timeout:20000});
-    await view.tv.waitForTimeout(1500);
-    const finaleSelector = await view.tv.evaluate(()=>['.gg-final-standings li','.gg-final li','.ranking li'].find(sel=>document.querySelectorAll(sel).length));
-    assert.ok(finaleSelector,'the TV shows the final standings');
-    await checkFinale(view.tv,'gridgambit',finaleSelector);
+    await fullResults(view.tv);
+    await checkFinale(view.tv,'gridgambit',size > 12 ? '.full-standings .ranking > li' : '.results > .ranking > li');
     assert.deepEqual(view.errors,[]);
     streams.abort(); await view.close(); await api.close();
   }

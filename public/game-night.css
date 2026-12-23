@@ -323,3 +323,6 @@ body .game.host-screen[data-mode] .game-panel.night-panel .night-standings li[da
 }
 @keyframes night-sheen {from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 @keyframes night-unfold {from{transform:translateY(6px);opacity:.3}to{transform:none;opacity:1}}
+
+/* Named beside the stars only where the panel has no room for its own headline (live-art/stage.css). */
+.night-crown { display:none; }

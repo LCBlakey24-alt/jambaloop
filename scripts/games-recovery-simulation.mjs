@@ -174,7 +174,11 @@ async function waitFor(room, predicate, message) {
 }
 
 async function assertRematch(room, finished, expectedPlayers) {
-  await room.post('/rematch', room.keys[0], {game: finished.game, sameGame: true});
+  // Whoever is captain now: the role moves on when a captain's phone goes away during the rehearsal.
+  const captains = [];
+  for (const key of room.keys) if ((await room.state(key)).isCaptain) captains.push(key);
+  assert.equal(captains.length, 1, 'There is always exactly one captain');
+  await room.post('/rematch', captains[0], {game: finished.game, sameGame: true});
   const lobby = await room.state();
   assert.equal(lobby.phase, 'lobby');
   assert.equal(lobby.playerCount, expectedPlayers);
@@ -292,6 +296,8 @@ async function fork(count) {
     for (let round = 0; round < count; round++) {
       let host = await room.state();
       assert.equal(host.total, count);
+      assert.equal(host.phase, 'party-teams', 'Every round opens on the teams');
+      await room.advance();
       const own = await Promise.all(room.keys.map(key => room.state(key)));
       const driver = own.findIndex(state => state.party.driverTurn);
       assert.ok(driver >= 0 && !driven.has(driver), 'Every player drives once');
@@ -309,7 +315,7 @@ async function fork(count) {
         }
         assert.equal((await room.state()).phase, 'party-placed');
         assert.ok((await room.state(room.keys[(driver + 1) % count])).party.hand === undefined, 'No next hand during the placement reveal');
-        await room.advance();
+        for (const track of ['A', 'B']) await room.advance(); // one prompt at a time
       }
       host = await room.state();
       assert.equal(host.phase, 'party-judge');

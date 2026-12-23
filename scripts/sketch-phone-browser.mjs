@@ -65,7 +65,7 @@ try{
  for(const captain of [false,true]){
   const target=await api(path,captain?artist.key:others[0].key);
   await api(path+'/captain',host,{game:target.game,player:target.player.id});
-  await phone.waitForFunction(isCaptain=>Boolean(document.querySelector('.captain-tag'))===isCaptain,captain);
+  await phone.waitForFunction(isCaptain=>Boolean(document.querySelector('.captain-tag, .captain-pass-open'))===isCaptain,captain);
   const notice=phone.locator('[data-action="captain-notice-ok"]');if(await notice.isVisible())await notice.click();
   for(const [width,height] of [[320,568],[390,844],[568,320],[844,390]]){
    await phone.setViewportSize({width,height});await phone.evaluate(()=>{document.querySelector('#app').scrollTop=0;window.scrollTo(0,0);});

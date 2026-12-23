@@ -1,11 +1,8 @@
-// Live show lettering is shared by illustrated covers, previews and the game shelf.
+// The home launcher's games: their copy, tiles and previews. Every tile, wherever it appears, is drawn by tileArt().
 import { isComingSoon, openFirst, marbleRaceCapacity, modes, playerRange, partyModes } from './game-config.js';
-import { modeStyle, modeVariables } from './mode-style.js';
-import { hasFilm } from './game-media.js';
-import { narration, narratorAsset } from './narration-scripts.js';
-import { duoIntros, hosts, spoken, castNames } from './duo-intros.js';
-import { playableTake } from './outdated-recordings.js';
-import { identityOf, identityVariables } from './game-identities.js';
+import { modeVariables } from './mode-style.js';
+import { previewVoice } from './voices.js';
+import { identityOf, identityVariables, marbleIdentity } from './game-identities.js';
 
 export const LAUNCHER_PAGE_SIZE = 8;
 
@@ -54,7 +51,7 @@ const identities = {
   knockout:  {lines:['KNOCK','OUT'], strap:'STAY IN THE GAME', kind:'ELIMINATION', steps:['Everyone starts with three hearts.','A wrong answer breaks one. There are no points.','Six rounds of five questions, each harder than the last. It runs until one player is left; if more than one survives all thirty, one closest-number question decides it.']},
   punchline: {lines:['PUNCHLINE','PARTY'], strap:'MAKE THEM LAUGH', kind:'PARTY', steps:['Choose 3, 5 or 7 rounds and read a ridiculous writing prompt.','Send a funny reply from your phone.','Vote anonymously for your favourite punchline and collect points across rounds.']},
   cards:     {lines:['FILL THE','BLANK'], strap:'COMPLETE THE CHAOS', kind:'PARTY', steps:['Choose 3, 5 or 7 rounds and receive a private hand of phrase cards.','Pick the funniest way to finish the prompt.','Compare picks, vote anonymously, and score throughout the match.']},
-  tracks:    {lines:['FORK IN','THE TRACKS'], strap:'DEFEND YOUR TRACK', kind:'TEAMS', steps:['One player drives and everyone else splits into two teams. Everyone gets one turn at the lever.','Choose one of three cards on your phone each time. Defend your track, sabotage the other track, then defend yours again.','Make your case. The Driver pulls the lever to choose which track gets hit. The other track is spared.']},
+  tracks:    {lines:['FORK IN','THE TRACKS'], strap:'DEFEND YOUR TRACK', kind:'TEAMS', steps:['One player drives and everyone else splits into two teams. Everyone gets one turn at the lever.','Choose one of three prompts on your phone each time, or write your own. Save your track, ruin the other one, then save yours again.','Make your case. The Driver pulls the lever to choose which track gets hit. The other track is spared.']},
   bluff:     {lines:['SPOT THE','BLUFF'], strap:'TRUST NO ONE', kind:'PARTY', steps:['Choose 3, 5 or 7 rounds. The secret bluff role rotates.','Everyone submits a private answer — one person never sees the prompt. Vote privately for the bluffer.','A correct vote earns 100 points. The bluffer earns 50 per fooled voter, up to 150, plus 100 for escaping. Most points wins.']},
   potato:    {lines:['HOT','POTATO'], strap:'PASS THE PRESSURE', kind:'PARTY', steps:['Choose one, three or five potatoes. Only the holder receives questions. In settings, you can find a symbol instead.','A correct answer passes to another connected player, favouring those with fewer turns. Wrong answers or skips keep it with you.','The holder at zero gets a catch. Fewest catches wins the match, including ties. Practice can run without a timer.']},
   quizrace:  {lines:['SYMBOL','DASH'], strap:'MATCH FAST. DRIVE FASTER.', kind:'RACING', steps:['Everyone races together. Your phone names a symbol: tap the match on your grid.','A quick match speeds you up; the wrong symbol slows you down. Arm Boost, then hit the next match for double the speed.','Ten in a row earns another Boost; fifteen sets your kart on fire. Shove a nearby rival to spin and slow them; a Shield blocks it. First to finish wins, or score league points across three races.']},
@@ -93,14 +90,12 @@ const marble = {
   steps: [`Host on the TV and pick a course, or Random. Join on phones and race with 2 to ${marbleRaceCapacity} players.`,
     'Pick a marble, then watch gravity do the rest. Nobody steers: pegs, bumpers, funnels and the pack decide it.',
     'First across the line wins. The race ends 15 seconds later; the rest are placed by distance.'],
-  theme: {title:'Switchback Circuit', display:'Marble Display', weight:800, scheme:'dark'},
 };
-const marbleVariables = "--id-display:'Marble Display';--id-weight:800;--id-case:uppercase;--id-question:'House Sans';--id-bg1:#215a59;--id-bg2:#082f35;--id-surface:#113e43;--id-surface2:#215a59;--id-ink:#fff2d8;--id-muted:#c1dcd3;--id-accent:#6fe4c0;--id-accent2:#ff7547;--id-radius:18px;--id-cover:url('/covers/marble.webp');--id-cover-small:url('/covers/marble-small.webp');--mode-type:'Marble Display';--mode-weight:800;--game-accent:#6fe4c0;--mode-backdrop:#082f35;--mode-panel:#113e43;--mode-edge:#6fe4c066";
 
 // A game that is Coming Soon has nowhere to go, so its tile only says so.
 export const launcherRoute = id => id === 'marble' && !isComingSoon(id) ? marble.href : undefined;
-export const launcherTheme = id => id === 'marble' ? marble.theme : identityOf(id);
-export const launcherVariables = id => id === 'marble' ? marbleVariables : identityVariables(id);
+export const launcherTheme = id => id === 'marble' ? marbleIdentity : identityOf(id);
+export const launcherVariables = identityVariables;
 
 export function homeLauncherModes(filter = 'all') {
   const list = launcherModes(filter);
@@ -119,27 +114,24 @@ function identity(id) {
   return identities[id] ?? {lines:[id.toUpperCase()],strap:'PLAY TOGETHER',kind:'GAME',steps:[]};
 }
 
-export function tileArt(id, isPreview = false) {
-  const style = id === 'marble' ? {motif:'marbles'} : modeStyle(id);
-  const {lines} = identity(id);
-  return `<span class="tile-art ${isPreview?'tile-art-preview':''}" data-motif="${style.motif}" data-show="${id}" aria-hidden="true">
-    ${isComingSoon(id) ? '<span class="tile-release-status"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V4a3 3 0 1 1 6 0v3"/></svg>Coming Soon</span>' : ''}<span class="tile-wordmark">${lines.map(line=>`<span>${line}</span>`).join('')}</span>
+const lock = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V4a3 3 0 1 1 6 0v3"/></svg>';
+const playersLabel = id => `${id === 'marble' ? `2–${marbleRaceCapacity}` : playerRange(id)} players`;
+
+/** One tile: the game's colour and symbol (game-identities.css), its name in its own face, and one small line. */
+export function tileArt(id) {
+  const soon = isComingSoon(id);
+  return `<span class="tile-art" data-show="${id}"${soon ? ' data-soon' : ''} aria-hidden="true">
+    <span class="tile-wordmark">${identity(id).lines.map(line=>`<span>${line}</span>`).join('')}</span>
+    ${soon ? `<span class="tile-release-status">${lock}Coming Soon</span>` : `<span class="tile-players">${playersLabel(id)}</span>`}
   </span>`;
 }
 
 export function launcherTile(mode) {
   const [id,name,description] = mode;
   if (launcherRoute(id)) return `<a class="game-tile" data-mode="marble" href="${marble.href}"
-      style="${marbleVariables}" aria-label="Marble Race. Host a game on the TV or join on your phone.">
-    ${tileArt(id)}<span class="tile-info"><span class="tile-kind">RACING</span><span class="tile-minimum">2–${marbleRaceCapacity}<span class="tile-players-word"> players</span></span></span>
-  </a>`;
-  const {kind} = identity(id);
-  const players = playerRange(id);
+      style="${launcherVariables(id)}" aria-label="Marble Race. Host a game on the TV or join on your phone.">${tileArt(id)}</a>`;
   return `<button type="button" class="game-tile" data-action="preview-mode" data-mode="${id}"
-      style="${modeVariables(id)}" aria-label="${name}. ${isComingSoon(id) ? 'Coming Soon. ' : ''}${description} Preview game details.">
-    ${tileArt(id)}
-    <span class="tile-info"><span class="tile-kind">${kind}</span><span class="tile-minimum">${players}<span class="tile-players-word"> players</span></span></span>
-  </button>`;
+      style="${launcherVariables(id)}" aria-label="${name}. ${isComingSoon(id) ? 'Coming Soon. ' : ''}${description} Preview game details.">${tileArt(id)}</button>`;
 }
 
 export function launcherPreview(id) {
@@ -149,7 +141,7 @@ export function launcherPreview(id) {
   const {steps,kind}=identity(key);
   const players=playerRange(key);
   if (isComingSoon(key)) return `<div class="game-preview" style="${modeVariables(key)}" data-mode="${key}" data-scheme="${identityOf(key).scheme}">
-    <div class="preview-cover">${tileArt(key, true)}</div>
+    <div class="preview-cover">${tileArt(key)}</div>
     <div class="preview-copy"><header class="preview-heading"><div class="preview-overline">COMING SOON</div>
       <h2 id="preview-title">${name}</h2></header>
       <p class="preview-description">${description}</p>
@@ -157,9 +149,7 @@ export function launcherPreview(id) {
       <div class="preview-actions"><button type="button" class="button outline" data-action="close-preview">Back to games</button></div>
     </div></div>`;
   return `<div class="game-preview" style="${modeVariables(key)}" data-mode="${key}" data-scheme="${identityOf(key).scheme}">
-    ${hasFilm(key) ? `<button type="button" class="preview-cover" data-action="preview-film" data-mode="${key}" aria-label="Watch how to play ${name}">
-      ${tileArt(key,true)}<span class="preview-film-badge" aria-hidden="true"><i></i><span>How to play</span></span></button>`
-      : `<div class="preview-cover">${tileArt(key,true)}</div>` }
+    <div class="preview-cover">${tileArt(key)}</div>
     <div class="preview-copy">
       <header class="preview-heading">
         <div class="preview-overline"><span class="preview-dot"></span> ${kind} <span>·</span> ${players} PLAYERS</div>
@@ -170,20 +160,7 @@ export function launcherPreview(id) {
         <h3>How to play</h3>
         <ol class="preview-steps">${steps.map((step,i)=>`<li><b>${String(i+1).padStart(2,'0')}</b><span>${step}</span></li>`).join('')}</ol>
       </section>
-      <div class="preview-voice">
-        <div class="narrator-controls">
-          <button type="button" class="narrator-toggle" data-action="narrator-toggle" data-mode="${key}"
-              aria-pressed="false" aria-label="Listen to ${name} introduction">
-            <span data-narrator-symbol aria-hidden="true">▶</span><span data-narrator-label>Listen to intro</span>
-          </button>
-          <span class="narrator-mode" data-narrator-status role="status">${playableTake(key)?'Recorded: '+castNames(duoIntros[key]):narratorAsset(key)?'Recorded announcer':'Device read-aloud'}</span>
-        </div>
-        <details class="narrator-script">
-          <summary>Read spoken introduction</summary>
-          ${playableTake(key) ? duoIntros[key].map(([host,text])=>`<p><b>${hosts[host].name}:</b> ${spoken(text)}</p>`).join('') : `<p>${narration[key]}</p>`}
-          ${narratorAsset(key) || playableTake(key) ? '<a class="narrator-credit" href="https://elevenlabs.io" target="_blank" rel="noopener noreferrer">Voice generated with ElevenLabs</a>' : ''}
-        </details>
-      </div>
+      ${previewVoice(key, name)}
       <div class="preview-actions">
         <button type="button" class="button primary" data-action="party" data-mode="${key}">Host a party <span aria-hidden="true">→</span></button>
         <button type="button" class="button outline" data-action="close-preview">Back to games</button>
@@ -194,7 +171,7 @@ export function launcherPreview(id) {
 
 export function launcherSetupArtwork(id) {
   if(!identities[id])return '';
-  return `<span class="tile-setup-art" style="${modeVariables(id)}">${tileArt(id,true)}</span>`;
+  return `<span class="tile-setup-art" style="${modeVariables(id)}">${tileArt(id)}</span>`;
 }
 
 /** Hot Potato when the host picks Find the symbol. */

@@ -11,7 +11,8 @@ body:not(.playing) .mode-card[data-mode="showdown"] strong { font-size: clamp(14
 body:not(.playing) .mode-card .mode-icon { border-color: color-mix(in srgb,var(--game-accent) 65%,#28182c); }
 
 .game[data-mode] {
-  --head: var(--mode-type),var(--body);
+  /* Marble Race has no --mode-type: without a fallback every font that names --head was lost while it was browsed. */
+  --head: var(--mode-type,var(--id-display)),var(--body);
   --pink: var(--game-accent);
   --bg: var(--mode-backdrop);
   --panel: var(--mode-panel);

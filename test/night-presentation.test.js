@@ -15,7 +15,7 @@ test('a loaded lobby is not a completed playlist, and only the host requests a k
   assert.match(lobby,/No more games queued/);
   const queued=state(['bank']);
   const html=gameNightView(queued,options);
-  assert.match(html,/\/covers\/bank-small\.webp/);
+  assert.match(html,/\/covers\/bank\.svg/);
   assert.doesNotMatch(html,/data-night-champions/);
   assert.doesNotMatch(gameNightView(queued,{...options,host:false}),/night-cover/);
   assert.doesNotMatch(gameNightView(state(['../untrusted']),options),/untrusted|night-cover/);
@@ -42,4 +42,12 @@ test('joint first is explicit and escaped, including ties extending beyond the c
   const recap=gameNightRecapView(many);
   assert.match(recap,/8 players tied/);
   assert.match(recap,/Player 7/);
+});
+
+test('when a game ends the TV names the next game on its button, and the winner of the night beside the stars', () => {
+  assert.match(gameNightView(state(['dice']), options), /data-action="night-next"[^>]*>Next: Dice Rally/);
+  assert.doesNotMatch(gameNightView(state(['dice']), options), /night-crown/);
+  assert.match(gameNightView(state(), options), /class="night-crown">.*Winner of the night: Alex</);
+  const two = [first, { ...first, name: '<Bo>' }];
+  assert.match(gameNightView(state([], 'finished', two), options), /Joint winners: Alex & &lt;Bo&gt;/);
 });

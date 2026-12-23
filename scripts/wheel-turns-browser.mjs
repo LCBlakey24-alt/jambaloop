@@ -7,6 +7,7 @@
 // Run against a server: SITE=http://127.0.0.1:31151 CHROME_BIN=… node scripts/wheel-turns-browser.mjs
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
+import { soundOn } from './sound-on.mjs';
 import { chromium } from 'playwright';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
@@ -69,7 +70,7 @@ try {
   const phones = await Promise.all([[390, 844], [320, 568], [390, 844]].map(([width, height], seat) => screen(code, keys[seat], false, { width, height })));
   const all = [tv, ...phones];
   const state = (key = host) => call(path, key);
-  await tv.locator('[data-action="sound"]').first().click();
+  await soundOn(tv);
   let at = await state();
   await call(path + '/advance', host, { game: at.game, phase: at.phase, index: at.index, lobbyVersion: at.lobbyVersion });
 

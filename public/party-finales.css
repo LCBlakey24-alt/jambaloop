@@ -183,6 +183,9 @@ html.mobile-deck #app:has(.player-only[data-phase="finished"]) {
 }
 .game.host-screen[data-phase="finished"] :is(.debate-final-board,.samepage-final-board,.fork-individual-results,.brain-final-leaders,.rare-final-leaders,.top-final-scores,.spotlight-final-ranking):has(> :nth-child(21)) { grid-template-columns:repeat(5,minmax(0,1fr)); }
 .game.host-screen[data-phase="finished"] :is(.debate-final-board,.samepage-final-board,.fork-individual-results,.brain-final-leaders,.rare-final-leaders,.top-final-scores,.spotlight-final-ranking):has(> :nth-child(13)) > :is(li,div) { padding:.16em .55em; gap:.4em; min-height:0; }
+/* A fourth row (ten to twelve players) slid under the buttons in Same Page and Top Answers: rows are a little lower from there on. */
+.game.host-screen[data-phase="finished"] :is(.samepage-final-board,.top-final-scores):has(> :nth-child(10)) > li { padding-block:.2em; min-height:0; }
+.game.host-screen[data-phase="finished"] :is(.samepage-final-board,.top-final-scores):has(> :nth-child(10)) .player-avatar { width:1.7em; height:1.7em; }
 /* The line under the winner, Brain Ladder's side panel (it repeats the top four) and its ELIMINATED tags make room. */
 .game.host-screen[data-phase="finished"] :is(.samepage-finale,.brain-finale,.rare-finale,.top-finale,.spotlight-final):has(> ol > :nth-child(9)) > p,
 .game.host-screen[data-phase="finished"] .brain-stage:has(.brain-final-leaders > :nth-child(9)) > .brain-rail,
@@ -211,6 +214,7 @@ html.mobile-deck #app:has(.player-only[data-phase="finished"]) {
 .team-tag { display:inline-flex; align-items:center; gap:.3em; margin-left:.6em; font-size:.86em; font-weight:700; white-space:nowrap; vertical-align:baseline; }
 .team-tag i { color:var(--team); font-style:normal; text-shadow:0 0 2px #000a; }
 .team-tag b { font-weight:700; opacity:.85; }
+.full-standings:not([open]) > summary > span:last-child, .full-standings[open] > summary > span:first-child { display:none; }
 .full-standings .team-tag { margin:0 .35em 0 0; }
 .full-standings .team-tag b { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 /* Three or four teams stacked one above another pushed the last one, "Full standings" and the question review below the

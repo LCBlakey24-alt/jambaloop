@@ -24,7 +24,7 @@ export function gameScreenKey(state, {host = false, replaying = false} = {}) {
     own ? [own.question?.id ?? null, own.question ? null : own.feedback?.at ?? null] : null,
     s.league?.round ?? null, replaying ? s.raceReplay?.id : null,
     party ? [party.type, party.id, party.night,
-      s.mode === 'potato' ? (!host ? [party.holder?.id, party.holding ? party.step : null] : null) : party.step,
+      s.mode === 'potato' ? (!host ? [party.holder?.id, party.holding ? party.step : null] : null) : party.type === 'fork' ? [party.step, party.showing ?? null] : party.step,
       // Only the TV changes entry while a spotlight is browsed. Phones retain
       // the same full ballot. All screens follow actual released results.
       s.mode === 'punchline' ? [host ? Boolean(party.show?.enabled) : null, host ? Boolean(party.show?.gallery) : null,
@@ -68,6 +68,7 @@ function gameTargets(root, state, {host = false} = {}) {
 
   // A game panel is a content surface, not the page/chrome. Pick the first
   // visible main panel; never animate the Game Night footer or a power tray.
+  if (state.phase === 'lobby' && game.classList.contains('is-ready-tv')) return find('.ready-tv > header');
   const panels = find('.game-panel:not(.power-bar):not(.round-leaders):not(.lobby-guide)');
   const main = panels.find(panel => panel.getClientRects().length && !panel.closest('[hidden]'));
   if (!main) return find('.game > h1');

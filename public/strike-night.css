@@ -263,8 +263,7 @@
 /* A ticket from the alley. Leave room for replay and absent-player controls first. */
 .strike-watch-art {
   flex:1 1 0; min-height:0; max-height:360px; margin:-4px -4px 2px; border-radius:12px;
-  background:linear-gradient(90deg,#1c1039,transparent 36% 64%,#1c1039),
-    var(--id-cover-small) center 48% / cover no-repeat,#1c1039;
+  background:var(--id-cover) center / contain no-repeat,var(--id-tile);
 }
 .strike-phone[data-strike-watching] {height:calc(100dvh - 140px);min-height:min-content}
 .strike-phone[data-strike-watching] .strike-own {border:1px solid #8559ab;align-items:center;line-height:1.1;gap:6px}

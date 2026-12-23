@@ -12,6 +12,7 @@
 //  8. the quiz library opens once its editor arrives.
 // Usage: SITE=http://127.0.0.1:32051 CHROME_BIN=... node scripts/lazy-views-browser.mjs
 import assert from 'node:assert/strict';
+import {soundOn} from './sound-on.mjs';
 import {chromium} from 'playwright';
 import {minimumPlayers, questionCounts} from '../public/game-config.js';
 import {featureImporters, viewImporters} from '../public/view-loader.js';
@@ -184,42 +185,32 @@ try {
     await context.close();
   }
 
-  // 6. The TV: the guide comes with the lobby; voice lines only once they can be heard.
+  // 6. The TV: the voices and guides are off (23 December 2026), so with Sound on it still fetches none of their files.
   {
     const context = await browser.newContext({...tv, reducedMotion:'reduce'});
     const r = await room(context.request, 'classic');
     await seat(context, r.code, r.host, true);
     const page = await context.newPage();
-    const errors = [], scripts = [];
+    const errors = [], scripts = [], recordings = [];
     page.on('pageerror', error => errors.push(error.message));
-    page.on('request', request => { if (request.resourceType() === 'script') scripts.push(request.url()); });
-    const fetched = file => scripts.find(url => scriptPath(url) === file);
-    // Request events can reach this script a moment after the page has used the module: wait a little for them.
-    const arrived = async file => { for (let i = 0; i < 50 && !fetched(file); i++) await page.waitForTimeout(100); return fetched(file); };
+    page.on('request', request => {
+      const path = new URL(request.url()).pathname;
+      if (request.resourceType() === 'script') scripts.push(scriptPath(request.url()));
+      if (/^\/(videos|audio\/(duo|narrator|prompts|debate))\//.test(path)) recordings.push(path);
+    });
+    const voiceFile = /^\/(narrator|voice-controls|guide-(show|scripts)|duo-|public-prompt|host-calls|prompt-recordings|debate-recordings)/;
     await page.goto(site, {waitUntil:'domcontentloaded'});
     await page.locator('section.game.host-screen[data-phase="lobby"]').waitFor();
-    await page.waitForFunction(() => import('./view-loader.js').then(({onDemand}) => onDemand.status('guide') === 'ready'));
-    assert.match(new URL(await arrived('/guide-show.js')).search, /^\?v=/, 'the guide is fetched at its versioned address');
-    assert.ok(await arrived('/guide-scripts.js'), 'with its script');
+    await soundOn(page);
     await r.start();
     await page.locator('section.game.host-screen[data-phase="question"]').waitFor();
-    await page.waitForTimeout(1500);
-    for (const file of ['/duo-scripts.js', '/public-prompt.js', '/host-calls-2026-12-01.js', '/prompt-recordings-2026-12-01.js'])
-      assert.equal(fetched(file), undefined, file + ' is not fetched while the TV is silent');
-    // The TV's controls sit in its top strip; a remote or a tap presses them, so press them directly here.
-    await page.locator('[data-action="sound"]').evaluate(button => button.click());
-    await page.waitForFunction(() => import('./view-loader.js').then(({onDemand}) => onDemand.status('host-calls') === 'ready'));
-    assert.match(new URL(await arrived('/duo-scripts.js')).search, /^\?v=/);
-    assert.ok(await arrived('/host-calls-2026-12-01.js'));
-    assert.equal(fetched('/public-prompt.js'), undefined, 'the question reader waits for Read questions');
-    const read = page.locator('[data-action="read-aloud"]');
-    await read.waitFor({state:'attached'});
-    if (await read.getAttribute('aria-pressed') !== 'true') await read.evaluate(button => button.click());
-    await page.waitForFunction(() => import('./view-loader.js').then(({onDemand}) => onDemand.status('read-aloud') === 'ready'));
-    assert.ok(await arrived('/prompt-recordings-2026-12-01.js') && await arrived('/debate-recordings-2026-12-01.js'));
-    assert.equal(await page.locator('section.game.host-screen[data-phase="question"]').count(), 1);
+    await page.waitForTimeout(2500);
+    assert.ok(scripts.length > 20, 'the page did load its scripts');
+    assert.deepEqual(scripts.filter(file => voiceFile.test(file)), [], 'no voice, guide or question reader is fetched');
+    assert.deepEqual(recordings, [], 'and no recording or film');
+    assert.equal(await page.locator('[data-action="read-aloud"], [data-action="subtitles"], .duo-caption').count(), 0, 'none is offered');
     assert.deepEqual(errors, []);
-    console.log('PASS: TV · guide fetched in the lobby; host calls with Sound on; the question reader with Read questions on');
+    console.log('PASS: TV · with Sound on, no guide, voice or question reader is fetched or offered');
     await context.close();
   }
 

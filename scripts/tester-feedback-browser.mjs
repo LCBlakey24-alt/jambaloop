@@ -131,7 +131,7 @@ try {
     await page.locator('#home-room-code').fill(room.code);
     await page.locator('#home-player-name').fill('Ada');
     await page.locator('#home-join-form [type="submit"]').tap();
-    await page.locator('.phone-lobby').waitFor({ timeout: 15000 });
+    await page.locator('.hand-lobby').waitFor({ timeout: 15000 });
     await page.locator('.game-top [data-action="room-safety"]').tap();
     const problem = page.locator('dialog.room-safety-panel [data-action="report-problem"]');
     await problem.waitFor({ timeout: 10000 });
@@ -144,7 +144,7 @@ try {
     await dialog(page).locator('[data-feedback-close].feedback-primary').tap();
     await dialog(page).waitFor({ state: 'detached' });
     assert.equal(await page.evaluate(() => document.activeElement?.dataset.action), 'room-safety', 'focus returns to the Report button');
-    assert.ok(await page.locator('.phone-lobby').isVisible(), 'the player is still in the room');
+    assert.ok(await page.locator('.hand-lobby').isVisible(), 'the player is still in the room');
     await context.close();
     await api.close();
   }

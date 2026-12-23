@@ -290,7 +290,7 @@ test('So Close results name each phone’s place and show every scorer on the TV
 
 test('the lobby states how So Close and Way Off are decided, not a flat points value',()=>{
   const lobby=mode=>lobbyView({mode,phase:'lobby',joinUrl:'http://127.0.0.1/?join=123456',code:'123456',players:[],teams:[],playerCount:3,seconds:20,total:5,types:['estimate'],format:'estimate',category:'mixed',
-    scoring:{base:100,bonus:0,doubles:'none'},scoreInterval:1,phoneView:'answers',playStyle:'individual'},{host:true,escape:String,icons:()=>'',modeName:String});
+    scoring:{base:100,bonus:0,doubles:'none'},scoreInterval:1,phoneView:'answers',playStyle:'individual'},{host:true,page:'more',escape:String,icons:()=>'',modeName:String});
   assert.match(lobby('soclose'),/Closest four: 100, 75, 50, 25 · exact: 200/);
   assert.match(lobby('wayoff'),/avoiding the furthest guess/);
   for(const mode of ['soclose','wayoff']) assert.doesNotMatch(lobby(mode),/100 base pts/);

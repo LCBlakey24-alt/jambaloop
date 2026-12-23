@@ -16,10 +16,9 @@ const fillButton = info => info.canFill ? '<button type="button" class="button o
  * The add buttons, and (on the phone, where there is no roster wall) each bot with Remove. Empty for a game
  * without bot support unless bots are waiting on the bench, when it says why they sit out.
  */
-export function computerPlayersView(state, { escape, modeName = mode => mode, list = true, compact = false }) {
+export function computerPlayersView(state, { escape, modeName = mode => mode, list = true }) {
   const info = state?.phase === 'lobby' && !state.picker ? state.computers : undefined;
   if (!info) return '';
-  if (compact) return compactView(info, escape);
   if (!info.supported) {
     return info.benched ? `<p class="computer-players-note" role="status">${info.benched === 1 ? 'The computer player sits' : `The ${info.benched} computer players sit`} out ${escape(modeName(state.mode) || 'this game')}. They come back for ${escape(supportedNames(info, modeName))}.</p>` : '';
   }
@@ -34,23 +33,3 @@ export function computerPlayersView(state, { escape, modeName = mode => mode, li
     ${rows}${add}</section>`;
 }
 
-/**
- * The TV's version: one line beside the "Players" heading, so it adds no height to a lobby that must fit the
- * screen without scrolling (scripts/host-lobby-fit-browser.mjs). Each bot's Remove is on its roster card.
- */
-function compactView(info, escape) {
-  if (!info.supported) {
-    return info.benched ? `<p class="computer-players compact computer-players-note" role="status">${info.benched === 1 ? 'The computer player sits' : `${info.benched} computer players sit`} out this game</p>` : '';
-  }
-  const total = info.players.length + info.benched;
-  if (!info.canAdd) return `<p class="computer-players compact computer-full">${total >= info.limit ? `${info.limit} of ${info.limit} computer players` : 'No seat for a computer player'}</p>`;
-  return `<div class="computer-players compact computer-add" role="group" aria-label="Add a computer player. Computer players never earn Game Night stars.">
-    <span class="computer-compact-label" aria-hidden="true">Add computer</span>${info.levels.map(level =>
-    `<button type="button" class="button outline small" data-action="computer-add" data-level="${escape(level.id)}" aria-label="Add a computer player, ${escape(level.name)}" title="Computer players never earn Game Night stars">+ ${escape(level.name)}</button>`).join('')}${fillButton(info)}</div>`;
-}
-
-/** The Remove button in the corner of a bot's tile on the TV's roster wall (a × with a spoken label). */
-export function computerRemoveButton(player, state, escape) {
-  if (!player?.computer || !state?.computers?.supported) return '';
-  return `<button type="button" class="computer-remove" data-action="computer-remove" data-player="${escape(player.id)}" aria-label="Remove ${escape(player.name)}, computer player" title="Remove"><span aria-hidden="true">×</span></button>`;
-}

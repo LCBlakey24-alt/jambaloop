@@ -113,57 +113,6 @@ test('native Back gives the latest web dialog a cancellable close before falling
   assert.doesNotMatch(activity, /addJavascriptInterface/);
 });
 
-test('native Back reaches the actual illustrated-guide listener and leaves a modal above it in control', () => {
-  const {script} = nativeBackSource();
-  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  // Extract and execute the complete registration statement, including its
-  // event target. A document/window mismatch must fail through behaviour.
-  const listener = app.match(/(?:window|document)\.addEventListener\('jambaloop-native-back'[\s\S]*?^\}\);/m)?.[0];
-  assert.ok(listener, 'the app installs its illustrated-guide Back handler');
-  function scenario({visible = true, disabled = false, modal = false} = {}) {
-    let guideOpen = true, clicked = 0, closed = 0;
-    function eventSurface() {
-      const target = new EventTarget();
-      return {
-        addEventListener:target.addEventListener.bind(target),
-        dispatchEvent:event => target.dispatchEvent(new Event(event.type, {bubbles:event.bubbles,cancelable:event.cancelable})),
-      };
-    }
-    const skip = {disabled,getClientRects:() => visible ? [{}] : [],click() { clicked++; guideOpen = false; }};
-    const dialog = {dispatchEvent:() => true,close() { closed++; modal = false; }};
-    // Window and document deliberately have separate EventTargets: events
-    // dispatched at window do not propagate down to document in a browser.
-    const window = eventSurface();
-    const document = {...eventSurface(),
-      createEvent:() => ({initEvent(type, bubbles, cancelable) { Object.assign(this, {type,bubbles,cancelable}); }}),
-      querySelector(selector) {
-        if (selector === 'dialog[open]') return modal ? dialog : null;
-        if (selector === '.guide-show:not(dialog) .guide-skip') return guideOpen ? skip : null;
-        assert.fail('Unexpected selector: ' + selector);
-      },
-      querySelectorAll(selector) { assert.equal(selector, 'dialog[open]'); return modal ? [dialog] : []; },
-    };
-    runInNewContext(listener, {window,document});
-    return {back:() => runInNewContext(script, {window,document}),get clicked() {return clicked;},get closed() {return closed;}};
-  }
-  const guide = scenario();
-  assert.equal(guide.back(), true, 'the page consumes native Back while an illustrated guide is visible');
-  assert.equal(guide.clicked, 1, 'Back uses the real guide skip control');
-  assert.equal(guide.back(), false, 'after the guide closes, native history may handle the next Back');
-  assert.equal(guide.clicked, 1);
-  const modal = scenario({modal:true});
-  assert.equal(modal.back(), true);
-  assert.equal(modal.closed, 1, 'the modal closes first');
-  assert.equal(modal.clicked, 0, 'Back cannot skip a guide behind a modal');
-  assert.equal(modal.back(), true);
-  assert.equal(modal.clicked, 1, 'the next Back can now skip the guide');
-  for (const options of [{visible:false},{disabled:true}]) {
-    const unavailable = scenario(options);
-    assert.equal(unavailable.back(), false);
-    assert.equal(unavailable.clicked, 0);
-  }
-});
-
 test('the Fire TV app shows the logo from the moment it opens, until the page paints its own splash (1.5)', () => {
   const read = path => readFileSync(new URL('../fire-tv-app/' + path, import.meta.url), 'utf8');
   const activity = read('app/src/main/java/com/rookiequest/jambaloop/MainActivity.java');

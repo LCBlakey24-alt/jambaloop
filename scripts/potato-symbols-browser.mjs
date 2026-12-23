@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdir } from 'node:fs/promises';
+import { soundOn } from './sound-on.mjs';
 import { chromium } from 'playwright';
 import { tileName } from '../public/race-symbols.js';
 import { tensionRate } from '../public/sfx.js';
@@ -78,8 +79,11 @@ try {
   for (const key of room.keys) phones.push(await open(room, key, false, 390, 844));
   await tv.locator('[data-action="configure"]').first().click();
   const form = tv.locator('#configure-form');
-  assert.equal(await form.getByLabel('How to pass').inputValue(), 'questions', 'questions unless the host changes it');
-  await form.getByLabel('How to pass').selectOption({ label: 'Find the symbol' });
+  // A short list is a row of big buttons over the form's own select (the settings page, 22 December 2026).
+  const howToPass = form.getByRole('group', { name: 'How to pass' });
+  assert.equal(await form.locator('select[name="potatoStyle"]').inputValue(), 'questions', 'questions unless the host changes it');
+  await howToPass.getByRole('button', { name: 'Find the symbol' }).click();
+  assert.equal(await form.locator('select[name="potatoStyle"]').inputValue(), 'symbols');
   assert.equal(await form.locator('[name="questionDifficulty"]').isVisible(), false, 'there are no questions to grade');
   const applied = tv.waitForResponse(response => response.url().endsWith('/configure') && response.request().method() === 'POST');
   await form.locator('[type="submit"]').click();
@@ -89,8 +93,7 @@ try {
   await tv.screenshot({ path: `${shots}/potato-symbols-lobby-tv-1280x720.png` });
 
   // ---- Sound on, before the first potato ----
-  const sound = tv.locator('[data-action="sound"]');
-  if (await sound.getAttribute('aria-pressed') !== 'true') await sound.click();
+  await soundOn(tv);
   await tv.waitForFunction(() => window.roomAudio.some(track => !track.paused));
 
   // ---- One phone has the grid; nobody else is told about it ----
@@ -143,32 +146,32 @@ try {
   assert.notEqual((await room.holder()).at, turn.at);
 
   // ---- 6, 9 then 12 squares, each a fair target on the smallest phone ----
-  await phone.setViewportSize({ width: 320, height: 480 });
+  // The grid grows after a few passes and the next holder is drawn at random, so each size is measured on the phone that has it.
   const seen = new Set();
   for (let last; seen.size < 3;) {
     const now = await room.holder();
     const { target, tiles } = now.state.party.symbols;
     assert.notEqual(target, last, 'never the same symbol twice running');
     last = target;
-    if (now.at === turn.at && !seen.has(tiles.length)) {
+    if (!seen.has(tiles.length)) {
+      const holding = phones[now.at];
       for (const [width, height] of [[320, 480], [320, 568], [568, 320], [390, 844]]) {
-        await phone.setViewportSize({ width, height });
-        await phone.waitForFunction(size => document.querySelectorAll('.potato-tile').length === size, tiles.length);
-        const fit = await phone.evaluate(() => {
+        await holding.setViewportSize({ width, height });
+        await holding.waitForFunction(size => document.querySelectorAll('.potato-tile').length === size, tiles.length);
+        const fit = await holding.evaluate(() => {
           const boxes = [...document.querySelectorAll('.potato-tile')].map(tile => tile.getBoundingClientRect());
           return { width: Math.min(...boxes.map(box => box.width)), height: Math.min(...boxes.map(box => box.height)), bottom: Math.max(...boxes.map(box => box.bottom)), top: document.querySelector('.potato-find-target').getBoundingClientRect().top, across: document.documentElement.scrollWidth, screen: innerHeight };
         });
         const where = `${tiles.length} squares at ${width}x${height}: ${JSON.stringify(fit)}`;
         assert.ok(fit.width >= 44 && fit.height >= 44, 'a square is too small to tap, ' + where);
         assert.ok(fit.top >= 0 && fit.bottom <= fit.screen && fit.across <= width, 'the symbol and every square show without scrolling, ' + where);
-        if (height !== 568) await phone.screenshot({ path: `${shots}/potato-symbols-${tiles.length}-${width}x${height}.png` });
+        if (height !== 568) await holding.screenshot({ path: `${shots}/potato-symbols-${tiles.length}-${width}x${height}.png` });
       }
       seen.add(tiles.length);
     }
     await room.pass();
   }
   assert.deepEqual([...seen], [6, 9, 12]);
-  await phone.setViewportSize({ width: 390, height: 844 });
 
   // ---- The music climbs with the clock ----
   // Compared with the server's own clock at that moment, so a slow machine changes neither side of it.
@@ -232,7 +235,7 @@ try {
   // ---- Untimed practice stays at normal, without a heartbeat ----
   const practice = await table({ potatoSeconds: 0, potatoStyle: 'symbols' }, ['Dee', 'Eli']);
   const quietTv = await open(practice, practice.host, true, 960, 540);
-  await quietTv.locator('[data-action="sound"]').click();
+  await soundOn(quietTv);
   await practice.start();
   await quietTv.locator('.potato-ring').waitFor();
   await later(600000);

@@ -66,7 +66,7 @@ test('an open page closes, with a reason, when it can no longer be used; people 
   assert.match(pageClosedNote(page, { ...room, phase: 'question' }, { host: true }), /game has started/);
 });
 
-test('the lobby shows one line of settings and Change settings, for the captain and the TV', () => {
+test('the lobby shows one line of settings and a Settings button, for the captain and the TV', () => {
   const base = { mode: 'classic', category: 'mixed', isCaptain: true, players: [], playerCount: 2, connected: 2, code: '123456', game: 1, joinUrl: 'https://example.test/?join=123456', teamPreview: [],
     player: { name: 'Ada', ready: false }, scoring: { base: 500 }, total: 5, seconds: 60, questionDifficulty: 'hard', playStyle: 'teams', teamCount: 4, phoneView: 'answers' };
   assert.equal(settingsLine(base), 'Mixed Bag · Hard · 5 questions · 60s each · 4 teams');
@@ -75,7 +75,7 @@ test('the lobby shows one line of settings and Change settings, for the captain 
   for (const host of [false, true]) {
     const view = lobbyView(base, { ...helpers, host });
     assert.equal(view.match(/class="lobby-settings-line"/g)?.length, 1);
-    assert.match(view, /class="button outline change-settings" data-action="configure"[^>]*>[^<]*Change settings/);
+    assert.match(view, /data-action="configure"[^>]*>(<span>)?Settings/);
     assert.match(view, /data-setting-up role="status" hidden/);
   }
   const guest = lobbyView({ ...base, isCaptain: false }, helpers);

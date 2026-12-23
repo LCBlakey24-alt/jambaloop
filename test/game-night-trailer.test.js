@@ -7,12 +7,17 @@ import {shots, fps, length} from '../scripts/game-night-trailer/footage.mjs';
 
 const media = ext => readFileSync(new URL('../public/videos/game-night-trailer.'+ext,import.meta.url));
 
-test('only the site guide offers a trailer and browsing downloads no trailer media', () => {
-  const guide = siteGuideView();
-  assert.match(guide,/Watch trailer/);
-  assert.doesNotMatch(guide,/game-night-trailer\./);
-  const game = siteGuideView({mode:'classic',title:'Classic Quiz',steps:['Choose an answer.']});
-  assert.doesNotMatch(game,/Watch trailer|game-night-trailer\./);
+test('How to play is written steps for the site and for a game: no trailer and no video', () => {
+  const guide = siteGuideView(), game = siteGuideView({title:'Classic Quiz',steps:['Choose an answer.']});
+  for (const html of [guide, game]) {
+    assert.doesNotMatch(html,/trailer|<video|<track|\/videos\/|subtitles|watch (the )?(guide|film|video)/i);
+    assert.match(html,/<ol class="site-guide-steps">/);
+    assert.match(html,/<button type="button" class="button primary" data-action="close" autofocus>Got it<\/button>/,'a remote lands on the way out');
+  }
+  assert.match(guide,/six-digit room code/);
+  assert.match(game,/How to play Classic Quiz/);
+  assert.match(game,/<li>Choose an answer\.<\/li>/);
+  assert.doesNotMatch(game,/six-digit room code|<footer>/);
 });
 
 test('the trailer is a streamable MP4 with a complete poster and a continuous montage', () => {

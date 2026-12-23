@@ -73,7 +73,8 @@ export function twistQuestionBanner(s, { host }) {
     if (host) return s.phase === 'question' ? `<p class="ride-stake is-tv" role="status">${s.motion?.ride ? `<strong>Riders ×${s.motion.ride}</strong> · bankers ×1` : '<strong>Riders bust</strong> · bankers ×1'}</p>` : '';
     return s.phase === 'question' ? rideStatus(s) : '';
   }
-  return s.phase === 'question' ? twistCard(s) : '';
+  // An ordinary question needs no card to say so.
+  return s.phase === 'question' && s.twist.twist !== 'straight' ? twistCard(s) : '';
 }
 
 /** True while this phone may Pass: a Spin the Wheel Danger question that is still open (state.twist is the server's say). */

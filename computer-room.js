@@ -126,8 +126,8 @@ function wantFor(room, key, player, now) {
   }
   // A party game's question (More or Less, Brain Ladder, a Grid Gambit square): timed from when the bot first saw
   // it (this plan is made on the publish that showed it), with the same reading time, floor and deadline margin.
-  const partyAnswer = (ref, item) => ({ kind: 'party', ref, due: () => now + answerDelay(level, item, random,
-    { window: room.ends ? Math.max(0, room.ends - now) : 0, scale: scale() }) });
+  const partyAnswer = (ref, item) => ({ kind: 'party', ref, due: () => { const from = Math.max(now, room.opened || 0); return from + answerDelay(level, item, random,
+    { window: room.ends ? Math.max(0, room.ends - from) : 0, scale: scale() }); } });
   const party = room.party;
   if (room.mode === 'moreless' && room.phase === 'moreless-vote' && party?.type === 'moreless' && room.moreLessAlive?.has(key) && !party.votes.has(key)) {
     return partyAnswer(`moreless:${room.game}:${room.index}`, party.question);

@@ -21,6 +21,8 @@ permissions:
 
 env:
   JAMBALOOP_TURNBUCKLE_PREVIEW: "on"
+  # Checks answer at once; the five-second question lead has a check of its own (scripts/question-lead-browser.mjs).
+  JAMBALOOP_QUESTION_LEAD_MS: "0"
 
 jobs:
   appstore-browser:

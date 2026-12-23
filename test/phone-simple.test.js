@@ -31,36 +31,77 @@ test('phone screens are never split into pages', () => {
   assert.match(app, /mobileDeck\(\);/);
 });
 
-test('the phone lobby is one simple screen: ready, how to play, and the captain\'s three buttons', () => {
+test('the phone lobby is one simple screen: ready or start, then How to play and the captain\'s own tools', () => {
   const captain = lobby();
-  assert.match(captain, /data-action="ready-toggle"/);
-  assert.match(captain, /class="player-game-guide"/);
   assert.match(captain, /data-action="advance"[^>]*>Start game/);
-  assert.match(captain, /data-action="picker-open"[^>]*>[^<]*Change game/);
-  assert.match(captain, /data-action="configure"[^>]*>[^<]*Change settings/);
+  assert.doesNotMatch(captain, /data-action="ready-toggle"/, 'the captain presses Start, so is never waited for');
+  for (const [action, label] of [['lobby-page" data-page="how', 'How to play'], ['configure', 'Settings'], ['picker-open', 'Change game'], ['lobby-page" data-page="players', 'Players']])
+    assert.match(captain, new RegExp(`data-action="${action}"[^>]*>(<span>)?${label}`), label);
   assert.match(captain, /class="lobby-settings-line">[^<]+</, 'the chosen settings, in one line');
-  // Not on the phone: the game-by-game switcher and practice rounds. (How to play can still start the TV guide.)
-  assert.doesNotMatch(captain, /data-action="(lobby-mode|practice)"/);
-  assert.doesNotMatch(captain, /Practice answers|Try a practice round/);
-  const player = lobby({ isCaptain: false, captainName: 'Bo' });
-  assert.doesNotMatch(player, /data-action="(advance|configure|picker-open|lobby-mode|practice)"/, 'only the captain runs the room');
-  assert.match(player, /Bo is the captain and starts the game/);
-  assert.match(player, /data-action="ready-toggle"/);
+  assert.doesNotMatch(captain, /data-action="practice"|<details/, 'nothing opens downwards, and practice is on the TV');
+  const player = lobby({ isCaptain: false, captainName: 'Bo', notReadyCount: 0 });
+  assert.match(player, /data-action="ready-toggle" aria-pressed="false"[^>]*>\s*I’m ready/);
+  assert.match(player, /Bo can start\./);
+  assert.doesNotMatch(player, /data-action="(advance|configure|picker-open|practice)"|data-page="players"/, 'only the captain runs the room');
   // A saved quiz keeps its own setup too. Its settings page no longer lists every game, so Change game is the way out.
-  const saved = lobby({ mode: 'classic', quizTitle: 'Our quiz' });
-  assert.match(saved, /data-action="configure"[^>]*>[^<]*Change settings/);
-  assert.match(saved, /data-action="picker-open"[^>]*>[^<]*Change game/);
-  // After Hours is still announced in the phone lobby.
+  assert.match(lobby({ mode: 'classic', quizTitle: 'Our quiz' }), /data-action="picker-open"/);
+  // After Hours is still announced in the phone lobby, and who is still to come.
   assert.match(lobby({ mode: 'bluff', afterDark: true }), /After Hours · adults only \(18\+\)/);
-  // The TV lobby keeps practice and the switcher. Practice is checked on a quiz now: Bloodmoon has no
-  // practice round at all, since nothing in the quiz practice fits it (test/lobby-copy-practice.test.js).
-  const tv = lobby({ mode: 'classic', format: 'choice', joinUrl: 'https://example.test/?join=123456' }, { host: true });
-  assert.match(tv, /data-action="practice"/);
-  assert.match(tv, /data-action="lobby-mode"/);
+  assert.match(lobby({ notReadyCount: 2, notReady: ['Cy', 'Di'] }), /Waiting for Cy and Di/);
+});
+
+test('How to play and Players are pages of their own on the phone, with one way back', () => {
+  const how = lobby({ mode: 'classic', format: 'choice' }, { page: 'how' });
+  assert.equal(how.match(/<li>/g).length, 3);
+  assert.match(how, /Facts checked to \d/);
+  const players = lobby({}, { page: 'players' });
+  for (const html of [how, players]) {
+    assert.match(html, /class="button primary hand-done" data-action="lobby-page">Done/);
+    assert.doesNotMatch(html, /data-action="advance"/);
+  }
+  assert.match(lobby({ isCaptain: false }, { page: 'players' }), /data-page="ready"/, 'the player list is the captain’s');
+});
+
+test('the TV\'s ready screen says the game, the code and who is ready, and nothing else', () => {
+  const people = ['Ada', 'Bo', 'Cy'].map((name, index) => ({ id: 'p' + index, name, connected: name !== 'Cy', ready: name === 'Bo' }));
+  const room = { mode: 'classic', format: 'choice', seconds: 30, total: 5, category: 'mixed', joinUrl: 'https://example.test/?join=123456', players: people, captainId: 'p0', playerCount: 3, connected: 3 };
+  const tv = lobby(room, { host: true });
+  assert.match(tv, /<h1>Classic Quiz<\/h1><p class="ready-how">Pick a topic and play straight through\.<\/p>/);
+  assert.match(tv, /<strong class="room-code">123456<\/strong><small>or go to example\.test<\/small>/);
+  assert.equal(tv.match(/class="ready-name"/g).length, 3);
+  assert.equal(tv.match(/class="sr-only">Ready</g).length, 1);
+  assert.match(tv, /<small>Away<\/small>/);
+  assert.match(tv, /aria-label="Captain">★/);
+  // The owner asked for less on this screen: everything else is one press away, behind More.
+  assert.deepEqual([...tv.matchAll(/data-action="([\w-]+)"/g)].map(([, action]) => action), ['lobby-page', 'picker-open', 'configure', 'advance']);
+  assert.doesNotMatch(tv, /Facts checked|Question bank updated|Practice|Change captain|Copy join link|Game Night/);
+  assert.match(lobby({ ...room, notReadyCount: 1, notReady: ['Cy'] }, { host: true }), /Waiting for Cy/);
+  assert.match(tv, /Everyone’s ready! Ada can start\./);
+  assert.match(lobby({ ...room, players: [], playerCount: 0, connected: 0 }, { host: true }), /Scan the code to join[\s\S]*data-action="advance" disabled/);
+  assert.match(lobby({ ...room, mode: 'bluff', afterDark: true }, { host: true }), /After Hours · adults only \(18\+\)/);
+  // Teams are shown as teams.
+  const teams = lobby({ ...room, playStyle: 'teams', teamCount: 2, teamPreview: [{ name: 'Ruby', color: '#f00', members: [{ id: 'p0' }, { id: 'p2' }] }, { name: 'Jade', color: '#0f0', members: [{ id: 'p1' }] }] }, { host: true });
+  assert.match(teams, /<h2>Ruby<\/h2>[\s\S]*Ada[\s\S]*Cy[\s\S]*<h2>Jade<\/h2>[\s\S]*Bo/);
+  // Short of players: one press adds a computer player where the game takes them, and each is labelled.
+  const short = lobby({ ...room, mode: 'bank', players: people.slice(0, 1), playerCount: 1, connected: 1, computers: { supported: true, canAdd: true, levels: [], players: [], benched: 0, limit: 8 } }, { host: true });
+  assert.match(short, /Needs at least 2 players[\s\S]*data-action="computer-add" data-level="medium">Add a computer player/);
+  assert.match(lobby({ ...room, players: [{ id: 'c', name: 'Robo', connected: true, ready: true, computer: { level: 'easy' } }] }, { host: true }), /<small>Computer<span class="sr-only"> player, Easy/);
+});
+
+test('More, on the TV, keeps the rest: practice, the captain, computer players and the join link', () => {
+  const room = { mode: 'classic', format: 'choice', joinUrl: 'https://example.test/?join=123456', players: [{ id: 'a', name: 'Ada', connected: true }, { id: 'b', name: 'Bo', connected: true }], captainId: 'a',
+    phase: 'lobby', computers: { supported: true, canAdd: true, levels: [{ id: 'easy', name: 'Easy' }], players: [], benched: 0, limit: 8 } };
+  const more = lobby(room, { host: true, page: 'more' });
+  for (const action of ['practice', 'copy', 'computer-add', 'lobby-page']) assert.match(more, new RegExp(`data-action="${action}"`), action);
+  assert.match(more, /id="captain-form"[\s\S]*<option value="a" selected>Ada/);
+  assert.match(more, /class="button primary" data-action="lobby-page">Back/);
+  assert.doesNotMatch(more, /data-action="advance"/, 'the game starts from the ready screen');
+  const css = read('public/ready-tv.css');
+  assert.match(css, /\.is-more-tv > \.more-tv \{[^}]*overflow-y:auto/, 'a long list scrolls inside');
+  assert.match(css, /\.more-tv > header \{[^}]*position:sticky/, 'and Back stays on the screen');
 });
 
 test('the phone lobby and end screen leave out what belongs on the TV', () => {
-  assert.match(app, /if \(host && !partyModes\.includes\(s\.mode\)\) body \+= `<section class="game-panel lobby-guide">/, 'answer guide on the TV only');
   assert.match(app, /\['lobby', 'waiting'\]\.includes\(s\.phase\) && !s\.picker && host\) body \+= gameNightView/, 'Game Night planning on the TV only');
   assert.match(app, /const nextUp = gameNightView\(s, \{ canControl, escape, icons, host \}\);/, 'the finished view passes the actual screen role to Game Night');
   assert.match(app, /\(host \? awardView\(s\.awards, escape, icons\) : ''\)/, 'awards on the TV only');

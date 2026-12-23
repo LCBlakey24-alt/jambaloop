@@ -1,15 +1,18 @@
 // The phone layout. Every phone screen is one screen (owner direction, 28 November 2026), locked to the phone's own
 // size (23 December 2026: "not disappear underneath"): nothing scrolls and nothing waits below the edge. Screens are
 // designed to fit; on a small phone, or with a long question, the whole page is drawn a little smaller until it does.
-// This module sizes the layout to the visible part of the screen (which shrinks when the keyboard opens), marks the
-// page as a phone layout and does that last fitting.
+// This module sizes the layout to the part of the screen the browser's own bars leave (phone-size.js; it shrinks when
+// the keyboard opens), marks the page as a phone layout and does that last fitting.
 import { isTvScreen } from './device.js';
+import { phoneRoom, smallScreen, smallScreenProbe } from './phone-size.js';
 const mobileQuery = '(max-width: 680px), (pointer: coarse) and (max-width: 950px)';
 
 /** Smaller than this and the words are too small to read; a page that still does not fit may then be scrolled. */
 const SMALLEST = .74;
 /** What a thumb presses keeps this height and width on the glass however small the page around it is drawn. */
 const THUMB = 44;
+/** On the shortest screens (a phone on its side under a browser bar) a little less, a step at a time, before giving up. */
+const THUMB_STEPS = [THUMB, 41, 38];
 /** Buttons, and the answers that stop being buttons once one is locked in: they keep the size they were pressed at. */
 const THUMBS = 'button, .answers > .answer, .brain-answer, .moreless-option, .spotlight-choice';
 let watched, watcher, fitting;
@@ -18,7 +21,7 @@ let watched, watcher, fitting;
 export function fitPhone() {
   fitting = undefined;
   const page = document.querySelector('html.mobile-deck #app > .one-screen');
-  if (!page) { watcher?.disconnect(); watched = undefined; return; }
+  if (!page) { watcher?.disconnect(); watched = undefined; return fitHome(); }
   const app = page.parentElement, kept = page.style.getPropertyValue('--fit');
   page.style.removeProperty('--fit');
   delete page.dataset.fit;
@@ -29,17 +32,19 @@ export function fitPhone() {
     const shrinks = size => size >= THUMB - 1 && size * SMALLEST < THUMB;
     let thumbs = [...page.querySelectorAll(THUMBS)].map(button => [button, button.offsetHeight, button.offsetWidth]).filter(([, height]) => shrinks(height));
     for (const [button] of thumbs) button.dataset.thumb = '';
+    let thumb = THUMB;
     const draw = size => {
       page.style.setProperty('--fit', String(size));
-      const least = `${Math.ceil(THUMB / size)}px`;
+      const least = `${Math.ceil(thumb / size)}px`;
       for (const [button, height, width] of thumbs) {
-        if (height * size < THUMB) button.style.setProperty('min-height', least, 'important'); else button.style.removeProperty('min-height');
-        if (shrinks(width) && width * size < THUMB) button.style.setProperty('min-width', least, 'important'); else button.style.removeProperty('min-width');
+        if (height * size < thumb) button.style.setProperty('min-height', least, 'important'); else button.style.removeProperty('min-height');
+        if (shrinks(width) && width * size < thumb) button.style.setProperty('min-width', least, 'important'); else button.style.removeProperty('min-width');
       }
       return fits();
     };
     page.dataset.fit = 'smaller';
-    let good = draw(SMALLEST) ? SMALLEST : 0;
+    let good = 0;
+    for (const step of thumbs.length ? THUMB_STEPS : [THUMB]) { thumb = step; if (draw(SMALLEST)) { good = SMALLEST; break; } }
     if (!good && thumbs.length) {
       // Everything on the screen comes first: on the shortest screens the buttons shrink with the page after all.
       for (const [button] of thumbs) { button.style.removeProperty('min-height'); button.style.removeProperty('min-width'); }
@@ -66,6 +71,20 @@ export function fitPhone() {
   }
   if (watcher) for (const part of page.children) watcher.observe(part);
 }
+/** The page before a room keeps to one screen too: a little smaller where the bars leave little. Typing scrolls it. */
+function fitHome() {
+  const home = document.querySelector('html.mobile-deck #app > .phone-home-on > .phone-home'), typing = document.activeElement?.matches?.('input');
+  if (!home || typing) return;
+  const app = home.closest('#app');
+  let size = 1;
+  home.style.removeProperty('--fit');
+  delete home.dataset.fit;
+  while (size > SMALLEST && app.scrollHeight > app.clientHeight + 1) {
+    size = Math.max(SMALLEST, Math.round((size - .03) * 100) / 100);
+    home.dataset.fit = 'smaller';
+    home.style.setProperty('--fit', String(size));
+  }
+}
 /** Ask for another fit on the next frame. */
 export function refitPhone() { fitting ??= requestAnimationFrame(fitPhone); }
 
@@ -79,11 +98,11 @@ export function mobileDeck() {
   function refresh() {
     frame = undefined;
     if (!phoneLayout()) return;
-    const height = window.visualViewport?.height ?? innerHeight;
-    const top = window.visualViewport?.offsetTop ?? 0;
-    root.style.setProperty('--phone-height', `${Math.round(height)}px`);
-    root.style.setProperty('--phone-top', `${Math.round(top)}px`);
-    root.classList.toggle('mobile-keyboard', height < 365 && Boolean(window.visualViewport && height < innerHeight - 55));
+    const { height, top, below, keyboard } = phoneRoom({ small: smallScreen(), inner: innerHeight, visual: window.visualViewport });
+    root.style.setProperty('--phone-height', `${height}px`);
+    root.style.setProperty('--phone-top', `${top}px`);
+    root.style.setProperty('--phone-below', `${below}px`);
+    root.classList.toggle('mobile-keyboard', keyboard && height < 365);
     fitPhone();
   }
   function schedule() {
@@ -91,7 +110,10 @@ export function mobileDeck() {
   }
   function toggle() {
     root.classList.toggle('mobile-deck', phoneLayout());
-    if (!phoneLayout()) root.classList.remove('mobile-keyboard');
+    if (!phoneLayout()) {
+      root.classList.remove('mobile-keyboard');
+      for (const name of ['--phone-height', '--phone-top', '--phone-below']) root.style.removeProperty(name);
+    }
     schedule();
   }
 
@@ -108,6 +130,20 @@ export function mobileDeck() {
   for (const event of ['resize', 'orientationchange']) window.addEventListener(event, schedule);
   window.visualViewport?.addEventListener('resize', schedule);
   window.visualViewport?.addEventListener('scroll', schedule);
+  // Some phones settle their bars late, or say nothing when they do: look again shortly after the page opens, when it
+  // comes back to the front, and when the keyboard goes away.
+  const settle = (...waits) => { for (const wait of waits) setTimeout(schedule, wait); };
+  settle(250, 1000, 2500);
+  window.addEventListener('pageshow', () => settle(0, 400));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) settle(0, 400); });
+  document.addEventListener('focusout', () => {
+    if (!phoneLayout()) return;
+    // An iPhone can leave the page pushed up or down once the keyboard has gone; going back to the top undoes it.
+    setTimeout(() => { if (!document.activeElement?.matches?.('input,textarea,select')) window.scrollTo(0, 0); }, 120);
+    settle(150, 450, 900);
+  });
+  smallScreen();
+  if (globalThis.ResizeObserver) new ResizeObserver(schedule).observe(smallScreenProbe());
   // Choosing "This screen is our TV" switches the phone layout off at once.
   globalThis.addEventListener?.('jambaloop-screen', toggle);
   media.addEventListener('change', toggle);

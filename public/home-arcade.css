@@ -224,7 +224,7 @@ button.preview-cover:is(:hover,:focus-visible) .preview-film-badge { background:
   body:not(.playing) .header nav { gap:5px; }
   body:not(.playing) .header nav .text-button { display:none; }
   body:not(.playing) .header nav [data-action="join"] { display:inline-flex; min-height:32px; padding:0 9px; font-size:11px; }
-  body:not(.playing) #app,.mobile-deck body:not(.playing) #app { height:calc(100dvh - 48px); max-height:calc(100dvh - 48px); overflow:hidden; }
+  body:not(.playing) #app,.mobile-deck body:not(.playing) #app { height:calc(var(--phone-height,100dvh) - 48px); max-height:calc(var(--phone-height,100dvh) - 48px); overflow:hidden; }
   .home-shell { width:calc(100% - 18px); gap:6px; padding:7px 0 6px; grid-template-rows:auto 35px minmax(0,1fr) 18px; }
   .home-intro { display:grid; grid-template-columns:1fr; gap:7px; }
   .home-eyebrow { font-size:8px; letter-spacing:.12em; }

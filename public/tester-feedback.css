@@ -6,7 +6,7 @@
   width: min(56rem, calc(100vw - 2rem));
   max-width: none;
   max-height: calc(100vh - 2rem);
-  max-height: calc(100dvh - 2rem);
+  max-height: calc(var(--phone-height,100dvh) - 2rem);
   margin: auto;
   padding: 1.4rem 1.5rem;
   overflow: auto;
@@ -80,13 +80,13 @@ html body dialog.tester-feedback-dialog { color-scheme: dark; border-color: #839
   .tester-feedback-dialog .feedback-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.4rem; }
 }
 @media (max-width: 420px) {
-  .tester-feedback-dialog { width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); padding: 1rem; border-radius: 1rem; }
+  .tester-feedback-dialog { width: calc(100vw - 1rem); max-height: calc(var(--phone-height,100dvh) - 1rem); padding: 1rem; border-radius: 1rem; }
   .tester-feedback-dialog .feedback-actions { display: grid; grid-template-columns: 1fr; }
   .tester-feedback-dialog .feedback-pill span { padding: .45rem .75rem; }
 }
 /* Phone landscape: short, so tighter spacing and shorter text boxes. */
 @media (max-height: 480px) {
-  .tester-feedback-dialog { max-height: calc(100dvh - .5rem); padding: .8rem 1rem; }
+  .tester-feedback-dialog { max-height: calc(var(--phone-height,100dvh) - .5rem); padding: .8rem 1rem; }
   .tester-feedback-dialog textarea { min-height: 3.6rem; }
   .tester-feedback-dialog .feedback-form, .tester-feedback-dialog .feedback-column { gap: .6rem; }
 }

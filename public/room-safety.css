@@ -4,7 +4,7 @@
   width: min(36rem, calc(100vw - 2rem));
   max-width: none;
   max-height: calc(100vh - 2rem);
-  max-height: calc(100dvh - 2rem);
+  max-height: calc(var(--phone-height,100dvh) - 2rem);
   margin: auto;
   padding: 1.5rem;
   overflow: auto;
@@ -52,6 +52,6 @@
 .room-recovery-actions button:first-child { background: #c8c0ff; color: #11192f; }
 .room-recovery-actions button:focus-visible { outline: 3px solid #ffdc82; outline-offset: 3px; }
 @media (max-width: 420px) {
-  .room-safety-dialog { width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); padding: 1rem; border-radius: 1rem; }
+  .room-safety-dialog { width: calc(100vw - 1rem); max-height: calc(var(--phone-height,100dvh) - 1rem); padding: 1rem; border-radius: 1rem; }
   .room-safety-dialog .safety-actions { display: grid; grid-template-columns: 1fr; }
 }

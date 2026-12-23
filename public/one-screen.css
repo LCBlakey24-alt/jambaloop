@@ -190,3 +190,13 @@ html.mobile-deck #app .one-screen .spotlight-nameplate strong { max-width:100%; 
   html.mobile-deck #app .one-screen .so-close-editor > * { grid-column:2; margin:0; } html.mobile-deck #app .one-screen .so-close-editor > .so-close-wheel { grid-column:1; grid-row:1/5; align-self:stretch; }
   html.mobile-deck #app .one-screen .so-close-editor > .so-close-wheel > .ruler-wheel { align-self:center; }
 }
+/* A phone on its side with the browser's bar showing (as little as 280 px): How to play keeps every step and Done. */
+@media (orientation:landscape) and (max-height:330px) {
+  html.mobile-deck body.playing .game .hand-lobby.game-panel:has(.hand-steps) { padding:6px 12px 8px; gap:4px; }
+  html.mobile-deck .game .hand-lobby:has(.hand-steps) > h2 { font-size:20px; line-height:1.1; }
+  .hand-steps { gap:4px; margin:0; }
+  html.mobile-deck .game .hand-steps > li { grid-template-columns:26px minmax(0,1fr); font-size:16px; line-height:1.2; }
+  .hand-steps > li::before { width:26px; height:26px; }
+  html.mobile-deck .game .hand-lobby:has(.hand-steps) .phone-content-notes { display:flex; justify-content:center; gap:4px 14px; margin:0; }
+  html.mobile-deck .game .hand-lobby:has(.hand-steps) .phone-content-notes > * { margin:0; }
+}

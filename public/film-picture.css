@@ -44,7 +44,7 @@ dialog.guide-cinema[open], dialog[open]:has(.film-player), dialog[open]:has(.fil
 
 /* The platform guide sits beside the game briefings. Its player keeps the same
    picture, caption and recovery controls on the handheld and television. */
-#dialog.site-guide-dialog { width:min(960px, calc(100vw - 32px)); max-height:calc(100dvh - 24px); }
+#dialog.site-guide-dialog { width:min(960px, calc(100vw - 32px)); max-height:calc(var(--phone-height,100dvh) - 24px); }
 #dialog.site-guide-dialog .dialog-inner { background:#131a33; color:#f5f7ff; }
 .site-guide { display:grid; gap:12px; text-align:left; }
 .site-guide header { padding-right:40px; }

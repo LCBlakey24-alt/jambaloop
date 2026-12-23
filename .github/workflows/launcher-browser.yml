@@ -138,6 +138,8 @@ on:
       - 'scripts/phone-home-browser.mjs'
       - 'scripts/short-phone-browser.mjs'
       - 'scripts/phone-shell-browser.mjs'
+      - 'scripts/phone-bars-browser.mjs'
+      - 'public/phone-size.js'
       - 'scripts/live-layout-browser.mjs'
       - 'scripts/bloodmoon-glance-browser.mjs'
       - 'scripts/fire-tv-browser.mjs'
@@ -408,7 +410,7 @@ jobs:
             suites: main-event main-event-types
           # Keep the rendering budget and small phone checks out of the long controller run.
           - group: Living room
-            suites: strike-budget race-scenery-budget race-start collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell
+            suites: strike-budget race-scenery-budget race-start collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell phone-bars
           # Whole games with Sound on: every moment is heard, and no voice or film is fetched.
           - group: Sound
             suites: sound-check house-audio

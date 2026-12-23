@@ -210,7 +210,7 @@
 .rr-phone > .rr-guide-open {display:block;margin:10px auto 0}
 .rr-pick-heading .rr-guide-open {float:right;margin:0 0 4px 10px}
 .rr-tv .rr-pick-heading .rr-guide-open {font-size:clamp(13px,2vh,20px)}
-#dialog.relic-guide-dialog[open] {box-sizing:border-box;width:min(820px,calc(100% - 24px));max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow:auto;color:#fff3da;background:linear-gradient(120deg,#302939,#211d2a 70%);border:1px solid #b39c78;border-radius:14px}
+#dialog.relic-guide-dialog[open] {box-sizing:border-box;width:min(820px,calc(100% - 24px));max-height:calc(100vh - 16px);max-height:calc(var(--phone-height,100dvh) - 16px);overflow:auto;color:#fff3da;background:linear-gradient(120deg,#302939,#211d2a 70%);border:1px solid #b39c78;border-radius:14px}
 #dialog.relic-guide-dialog .dialog-inner {padding:clamp(14px,3vw,28px);display:block}
 #dialog.relic-guide-dialog #dialog-content {padding:0;overflow:visible}
 #dialog.relic-guide-dialog .icon-button img {filter:brightness(0) invert(1)}

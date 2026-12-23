@@ -137,7 +137,7 @@
    The tiles share whatever height is left, so nothing ever scrolls. */
 html.mobile-deck body:has(#app > .game.player-only > [data-picker-phone]) > .header { display:none; }
 html.mobile-deck body.playing #app > .game.player-only:has(> [data-picker-phone]) {
-  display:flex; flex-direction:column; gap:8px; box-sizing:border-box; height:100dvh; margin:0 auto; overflow:hidden;
+  display:flex; flex-direction:column; gap:8px; box-sizing:border-box; height:var(--phone-height,100dvh); margin:0 auto; overflow:hidden;
   padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
 }
 body.playing #app#app > .player-only > .picker-phone { flex:1 1 0; box-sizing:border-box; min-height:0; width:100%; max-width:760px; margin:0 auto; display:grid; grid-template-rows:minmax(0,1fr) auto; gap:12px; }

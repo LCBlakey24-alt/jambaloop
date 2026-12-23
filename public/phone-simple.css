@@ -55,7 +55,7 @@ html.mobile-deck #dialog-content .room-settings > button[type="submit"] { positi
 /* Pop-ups on a phone are as tall as they need to be, up to the whole screen, and scroll inside; the main
    button (Join the room, Save settings) stays at the bottom of the pop-up where a thumb finds it. */
 html.mobile-deck #dialog[open], html.mobile-deck #dialog[open]:has(#join-form) {
-  height: auto; max-height: calc(var(--phone-height, 100dvh) - 10px); display: flex; flex-direction: column;
+  height: auto; max-height: calc(var(--phone-height,100svh) - 10px); display: flex; flex-direction: column;
 }
 html.mobile-deck #dialog[open] > .dialog-inner { height: auto; min-height: 0; flex: 1 1 auto; }
 html.mobile-deck #dialog-content :is(#join-form, #configure-form, #rematch-form) > button[type="submit"]:last-child,

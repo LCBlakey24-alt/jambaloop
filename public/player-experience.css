@@ -82,7 +82,7 @@ html.mobile-deck .phone-join .mascot-picker { grid-column: 1 / -1; }
   .join-quick-steps li { padding: 7px 5px; gap: 4px; font-size: 11px; }
   #join-form { margin-top: 11px; gap: 9px; }
   #join-form #join-room-code { min-height: 54px; font-size: 27px; }
-  .mobile-deck #dialog[open]:has(#join-form) { height: min(calc(var(--phone-height, 100dvh) - 10px), 550px); }
+  .mobile-deck #dialog[open]:has(#join-form) { height: min(calc(var(--phone-height,100svh) - 10px), 550px); }
   .player-game-guide summary { min-height: 48px; padding: 9px 11px; }
 }
 /* A short phone shows everything from the title to the mascots above the Join button. */
@@ -126,7 +126,7 @@ html.mobile-deck .phone-join .mascot-picker { grid-column: 1 / -1; }
 
 /* ---------------------------------------------------------- connecting -- */
 /* Full-screen "finding your seat" while the room answers. */
-.game.connection-screen { max-width:none; min-height:calc(100dvh - 90px); display:grid; place-items:center; margin:0 auto; }
+.game.connection-screen { max-width:none; min-height:calc(var(--phone-height,100dvh) - 90px); display:grid; place-items:center; margin:0 auto; }
 .connect-stage { display:grid; justify-items:center; gap:12px; text-align:center; padding:24px; }
 .connect-stage h1 { margin:0; font-size:clamp(30px,8vw,56px); }
 .connect-stage [role="status"] { margin:0; color:var(--muted); font-size:clamp(15px,4vw,20px); }

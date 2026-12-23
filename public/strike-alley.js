@@ -311,6 +311,8 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), alley, wake 
     displayHeight = height;
     renderer.setSize(buffer.width, buffer.height, false);
     camera.aspect = width / height;
+    // The scores stand over the right of the picture: a wide lane moves over, so no pin is hidden behind them.
+    if (wide && width > height) camera.setViewOffset(width, height, width * 0.12, 0, width, height); else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     drawnKey = '';
     // A new size wipes the picture. Draw it again now, in the same moment, or the lane flashes black.
@@ -386,6 +388,8 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), alley, wake 
       });
       for (let i = ids.length; i < balls.length; i++) balls[i].visible = false;
       if (!final && play.stage === 'live') cheer(play, time);
+      // The photo finish shows the moment before the touch, from close beside the pin: no paper in the way.
+      if (play.stage === 'replay') party.stop();
       const headY = play.last.before.length === 1 ? play.last.before[0].y : LANE.headY;
       const pinX = play.last.before.length === 1 ? play.last.before[0].x : 0;
       if (!wide) {
@@ -435,11 +439,11 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), alley, wake 
     return moving();
   }
 
-  /** The burst: on a strike or a spare, on the touch that wins Last Pin Standing, and when a big rack is cleared. */
+  /** The burst: on a strike or a spare, on the touch that wins Last Pin Standing, and when most of a big rack goes down. */
   function cheer(play, time) {
     if (cheered === play.last?.throwId) return;
     const down = play.sim.down.filter(Number.isFinite), before = play.last.before;
-    if (!down.length || down.length < before.length) return;
+    if (!down.length || down.length < before.length * (before.length > 10 ? 0.6 : 1)) return;
     if (play.tick < Math.max(...down) + 6) return;
     cheered = play.last.throwId;
     const one = before.length === 1 ? before[0] : undefined;

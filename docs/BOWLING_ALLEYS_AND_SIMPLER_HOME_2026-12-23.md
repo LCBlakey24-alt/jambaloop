@@ -23,8 +23,10 @@ downloaded.
 
 - A new set of pins comes down row by row with a small bounce.
 - Pins and balls have shadows; on a computer they also show faintly in the polish of the lane.
-- A strike, a spare, the touch that wins Last Pin Standing and a cleared rack set off a burst in the alley's colours.
+- A strike, a spare, the touch that wins Last Pin Standing and a throw that takes most of a big rack set off a shower of
+  paper in the alley’s colours.
 - Snow, fireflies and dust drift through some of them.
+- On the wide lanes the picture stands a little to the left, so no pin is hidden behind the scores.
 
 ## Keeping it light
 

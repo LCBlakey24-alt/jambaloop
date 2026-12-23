@@ -14,13 +14,14 @@ const DROP_MS = 420;
 /**
  * Where a point of the lane is in the picture. `width` × `height` is the picture. The run-up is squeezed and the pin
  * deck stretched, so the pins stay big without hiding each other; straight lines stay straight.
+ * `kept` is the share of the width left clear on the right, where the TV's scores stand over a wide lane.
  * at(x, y) → {x, y, s}: the point on the boards, and how many pixels a metre is there.
  */
-export function laneView(lane, width, height) {
+export function laneView(lane, width, height, kept = 0) {
   const wide = lane.halfWidth > 1;
   const reach = lane.halfWidth + LANE.gutterWidth;
   const far = wide ? 0.66 : 0.58; // how much smaller things are at the very back
-  const ppm = width * 0.98 / (2 * reach);
+  const across = width * (1 - kept), ppm = across * 0.98 / (2 * reach);
   const pins = PIN_HEIGHT * (wide ? 1.25 : 1);
   const top = Math.max(height * 0.1, pins * ppm * far * 0.98);
   const bottom = height * 0.985;
@@ -34,7 +35,7 @@ export function laneView(lane, width, height) {
   const at = (x, y) => {
     const t = depth(y);
     const scale = 1 + (far - 1) * t;
-    return {x: width / 2 + x * ppm * scale, y: bottom - (bottom - top) * t, s: ppm * scale};
+    return {x: across / 2 + x * ppm * scale, y: bottom - (bottom - top) * t, s: ppm * scale};
   };
   return {at, reach, wide, pinHeight: pins, width, height};
 }
@@ -136,7 +137,7 @@ export function mountBowlLane({key, alley, wake = () => {}}) {
     const next = [sizeKey, lane.halfWidth, lane.pitY, lane.bumpers].join('/');
     if (next === viewKey) return;
     viewKey = next;
-    view = laneView(lane, canvas.width, canvas.height);
+    view = laneView(lane, canvas.width, canvas.height, lane.halfWidth > 1 && canvas.width > canvas.height ? 0.24 : 0);
     boards = sprite(canvas.width, canvas.height, context => drawBoards(context, view, lane, design));
     pinHigh = view.pinHeight * view.at(0, LANE.headY).s;
     pin = pinSprite(pinHigh, design.pin);

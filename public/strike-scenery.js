@@ -408,5 +408,6 @@ export function celebration(colours, compact, scale = 1) {
       material.opacity = Math.min(1, (LIFE - t) / 0.6);
       return true;
     },
+    stop() { paper.visible = false; },
   };
 }

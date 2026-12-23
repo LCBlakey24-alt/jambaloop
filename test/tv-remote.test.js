@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { nextInDirection, nextRow } from '../public/tv-remote.js';
+import { enableRemote, nextInDirection, nextRow } from '../public/tv-remote.js';
 import { looksLikeTvBrowser } from '../public/device.js';
 
 const box = (left, top, width = 100, height = 40) => ({ left, top, width, height });
@@ -46,6 +46,30 @@ test('in a list of rows, up and down go to the very next row and then the neares
   assert.equal(nextRow(wide, 'up', boxes), 5);
   assert.equal(nextRow(four[1], 'up', boxes), -1, 'the top of the list');
   assert.equal(nextRow(wide, 'down', boxes), -1);
+});
+
+test('OK with nothing highlighted highlights the main button, and then leaves OK to press it', () => {
+  let listen, prevented = 0;
+  const button = { closest: () => null, getBoundingClientRect: () => box(0, 0), matches: () => true, focus() { doc.activeElement = this; } };
+  const doc = { body: {}, querySelectorAll: () => [], querySelector: selector => selector === '.button.primary' ? button : null };
+  doc.activeElement = doc.body;
+  const real = globalThis.getComputedStyle;
+  globalThis.getComputedStyle = () => ({ visibility: 'visible', display: 'block' });
+  try {
+    let tv = false;
+    enableRemote(() => tv, { document: doc, addEventListener: (name, handler) => { listen = handler; } });
+    const ok = extra => listen({ key: 'Enter', target: doc.activeElement, preventDefault: () => prevented++, ...extra });
+    ok();
+    assert.equal(doc.activeElement, doc.body, 'a laptop keyboard is left alone');
+    tv = true;
+    ok({ repeat: true });
+    assert.equal(doc.activeElement, doc.body, 'a held button is one press');
+    ok();
+    assert.equal(doc.activeElement, button, 'the first OK shows where the remote is');
+    assert.equal(prevented, 1, 'and does not press it');
+    ok();
+    assert.equal(prevented, 1, 'the next OK is the button’s own');
+  } finally { globalThis.getComputedStyle = real; }
 });
 
 test('the Fire TV app is recognised as the TV, and the site listens to the remote only on a TV', () => {

@@ -22,7 +22,7 @@ import { cupActive, cupLineup, createCup, recordCupResult, publicCup } from './c
 import { queuedSettings as cupSettings, nightEntryIssue as cupEntryIssue } from './public/night-settings.js';
 import { recordNightResult as storeNightResult, publicNightResults } from './game-night-results.js';
 import { captainMayMove, tvStepNote, tvStepWhenGone } from './public/captain-controls.js';
-import { captainCovers, isConnected, liveConnection, longAway, presentDuringQuestion, responseTarget, spendFreeMiss, touchPlayer, trackConnection, tvGone, watchQuestionPresence } from './room-presence.js';
+import { captainAwayMs, captainCovers, isConnected, liveConnection, longAway, noteHere, phoneGone, phoneInDoubt, presentDuringQuestion, responseTarget, spendFreeMiss, touchPlayer, trackConnection, tvGone, watchQuestionPresence } from './room-presence.js';
 import { boardLengths, boardRoute, boardPath, boardPathChoices, boardFork, boardFinish, boardMappedPosition, boardRequiresChoice, boardStopsAtFork, boardCornerPower, boardPowers, compareBoardTeams } from './public/board-route.js';
 import { teamPlayModes, defaultPlayStyle, defaultTeamCount, validPlayStyle, requiredPlayers, teamAssignments } from './public/team-play.js';
 import { partyModes, startParty, advanceParty, advancePartyWhenReady, expireParty, rescuePotato, submitParty, publicParty, partyWhoIsIn, armBluffUnmask, syncPartyTimer } from './party-games.js';
@@ -57,6 +57,7 @@ import { networkInterfaces } from 'node:os';
 import { inviteOriginOptions, qrJoinUrl } from './room-invite.js';
 import { createStaticAssets } from './static-assets.js';
 import { isRoomMember, positiveSetting, requestBudget } from './room-http.js';
+import { awayPeople, awaySeatNamed, carryOn, forgetSeat, openSeat } from './seat-rejoin.js';
 import { giveMascots, seatMascot, takenMascots } from './mascot-room.js';
 import { mascotOf } from './public/mascots.js';
 import { armWheel, finishTurn, publicWheelTurn, readyWheel, shiftWheel, startWheel, stopWheel, takeFlick, wheelSpin } from './wheel-room.js';
@@ -74,6 +75,7 @@ const gzipJSON = promisify(gzip);
 const app = express();
 const rooms = new Map();
 const nightViews = new WeakMap();
+const captainNewsMs = 10_000;
 const port = process.env.PORT || 3000;
 const maxRooms = positiveSetting('MAX_ROOMS', 128);
 const idleRoomMs = positiveSetting('ROOM_IDLE_MS', 4 * 60 * 60 * 1000);
@@ -455,13 +457,25 @@ app.use('/api/rooms/:code', (req, res, next) => {
     return res.status(404).json({ error: 'Room not found. Check the code and try again.' });
   }
   if (movingOut) return reconnectLater(res, 1);
-  const key = req.get('x-game-key');
+  const presented = req.get('x-game-key');
   // Computer players act inside the server only: no request may carry a bot's reserved key.
-  if (isComputerKey(key)) return res.status(403).json({ error: 'Join the room to continue.' });
+  if (isComputerKey(presented)) return res.status(403).json({ error: 'Join the room to continue.' });
+  // A seat carried on from another phone opens with that phone's pass only (seat-rejoin.js). The phone it left is
+  // told so, whatever it asks for, except for the routes that need no seat at all.
+  const { key, moved } = openSeat(room, presented);
+  if (moved && !['/join', '/rejoin', '/away', '/mascots'].includes(req.path)) {
+    return res.status(403).json({ error: 'You carried on from another phone.', code: 'seat-moved' });
+  }
   const member = isRoomMember(room, key);
   res.locals.room = room;
   res.locals.key = key;
   res.locals.member = member;
+  // A phone saying it is still here (room-presence.js), every few seconds. It moves nothing on and keeps no room alive.
+  if (req.path === '/here' && req.method === 'POST') {
+    if (!member) return res.status(403).json({ error: 'Join the room to continue.' });
+    noteHere(room, key);
+    return res.sendStatus(204);
+  }
   // Anonymous probes must not keep rooms alive or advance timers/game phases.
   if (member) {
     room.updated = Date.now();
@@ -527,6 +541,7 @@ function clearReportedGame(room, removePlayerId) {
   const players = new Map([...room.players, ...room.waiting]);
   const removedKey = [...players].find(([, player]) => player.id === removePlayerId)?.[0];
   if (removedKey) {
+    forgetSeat(room, removedKey);
     players.delete(removedKey);
     room.lastSeen.delete(removedKey);
     room.liveConnections.delete(removedKey);
@@ -534,7 +549,7 @@ function clearReportedGame(room, removePlayerId) {
       if (clientKey === removedKey) { room.clients.delete(client); client.end(); }
     }
   }
-  const kept = Object.fromEntries(['code', 'host', 'clients', 'liveConnections', 'lastSeen', 'joinOptions', 'joinUrl', 'qr', 'guides', 'contentSafetyState', 'keepRevision']
+  const kept = Object.fromEntries(['code', 'host', 'clients', 'liveConnections', 'lastSeen', 'joinOptions', 'joinUrl', 'qr', 'guides', 'contentSafetyState', 'keepRevision', 'seatPasses', 'oldPasses']
     .filter(name => room[name] !== undefined).map(name => [name, room[name]]));
   const game = room.game + 1;
   const revision = room.revision;
@@ -677,21 +692,38 @@ function setCaptain(room, key, reason, by) {
   // The last captain's settings page closes with their role.
   if (room.settingUp?.by === 'captain') room.settingUp = undefined;
   room.captain = key;
-  room.captainChange = { version: (room.captainChange?.version ?? 0) + 1, id: room.players.get(key).id, reason, ...(by && { by }) };
+  room.captainChange = { version: (room.captainChange?.version ?? 0) + 1, id: room.players.get(key).id, reason, ...(by && { by }), at: Date.now() };
 }
 
 /**
- * A captain whose phone has been disconnected for longer than longAwayMs (2 minutes) hands the role to the
- * phone that has been connected longest (owner, 5 December 2026). Worked out when presence is checked and on
- * each request rather than on a timer of its own. Returns true when the role moved.
+ * A captain whose phone has gone (phoneGone, for captainAwayMs, 10 seconds; a page reload or a moment's lock is
+ * shorter) hands the role to somebody who is here: the person whose phone has been connected longest, never a
+ * computer player or anyone away (owner, 5 and 23 December 2026). Worked out when presence is checked, every 3
+ * seconds, and on each request rather than on a timer of its own, so a restart has none to lose.
+ *
+ * When the whole room drops at once (the Wi-Fi), the first phone back must not take the role from a captain a second
+ * behind it: `captainAwaySince` counts only while somebody else is here. Returns true when the role moved.
  */
+// Two of the checks 3 seconds apart, with a little to spare.
+const captainSettleMs = Math.min(captainAwayMs, 5500);
 function passCaptainIfAway(room, now = Date.now()) {
-  if (room.captain === undefined || !room.players.has(room.captain) || !longAway(room, room.captain, now)) return false;
+  const captain = room.captain;
   const order = [...room.players.keys()];
   const since = key => room.connectedSince?.get(key) ?? Infinity;
-  const next = order.filter(key => key !== room.captain && !isComputerKey(key) && isConnected(room, key, now))
+  const others = captain === undefined || !room.players.has(captain) || !phoneInDoubt(room, captain, now) ? []
+    : order.filter(key => key !== captain && !isComputerKey(key));
+  const live = others.filter(key => liveConnection(room, key) && !phoneGone(room, key, 0, now));
+  // A phone that cannot hold a live stream asks every few seconds instead: it is here too, but comes second.
+  const next = (live.length ? live : others.filter(key => !phoneGone(room, key, captainAwayMs / 2, now)))
     .sort((a, b) => since(a) - since(b) || order.indexOf(a) - order.indexOf(b))[0];
-  if (next === undefined) return false;
+  if (next === undefined) { room.captainAwaySince = undefined; return false; }
+  room.captainAwaySince ??= now;
+  // A phone that never opened a live stream has only polled: it is given the older two minutes.
+  const gone = room.connectedSince?.has(captain) ? phoneGone(room, captain, captainAwayMs, now) : longAway(room, captain, now);
+  if (!gone || now - room.captainAwaySince < captainSettleMs) return false;
+  room.captainAwaySince = undefined;
+  // Back again, the old captain is an ordinary player whose time here starts afresh: not the next in line.
+  if (room.connectedSince?.has(captain)) room.connectedSince.set(captain, now);
   setCaptain(room, next, 'away');
   return true;
 }
@@ -917,7 +949,12 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     qr: isHost ? qr : undefined, joinUrl: isHost ? joinUrl : undefined,
     joinOptions: isHost ? room.joinOptions : undefined };
   // The captain's phone only: a short "you are the captain now" notice after the role has moved to them.
-  if (key === room.captain && !waiting && room.captainChange?.id === player?.id) state.captainNotice = { ...room.captainChange };
+  if (key === room.captain && !waiting && room.captainChange?.id === player?.id) {
+    const { at, ...notice } = room.captainChange;
+    state.captainNotice = notice;
+  }
+  // The TV and the other phones say who the new captain is for a few seconds, whichever way the role moved.
+  if (key !== room.captain && room.captainChange && Date.now() - room.captainChange.at < captainNewsMs && captain) state.captainNews = { version: room.captainChange.version, name: captain.name };
   // The captain's phone only: who the role can be passed to (names and ids that every screen already has).
   if (key === room.captain && !waiting) state.captainChoices = [...room.players]
     .filter(([other]) => other !== key && !isComputerKey(other)).map(([other, { id, name }]) => ({ id, name, here: isConnected(room, other) }));
@@ -1164,7 +1201,7 @@ app.post('/api/rooms/:code/invite', async (req, res) => {
   }
 });
 
-app.get('/api/rooms/:code/live', (_req, res) => {
+app.get('/api/rooms/:code/live', (req, res) => {
   const { room, key, member } = res.locals;
   if (!member) return res.status(403).json({ error: 'Join the room to continue.' });
   if (liveConnection(room, key)) {
@@ -1178,6 +1215,8 @@ app.get('/api/rooms/:code/live', (_req, res) => {
     room.updated = Date.now();
   });
   trackConnection(room, key, res);
+  // This page will say "here" every few seconds: from now on its silence means something.
+  if (req.get('x-says-here')) noteHere(room, key);
   sendState(room, key, res);
 });
 
@@ -1204,15 +1243,17 @@ app.post('/api/rooms/:code/join', (req, res) => {
   // Joining counts queued players too; Board Race keeps room for a Teams switch. A person always comes before a
   // computer player: in the lobby, the latest bot gives up its seat (it waits on the bench).
   // Marble keeps the same room when entered from a lower-capacity game. Admit a full grid and a spectator.
+  const nameTaken = () => [...room.players.values(), ...room.waiting.values()].some(player => player.name.toLowerCase() === name.toLowerCase());
+  // The name of somebody whose phone has gone: most likely it is them, so they are offered that seat.
+  const own = awaySeatNamed(room, name);
+  if (own) return res.status(409).json({ error: own.name + ' is already in this game, but their phone has gone.', code: 'seat-away', seat: own });
   const joinLimit = room.marble ? Math.max(maximumPlayers(room.mode), marbleRaceCapacity + 1) : maximumPlayers(room.mode);
   const seats = () => room.players.size + room.waiting.size;
   // Returning to a smaller game can leave the room over capacity. A failed join cannot displace a bot.
   if (seats() > joinLimit || (seats() === joinLimit && (room.phase !== 'lobby' || humanCount(room) === room.players.size))) {
     return res.status(409).json({ error: 'This room is full.' });
   }
-  if ([...room.players.values(), ...room.waiting.values()].some(player => player.name.toLowerCase() === name.toLowerCase())) {
-    return res.status(409).json({ error: 'That nickname is taken.' });
-  }
+  if (nameTaken()) return res.status(409).json({ error: 'That nickname is taken.' });
   const key = token();
   const id = token();
   const seenQuestions = deviceHistory(req.body);
@@ -1254,6 +1295,40 @@ app.post('/api/rooms/:code/ready', (req, res) => {
     publish(room, true);
   }
   res.sendStatus(204);
+});
+
+// Carry on as yourself (seat-rejoin.js). Whoever has the room code can see who is away: ids, names and mascots.
+app.get('/api/rooms/:code/away', (req, res) => {
+  const { room } = res.locals;
+  const retry = joinBudget.retryIn('away/' + room.code + '/' + req.ip);
+  if (retry) return res.set('Retry-After', String(retry)).status(429).json({ error: 'Too many requests. Wait a moment and try again.' });
+  res.json({ seats: awayPeople(room) });
+});
+
+// Take an away seat back, on this phone. The seat is unchanged; this phone gets a new key for it and the old one
+// stops working. The first phone to ask gets it: from then on the seat is no longer away.
+app.post('/api/rooms/:code/rejoin', (req, res) => {
+  const { room, member } = res.locals;
+  if (member) return res.status(409).json({ error: 'You are already in this room.' });
+  const retry = joinBudget.retryIn(room.code + '/' + req.ip);
+  if (retry) return res.set('Retry-After', String(retry)).status(429).json({ error: 'Too many attempts to join. Wait a moment and try again.' });
+  const { player: playerId, attempt } = req.body ?? {};
+  if (typeof playerId !== 'string') return res.status(400).json({ error: 'Choose who you are.' });
+  if (adultConfirmationNeeded(res, room, req.body, !cupActive(room) && (room.afterDark || room.afterHoursNight), 'player')) return;
+  const seenQuestions = deviceHistory(req.body);
+  if (!seenQuestions) return res.status(400).json({ error: invalidHistoryMessage });
+  const seat = carryOn(room, playerId, typeof attempt === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(attempt) ? attempt : undefined);
+  if (seat.error) return res.status(seat.status).json({ error: seat.error, code: seat.code, seats: awayPeople(room) });
+  for (const id of seenQuestions) room.seen.add(id);
+  // As for a new player: a phone that has not confirmed ends an earlier "everyone here is 18 or over".
+  if (req.body?.adultConfirmed !== true && room.contentSafetyState) room.contentSafetyState.adultConfirmed = false;
+  // Nothing of the phone that left stays open on the seat.
+  for (const [client, clientKey] of room.clients) if (clientKey === seat.key) { room.clients.delete(client); client.end(); }
+  touchPlayer(room, seat.key);
+  room.updated = Date.now();
+  room.kept = undefined;
+  res.status(201).json({ key: seat.pass, name: seat.player.name, mascot: mascotOf(seat.player.avatar) });
+  publish(room);
 });
 
 // Which mascots are in use, so the join form can mark them. Asked for before joining, so it says only that:
@@ -2717,6 +2792,7 @@ app.post('/api/rooms/:code/remove-seat', (req, res) => {
   if (!seat) return res.sendStatus(204);
   const [seatKey, player] = seat;
   if (!longAway(room, seatKey)) return res.status(409).json({ error: player.name + '’s phone is connected or has only just gone. Only a seat away for a while can be removed.' });
+  forgetSeat(room, seatKey);
   room.players.delete(seatKey);
   room.lastSeen.delete(seatKey);
   room.connectedSince?.delete(seatKey);
@@ -2943,6 +3019,7 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
   for (const key of [room.host, ...room.players.keys(), ...room.waiting.keys()]) room.lastSeen.set(key, now + restoreGraceMs);
   room.updated = now;
   room.presence = undefined;
+  room.captainAwaySince = undefined;
   // Screens ignore an update older than the one they are showing. After a crash the TV's copy can be a few
   // updates behind what they last saw, so a restored room counts on from well beyond it: further than any
   // room publishes in the 20 minutes a copy stays valid.

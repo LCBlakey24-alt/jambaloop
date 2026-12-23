@@ -136,7 +136,8 @@ export const modeViews = Object.freeze({
  *  - 'relic-guide': Relic Riot's Moonmoss field guide (when a phone or the TV opens it during Relic Riot);
  *  - 'tester-feedback': the testers' Report a problem form (when it is opened);
  *  - 'everyday-sounds': what every press, join, answer and result sounds like (the TV, once Sound is on);
- *  - 'settings-page': the full-screen layout of a game's settings (once a game can be chosen).
+ *  - 'settings-page': the full-screen layout of a game's settings (once a game can be chosen);
+ *  - 'rejoin': "Were you already playing?" (a phone that enters the code of a room somebody has dropped out of).
  */
 export const featureImporters = Object.freeze({
   'duo-scripts': () => import('./duo-scripts.js'),
@@ -148,6 +149,7 @@ export const featureImporters = Object.freeze({
   'tester-feedback': () => import('./tester-feedback.js'),
   'everyday-sounds': () => import('./everyday-sounds.js'),
   'settings-page': () => import('./settings-page.js'),
+  'rejoin': () => import('./rejoin.js'),
 });
 
 /** What the screen calls in each of those modules (as `viewExports`). */
@@ -161,6 +163,7 @@ export const featureExports = Object.freeze({
   'tester-feedback': ['openTesterFeedback'],
   'everyday-sounds': ['clockTick', 'everydaySounds', 'pressSound'],
   'settings-page': ['dressSettingsPage'],
+  'rejoin': ['rejoinView'],
 });
 
 /** The modules each feature needs. */
@@ -174,6 +177,7 @@ export const featureModules = Object.freeze({
   'tester-feedback': ['tester-feedback'],
   'everyday-sounds': ['everyday-sounds'],
   'settings-page': ['settings-page'],
+  rejoin: ['rejoin'],
 });
 
 /**

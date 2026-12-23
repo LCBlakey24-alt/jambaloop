@@ -228,6 +228,7 @@ let stream;
 let lastUpdate = 0;
 let streamReady = false;
 let nextConnect = 0;
+let lastHere = 0;
 let offset = 0;
 let submittingAnswer;
 let raceSending;
@@ -1368,6 +1369,8 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
       <div class="history-actions"><button type="button" class="button outline" data-action="question-history-clear">Clear question history</button>
       <button type="button" class="button primary" data-action="close">Done</button></div>
       <p class="history-status" data-history-status role="status" aria-live="polite"></p>`;
+  } else if (mode === 'rejoin') {
+    content.innerHTML = onDemand.module('rejoin').rejoinView(rejoin, { escape });
   } else if (mode === 'captain-pass') {
     content.innerHTML = captainPassView(state, {escape});
   } else if (mode === 'phone-results') {
@@ -1413,6 +1416,7 @@ async function api(path, body, key = session?.key, adultRetry = false) {
     const error = new Error(result.error ?? 'Could not connect. Please try again.');
     error.status = response.status;
     error.restoring = result.restoring === true;
+    Object.assign(error, { code: result.code, seat: result.seat, seats: result.seats });
     throw error;
   }
   if (response.status !== 204) return response.json();
@@ -1426,6 +1430,10 @@ function updateJoinCard(form = document.querySelector('#join-form')) {
   const mascot = chosenMascot(form);
   form.querySelector('[data-mascot-name]').textContent = mascotName(mascot);
   void checkTakenMascots(form, code);
+  if (code && form.dataset.seatsRoom !== code) {
+    form.dataset.seatsRoom = code;
+    void offerSeats(code, form);
+  }
   const card = form.closest('#dialog-content, dialog')?.querySelector('.join-card');
   if (!card) return;
   card.querySelector('[data-join-name]').textContent = name || 'Your name here';
@@ -1448,6 +1456,61 @@ async function checkTakenMascots(form, code) {
     markTakenMascots(form, taken);
     updateJoinCard(form);
   } catch { /* The room settles a clash when the player joins. */ }
+}
+
+// Carry on as yourself (owner, 23 December 2026; rejoin.js). Once the code is in, a phone that does not remember a
+// seat of its own is shown who has dropped out of that room, once, before it joins as somebody new.
+let rejoin;
+const askedWho = new Set();
+async function offerSeats(code, form) {
+  if (askedWho.has(code) || rememberedPlayer(code)) return false;
+  const [found] = await Promise.all([api('/' + code + '/away'), onDemand.retry('rejoin')]).catch(() => []);
+  // Joined, left or changed the code while the room answered.
+  if (!found?.seats?.length || session || askedWho.has(code) || !form.isConnected || parseRoomCode(form.elements.code.value) !== code) return false;
+  askedWho.add(code);
+  showRejoin({ code, seats: found.seats, name: form.elements.name.value });
+  return true;
+}
+function showRejoin(choice) {
+  rejoin = choice;
+  openDialog('rejoin');
+}
+/** This phone's seat is on another phone now: say so, and offer anybody else who has dropped out. */
+async function seatMoved(code) {
+  askedWho.add(code);
+  const [found, view] = await Promise.all([api('/' + code + '/away').catch(() => undefined), onDemand.retry('rejoin').catch(() => undefined)]);
+  if (session) return;
+  if (view) showRejoin({ code, reason: 'moved', seats: found?.seats ?? [] });
+  else {
+    openDialog('join', code);
+    content.querySelector('.error').textContent = 'You carried on from another phone.';
+  }
+}
+async function carryOnAs(player) {
+  const { code } = rejoin;
+  const buttons = content.querySelectorAll('.rejoin button');
+  for (const button of buttons) button.disabled = true;
+  try {
+    const seat = await api('/' + code + '/rejoin', { player, attempt: joinAttemptId(code, 'seat ' + player), seenQuestions: readQuestionHistory() });
+    pendingJoin = { name: seat.name, avatar: seat.mascot && assetUrl(mascotUrl(seat.mascot)) };
+    startSession({ code, key: seat.key, host: false });
+  } catch (error) {
+    if (session || !content.querySelector('.rejoin')) return;
+    showRejoin({ ...rejoin, page: 0, ...(error.seats && { reason: rejoin.reason === 'moved' ? 'moved' : 'away', seats: error.seats }), error: error.message });
+  }
+}
+function joinAsNew() {
+  const { code, name = '', reason } = rejoin;
+  // Back to the form they came from: the phone's home, or the join pop-up.
+  const home = app.querySelector('#home-join-form');
+  const atHome = home?.getClientRects().length && parseRoomCode(home.elements.code.value) === code;
+  if (atHome) dialog.close();
+  else openDialog('join', code);
+  const form = atHome ? home : content.querySelector('#join-form');
+  if (reason === 'name') form.elements.name.value = '';
+  else form.elements.name.value ||= name;
+  updateJoinCard(form);
+  form.elements.name.focus();
 }
 
 // What the connecting screen shows while the room answers.
@@ -1477,6 +1540,7 @@ function startSession(next) {
   tableNotice = undefined;
   tableSelection = undefined;
   document.body.classList.add('playing');
+  syncRoomSign(); showCaptainNews();
   signature = undefined;
   saveRoomSession(next);
   rememberPlayer(next);
@@ -1515,6 +1579,7 @@ function leave() {
   raceSending = undefined; raceTrackView?.dispose(); raceTrackView = undefined; disposeRace3d();
   cancelAnimationFrame(raceAnimationFrame);raceAnimationFrame=0;
   document.body.classList.remove('playing');
+  syncRoomSign(); showCaptainNews();
   clearRoomSession();
   history.replaceState(null, '', '/');
   renderHome();
@@ -1690,6 +1755,8 @@ document.addEventListener('submit', async event => {
         startSession(known);
         return;
       }
+      // The check when the code went in may not have been answered yet.
+      if (await offerSeats(code, form)) return;
       const mascot = chosenMascot(form);
       const player = await api('/' + code + '/join', { name, mascot, attempt: joinAttemptId(code, name), seenQuestions: readQuestionHistory(), returning: isReturning() });
       rememberMascot(mascot);
@@ -1698,6 +1765,9 @@ document.addEventListener('submit', async event => {
     }
   } catch (error) {
     if (openPage) openPage.sending = false;
+    if (error.code === 'seat-away' && !session && await onDemand.retry('rejoin').catch(() => undefined)) {
+      return showRejoin({ code, reason: 'name', seats: [error.seat] });
+    }
     (form.querySelector('.error[role="alert"]') ?? form.querySelector('.error')).textContent = error.message;
   } finally {
     button.disabled = false;
@@ -1870,6 +1940,65 @@ const viewModeFor = s => ['lobby', 'waiting'].includes(s.phase) ? undefined : s.
  * connection strip, and nothing from the room's state. Nothing here counts as a rendered phase, so the game's first
  * real frame enters exactly as it would have without the wait: same title sting, entrance and focus.
  */
+// The room code is always on the TV, so anybody who drops out can come back (owner, 23 December 2026). The lobby has
+// it in large type already; from the first question on it sits on the stage floor, and a line at the top says when
+// there is a new captain. Both are outside #app: drawing a new scene never flashes them. Styles: rejoin.css.
+const roomSign = document.querySelector('#room-sign');
+const captainNews = document.querySelector('#captain-news');
+let captainNewsSeen;
+let captainNewsTimer;
+function syncRoomSign(s) {
+  const shown = Boolean(session?.host && s && onStage(s.mode) && !['lobby', 'waiting'].includes(s.phase));
+  if (shown && roomSign.dataset.code !== s.code) {
+    roomSign.dataset.code = s.code;
+    roomSign.innerHTML = `<span class="room-sign-long">Room code</span><span class="room-sign-short">Code</span> <b>${escape(s.code)}</b>`;
+  }
+  roomSign.hidden = !shown;
+  const stage = app.querySelector('.game');
+  const trim = session?.host && stage && getComputedStyle(stage).getPropertyValue('--st-trim').trim();
+  for (const sign of [roomSign, captainNews]) trim ? sign.style.setProperty('--sign-trim', trim) : sign.style.removeProperty('--sign-trim');
+  placeRoomSign();
+}
+/** The middle of the floor, or of the clear space nearest to it when a scene has buttons there. */
+function placeRoomSign() {
+  if (roomSign.hidden || !roomSign.getClientRects().length) return;
+  const floor = innerHeight * .926;
+  // Whatever stands on the floor: not the podiums, which only reach down to it. Brain Ladder counts the climbers there.
+  const busy = [...app.querySelectorAll('.game :is(button, a, select, .brain-remaining)')].map(button => button.getBoundingClientRect())
+    .filter(box => box.width && (box.top + box.bottom) / 2 > floor && box.top < innerHeight).sort((a, b) => a.left - b.left);
+  delete roomSign.dataset.place;
+  const middle = innerWidth / 2;
+  for (const short of [false, true]) {
+    roomSign.toggleAttribute('data-short', short);
+    const half = roomSign.offsetWidth / 2 + innerWidth * .008;
+    let best, from = 0;
+    for (const { left, right } of [...busy, { left: innerWidth, right: innerWidth }]) {
+      if (left - from >= half * 2) {
+        const at = from + half <= middle && middle <= left - half ? middle : (from + left) / 2;
+        if (best === undefined || Math.abs(at - middle) < Math.abs(best - middle)) best = at;
+      }
+      from = Math.max(from, right);
+    }
+    if (best !== undefined) { roomSign.style.left = best + 'px'; return; }
+  }
+  roomSign.style.left = '';
+  roomSign.removeAttribute('data-short');
+  roomSign.dataset.place = 'top';
+}
+addEventListener('resize', () => placeRoomSign());
+/** The TV and the other phones name a new captain for a few seconds. `s` is undefined when the room is left. */
+function showCaptainNews(s) {
+  const news = s?.captainNews;
+  if (s && (!news || captainNewsSeen === s.code + '/' + news.version)) return;
+  clearTimeout(captainNewsTimer);
+  captainNews.hidden = !news;
+  if (!news) return;
+  captainNewsSeen = s.code + '/' + news.version;
+  captainNews.toggleAttribute('data-lobby', s.phase === 'lobby');
+  captainNews.textContent = '★ ' + news.name + ' is the captain now';
+  captainNewsTimer = setTimeout(() => { captainNews.hidden = true; }, 8000);
+}
+
 function renderHolding(s) {
   handset?.resetHandset();
   const { host } = session;
@@ -1884,6 +2013,7 @@ function renderHolding(s) {
       <div class="game-controls"><button class="button outline small" data-action="leave" aria-label="Home">${host ? icons('house', 'host-compact-icon') : '<span class="phone-utility-icon" aria-hidden="true"></span>'}<span>Home</span></button></div></div>
     <div class="connection-strip" id="reconnect-status" role="status" ${reconnecting ? '' : 'hidden'}>${connectionMessage(navigator.onLine)}</div>
     ${holdingView({ name: modeName(s.mode), failed, escape })}<p class="error" id="game-error" role="alert"></p></section>`;
+  syncRoomSign(s);
   if (failed && hadFocus) app.querySelector('[data-action="view-retry"]')?.focus({ preventScroll: true });
 }
 
@@ -2290,7 +2420,7 @@ function render(s) {
   // Once play starts, the TV is locked to the game: chrome hides until summoned.
   const immersive = host && !['lobby', 'waiting'].includes(s.phase);
   // The question games' stage is fetched from the lobby on, so the first question never appears without it.
-  loadLiveArt(['lobby', 'waiting'].includes(s.phase) && !onStage(s.mode) ? undefined : s.mode, { controller: !host, ready: refitQuestion });
+  loadLiveArt(['lobby', 'waiting'].includes(s.phase) && !onStage(s.mode) ? undefined : s.mode, { controller: !host, ready: () => { refitQuestion(); placeRoomSign(); } });
   // While the lobby carousel is open, every screen wears the browsed game's look.
   const shownMode = s.phase === 'lobby' && s.picker ? s.picker.mode : s.mode;
   app.innerHTML = `<section class="game ${host ? 'host-screen' : 'player-only'} ${immersive ? 'immersive' : ''} ${onStage(s.mode) && (readyTv || !['lobby', 'waiting'].includes(s.phase)) ? 'stage-set' : ''} ${readyTv ? 'is-ready-tv' : host && s.phase === 'lobby' && !s.picker ? 'is-more-tv' : ''} ${!host && (onStage(s.mode) || ['lobby', 'waiting'].includes(s.phase)) ? 'one-screen' : ''} ${host && tvFocus ? 'tv-focus' : ''} ${enter ? 'phase-enter' : ''}" data-deck-key="${phaseKey}" data-phase="${s.phase}" data-paused="${Boolean(s.pausedAt)}" data-mode="${shownMode}" data-result="${result}" style="${shownMode === 'marble' ? launcherVariables(shownMode) : modeVariables(shownMode)}">${sceneBackdrop(shownMode, enter && (s.phase === 'finished' || result === 'win'))}${host && s.afterDark && s.phase !== 'lobby' && s.mode !== 'tracks' ? '<div class="tv-after-hours-badge" role="note">AFTER HOURS 18+</div>' : ''}<div class="game-top">
@@ -2395,6 +2525,7 @@ function render(s) {
   if (s.mode === 'potato' && s.party?.frozenFor > 0) thawPotato(app, s.party.frozenFor - (Date.now() + offset - s.now));
   if(s.mode==='sketch')paintSketchBoard(s.party);
   if (host) showAnswerPage(app, {measure:true});
+  syncRoomSign(s);
   // Tumble Tray: the TV's tray (3D, or flat for reduced motion) lives across renders and replays each stored drop.
   if (s.mode === 'edge' || gameViews.module('over-the-edge-view')) syncEdgeStage(app, s, { host, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
   // The welcome plays when the TV or the captain presses "Start the party".
@@ -2792,7 +2923,7 @@ function receive(next, current) {
     Object.assign(current, { name: next.player.name, mode: next.mode });
     rememberPlayer(current);
   }
-  const { now, revision, answered, connected, waitingCount, responseTarget, race, lockIns, lockCount, lockRight, liveGuesses, picker, settingUp, ...stable } = next;
+  const { now, revision, answered, connected, waitingCount, responseTarget, race, lockIns, lockCount, lockRight, liveGuesses, picker, settingUp, captainNews: news, ...stable } = next;
   // The lobby carousel glides in place; only opening or closing it re-renders.
   stable.pickerOpen = Boolean(picker);
   // Turnbuckle Tussle · Main Event: a phone compares what it shows, so another wrestler's lock-in, ringside call or
@@ -2815,6 +2946,7 @@ function receive(next, current) {
     signature = nextSignature;
     render(next);
   }
+  showCaptainNews(next);
   const counter = current.host && document.querySelector('#host-answer-count');
   const countText = answerCount(next);
   if (counter && counter.textContent !== countText) { counter.textContent = countText; bumpCount(counter); }
@@ -3346,6 +3478,7 @@ function connectionError(error, current) {
     // Room not found: keep the saved seat for the TV's 20-minute restore window. A refused key is forgotten.
     if (!current.host) error.status === 404 ? keepPlayerAfterMissing(current.code) : forgetPlayer(current.code);
     leave();
+    if (error.code === 'seat-moved') return void seatMoved(current.code);
     openDialog(current.host ? 'host' : 'join', current.code);
     content.querySelector('.error').textContent = error.message;
   } else {
@@ -3390,8 +3523,9 @@ async function connect() {
   streamReady = false;
   lastUpdate = Date.now();
   try {
+    const headers = { 'x-game-key': current.key, ...(!current.host && { 'x-says-here': '1' }) };
     const response = await fetch('/api/rooms/' + current.code + '/live', {
-      headers: { 'x-game-key': current.key },
+      headers,
       signal: controller.signal,
     });
     noteBuild(watchBuild, response);
@@ -4023,6 +4157,7 @@ document.addEventListener('click', async event => {
         form.elements.code.value = code;
         scanner.hidden = true;
         content.querySelector('.join-scan').classList.add('is-done');
+        content.querySelector('.join-scan-or').removeAttribute('aria-hidden');
         content.querySelector('.join-scan-or').textContent = 'Room ' + code + ' found. Add your name below.';
         updateJoinCard(form);
         stopScan = undefined;
@@ -4034,6 +4169,7 @@ document.addEventListener('click', async event => {
     } catch (error) {
       scanner.hidden = true;
       content.querySelector('.join-scan-button').hidden = false;
+      content.querySelector('.join-scan-or').removeAttribute('aria-hidden');
       content.querySelector('.join-scan-or').textContent = error?.name === 'NotAllowedError' ? 'Camera access was not allowed. Type the code instead.' : 'The camera could not start. Type the code instead.';
     }
     return;
@@ -4289,6 +4425,9 @@ document.addEventListener('click', async event => {
     specialValue = input ? input.valueAsNumber : editorContext(editor)?.value;
     if (content.contains(editor) && practice) return checkPractice(specialValue);
   }
+  if (action === 'rejoin-pick') return carryOnAs(button.dataset.player);
+  if (action === 'rejoin-new') return joinAsNew();
+  if (action === 'rejoin-more') return showRejoin({ ...rejoin, page: (rejoin.page ?? 0) + 1, error: '' });
   if (action === 'resume-room') {
     const saved = rememberedPlayer(button.dataset.code);
     if (saved) startSession(saved);
@@ -4859,6 +4998,12 @@ setInterval(() => {
     if (Date.now() - lastPoll >= 3500) refresh();
     if (Date.now() >= nextConnect) connect();
   } else if (Date.now() - lastUpdate > 2500 && !streamReady) refresh();
+  // A phone says it is still here: one that dies or loses its signal can leave its live stream looking open for minutes,
+  // and its seat and the captain's role wait on that (room-presence.js on the server).
+  if (!session.host && streamReady && Date.now() - lastHere >= 2800) {
+    lastHere = Date.now();
+    api('/' + session.code + '/here', {}).catch(() => {});
+  }
   askForKeep();
 }, 1000);
 setInterval(() => {
@@ -4868,3 +5013,5 @@ setInterval(() => {
   showAnswerPage(app);
   if (state?.phase === 'score-break') updateScoreBreak(app, Date.now() + offset);
 }, 150);
+// Buttons on the floor also come and go between drawings (the podium's, a stylesheet arriving).
+setInterval(placeRoomSign, 1000);

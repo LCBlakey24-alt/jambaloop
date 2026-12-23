@@ -2427,8 +2427,7 @@ function updateTimer() {
     if (session?.host && soundEnabled && !state.pausedAt && remaining > 0) {
       const clockCall = potatoClockCall(lastPotatoLeft, remaining);
       lastPotatoLeft = remaining;
-      const calls = clockCall && hostCalls()?.momentCalls.potato[clockCall];
-      if (calls) sayReaction(`react-potato-${clockCall}`, calls, { allowed: potatoCallsAllowed(calls, state.potatoStyle) });
+      if (clockCall) sayReaction(`react-potato-${clockCall}`, hostCalls()?.momentCalls.potato[clockCall]);
       if (secondsLeft !== lastPotatoTick) { lastPotatoTick = secondsLeft; if (secondsLeft > 30) playTick(sound); }
     }
   }
@@ -2635,7 +2634,9 @@ let reactedAt;
 function sayReaction(prefix, variants, options = {}) {
   if (!soundEnabled || narrationPlaying() || !variants?.length) return;
   // `allowed` skips a variant whose words would be untrue at this moment; the rotation moves on to the next.
-  const allowed = options.allowed ?? variants.map(() => true);
+  // Hot Potato's Find the symbol asks nothing, so there a line about answers is skipped too.
+  const asks = potatoCallsAllowed(variants, state?.potatoStyle);
+  const allowed = variants.map((_, i) => (options.allowed?.[i] ?? true) && asks[i]);
   if (!allowed.some(Boolean)) return;
   let turn = reactionTurn[prefix] ?? -1;
   do turn = (turn + 1) % variants.length; while (!allowed[turn]);
@@ -2698,7 +2699,7 @@ function showCommentary(before, next) {
       if (session !== current || !session?.host || reconnecting || document.hidden
         || commentaryMomentKey(state) !== momentKey) return;
       // Relic Riot's older calls say "hero": only the ones still true for this table may play.
-      sayReaction(prefix, lines, {allowed:state.potatoStyle ? potatoCallsAllowed(lines, state.potatoStyle) : relicAllowedVariants(prefix, lines.length, state.cardTable)});
+      sayReaction(prefix, lines, {allowed:relicAllowedVariants(prefix, lines.length, state.cardTable)});
     }, delay);
   }
   if (next.mode === 'board' && next.game === before.game) {

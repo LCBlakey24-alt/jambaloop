@@ -207,14 +207,16 @@
   #app#app .stage-set.host-screen[data-phase="finished"] .results:has(~ .awards-panel) { grid-template-columns:repeat(2,minmax(0,calc(43*var(--u)))); }
   #app#app .stage-set.host-screen[data-phase="finished"] .results > * { grid-area:2/1; }
   #app#app .stage-set.host-screen[data-phase="finished"] .results > :is(.eyebrow,.results-winner-banner,.review-details:not(.full-standings),.podium,.status,h2), #app#app .stage-set.host-screen[data-phase="finished"] .results:has(> :is(.team-scoreboard,.board-teams)) > .ranking { display:none; }
-  #app#app .stage-set.host-screen[data-phase="finished"] .results > h1 { grid-area:1/1/2/-1; margin:0; text-align:center; color:var(--st-trim); font-family:var(--st-text) !important; font-weight:var(--st-weight); font-size:calc(5*var(--u)*var(--ds)); line-height:1.1; letter-spacing:0; text-transform:none; text-shadow:none; text-wrap:balance; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > h1 { grid-area:1/1/2/-1; justify-self:center; box-sizing:border-box; width:calc(88*var(--u)); margin:0; text-align:center; color:var(--st-trim); font-family:var(--st-text) !important; font-weight:var(--st-weight); font-size:calc(5*var(--u)*var(--ds)); line-height:1.1; letter-spacing:0; text-transform:none; text-shadow:none; text-wrap:balance; }
   #app#app .stage-set.host-screen[data-phase="finished"] .results > :is(.ranking,.team-scoreboard,.board-teams) { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:calc(.6*var(--u)); min-height:0; margin:0; padding:0; overflow:hidden; list-style:none; columns:auto; }
   #app#app .stage-set.host-screen[data-phase="finished"] .results > :is(.ranking,.team-scoreboard) > li, #app#app .stage-set.host-screen[data-phase="finished"] .results > .board-teams > .board-team { box-sizing:border-box; display:flex; align-items:center; gap:calc(1*var(--u)); min-height:0; height:calc(3.5*var(--u)); margin:0; padding:0 calc(1.3*var(--u)); border:0; border-radius:calc(.8*var(--u)); background:var(--st-plate); box-shadow:none; color:var(--st-ink); font:700 max(16px,calc(1.7*var(--u)))/1.2 'House Sans',sans-serif; animation:none; }
   #app#app .stage-set.host-screen[data-phase="finished"] .results > .ranking > li:first-child { background:var(--st-trim); color:var(--id-bg2); }
   #app#app .stage-set.host-screen[data-phase="finished"] .results > .ranking > li > * { color:inherit; font:inherit; } #app#app .stage-set.host-screen[data-phase="finished"] .results > .ranking > li > strong { margin-left:auto; }
   #app#app .stage-set.host-screen[data-phase="finished"] .results .ranking .player-avatar { flex:none; display:inline-grid; place-items:center; vertical-align:middle; aspect-ratio:1; border-radius:50%; box-sizing:border-box; width:calc(2.7*var(--u)); height:calc(2.7*var(--u)); margin:0 calc(.8*var(--u)) 0 0; background-color:#fffaf0; color:#141828; font-size:calc(1.5*var(--u)); }
-  #app#app .stage-set.host-screen[data-phase="finished"] .results > .team-scoreboard > li { height:calc(6*var(--u)); font-size:max(16px,calc(2.2*var(--u))); } #app#app .stage-set.host-screen[data-phase="finished"] .team-scoreboard small { font-size:max(16px,calc(1.4*var(--u))); } #app#app .stage-set.host-screen[data-phase="finished"] .team-points { margin-left:auto; text-align:right; }
-  #app#app .stage-set.host-screen[data-phase="finished"] .results > .board-teams > .board-team { height:calc(6*var(--u)); } #app#app .stage-set.host-screen[data-phase="finished"] .board-team strong { font:700 max(16px,calc(2.2*var(--u)))/1.2 'House Sans',sans-serif; text-transform:none; letter-spacing:0; } #app#app .stage-set.host-screen[data-phase="finished"] .board-team small { font:600 max(16px,calc(1.4*var(--u)))/1.2 'House Sans',sans-serif; color:var(--st-mute); text-transform:none; letter-spacing:0; }
+  /* Four teams under a two-line headline each give up a little height, so "Full standings" keeps its own line. */
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > :is(.team-scoreboard,.board-teams) { align-self:stretch; height:100%; box-sizing:border-box; grid-auto-rows:minmax(0,calc(6*var(--u))); }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > .team-scoreboard > li { height:auto; font-size:max(16px,calc(2.2*var(--u))); } #app#app .stage-set.host-screen[data-phase="finished"] .team-scoreboard small { font-size:max(16px,calc(1.4*var(--u))); } #app#app .stage-set.host-screen[data-phase="finished"] .team-points { margin-left:auto; text-align:right; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > .board-teams > .board-team { height:auto; } #app#app .stage-set.host-screen[data-phase="finished"] .board-team strong { font:700 max(16px,calc(2.2*var(--u)))/1.2 'House Sans',sans-serif; text-transform:none; letter-spacing:0; } #app#app .stage-set.host-screen[data-phase="finished"] .board-team small { font:600 max(16px,calc(1.4*var(--u)))/1.2 'House Sans',sans-serif; color:var(--st-mute); text-transform:none; letter-spacing:0; }
   #app#app .stage-set.host-screen[data-phase="finished"] :is(.results,.catch-game,.potato-stage,.game-panel):not(.night-panel) > .actions { position:absolute; z-index:5; inset:auto calc(2.4*var(--u)) 0 auto; height:7.4vh; display:flex; flex-direction:row-reverse; align-items:center; gap:12px; margin:0; }
   #app#app .stage-set.host-screen[data-phase="finished"] :is(.results,.game-panel) > .actions .button { min-height:0; height:calc(7.4vh - 14px); max-height:52px; margin:0; padding:0 calc(1.3*var(--u)); display:inline-flex; align-items:center; gap:8px; border-radius:calc(.7*var(--u)) !important; box-shadow:none !important; background:transparent !important; border:1px solid var(--st-dimtrim) !important; color:var(--st-ink) !important; font:700 max(16px,calc(1.45*var(--u)))/1 'House Sans',sans-serif !important; text-transform:none; letter-spacing:0; white-space:nowrap; }
   #app#app .stage-set.host-screen[data-phase="finished"] :is(.results,.game-panel) > .actions .button.primary { background:var(--st-trim) !important; border-color:var(--st-trim) !important; color:var(--id-bg2) !important; }
@@ -255,6 +257,10 @@
   #app#app .stage-set.host-screen[data-phase="finished"] .night-panel > .night-main { display:none; }
   #app#app .stage-set.host-screen[data-phase="finished"] .night-panel > .actions { position:absolute; left:calc(2.4*var(--u)); bottom:0; height:7.4vh; display:flex; align-items:center; gap:12px; margin:0; }
   #app#app .stage-set.host-screen[data-phase="finished"] .night-panel > .night-standings { position:absolute; left:calc(4*var(--u)); right:calc(4*var(--u)); bottom:calc(7.4vh + 1.4*var(--u)); display:flex; align-items:center; justify-content:center; gap:calc(1.4*var(--u)); margin:0; padding:0; border:0; background:none; }
+  /* The last game of the night: who won it stands where the row is otherwise named. */
+  #app#app .stage-set.host-screen[data-phase="finished"] .night-panel[data-night-champions] .night-standings .eyebrow { display:none; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .night-standings .night-crown { display:flex; align-items:center; gap:.4em; max-width:calc(44*var(--u)); white-space:nowrap; color:var(--st-trim); font:700 max(18px,calc(1.9*var(--u)))/1.2 'House Sans',sans-serif; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .night-crown > .night-cup { flex:none; width:2.2em; }
   /* Catch Up's teams stand where the night's standings would go; View recap has them. */
   #app#app .stage-set.host-screen[data-mode="catchup"][data-phase="finished"] .night-standings { display:none; }
   #app#app .stage-set.host-screen[data-phase="finished"] .party-results > p { text-align:center; text-wrap:balance; }
@@ -322,6 +328,39 @@
   #app .stage-set.host-screen .answers > .answer > .answer-count { display:block; min-width:0; margin:0; padding:0; border:0; background:none !important; box-shadow:none; color:inherit !important; font:600 max(16px,calc(1.7*var(--u)))/1.1 var(--st-text); }
   #app .stage-set.host-screen .answers > .answer .vote-share { display:none; }
   #app .stage-set.host-screen .answers > .answer .answer-tick { color:inherit; }
+
+  /* "Put these in order": four places on the floor. Asked, they stand in no order and have no number; revealed, each
+     has its place and they step up from first to last. */
+  #app#app .stage-set.host-screen .question-panel > .order-result { order:4; flex:1 1 auto; display:flex; flex-direction:column; min-height:0; margin:0; padding:0; border:0; background:none; }
+  #app#app .stage-set.host-screen .order-result > :is(h3,details) { display:none; }
+  #app#app .stage-set.host-screen .question-panel .order-list {
+    order:4; flex:1 1 auto; box-sizing:border-box; display:flex; align-items:flex-end; gap:calc(2.6*var(--u)); width:100%; min-height:0; margin:0; padding:0 calc(.9*var(--u)); list-style:none; counter-reset:none;
+  }
+  #app#app .stage-set.host-screen .question-panel .order-list > li {
+    position:relative; flex:1 1 0; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(1*var(--u)); min-width:0; min-height:0; height:calc(19*var(--u)); max-height:100%;
+    margin:0 !important; padding:calc(1.6*var(--u)) calc(1.2*var(--u)) calc(.8*var(--u)) !important; border:0; border-top:calc(1.1*var(--u)) solid var(--st-trim); border-radius:calc(.5*var(--u)) calc(.5*var(--u)) 0 0; background:var(--st-plate); color:var(--st-ink);
+    font-family:var(--st-text); font-weight:var(--st-weight); font-size:calc(3.1*var(--u)*var(--ds)*var(--fit-a,1)) !important; line-height:1.12; text-align:center; text-wrap:balance; overflow-wrap:break-word;
+  }
+  #app#app .stage-set.host-screen .order-list > li > span:not(.item-rank) { max-width:100%; min-height:0; }
+  #app#app .stage-set.host-screen .order-list > li > .item-rank { flex:none; display:grid; place-items:center; width:calc(4.6*var(--u)); height:calc(4.6*var(--u)); border:0; border-radius:50%; background:#fff; color:#101226; font:var(--id-weight) calc(2.7*var(--u))/1 var(--st-display); }
+  #app#app .stage-set.host-screen .order-result li:nth-child(2) { height:calc(20.4*var(--u)); } #app#app .stage-set.host-screen .order-result li:nth-child(3) { height:calc(21.8*var(--u)); } #app#app .stage-set.host-screen .order-result li:nth-child(4) { height:calc(23.2*var(--u)); }
+
+  /* A number to guess: what it is counted in while people type, then the number itself, large, in the middle. */
+  #app#app .stage-set.host-screen .question-panel > .special-result { order:4; flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(1.2*var(--u)); width:auto; min-height:0; margin:0; padding:0; border:0; background:none; box-shadow:none; text-align:center; }
+  #app#app .stage-set.host-screen .question-panel > .special-result > span { color:var(--st-ink); font:600 max(18px,calc(2.4*var(--u)))/1.2 var(--st-text); text-transform:none; letter-spacing:0; }
+  #app#app .stage-set.host-screen .question-panel > .special-result > strong { color:var(--st-trim); font:var(--id-weight) calc(6.4*var(--u)*var(--ds))/1.05 var(--st-display); overflow-wrap:anywhere; }
+  #app#app .stage-set.host-screen .question-panel.is-reveal > .special-result > strong { font-size:calc(9*var(--u)*var(--ds)); }
+  #app#app .stage-set.host-screen .question-panel > .special-result > p { margin:0; color:var(--st-ink); font:600 max(18px,calc(2.2*var(--u)))/1.25 var(--st-text); }
+
+  /* Dice Rally and Spin the Wheel: what the roll or the twist did is one line beside the roll, never a box. */
+  #app#app .stage-set.host-screen .question-panel > .ride-stake.is-tv { display:none; }
+  #app#app .stage-set.host-screen[data-mode="dice"] .question-panel > .roll-recap { max-width:none; }
+  #app#app .stage-set.host-screen[data-mode="dice"][data-phase="question"] .question-panel > .roll-recap small { display:block; margin:0; color:var(--st-ink); font:600 max(16px,calc(1.6*var(--u)))/1.2 var(--st-text); }
+  #app#app .stage-set.host-screen .twist-hud { position:absolute; z-index:3; inset:calc(19*var(--u)) calc(10.5*var(--u)) auto auto; display:flex; align-items:center; gap:calc(1*var(--u)); width:auto; max-width:calc(46*var(--u)); min-height:0; margin:0; padding:0; border:0 !important; border-radius:0; background:none !important; box-shadow:none !important; animation:none; }
+  #app#app .stage-set.host-screen .twist-hud::before, #app#app .stage-set.host-screen .twist-hud::after { content:none; }
+  #app#app .stage-set.host-screen[data-mode="dice"] .twist-hud > :not(p:first-of-type) { display:none; }
+  #app#app .stage-set.host-screen .twist-hud > .eyebrow { flex:none; margin:0; font-size:0; }
+  #app#app .stage-set.host-screen .twist-hud > p { margin:0; color:var(--st-ink); font:600 max(16px,calc(1.8*var(--u)))/1.2 var(--st-text); text-align:right; }
 
   /* The reveal: the wrong podiums sink, the right one rises with everyone who got it standing on top. */
   #app .stage-set.host-screen .is-reveal > h2 { height:calc(11.6*var(--u)); padding-bottom:calc(1.2*var(--u)); font-size:calc(3*var(--u)*var(--qs)*var(--fit-q,1)); }
@@ -571,7 +610,7 @@
   #app .stage-set.host-screen .edge-strip:not(.is-drops) .edge-count { position:absolute; z-index:3; right:calc(10.5*var(--u)); top:calc(26*var(--u)); margin:0; color:var(--st-ink); font:var(--id-weight) max(16px,calc(1.9*var(--u)*var(--ds)))/1.2 var(--st-display); }
   #app .stage-set.host-screen .edge-strip:not(.is-drops) > .edge-options { order:4; }
   #app .stage-set.host-screen .edge-options > li { height:calc(18.6*var(--u)); font-size:calc(3*var(--u)*var(--ds)*var(--fit-a,1)); overflow-wrap:break-word; }
-  #app .stage-set.host-screen .edge-options > li[data-correct="false"] { height:calc(13*var(--u)); background:var(--st-dim) !important; color:var(--st-mute) !important; }
+  #app .stage-set.host-screen .edge-options > li[data-correct="false"] { height:calc(15.5*var(--u)); background:var(--st-dim) !important; color:var(--st-mute) !important; }
   #app .stage-set.host-screen .edge-options > li[data-correct="true"] { height:calc(20*var(--u)); }
   #app .stage-set.host-screen .edge-options > li[data-chosen="true"] { outline:calc(.4*var(--u)) solid var(--st-ink); outline-offset:0; }
   #app .stage-set.host-screen .edge-clock { display:contents; } #app .stage-set.host-screen .edge-strip:not(.is-drops) .edge-clock > small { display:none; }

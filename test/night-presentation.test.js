@@ -43,3 +43,11 @@ test('joint first is explicit and escaped, including ties extending beyond the c
   assert.match(recap,/8 players tied/);
   assert.match(recap,/Player 7/);
 });
+
+test('when a game ends the TV names the next game on its button, and the winner of the night beside the stars', () => {
+  assert.match(gameNightView(state(['dice']), options), /data-action="night-next"[^>]*>Next: Dice Rally/);
+  assert.doesNotMatch(gameNightView(state(['dice']), options), /night-crown/);
+  assert.match(gameNightView(state(), options), /class="night-crown">.*Winner of the night: Alex</);
+  const two = [first, { ...first, name: '<Bo>' }];
+  assert.match(gameNightView(state([], 'finished', two), options), /Joint winners: Alex & &lt;Bo&gt;/);
+});

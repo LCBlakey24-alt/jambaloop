@@ -23,21 +23,12 @@ on:
       - 'public/index.html'
       - 'public/app.js'
       - 'public/room-keeper.js'
-      - 'public/videos/**'
-      - 'public/game-film.js'
-      - 'public/film-picture*'
-      - 'scripts/film-picture-browser.mjs'
       - 'public/site-guide.js'
       - 'scripts/site-guide-browser.mjs'
-      - 'scripts/trailer-browser.mjs'
-      - 'public/videos/game-night-trailer.*'
       - 'public/live-control-state.js'
       - 'scripts/live-control-focus-browser.mjs'
       - 'public/game-media.js'
       - 'public/learning.js'
-      - 'public/guide-scripts.js'
-      - 'public/duo-recordings.js'
-      - 'scripts/film-library-browser.mjs'
       - 'public/game-night*'
       - 'public/night-settings.js'
       - 'game-night-*.js'
@@ -266,12 +257,13 @@ on:
       - 'scripts/show-moments-browser.mjs'
       - 'scripts/knockout-browser.mjs'
       - 'scripts/lobby-picker-browser.mjs'
-      - 'scripts/welcome-show-browser.mjs'
-      - 'scripts/host-reactions-browser.mjs'
-      - 'scripts/stale-narration-browser.mjs'
-      - 'scripts/subtitles-browser.mjs'
-      - 'public/welcome-show.js'
-      - 'public/narrator.js'
+      - 'scripts/sound-check-browser.mjs'
+      - 'public/voices.js'
+      - 'public/everyday-sounds.js'
+      - 'public/sound-*.js'
+      - 'public/game-motifs.js'
+      - 'public/sfx.js'
+      - 'public/show-sting.js'
       - 'public/prompt-reader.js'
       - 'public/moment-calls.js'
       - 'public/debate-recordings.js'
@@ -337,10 +329,7 @@ jobs:
           test -n "$CHROME_BIN"
           node scripts/launcher-browser.mjs
           node scripts/show-title-layout-browser.mjs
-          node scripts/film-library-browser.mjs
-          node scripts/film-picture-browser.mjs
           node scripts/site-guide-browser.mjs
-          node scripts/trailer-browser.mjs
       - name: Check TV browsing readability and the Relic rules guide
         env:
           SITE: http://127.0.0.1:32000
@@ -396,7 +385,7 @@ jobs:
           - group: Quiz
             suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller wheel-turns more-less screen-transitions so-close so-close-ruler so-close-short-phone question-types question-level knockout live-guesses shade dont-look catch-up host-question-fit host-pause-mouse
           - group: Racing
-            suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
+            suites: quiz-race-error race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           # Relic fights alone can take 11 minutes. The combined race and arena job reached 17m48s of 18m.
           - group: Relic Riot
             suites: relic-riot-fights
@@ -405,9 +394,12 @@ jobs:
             suites: main-event main-event-types
           # Keep the rendering budget and small phone checks out of the long controller run.
           - group: Living room
-            suites: strike-budget house-audio race-scenery-budget race-start collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell
+            suites: strike-budget race-scenery-budget race-start collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell
+          # Whole games with Sound on: every moment is heard, and no voice or film is fetched.
+          - group: Sound
+            suites: sound-check house-audio
           - group: Controllers
-            suites: game-tiles lobby-picker settings-page welcome-show host-reactions stale-narration subtitles phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls mascots after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
+            suites: game-tiles lobby-picker settings-page phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls mascots after-hours-night short-phone qr-scan lazy-views host-lobby-fit finale-shell tester-feedback
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

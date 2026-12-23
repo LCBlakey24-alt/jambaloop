@@ -164,3 +164,26 @@ test('a deploy in the middle of a crew’s turn: the rota and the last call carr
     assert.deepEqual([asked.total, asked.index], [12, 0], 'the wheel went without the two who never flicked');
   } finally { await first.stop(); await second?.stop(); }
 });
+
+test('a computer player takes its own spin, with nobody pressing anything', async () => {
+  const server = await startServer({ ...slow, COMPUTER_TIME_SCALE: '0.05' });
+  try {
+    const g = await makeRoom(server, settings, ['Ada']);
+    for (let seat = 0; seat < 3; seat++) {
+      const { game } = await g.state();
+      assert.equal((await g.post('/computer', g.host, { game, action: 'add', level: 'medium' })).status, 204);
+    }
+    const live = g.live(g.keys[0]);
+    await live.ready;
+    assert.equal((await g.press()).status, 204);
+    let bots = 0;
+    for (let round = 0; round < 4; round++) {
+      const at = await toNextReady(g);
+      const [mine] = await spinners(g);
+      if (mine) assert.equal((await spin(g, mine, at, 1)).status, 204); else bots++;
+      await until(async () => { const now = await g.state(); return now.index === round && !['ready', 'rolling'].includes(now.phase); }, 'the question');
+    }
+    assert.equal(bots, 3, 'each computer player spun once');
+    live.close();
+  } finally { await server.stop(); }
+});

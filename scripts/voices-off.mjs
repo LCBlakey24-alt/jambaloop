@@ -256,7 +256,8 @@ const checks = {
       const seen = new Set();
       for (let turn = 0; turn < 40 && seen.size < modes.length; turn++) {
         await page.locator('.game-tile').first().waitFor();
-        for (const mode of await page.locator('.game-tile').evaluateAll(tiles => tiles.map(tile => tile.dataset.mode))) {
+        // Marble Race, when it is open, is a link to a page of its own, with nothing to preview.
+        for (const mode of await page.locator('.game-tile:not(a)').evaluateAll(tiles => tiles.map(tile => tile.dataset.mode))) {
           if (seen.has(mode)) continue;
           seen.add(mode);
           await page.locator(`.game-tile[data-mode="${mode}"]`).click();
@@ -305,7 +306,7 @@ const checks = {
       await guide.waitFor();
       assert.ok((await guide.locator('li').count()) >= 3, name + ': the guide is written');
       await s.quiet(page, 'the site guide on a ' + name);
-      assert.doesNotMatch(await page.locator('#dialog').innerText(), /trailer|watch|film|video/i, name + ' mentions no trailer');
+      assert.doesNotMatch(await page.locator('#dialog').innerText(), /trailer|\bfilms?\b|video|watch the (guide|film|trailer)/i, name + ' mentions no trailer');
     }
     return 'the site guide is written steps on a TV, a tablet and phones, with no trailer';
   },

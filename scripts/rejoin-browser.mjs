@@ -245,7 +245,7 @@ async function carryOn() {
   assert.deepEqual(await second.locator('.rejoin-seat strong').allTextContents(), ['Alex', 'Sam'], 'Robin is here');
   assert.equal(await second.locator('.rejoin-seat img').count(), 2);
   await noScroll(second, 'two names at 390');
-  await shot(second, 'choice-390');
+  await shot(second, 'choice-two');
   await pickName(second, 'Alex');
   await second.locator('.game[data-phase="question"]').waitFor();
   const seat = await second.evaluate(() => JSON.parse(sessionStorage.getItem('quizmas-session')));

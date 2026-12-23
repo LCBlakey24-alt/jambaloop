@@ -54,6 +54,7 @@ html.mobile-deck #dialog-content .rejoin > :is(h2,h2+p){padding-inline-end:58px}
   .rejoin-seats{gap:8px;margin-top:8px}
   .rejoin-seats:not(.is-many){grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
   .rejoin-seats.is-many{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .is-many .rejoin-seat strong.is-long{font-size:.77rem}
   .rejoin-other{margin-top:9px}
 }
 

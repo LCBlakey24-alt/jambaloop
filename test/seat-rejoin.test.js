@@ -6,6 +6,8 @@ import { test } from 'node:test';
 import { decodeRoom, encodeRoom } from '../room-handover.js';
 import { noteHere, phoneGone, quietPhoneMs } from '../room-presence.js';
 import { awayPeople, awaySeatNamed, carryOn, forgetSeat, openSeat, seatAwayMs } from '../seat-rejoin.js';
+import { openGameIds } from '../public/game-config.js';
+import { onStage } from '../public/live-art.js';
 import { rejoinView, seatsPerPage } from '../public/rejoin.js';
 import { lobby, openLive, start, startServer, until } from './stuck-rooms-helpers.js';
 
@@ -268,4 +270,9 @@ test('the choice is plain, escaped, and a page of names at a time', () => {
   const moved = rejoinView({ seats: [], reason: 'moved' }, { escape });
   assert.match(moved, /You carried on from another phone/);
   assert.match(moved, /button primary" data-action="rejoin-new">Join as new/);
+});
+
+test('every open game has the room code on the TV', () => {
+  // app.js shows it (syncRoomSign) for the games on the stage. scripts/rejoin-browser.mjs checks each scene.
+  assert.deepEqual(openGameIds.filter(mode => !onStage(mode)), []);
 });

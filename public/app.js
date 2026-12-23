@@ -3523,8 +3523,9 @@ async function connect() {
   streamReady = false;
   lastUpdate = Date.now();
   try {
+    const headers = { 'x-game-key': current.key, ...(!current.host && { 'x-says-here': '1' }) };
     const response = await fetch('/api/rooms/' + current.code + '/live', {
-      headers: { 'x-game-key': current.key, ...(!current.host && { 'x-says-here': '1' }) },
+      headers,
       signal: controller.signal,
     });
     noteBuild(watchBuild, response);

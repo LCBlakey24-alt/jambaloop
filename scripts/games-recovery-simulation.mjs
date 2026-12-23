@@ -174,7 +174,11 @@ async function waitFor(room, predicate, message) {
 }
 
 async function assertRematch(room, finished, expectedPlayers) {
-  await room.post('/rematch', room.keys[0], {game: finished.game, sameGame: true});
+  // Whoever is captain now: the role moves on when a captain's phone goes away during the rehearsal.
+  const captains = [];
+  for (const key of room.keys) if ((await room.state(key)).isCaptain) captains.push(key);
+  assert.equal(captains.length, 1, 'There is always exactly one captain');
+  await room.post('/rematch', captains[0], {game: finished.game, sameGame: true});
   const lobby = await room.state();
   assert.equal(lobby.phase, 'lobby');
   assert.equal(lobby.playerCount, expectedPlayers);

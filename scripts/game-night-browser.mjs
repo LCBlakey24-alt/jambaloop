@@ -1,3 +1,4 @@
+import {openMore, closeMore} from './settings-helpers.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
@@ -93,7 +94,13 @@ async function openRecap(page,expectedParticipants,{keyboard=false}={}){
   const phone=await page.locator('.phone-results').count()>0;
   const recap=page.locator((phone?'#dialog ':'')+'[data-action="night-recap"]').first();
   const all=page.locator('[data-action="phone-results"]').first();
-  if(phone){await all.focus();await page.keyboard.press('Enter');}
+  // An award of their own lands on the phone first, over the results.
+  if(phone){
+    const award=page.locator('#award-moment[open] [data-award-close]');
+    await award.waitFor({timeout:2500}).catch(()=>{});
+    while(await award.isVisible())await award.click();
+    await all.focus();await page.keyboard.press('Enter');
+  }
   const opener=phone?all:recap;
   await recap.waitFor();
   await recap.scrollIntoViewIfNeeded();
@@ -300,12 +307,15 @@ async function expandedNightChecks(errors){
         assert.deepEqual(snapshot.night.queue,[]);
       }
     }
+    // In the lobby the evening is on the More page.
+    await openMore(tv);
     await openRecap(tv,9);
     assert.equal(await tv.locator('.night-recap-game').count(),2);
     assert.equal(await tv.locator('.night-recap-person').filter({hasText:'Late arrival'}).count(),1);
     await tv.screenshot({path:'browser-screenshots/game-night-two-classic-recap.png'});
     await tv.keyboard.press('Escape');
     assert.doesNotMatch(await tv.locator('.night-panel').innerText(), /lineup is complete/i);
+    await closeMore(tv);
     await finishQuiz(tvContext,room,[]);
     await tv.locator('.night-panel[data-night-champions]').waitFor();
     assert.match(await tv.locator('.night-main').innerText(), /8 players tied/);

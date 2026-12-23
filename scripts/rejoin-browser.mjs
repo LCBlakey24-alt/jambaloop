@@ -11,6 +11,7 @@ import { chromium } from 'playwright';
 import { keepTestSeatsOnline } from './keep-test-seats.mjs';
 import { queuedSettings } from '../public/night-settings.js';
 import { openGameIds } from '../public/game-config.js';
+import { choiceRowsForAudit } from '../questions.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const part = process.env.PART ?? 'all';
@@ -346,19 +347,22 @@ async function classicNight() {
   const codeThere = async what => { let fault; for (let i = 0; i < 14 && (fault = await tv.evaluate(codeFault, room.code)); i++) await wait(250); assert.equal(fault, '', what); };
   // What Sam's own phone is told about Sam, asked with the key that phone holds.
   const samNow = async () => (await room.view(await sam.evaluate(() => JSON.parse(sessionStorage.getItem('quizmas-session')).key))).player;
+  const rightAnswers = new Map(choiceRowsForAudit().map(({ row }) => [row[0], row[1]]));
   await next(alex);
-  // Play until Sam has a score to lose.
+  // Play until Sam has a score to lose: Sam looks the answer up, and the others press a different button each time.
   for (let round = 0; ; round++) {
     await tvAt('question');
     await codeThere('the code during a question');
     if (round && (await samNow()).score > 0) break;
     assert.ok(round < 12, 'Sam never scored');
-    for (const [n, page] of phones.entries()) { await page.locator('.game[data-phase="question"]').waitFor(); await answerOn(page, (n + round) % 4); }
+    const { prompt, options } = (await room.view()).question, right = options.indexOf(rightAnswers.get(prompt));
+    for (const [n, page] of phones.entries()) { await page.locator('.game[data-phase="question"]').waitFor(); await answerOn(page, n === 1 && right >= 0 ? right : (n + round) % 4); }
     await until(async () => (await room.view()).answered === 3, 'three answers');
     await next(alex);
     await tvAt('reveal');
     await codeThere('the code at the answer');
     if (!round) await shot(tv, 'night-reveal');
+    if (right >= 0) assert.ok((await samNow()).score > 0, 'the right answer scores');
     await next(alex);
   }
   await shot(tv, 'night-question');

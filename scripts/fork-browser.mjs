@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import {forkSentence, forkSentenceDecks} from '../fork-sentence-cards.js';
-import {settingsPage} from './settings-helpers.mjs';
+import {settingsPage,startParty} from './settings-helpers.mjs';
 
 const site=process.env.SITE || 'http://127.0.0.1:32000';
 const browser=await chromium.launch({
@@ -61,15 +61,15 @@ try {
     const create=await creating;
     assert.equal(create.status(),201,await create.text());
     const {code,host:hostKey}=await create.json();
-    await host.locator('[data-action="party-skip"]').click();
-    await host.locator('[data-action="configure"]').waitFor({timeout:15000});
-    await host.locator('.room-code').waitFor({timeout:15000});
     const players=[];
     for(let i=0;i<4;i++){
       const join=await ctx.request.post(site+'/api/rooms/'+code+'/join',{data:{name:'Track Player '+i}});
       assert.equal(join.status(),201,await join.text());
       players.push((await join.json()).key);
     }
+    await startParty(host);
+    await host.locator('[data-action="configure"]').waitFor({timeout:15000});
+    await host.locator('.room-code').waitFor({timeout:15000});
     const snap=async(key)=> {
       const res=await ctx.request.get(site+'/api/rooms/'+code,{headers:{'x-game-key':key}});
       assert.equal(res.status(),200);

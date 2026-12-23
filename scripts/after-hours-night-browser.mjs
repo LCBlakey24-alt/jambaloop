@@ -3,7 +3,7 @@
 // Bloodmoon and the rest play as normal. Other phones see that it is on but cannot switch it.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {chooseGame} from './settings-helpers.mjs';
+import {chooseGame,startParty} from './settings-helpers.mjs';
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
 const errors=[];
@@ -13,13 +13,13 @@ try{
   await tv.goto(site,{waitUntil:'domcontentloaded'});
   await tv.locator('[data-action="party"]').first().click();
   await tv.locator('[data-gather-tv]').waitFor({timeout:15000});
-  await tv.locator('[data-action="party-skip"]').click();
-  await tv.locator('[data-picker-tv]').waitFor({timeout:15000});
   const {code,key:host}=JSON.parse(await tv.evaluate(()=>sessionStorage.getItem('quizmas-session')));
   const api=await browser.newContext();
   const snap=async key=>(await api.request.get(site+'/api/rooms/'+code,{headers:{'x-game-key':key}})).json();
   const join=async name=>(await api.request.post(site+'/api/rooms/'+code+'/join',{data:{name}})).json();
   const players=[];for(const name of ['Ada','Bo','Cy','Di'])players.push(await join(name));
+  await startParty(tv);
+  await tv.locator('[data-picker-tv]').waitFor({timeout:15000});
   const open=async key=>{const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     await ctx.addInitScript(({code,key})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:false})),{code,key});
     const p=await ctx.newPage();watch(p);await p.goto(site,{waitUntil:'domcontentloaded'});await p.locator('[data-picker-phone]').waitFor({timeout:15000});return p;};

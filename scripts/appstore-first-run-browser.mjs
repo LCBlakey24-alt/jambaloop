@@ -88,7 +88,7 @@ try {
   assert.equal((await state()).playerCount,30);
   await fit(tv,tvSizes,'room-tv','.gather-join .qr, .gather-join .room-code, .gather-players li, .gather-actions button');
   await fit(phone,phoneSizes,'room-phone','[data-gather-phone] button[data-action^=party-]');
-  await phone.locator('[data-action=party-skip]').tap();
+  await phone.locator('[data-action=party-start]').tap();
   await tv.locator('[data-picker-tv]').waitFor();
   const select = async mode => {
     const r = await tv.request.post(url+'/browse',{headers,data:{game:room.game,mode}});

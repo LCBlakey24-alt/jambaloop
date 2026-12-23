@@ -211,10 +211,10 @@ for (const [width, height] of sizes) {
   for (const name of ['Ada', 'Bo', 'Maximilian-Alexander']) assert.equal((await api('/' + code + '/join', { name })).status, 201);
   await tv.page.locator('[data-gather-tv] .gather-players li').nth(2).waitFor();
   await check(tv.page, 'lobby gathering', width, height, { root: '#app', noScroll: true,
-    controls: ['.gather-join .eyebrow', '.room-code', '.qr', '[data-action="party-start"]', '[data-action="party-skip"]', '.gather-players li'] });
+    controls: ['.gather-join .eyebrow', '.room-code', '.qr', '[data-action="party-start"]', '.gather-players li'] });
   // Arrivals redraw the room without replaying its entrance.
   const entrance = () => tv.page.evaluate(() => document.querySelector('.game')?.classList.contains('phase-enter'));
-  await tv.page.locator('[data-action="party-skip"]').click();
+  await tv.page.locator('[data-action="party-start"]').click();
   await tv.page.locator('[data-picker-tv]').waitFor({ timeout: 15000 });
   await check(tv.page, 'lobby game shelf', width, height, { root: '#app', noScroll: true,
     controls: ['.picker-join .eyebrow', '.picker-join .room-code', '.picker-join .qr', '[data-action="picker-step"][data-direction="1"]', '[data-action="picker-play"]', '[data-action="welcome-play"]', '[data-action="after-hours-night"]', '.picker-room .players li', '.picker-name'] });

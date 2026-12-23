@@ -106,7 +106,7 @@ const iconRoot = fileURLToPath(new URL('./node_modules/lucide-static/icons/', im
 const previewGames = ['on', 'off'].includes(process.env.JAMBALOOP_TURNBUCKLE_PREVIEW)
   ? process.env.JAMBALOOP_TURNBUCKLE_PREVIEW === 'on' : Boolean(process.env.NODE_TEST_CONTEXT && !process.env.RENDER_EXTERNAL_URL);
 const isGameComingSoon = mode => Boolean(mode) && !previewGames && (mode === 'marble' || modes.some(([id]) => id === mode)) && !isOpenGame(mode);
-const comingSoonMessage = mode => `${mode === 'marble' ? 'Marble Race' : modes.find(([id]) => id === mode)?.[1] ?? 'That game'} is coming soon. Choose another game.`;
+const comingSoonMessage = (mode, next = 'Choose another game.') => `${mode === 'marble' ? 'Marble Race' : modes.find(([id]) => id === mode)?.[1] ?? 'That game'} is coming soon. ${next}`;
 const staticAssets = createStaticAssets({
   transformPage: html => previewGames
     ? html.replace('<meta name="jambaloop-coming-soon" content="on">', '<meta name="jambaloop-coming-soon" content="off">') : html,
@@ -2601,7 +2601,7 @@ app.post('/api/rooms/:code/playlist/next', (req, res) => {
   if (room.phase !== 'finished' || game !== room.game || version !== room.night.version || !room.night.queue.length) {
     return res.status(409).json({ error: 'Check the current game and playlist before loading the next game.' });
   }
-  if (isGameComingSoon(room.night.queue[0])) return res.status(409).json({error:'Turnbuckle Tussle is coming soon. Remove it from the playlist to continue.'});
+  if (isGameComingSoon(room.night.queue[0])) return res.status(409).json({error:comingSoonMessage(room.night.queue[0], 'Remove it from the playlist to continue.')});
   const next = prepareNightNext(room, {readSettings, withAfterHoursNight, groupSize, capacityError});
   if (next.error) return res.status(next.status).json({error:next.error});
   if (adultConfirmationNeeded(res, room, req.body, next.settings.afterDark)) return;

@@ -95,7 +95,7 @@ test('only the TV becomes immersive, and only once play starts', () => {
   assert.match(app, /const immersive = host && !\['lobby', 'waiting'\]\.includes\(s\.phase\);/);
   assert.match(app, /\$\{immersive \? 'immersive' : ''\}/);
   const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => match[1]);
-  assert.deepEqual(sheets.slice(-6), ['/tv-immersive.css', '/answer-colours.css', '/show-moments.css', '/tv-screen.css', '/phone-simple.css', '/tv-browse.css']);
+  assert.deepEqual(sheets.slice(-7), ['/tv-immersive.css', '/answer-colours.css', '/show-moments.css', '/tv-screen.css', '/settings-page.css', '/phone-simple.css', '/tv-browse.css']);
 });
 
 test('immersive mode hides chrome and scoreboards but keeps controls reachable', () => {

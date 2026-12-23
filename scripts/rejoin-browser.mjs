@@ -10,7 +10,7 @@ import { connect, createServer } from 'node:net';
 import { chromium } from 'playwright';
 import { keepTestSeatsOnline } from './keep-test-seats.mjs';
 import { queuedSettings } from '../public/night-settings.js';
-import { stageModes } from '../public/live-art.js';
+import { openGameIds } from '../public/game-config.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const part = process.env.PART ?? 'all';
@@ -474,7 +474,7 @@ try {
   const jobs = [];
   if (['all', 'night'].includes(part)) jobs.push(classicNight);
   if (['all', 'code'].includes(part)) {
-    const modes = (process.env.ONLY ?? stageModes.join()).split(',').filter(Boolean);
+    const modes = (process.env.ONLY ?? openGameIds.join()).split(',').filter(Boolean);
     jobs.push(...modes.map(mode => () => checkScenes(mode)));
     if (!process.env.ONLY) jobs.push(() => checkResults(false), () => checkResults(true));
   }

@@ -70,10 +70,10 @@ export function captainCovers(room, key, now = Date.now()) {
 }
 
 // A phone that dies, goes out of range or falls asleep can leave its live stream looking open for minutes. So each phone
-// also says "here" every three or four seconds (/here; its stream opens with a promise to, x-says-here), and one that has
-// then been silent for this long has gone, whatever its stream says: a missed one is allowed for. A phone that never
-// promised (a page from before 23 December 2026) is judged by its stream alone. `room.heard` belongs to this server only; it is not a sign of taking part, so it
-// changes nothing about answers, free misses or how long a room is kept.
+// also says "here" every three or four seconds (/here; its stream opens with a promise to, x-says-here), and one that
+// has then been silent for this long has gone, whatever its stream says: a missed one is allowed for. A phone that never
+// promised (a page from before 23 December 2026) is judged by its stream alone. `room.heard` belongs to this server
+// only. It is not a sign of taking part, so it changes nothing about answers, free misses or how long a room is kept.
 export const quietPhoneMs = 7500;
 export function noteHere(room, key, now = Date.now()) {
   if (room.players.has(key) || room.waiting.has(key)) (room.heard ??= new Map()).set(key, now);

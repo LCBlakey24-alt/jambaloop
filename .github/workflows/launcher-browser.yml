@@ -260,6 +260,8 @@ on:
       - 'scripts/tv-answer-pages-browser.mjs'
       - 'scripts/question-types-browser.mjs'
       - 'scripts/question-level-browser.mjs'
+      - 'scripts/question-lead-browser.mjs'
+      - 'public/question-lead.js'
       - 'public/question-level.js'
       - 'scripts/show-moments-browser.mjs'
       - 'scripts/knockout-browser.mjs'
@@ -361,6 +363,10 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
           RESTORE_PORT=32140 node scripts/room-restore-browser.mjs
           BANK_RESTORE_PORT=32142 node scripts/bank-restore-browser.mjs
+      - name: The question first, then the answers and the timer together (starts its own server)
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          timeout 180 node scripts/question-lead-browser.mjs
       - name: Upload screen captures on success or failure
         if: always()
         uses: actions/upload-artifact@v4

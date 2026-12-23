@@ -68,12 +68,11 @@ test('what steps aside on a TV is decoration or available in details; controls s
     'html.tv-screen body:not(.playing) .home-bottom',
     'html.tv-screen body:not(.playing) .home-heading > p',
     'html.tv-screen body:not(.playing) .home-shell .carousel-count',
-    'html.tv-screen body:not(.playing) .home-shell .game-tile .tile-players',
     'html.tv-screen body.playing .host-screen[data-phase="lobby"] .roster-panel > .eyebrow',
   ]);
-  // The controls named in the brief are never hidden. (A small tile's player count is not one: details give it.)
+  // The controls named in the brief are never hidden.
   for (const kept of ['.carousel-card', '.carousel-arrow', '.carousel-info', 'home-tab', 'room-code', 'JOIN', 'players', 'night-panel h2', 'after-hours', 'picker-night', 'captain-form', 'data-action']) {
-    assert.ok(!hidden.some(selector => !selector.endsWith(' .tile-players') && selector.includes(kept)), kept + ' stays on screen');
+    assert.ok(!hidden.some(selector => selector.includes(kept)), kept + ' stays on screen');
   }
 });
 

@@ -8,8 +8,8 @@
  *
  * Scale (720p / 1080p):  meta 16/24 · body 18/27 · lead 21/31 · title 28/42.
  * Where the larger type needs room, these screens show fewer things rather than shrinking any of them:
- * the home intro sentence, the decorative 01-02-03 strip and the tile captions under the game tiles step aside
- * on a TV (tiles retain their named preview controls), and long lines wrap or trim whole.
+ * the home intro sentence and the decorative 01-02-03 strip step aside on a TV, the game tiles come twelve to a
+ * page (tv-screen.css), and long lines wrap or trim whole.
  * scripts/tv-browse-legibility-browser.mjs measures both TV sizes; test/tv-browse-legibility.test.js pins the rules.
  */
 @media (min-width: 761px) {
@@ -88,10 +88,6 @@
 
   html.tv-screen body:not(.playing) .home-shell :is(.page-turn, .mode-pagination output) { font-size: var(--tv-meta) !important; }
   html.tv-screen body:not(.playing) .home-shell .page-turn { min-height: calc(var(--tv-floor) * 2.1) !important; min-width: calc(var(--tv-floor) * 8); }
-
-  /* A page of tiles shows each game's symbol and name; the player count is in the selected game's details. */
-  html.tv-screen body:not(.playing) .home-shell .game-tile .tile-players { display: none; }
-  html.tv-screen body:not(.playing) .home-shell .game-tile .tile-wordmark:not(:has(+ .tile-release-status)) { margin-bottom: 9cqmin; }
 
   /* A game's full details. */
   html.tv-screen body:not(.playing) .home-preview .preview-overline { font-size: var(--tv-meta) !important; letter-spacing: .08em !important; }

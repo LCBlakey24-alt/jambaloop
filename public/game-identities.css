@@ -195,9 +195,10 @@ body .game[data-mode="dice"] { background:repeating-conic-gradient(from -90deg a
   text-transform:var(--id-case); letter-spacing:0; white-space:nowrap;
 }
 .tile-wordmark > span { display:block; }
+/* On a TV (--tv-floor, tv-browse.css) this line meets the reading floor, or as near as a small tile has room for. */
 .tile-players, .tile-release-status {
   display:flex; align-items:center; gap:.35em; margin:0 0 6cqmin; white-space:nowrap;
-  font:700 max(7cqmin, 11px)/1.1 'House Sans',system-ui,sans-serif; letter-spacing:.01em;
+  font:700 max(7cqmin, 11px, min(var(--tv-floor,0px),10.6cqmin))/1.1 'House Sans',system-ui,sans-serif; letter-spacing:.01em;
 }
 .tile-release-status svg { width:.95em; height:.95em; flex:none; }
 /* Coming Soon: the same tile, quieter. */
@@ -209,7 +210,7 @@ body .game[data-mode="dice"] { background:repeating-conic-gradient(from -90deg a
 /* Too small for a line of text: first the player count goes, then the name, which is always beside a tile this small. */
 @container (max-width:119px) {
   .tile-players { display:none; }
-  .tile-wordmark { margin-bottom:8cqmin; }
+  .tile-wordmark:has(+ .tile-players) { margin-bottom:9cqmin; }
 }
 @container (max-width:89px) {
   .tile-wordmark, .tile-release-status { display:none; }

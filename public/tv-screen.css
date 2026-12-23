@@ -80,7 +80,3 @@ html.tv-screen :focus-visible { outline: 4px solid #ffd34d !important; outline-o
   html.tv-screen body .home-shell:not([data-home-view="carousel"]) .modes.home-panel:not(:has(.game-preview)) { grid-template-rows:auto minmax(0,1fr) auto !important; }
   html.tv-screen body .home-shell .mode-pagination:not([hidden]) { display:flex !important; }
 }
-/* The small line on a tile is read from the sofa too: the TV's floor, or as near as a small tile has room for. */
-@media (min-width:761px) {
-  html.tv-screen .tile-art :is(.tile-players,.tile-release-status) { font-size:max(7cqmin,min(var(--tv-floor),10.6cqmin)); }
-}

@@ -1106,8 +1106,20 @@ function sendState(room, key, client, ranked, counts) {
   client.write(JSON.stringify(roomState(room, key, ranked, counts)) + '\n');
 }
 
+/** The countdown the TV plays at the end of a game, and when each phone hears of its own place. */
+function countPlaces(room, starts = Date.now()) {
+  const ranked = rankings(room), ranks = finishRanks(room, ranked, comparePlayers);
+  return openCeremony(room.mode === 'showdown' ? showdownFrames(room.teams, room.awards)
+    : revealFrames(ranked.map(player => ({ id: player.id, score: player.score, lives: player.lives, rank: ranks.get(player.id) })), room.awards), starts);
+}
+/** The games with rooms of their own (Tumble Tray, Bank and others) only say when their countdown starts. */
+function planCeremony(room) {
+  if (room.phase === 'finished' && room.ceremony && !room.ceremony.steps) room.ceremony = { ...countPlaces(room, room.ceremony.starts), skipped: room.ceremony.skipped };
+}
+
 function publish(room, hostOnly = false) {
   syncPartyTimer(room,publish);
+  planCeremony(room);
   recordNightResult(room);
   room.revision++;
   planComputers(room, computerHooks);
@@ -2136,9 +2148,7 @@ app.post('/api/rooms/:code/advance', (req, res) => {
       room.phase = 'finished';
       // Awards are for people: computer players never take Quick Draw, On a Roll or any other award.
       room.awards = deskAwards([...room.players.values()].filter(player => !isComputer(player)));
-      const ranked = rankings(room), ranks = finishRanks(room, ranked, comparePlayers);
-      room.ceremony = openCeremony(room.mode === 'showdown' ? showdownFrames(room.teams, room.awards)
-        : revealFrames(ranked.map(player => ({ id: player.id, score: player.score, lives: player.lives, rank: ranks.get(player.id) })), room.awards));
+      room.ceremony = countPlaces(room);
       publish(room);
     } else if (scoreCheckpointDue(room)) {
       openScoreBreak(room);
@@ -2885,6 +2895,7 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
   if (room.estimateReveal?.starts) room.estimateReveal.starts += gap;
   if (room.heartsUntil) room.heartsUntil += gap;
   if (room.ceremony?.starts) room.ceremony.starts += gap;
+  planCeremony(room);
   if (room.replayShow) { room.replayShow.startedAt += gap; room.replayShow.until += gap; }
   // Pinfall Party: a replay or lock-in window part-way through keeps the time it had left, the idle nudge its count.
   shiftStrikeClocks(room, gap);

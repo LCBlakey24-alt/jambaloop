@@ -48,7 +48,7 @@
 import {createHmac, randomBytes} from 'node:crypto';
 import {makeQuestions} from './questions.js';
 import {rememberTriviaFact, triviaFactId} from './related-trivia-facts.js';
-import {clockExpired, stopDeadline, watchDeadline} from './room-clock.js';
+import {clockExpired, roomTask, stopDeadline, watchDeadline} from './room-clock.js';
 import {captainCovers, isConnected, responseTarget} from './room-presence.js';
 import {phaseSeconds} from './public/play-controls.js';
 import {CHUTES, LANDING_SPREAD, TICK_HZ, createTray, returnToTray, runDrop, scoreEvents, seededRandom, trayPicture} from './public/over-the-edge/pusher.js';
@@ -480,7 +480,7 @@ export function armEdge(room, publish, now = Date.now()) {
   clearTimeout(room.edgeTimer);
   room.edgeTimer = undefined;
   if (!isEdge(room) || !['edge-watch', 'edge-verdict'].includes(room.phase) || !room.party.replayUntil) return;
-  room.edgeTimer = setTimeout(() => finishReplay(room, publish), Math.max(0, room.party.replayUntil - now));
+  room.edgeTimer = setTimeout(() => roomTask(room, 'drop replay', () => finishReplay(room, publish)), Math.max(0, room.party.replayUntil - now));
   room.edgeTimer.unref?.();
 }
 

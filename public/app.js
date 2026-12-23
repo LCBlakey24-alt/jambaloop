@@ -1786,9 +1786,10 @@ const teamTag = player => {
 const leaderboard = (players, {markFirst = false} = {}) => `<ol class="ranking">${players.map(player => `<li><span>${avatarView(player, escape)}${rankOf(players, player)}. ${markFirst ? teamTag(player) : ''}${escape(player.name)}${computerTag(player)}${markFirst ? '' : teamTag(player)}</span>
   <strong>${player.finish ?? `${player.lives === undefined ? '' : lifeLabel(player.lives) + ' · '}${player.score.toLocaleString()} pts`}</strong></li>`).join('')}</ol>`;
 
-function fullLeaderboard(players, title) {
-  if (players.length <= 12) return leaderboard(players);
-  return leaderboard(players.slice(0, 10)) + `<details class="review-details full-standings"><summary>${title} · ${players.length} players</summary>${leaderboard(players, {markFirst: true})}</details>`;
+/** Everybody's scores. A big group sees its top ten, and a TV with teams sees the teams; one button shows the rest. */
+function fullLeaderboard(players, title, teamsFirst = false) {
+  if (players.length <= 12 && !teamsFirst) return leaderboard(players);
+  return (teamsFirst ? '' : leaderboard(players.slice(0, 10))) + `<details class="review-details full-standings"><summary><span>${title} · ${players.length} players</span><span>${teamsFirst ? 'Back to the teams' : 'Back to the top ten'}</span></summary>${leaderboard(players, {markFirst: true})}</details>`;
 }
 
 function standings(players) {
@@ -2213,7 +2214,7 @@ function render(s) {
       ${host ? `<div class="podium">${standings(s.players)}</div>` : ''}
       ${host ? '' : ownAwardShelf(s.ownAwards, icons)}
       ${!host ? `<dl class="personal-scorecard"><div><dt>Rounds won</dt><dd>${s.player.wins} / ${s.index + 1}</dd></div><div><dt>Best streak</dt><dd>${s.player.bestStreak}</dd></div><div><dt>${ownTeam ? 'Your own rank' : 'Final rank'}</dt><dd>#${s.rank}</dd></div></dl>` : ''}
-      ${!host && s.playerCount > s.players.length ? `<h2>${s.teams.length ? 'Top 10 players' : 'Top 10'}</h2>` : ''}${fullLeaderboard(s.players, 'Full standings')}${s.review.length ? reviewView(s.review, escape, formatNumber) : ''}<div class="actions">${canControl ? replayButtons(s, icons) : `<button class="button outline" data-action="leave">Back to home ${icons('arrow-right')}</button>`}</div>
+      ${!host && s.playerCount > s.players.length ? `<h2>${s.teams.length ? 'Top 10 players' : 'Top 10'}</h2>` : ''}${fullLeaderboard(s.players, 'Full standings', host && s.teams.length > 0)}${s.review.length ? reviewView(s.review, escape, formatNumber) : ''}<div class="actions">${canControl ? replayButtons(s, icons) : `<button class="button outline" data-action="leave">Back to home ${icons('arrow-right')}</button>`}</div>
       ${canControl ? '' : '<p class="status">Stay here if the captain or host starts a rematch.</p>'}</div>`;
   } else if(isEstimateShow(s.mode) && s.phase==='reveal' && s.estimateReveal){
     body=`<div class="game-panel so-close-broadcast"><div class="eyebrow">ROUND ${s.index+1}${s.mode==='wayoff'?` · ${s.stillIn} STILL IN`:` OF ${s.total}`} ${host ? '' : questionLevelBadge(s.question.difficulty)}</div><p class="so-close-reveal-prompt">${controllerOnly?'Round results':escape(s.question.prompt)}</p>${s.wayOut?`<div class="way-out" role="status">${s.wayOut.length?`<strong>WAY OFF!</strong> ${s.wayOut.map(row=>`<span class="way-out-player">${avatarView(row,escape)}${escape(row.name)}</span>`).join('')} ${s.wayOut.length===1?'is':'are'} out.${!host&&s.out?' That includes you.':''}`:`<strong>NOBODY IS OUT</strong> ${s.wayLevel?'Every guess was equally far.':'Not enough guesses to cut anyone.'}`}</div>`:''}${host?freeMissTvNote(s.freeMisses?.map(row=>row.name),escape):s.freeMiss?freeMissPhoneNote():''}<div id="so-close-frame" aria-live="polite"></div>${canControl?`<div class="actions so-close-reveal-actions"><button class="button outline" data-action="estimate-reveal-skip">Skip to results</button><button class="button primary" data-action="advance" hidden>${nextQuestionLabel(s)} ${icons('arrow-right')}</button></div>`:''}</div>`;
@@ -2380,6 +2381,9 @@ function render(s) {
       }
     }
   }
+  // Everybody's scores, opened on a big group's results, stay open while phones come and go.
+  const everyone = !enter && s.phase === 'finished' && app.querySelector('.full-standings[open]');
+  if (everyone) privatePanels.push({ selector:'.full-standings', open:true, focusIndex:everyone.querySelector('summary') === focused ? 0 : -1 });
   // Re-rendering an unchanged live phase must not jump the player to the top
   // while they're reading a long ballot, writing an answer or drawing.
   const playerScroll = !enter && !host && !['lobby', 'waiting'].includes(s.phase) ? app.scrollTop : null;

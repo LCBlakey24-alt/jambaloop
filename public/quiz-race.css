@@ -334,6 +334,9 @@ html.mobile-deck body.playing #app .race-phone.is-symbols:has(.race-symbol-round
 /* Short screens give the board the room: a slimmer strip, and the place without its caption. */
 @media (orientation:portrait) and (max-height:620px) {
   html.mobile-deck body.playing #app .race-phone.is-symbols:has(.race-symbol-round) { --race-road:48px; }
+  /* The box is slim here, so the symbol to find fills it. */
+  html.mobile-deck body.playing #app .race-phone.is-symbols > .race-symbol-round > .race-symbol-target { padding-block:1px; }
+  html.mobile-deck body.playing #app .race-phone.is-symbols .race-symbol-target > .race-symbol { width:96cqh; height:96cqh; scale:1.1; }
   .dash-near { --near:18px; gap:3px; }
   .dash-near-row { font-size:12px; }
 }

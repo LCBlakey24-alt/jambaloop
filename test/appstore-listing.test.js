@@ -11,10 +11,8 @@ test('Fire TV listing and reviewer guide describe the current game and phone exp
   assert.match(copy.testingInstructions, /independent browser profiles/i);
   assert.match(copy.testingInstructions, /Motion Lab.+phone/i);
   assert.match(copy.testingInstructions, /microphone.+optional/i);
-  assert.match(copy.long, /crew shares a seat/i);
-  assert.match(copy.long, /Turnbuckle Tussle/);
-  assert.match(copy.long, /Pinfall Party/);
-  assert.match(copy.long, /The Night Broker/);
+  assert.match(copy.testingInstructions, /nothing 18\+ can be reached/i);
+  for (const name of ['Classic Quiz', 'Spin the Wheel', 'So Close', 'Knockout', 'Hot Potato']) assert.ok(copy.long.includes(name), name);
 });
 
 test('the preflight catches TV truncation, non-plain text and stale catalogue claims', () => {
@@ -26,9 +24,10 @@ test('the preflight catches TV truncation, non-plain text and stale catalogue cl
   assert.throws(change(copy.keywords, 'games, ,trivia'), /keywords/);
   assert.throws(change(copy.short, copy.short.replace(/\d+ games/, '99 games')), /TV game count/);
   assert.throws(change(copy.long, copy.long + ' Bring 300 friends.'), /Unverified room capacity/);
-  assert.throws(change(copy.long, copy.long.replace('off by default', 'on by default')), /18\+/);
+  assert.throws(change(copy.long, copy.long + ' Try After Hours (18+).'), /18\+/);
+  assert.throws(change(copy.long, copy.long + ' Then play Punchline Party.'), /Punchline Party is Coming Soon/);
+  assert.throws(change(copy.long, copy.long + ' Then watch Marble Race.'), /Marble Race is Coming Soon/);
   assert.throws(change(copy.long, copy.long.replace(/\d+ individually/, '50 individually')), /Tumble Tray/);
-  assert.throws(change(copy.long, copy.long.replace(/\d+ racers/, '99 racers')), /Marble Race/);
 });
 
 test('release notes track APK version and network-only permission disclosures', () => {

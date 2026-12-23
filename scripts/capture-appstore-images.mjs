@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
+import { questionCounts } from '../public/game-config.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:33610';
 const only = process.argv.slice(2);
@@ -63,7 +64,7 @@ async function shoot(page, file) {
 const scenes = {
   async home() {
     const page = await tv();
-    await page.locator('.carousel-card[aria-current="true"]').waitFor();
+    await page.locator('[data-home-shell]').waitFor();
     await page.locator('.brand-intro').waitFor({ state: 'detached' }).catch(() => {});
     await shoot(page, 'screenshot-1-home-shelf.jpg');
   },
@@ -84,80 +85,68 @@ const scenes = {
     ] };
     const game = await room({ mode: 'classic', category: 'mixed', count: 5, seconds: 30, format: 'choice', customQuiz });
     await reach(game, s => s.phase === 'question');
+    await pause(6000); // the question has the screen to itself for five seconds before anybody can answer
     const s = await game.state();
-    for (const [i, seat] of game.seats.slice(0, 2).entries()) {
+    for (const [i, seat] of game.seats.slice(0, 3).entries()) {
       await api(`/${game.code}/answer`, { key: seat.key, body: { option: i === 0 ? 2 : 0, index: s.index, game: s.game, questionVersion: s.questionVersion }, status: 204 });
     }
     const page = await tv(game);
     await page.locator('.host-screen .question-panel').waitFor({ timeout: 15000 });
     await shoot(page, 'screenshot-3-quiz-question.jpg');
   },
-  async punchline() {
-    const game = await room({ mode: 'punchline', category: 'mixed', format: 'choice', count: 3, seconds: 0 }, players.slice(0, 5));
-    const live = new AbortController();
-    for (const seat of game.seats) fetch(`${site}/api/rooms/${game.code}/live`, { headers: { 'x-game-key': seat.key }, signal: live.signal }).catch(() => {});
+  async wheel() {
+    const game = await room({ mode: 'wheel', category: 'mixed', format: 'choice', count: 5, seconds: 30, playStyle: 'individual' }, players);
     await reach(game, s => s.phase !== 'lobby');
-    const s = await game.state();
-    const replies = ['A goldfish with a very small briefcase.', 'Grandma, but on roller skates.', 'Seventeen pigeons in a trench coat.', 'The sat nav, finally admitting it was lost.', 'My uncle’s karaoke version of the weather forecast.'];
-    for (const [i, seat] of game.seats.entries()) await api(`/${game.code}/party`, { key: seat.key, body: { game: s.game, index: s.index, action: 'write', text: replies[i] }, status: 204 });
     const page = await tv(game);
-    await page.locator('.party-vote-card').first().waitFor({ timeout: 15000 });
-    await shoot(page, 'screenshot-4-punchline-party.jpg');
-    live.abort();
+    await page.locator('.game.host-screen').waitFor({ timeout: 15000 });
+    await pause(1500);
+    await shoot(page, 'screenshot-4-spin-the-wheel.jpg');
   },
-  async bank() {
-    // Ordinary authenticated turns only (the deck stays private): keep an extreme card, swap a middling one once,
-    // call higher on a low card and lower on a high one. A table that loses its run early is simply dealt again.
+  async soclose() {
+    // Six guesses at one number, then the reveal played through to its winner. New rooms until a mountain comes up.
     let game, s;
-    for (let attempt = 0; attempt < 12; attempt++) {
-      game = await room({ mode: 'bank', category: 'mixed', format: 'choice', count: 1, seconds: 0, playStyle: 'individual', bankTarget: 20, bankJokerCount: 2 }, players.slice(0, 4));
-      await reach(game, state => state.phase !== 'lobby');
-      const ids = new Map();
-      for (const seat of game.seats) ids.set((await game.state(seat.key)).player.id, seat.key);
-      for (let n = 0; n < 8; n++) {
-        s = await game.state();
-        const bank = s.bank;
-        if (!bank?.currentCard || bank.currentCard.suit === 'joker' || bank.run >= 3) break;
-        const rank = bank.currentCard.rank;
-        const extreme = rank <= 5 || rank >= 10;
-        const type = bank.phase === 'opening' ? (extreme || bank.replaced ? 'keep' : 'replace') : 'predict';
-        if (type === 'predict' && !extreme) break;
-        const response = await fetch(`${site}/api/rooms/${game.code}/bank`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-game-key': ids.get(bank.currentPlayerId) },
-          body: JSON.stringify({ game: s.game, gameId: bank.gameId, turnId: bank.turnId, revision: bank.revision, actionId: 'store-' + n, type,
-            ...(type === 'predict' ? { direction: rank <= 5 ? 'higher' : 'lower' } : {}) }) });
-        await response.text();
-        if (!response.ok) break;
-      }
-      s = await game.state();
-      if (s.bank?.run >= 2 && s.bank.currentCard?.suit !== 'joker') break;
+    for (let i = 0; i < 150 && !/^How high is Ben Nevis/.test(s?.question?.prompt); i++) {
+      game = await room({ mode: 'soclose', category: 'mixed', format: 'estimate', count: 5, seconds: 0 }, players);
+      s = await reach(game, state => state.phase === 'question');
+    }
+    await pause(6000);
+    for (const [i, seat] of game.seats.entries()) {
+      await api(`/${game.code}/answer`, { key: seat.key, body: { game: s.game, index: s.index, questionVersion: s.questionVersion, option: [900, 1200, 1340, 1400, 1650, 2000][i] }, status: 204 });
     }
     const page = await tv(game);
-    await page.locator('.bank-stage .bank-card img').first().waitFor({ timeout: 15000 });
-    await page.locator('.bank-card img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
-    await shoot(page, 'screenshot-5-bank.jpg');
+    if ((await game.state()).phase === 'question') await api(`/${game.code}/advance`, { key: game.host, body: { game: s.game, index: s.index, phase: 'question', lobbyVersion: s.lobbyVersion } });
+    for (let i = 0; i < 80 && (await game.state()).estimateReveal?.stage !== 'results'; i++) await pause(500);
+    await pause(3000);
+    await shoot(page, 'screenshot-5-so-close.jpg');
   },
-  async relic() {
-    const game = await room({ mode: 'relicriot', category: 'mixed', format: 'choice', count: 1, seconds: 0 }, players.slice(0, 4));
+  async potato() {
+    const game = await room({ mode: 'potato', category: 'mixed', format: 'choice', count: questionCounts('potato', 'choice', 'mixed')[0], seconds: 30, playStyle: 'individual' }, players);
     await reach(game, s => s.phase !== 'lobby');
     const page = await tv(game);
-    await page.waitForTimeout(4000);
-    await shoot(page, 'screenshot-7-relic-riot.jpg');
+    await page.locator('.game.host-screen').waitFor({ timeout: 15000 });
+    await pause(1500);
+    await shoot(page, 'screenshot-6-hot-potato.jpg');
   },
-  async marble() {
-    const game = await room({ mode: 'classic', category: 'mixed', count: 5, seconds: 0, format: 'choice' }, players);
-    let s = await game.state();
-    let race = await api(`/${game.code}/marble/enter`, { key: game.host, body: { game: s.game, lobbyVersion: s.lobbyVersion } });
-    const heat = race.heat ?? race.marble?.heat;
-    for (const [i, seat] of game.seats.entries()) await api(`/${game.code}/marble/pick`, { key: seat.key, body: { heat, id: [1, 3, 5, 6, 8, 10][i] } });
-    await api(`/${game.code}/marble/course`, { key: game.host, body: { heat, course: 'whirlpool' } });
-    // With motion allowed the TV draws the 3D course (reduced motion shows the flat map instead).
-    const page = await tv(game, { motion: true });
-    await page.goto(site + '/marble-preview/room.html?host=1', { waitUntil: 'load' });
-    await page.locator('#start').waitFor({ timeout: 15000 });
-    await page.waitForTimeout(1500);
-    await page.locator('#start').click();
-    await page.waitForTimeout(Number(process.env.MARBLE_WAIT || 7000));
-    await shoot(page, 'screenshot-6-marble-race.jpg');
+  async catchup() {
+    const game = await room({ mode: 'catchup', category: 'mixed', format: 'choice', count: questionCounts('catchup', 'choice', 'mixed')[0], seconds: 30, playStyle: 'individual' }, players);
+    await reach(game, s => s.phase !== 'lobby');
+    const page = await tv(game);
+    await page.locator('.game.host-screen').waitFor({ timeout: 15000 });
+    await pause(1500);
+    await shoot(page, 'screenshot-7-catch-up.jpg');
+  },
+  // The Fire TV background: the home page's arcs with twelve of the players' mascots, all inside Amazon's centred
+  // safe area (x 353 to 1567, y 125 to 955). No logo or title, as Amazon asks.
+  async background() {
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    const cast = ['bear', 'unicorn', 'robot', 'fox', 'alien', 'lion', 'octopus', 'penguin', 'panda', 'dragon', 'cloud', 'owl'];
+    const rings = ['#17c7ae', '#ffb020', '#9747ff', '#ff6a55'];
+    await page.goto(site + '/', { waitUntil: 'load' });
+    await page.setContent(`<style>body{margin:0;width:1920px;height:1080px;background:url(${site}/branding/fire-tv-home.webp) center/cover;position:relative}
+      i{position:absolute;box-sizing:border-box;width:220px;height:220px;border-radius:50%;border:8px solid;background:#fffaf0 center/92% no-repeat;box-shadow:0 6px 18px #0009}</style>` +
+      cast.map((name, i) => `<i style="left:${427 + (i % 4) * 246 + (Math.floor(i / 4) % 2 ? 61 : -61)}px;top:${184 + Math.floor(i / 4) * 246}px;border-color:${rings[i % 4]};background-image:url(${site}/mascots/${name}.svg)"></i>`).join(''), { waitUntil: 'networkidle' });
+    await page.screenshot({ path: new URL('fire-tv-background-1920x1080.jpg', folder).pathname, type: 'jpeg', quality: 90 });
+    console.log('docs/appstore/images/fire-tv-background-1920x1080.jpg');
   },
 };
 

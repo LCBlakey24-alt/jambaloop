@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {releasedGameIds} from '../released-games.js';
-import {modes, maximumPlayers, marbleRaceCapacity, roomCapacity} from '../public/game-config.js';
+import {modes, maximumPlayers, roomCapacity, openGameIds, isOpenGame, afterHoursModes} from '../public/game-config.js';
 
 const pack = new URL('../docs/appstore/', import.meta.url);
 const art = new URL('images/', pack);
@@ -42,25 +42,31 @@ export function listingFields(markdown) {
     new Set(features).size === features.length, 'Use 3 to 5 distinct feature lines');
   assert.ok(!keywords.includes('\n') && keywords.split(',').every(item => item.trim()), 'Check comma-separated keywords');
 
-  // Marble Race has its own launcher and room. Local phone trials are outside the TV catalogue.
   assert.deepEqual(modes.map(([id]) => id), [...releasedGameIds], 'Check the room catalogue');
-  const count = releasedGameIds.length + 1;
+  // The page promises what a player can open today: the open games are counted, and one that is Coming Soon is never named.
+  const count = openGameIds.length;
+  const waiting = [...modes.filter(([id]) => !isOpenGame(id)).map(([, name]) => name), 'Marble Race'];
+  for (const name of waiting) {
+    assert.ok(![...descriptions, ...instructions].some(field => field.includes(name)), name + ' is Coming Soon: leave it out');
+  }
   for (const copy of [short, long, bullets]) {
     assert.deepEqual([...copy.matchAll(/\b(\d+) games\b/gi)].map(match => Number(match[1])), [count], 'Check TV game count');
   }
   for (const field of [short, long, ...instructions]) {
     assert.ok(/phone/i.test(field) && /internet/i.test(field), 'Explain the controller and connection requirements');
   }
-  for (const field of [long, ...instructions]) {
-    assert.match(field, /After Hours \(18\+\).{0,60}off by default/i, 'Disclose the optional 18+ setting');
-  }
+  // The 18+ setting is described only while a game that has it can be played.
+  if (afterHoursModes.some(isOpenGame)) {
+    for (const field of [long, ...instructions]) {
+      assert.match(field, /After Hours \(18\+\).{0,60}off by default/i, 'Disclose the optional 18+ setting');
+    }
+  } else assert.doesNotMatch([...descriptions].join(' '), /After Hours|18\+/i, 'No open game has the 18+ setting');
   // The configured room ceiling has not been validated as a player-count claim.
   assert.doesNotMatch([...descriptions, ...instructions].join(' '), new RegExp('\\b' + roomCapacity + '\\b'), 'Unverified room capacity');
-  assert.equal(Number(long.match(/some games[^.]*?up to (\d+) players/i)?.[1]), maximumPlayers('bank'), 'Qualify large groups by game');
+  assert.equal(Number(long.match(/some games[^.]*?up to (\d+) players/i)?.[1]), maximumPlayers('moreless'), 'Qualify large groups by game');
   const tray = long.match(/Tumble Tray[^.]*?(\d+) individually[^.]*?(\d+) in Teams/i);
   assert.deepEqual(tray?.slice(1).map(Number), [maximumPlayers('edge', 'individual'),
     maximumPlayers('edge', 'teams')], 'Check the Tumble Tray formats');
-  assert.equal(Number(long.match(/Marble Race[^.]*?2 to (\d+) racers/i)?.[1]), marbleRaceCapacity, 'Check the Marble Race limit');
   return {title, short, long, features, keywords, testingInstructions: instructions[0]};
 }
 

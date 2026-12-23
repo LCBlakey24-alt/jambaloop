@@ -65,7 +65,7 @@ test('a waiting phone does not mount the race track, whose code it never fetched
   // viewModeFor is undefined in the lobby and while waiting: only then is the race view's module missing.
   assert.match(app, /const viewModeFor = s => \['lobby', 'waiting'\]\.includes\(s\.phase\) \? undefined : s\.mode;/);
   assert.match(app, /const racing = s\.mode === 'quizrace' && s\.race && s\.phase !== 'waiting';/);
-  assert.match(app, /if \(racing\) \{\n\s*raceTrackView\?\.dispose\(\);\n\s*const svgTrack=mountQuizRaceTrack\(app\);/);
+  assert.match(app, /if \(racing\) \{\n\s*raceLanes\?\.dispose\(\);[\s\S]{0,300}?raceLanes = mountDashLanes\(app\);/);
   assert.equal(app.includes("if(s.mode==='quizrace' && s.race){"), false, 'the unguarded mount is gone');
 });
 

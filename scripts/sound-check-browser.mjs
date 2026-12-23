@@ -344,6 +344,7 @@ function summarise({ mode, led, sounds, files, levels }) {
   const silent = Object.keys(gameMoments).filter(moment => {
     const { none, by, sounds: planned } = tableEntry(mode, moment);
     if (none) return false;
+    if (by === 'createRaceSound') return ![...names].some(name => /^~quizRace/i.test(name));
     // The alley's sounds are recordings that the picture times (bowling-sound.js).
     if (by === 'playBowling') return ![...names].some(name => name?.startsWith('bowl-'));
     return !(by ? names.has('~' + by) : planned.length && names.has(planned.at(-1)[0]));

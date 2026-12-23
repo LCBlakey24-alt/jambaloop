@@ -13,6 +13,7 @@ export const gameMoments = Object.freeze({
   'lock-in': 'Somebody locks in', 'all-in': 'Everybody is in', 'time-up': 'Time runs out',
   'build-up': 'The build-up to the answer', reveal: 'The answer', right: 'Right', wrong: 'Wrong', points: 'Points go up',
   'score-break': 'The score break', out: 'Somebody is out', twist: 'A twist or a power',
+  thinking: 'People are thinking', resting: 'A result stays up',
   finish: 'The final result', podium: 'A place on the podium', winner: 'The winner', award: 'An award',
 });
 export const pageMoments = Object.freeze({
@@ -50,6 +51,9 @@ export const house = Object.freeze({
   'score-break': [['drumroll', .4, 0], ['reveal', .45, 1.1], ['@scores', 1, 1.15]],
   out: [['@out', 1, 0]],
   twist: [['@twist', 1, 0]],
+  // Between the moments, so the room is never left with only the music (owner, 23 December 2026: "noises constantly,
+  // but not too much"). Quiet, a few seconds apart, and only when nothing else has been heard (quietMoment).
+  thinking: [['@tock', 1, 0]], watching: [['@tock', 1, 0]], resting: [['@sparkle', 1, 0]],
   finish: [['bell', .45, 0], ['@final', 1, .15], ['cheer', .3, .7]],
   podium: [['reveal', .8, 0], ['@podium', 1, .1]],
   winner: [['fanfare', .95, 0], ['cheer', .7, 0], ['@winner', .8, .15]],
@@ -65,7 +69,7 @@ export const own = Object.freeze({
   knockout: { question: [['bell', .3, 0], ['@question', 1, .3]], 'next-round': [['bell', .3, 0], ['@question', 1, .3]], twist: [['@ladder', 1, 0]],
     // The hearts have their own 8-bit sounds (playChiptune), so these are what goes with them.
     out: [['bell', .5, .9], ['@out', .8, .1]], safe: [['correct', .4, 0], ['@right', .8, .12]] },
-  potato: { question: [['whoosh', .4, 0], ['@question', 1, .14]], 'next-round': [['bell', .35, 0], ['@turn', 1, .3]],
+  potato: { thinking: [['sizzle', .16, 0]], question: [['whoosh', .4, 0], ['@question', 1, .14]], 'next-round': [['bell', .35, 0], ['@turn', 1, .3]],
     right: [['whoosh', .4, 0], ['@right', .7, .06]], wrong: [['wrong', .4, 0]],
     out: [['sizzle', .65, 0], ['wrong', .45, .5], ['@out', 1, .7]] },
   showdown: { 'next-round': [['@stomp', 1, 0], ['@turn', 1, .6]], question: [['@stomp', 1, 0], ['@question', 1, .6]], right: [['correct', .45, 0], ['cheer', .3, .1], ['@right', .8, .12]] },
@@ -74,18 +78,18 @@ export const own = Object.freeze({
   rare: { points: [['bank-coins', .4, 0], ['@points', .9, .1]], review: [['card-slide', .9, 0], ['ui-switch', .4, .1]], 'next-round': [['card-slide', .9, 0], ['@turn', 1, .16]] },
   soclose: { 'next-round': [['whoosh', .35, 0], ['@question', 1, .14]], right: [['correct', .5, 0], ['@right', 1, .12], ['cheer', .25, .2]] },
   wayoff: { 'next-round': [['@stomp', .8, 0], ['@question', 1, .5]], out: [['@out', 1, .5]], twist: [['@allready', 1, 0]] },
-  catchup: { 'next-round': [['@stomp', 1, 0], ['@turn', 1, .5]], question: [['bell', .4, 0], ['whoosh', .4, .1], ['@question', 1, .3]], twist: [['whoosh', .4, 0], ['@chase', 1, .1]],
+  catchup: { thinking: [['@pulse', 1, 0]], 'next-round': [['@stomp', 1, 0], ['@turn', 1, .5]], question: [['bell', .4, 0], ['whoosh', .4, .1], ['@question', 1, .3]], twist: [['whoosh', .4, 0], ['@chase', 1, .1]],
     right: [['correct', .4, 0]], wrong: [['wrong', .4, 0]], out: [['@out', 1, .45]], safe: [['correct', .45, .3], ['cheer', .3, .4]] },
   moreless: { 'next-round': [['card-slide', 1, 0], ['card-place-2', .7, .2], ['@question', 1, .3]], question: [['card-slide', 1, 0], ['@question', 1, .2]] },
   gridgambit: { question: [['@question', 1, .3]], 'next-round': [['card-place-2', .8, 0], ['@turn', 1, .15]] },
-  edge: { 'next-round': [['@buoy', 1, 0]], turn: [['card-slide', .9, 0], ['@turn', .9, .15]], place: [['card-place-1', .9, 0], ['@lock', 1, .05]],
+  edge: { watching: [['bank-coins', .2, 0]], 'next-round': [['@buoy', 1, 0]], turn: [['card-slide', .9, 0], ['@turn', .9, .15]], place: [['card-place-1', .9, 0], ['@lock', 1, .05]],
     points: [['bank-coins', .55, 0], ['@points', .9, .15]], twist: [['@buoy', 1, 0], ['@power', 1, .5]] },
   // A race never stops for a page, so its moments are its own (race-audio.js): a soft note for each right tap, a new
   // leader, somebody on fire, the first racer home to a bell and a cheer.
   quizrace: { 'lock-in': [['@lock', .4, 0]], twist: [['whoosh', .5, 0], ['@twist', .9, .1]], safe: [['bell', .5, 0], ['cheer', .45, .1]] },
   // The balls and pins sound themselves, in time with the picture (bowling-sound.js). The game opens with a strike; for
   // each new bowler the pins are set down.
-  strike: { start: [['bowl-strike', .7, 0], ['@start', 1, .8]], turn: [['bowl-pin-2', .3, 0], ['bowl-pin', .25, .13], ['@turn', .9, .3]],
+  strike: { thinking: [['bowl-pins', .12, 0]], start: [['bowl-strike', .7, 0], ['@start', 1, .8]], turn: [['bowl-pin-2', .3, 0], ['bowl-pin', .25, .13], ['@turn', .9, .3]],
     'next-round': [['bowl-pin-2', .3, 0], ['bowl-pin', .25, .13], ['@turn', 1, .3]], 'final-round': [['bowl-pins', .4, 0], ['@final', 1, .4]] },
   tracks: { 'next-round': [['@horn', 1, 0]], question: [['card-slide', 1, 0], ['@question', 1, .16]], place: [['card-place-1', 1, 0], ['@lock', 1, .05]],
     turn: [['@danger', .8, 0]], rise: [['@lever', 1, 0], ['@stomp', .8, .3], ['@horn', .8, .55]], reveal: [['reveal', .5, .45]], points: [['@points', 1, .5], ['cheer', .3, .5]] },
@@ -103,6 +107,8 @@ export const elsewhere = Object.freeze({
   // Its end is a secret: the music speeds up over a quickening heartbeat, the same however long is left.
   potato: { 'build-up': 'playHeartbeat', 'clock-10': 'playHeartbeat', 'clock-5': 'playHeartbeat' },
   // The roll, the crash, and the room's cheer or groan (strike-view.js).
+  // The engines run from the lights to the flag (race-audio.js).
+  quizrace: { thinking: 'createRaceSound' },
   strike: { 'build-up': 'playBowling', reveal: 'playBowling', right: 'playBowling', wrong: 'playBowling', out: 'playBowling' },
 });
 

@@ -195,7 +195,7 @@ test('So Close and Way Off: held sideways the result is two columns, and the sou
   assert.equal(declaration(source, 'min-height'), '44px');
 });
 
-test('Quiz Race: the replay phone has the track picture between its words and its finish, never over them', () => {
+test('Symbol Dash: while the TV plays a race again, the phone points at it and shows its own finish', () => {
   const state = {
     phase: 'finished', playStyle: 'individual', player: { id: 'a', team: 0 }, playerCount: 2, isCaptain: false,
     race: { track: 'neon', length: 70, racers: [
@@ -205,13 +205,9 @@ test('Quiz Race: the replay phone has the track picture between its words and it
   };
   const html = quizRaceView(state, { host: false, canControl: false, icons: () => '', replayButtons: () => '', replaying: true });
   assert.match(html, /race-replay-phone/);
-  const art = cssRules(batch3('public/quiz-race.css')).filter(rule => /race-replay-phone::after/.test(rule.selector) && declaration(rule, 'background'));
-  assert.equal(art.length, 1);
-  assert.equal(declaration(art[0], 'order'), '1');
-  assert.doesNotMatch(art[0].body, /position:\s*absolute/, 'in the flow: last time the art landed over the text');
-  assert.match(declaration(art[0], 'background'), /var\(--hand-scene/);
-  assert.match(art[0].media, /orientation:\s*portrait/);
-  assert.ok(cssRules(batch3('public/quiz-race.css')).some(rule => /race-replay-phone > :is\(\.race-personal-finish,\s*\.race-phone-winner,\s*\.actions\)/.test(rule.selector) && declaration(rule, 'order') === '2'), 'the finish and buttons come after the picture');
+  assert.match(html, /Watch the TV/i);
+  // app.js keeps this page up until the replay is over, then shows the results.
+  assert.match(read('public/app.js'), /onePageResults\(s\) && !replayPlaying\(s\)\) \{/);
 });
 
 test('Bloodmoon: the village is the panel’s background, stronger only on waiting screens, never over the brief', () => {
@@ -251,7 +247,7 @@ test('Dice Rally and Knockout: the vote share on the TV never drops under the TV
 });
 
 test('no batch-three art fetches the TV’s full-size pictures on a phone', () => {
-  const files = ['public/shade.css', 'public/grid-gambit.css', 'public/quiz-race.css', 'public/bloodmoon.css', 'public/relic-riot.css', 'public/dont-look.css', 'public/sketch-sprint.css'];
+  const files = ['public/shade.css', 'public/grid-gambit.css', 'public/bloodmoon.css', 'public/relic-riot.css', 'public/dont-look.css', 'public/sketch-sprint.css'];
   assert.doesNotMatch(read('public/so-close.css'), /url\(/, 'So Close and Way Off draw their reveal without any picture of their own');
   for (const file of files) {
     const added = batch3(file);

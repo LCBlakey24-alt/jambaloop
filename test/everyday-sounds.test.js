@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { answersIn, clockTick, everydaySounds, leadBeat, momentsOf, pressMoment, resultWent, verdictMoments } from '../public/everyday-sounds.js';
+import { quietMoment, answersIn, clockTick, everydaySounds, leadBeat, momentsOf, pressMoment, resultWent, verdictMoments } from '../public/everyday-sounds.js';
 
 const names = owed => owed.map(([name]) => name);
 const moments = (before, next, options) => names(momentsOf(before, next, options));
@@ -167,4 +167,22 @@ test('the question on its own has four soft beats, then the answers; the clock i
   const app = readFileSync('public/app.js', 'utf8');
   assert.match(app, /if \(opened\) return playMoment\(state\.mode, 'answers-in'\);/);
   assert.match(app, /const tick = [^\n]*!leadLeft\(state, Date\.now\(\) \+ offset\) \? everyday\(\)\?\.clockTick/);
+});
+
+test('the room is never left with only the music for long, and never spoken over', () => {
+  const at = (mode, phase, more = {}) => quietMoment({ mode, phase, ...more }, 0);
+  // Nobody answering: a soft clock, closer together as the time runs down, and still there with no clock at all.
+  assert.deepEqual(at('classic', 'question', { ends: 30000 }), ['thinking', 3.9]);
+  assert.deepEqual(at('classic', 'question', { ends: 15000 }), ['thinking', 1.9]);
+  assert.deepEqual(at('classic', 'question'), ['thinking', 3.9]);
+  assert.deepEqual(at('catchup', 'catch-leg', { ends: 40000 }), ['thinking', 2.4]);
+  assert.deepEqual(at('edge', 'edge-watch'), ['watching', 1.6]);
+  for (const [mode, phase] of [['classic', 'reveal'], ['knockout', 'hearts'], ['wheel', 'score-break'], ['rare', 'rare-reveal'], ['brain', 'finished']])
+    assert.equal(at(mode, phase)[0], 'resting', mode + ' ' + phase);
+  // The lobby has its own music, a pause is quiet, and a wheel, dice, a race and a rolling ball make their own noise.
+  assert.equal(at('classic', 'question', { pausedAt: 5 }), undefined);
+  for (const [mode, phase] of [['classic', 'lobby'], ['dice', 'rolling'], ['quizrace', 'race'], ['quizrace', 'race-countdown']]) assert.equal(at(mode, phase), undefined, phase);
+  assert.equal(at('strike', 'strike-play', { strike: { phase: 'roll' } }), undefined);
+  assert.equal(at('strike', 'strike-play', { strike: { phase: 'aim' } })[0], 'thinking');
+  assert.equal(quietMoment(undefined), undefined);
 });

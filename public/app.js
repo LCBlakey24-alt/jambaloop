@@ -2652,6 +2652,13 @@ function potatoTension() {
   for (const left of heartbeats(from, to)) playHeartbeat(sound, { at: remaining - left, tension: 1 - left / 30, quiet: musicIsDucked() });
 }
 
+/** Sound on the TV is never only the music for long: a soft clock, a sparkle, coins settling (quietMoment). */
+function keepCompany() {
+  const plan = session?.host && soundEnabled && sound?.state === 'running' && !document.hidden && !replayPlaying(state) ? everyday() : undefined;
+  const [moment, wait] = plan?.quietMoment(state, Date.now() + offset) ?? [];
+  if (moment && plan.sinceSound(sound) >= wait) playMoment(state.mode, moment);
+}
+
 let lastLeadBeat;
 function updateLead() {
   const now = Date.now() + offset, opened = syncLead(app, state, now) === 'opened';
@@ -2663,7 +2670,7 @@ function updateLead() {
 }
 
 function updateTimer() {
-  if (session?.host && soundEnabled) potatoTension();
+  if (session?.host && soundEnabled) { potatoTension(); keepCompany(); }
   const timer = document.querySelector('#timer');
   if (!timer || !state) return;
   if(!state.ends){timer.textContent='No timer';timer.classList.remove('urgent');return;}

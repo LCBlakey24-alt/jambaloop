@@ -6,6 +6,7 @@ import { soundsFor } from './sound-plan.js';
 
 export { dipFor, recordingsFor, soundsFor } from './sound-plan.js';
 export { playMotif } from './game-motifs.js';
+export { sinceSound } from './sound-out.js';
 
 const switches = 'select, summary, input[type="checkbox"], input[type="radio"], [role="switch"], [aria-pressed]';
 const presses = 'button, a[href], label, [role="button"], [data-action]';
@@ -231,6 +232,21 @@ function bowlingMoments(was, now) {
 /** Every sound owed for the move from one TV state to the next, as [name, volume, delay in seconds]. */
 export const everydaySounds = (before, next, options) => momentsOf(before, next, options)
   .flatMap(([moment, at]) => soundsFor(next.mode, moment).map(([name, volume, wait]) => [name, volume, at + wait]));
+
+/**
+ * What to play when nothing else has been heard for a while: a soft clock while people think, a sparkle over a result.
+ * As [moment, how many seconds of only music may go by first], or nothing where the game should be left to itself.
+ */
+export function quietMoment(s, now = 0) {
+  if (!s || s.pausedAt || s.phase === 'lobby') return undefined;
+  if (s.mode === 'strike' && s.phase !== 'finished') return s.strike?.phase === 'aim' ? ['thinking', 6] : undefined;
+  if (s.phase === 'edge-watch') return ['watching', 1.6];
+  if (s.phase === 'catch-leg') return ['thinking', 2.4];
+  // The clock is heard more often in its last twenty seconds, until it ticks for itself.
+  if (answering.test(s.phase) || turns.test(s.phase) || s.phase === 'party-potato') return ['thinking', s.ends && s.ends - now < 20000 ? 1.9 : 3.9];
+  if (s.phase === 'finished' || /^(reveal|hearts|score-break|catch-result|party-placed)$/.test(s.phase) || results.has(s.phase) || rounds.test(s.phase)) return ['resting', 4.4];
+  return undefined;
+}
 
 /** Which second of the question on its own has just begun, 4 down to 1, from the milliseconds left before its answers. */
 export const leadBeat = left => left > 0 && left <= 4000 ? Math.ceil(left / 1000) : undefined;

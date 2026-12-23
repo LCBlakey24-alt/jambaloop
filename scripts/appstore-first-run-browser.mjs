@@ -97,7 +97,7 @@ try {
   };
   await select('bank');
   for (const p of [tv,phone]) assert.match(await p.locator('[data-picker-players],.picker-kind').textContent(),/30 players · 6 crews/);
-  await fit(tv,tvSizes,'shelf-tv','.picker-join .qr, .picker-join .room-code, .picker-room button');
+  await fit(tv,tvSizes,'shelf-tv','.picker-join .qr, .picker-join .room-code, .picker-room button:not([hidden])');
   await fit(phone,phoneSizes,'shelf-phone','[data-picker-phone] button:not([hidden]), [data-picker-name]');
   await select('strike');
   assert.match(await phone.locator('[data-picker-players]').textContent(),/Pin Storm/);

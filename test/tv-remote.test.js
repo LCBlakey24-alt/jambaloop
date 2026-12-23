@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { nextInDirection } from '../public/tv-remote.js';
+import { nextInDirection, nextRow } from '../public/tv-remote.js';
 import { looksLikeTvBrowser } from '../public/device.js';
 
 const box = (left, top, width = 100, height = 40) => ({ left, top, width, height });
@@ -24,6 +24,20 @@ test('the remote moves to the nearest button in the direction pressed, preferrin
   // A grid: right from the top-left goes to top-middle, not to bottom-middle.
   const grid = [box(150, 0), box(150, 150), box(300, 0)];
   assert.equal(nextInDirection(box(0, 0), 'right', grid), 0);
+});
+
+test('in a list of rows, up and down go to the very next row and then the nearest button in it', () => {
+  // The settings page: a row of four, a row of three and one wide button, so nothing lines up exactly.
+  const four = [0, 110, 220, 330].map(left => box(left, 0));
+  const three = [0, 150, 300].map(left => box(left, 60, 140));
+  const wide = box(0, 120, 440);
+  const boxes = [...four, ...three, wide];
+  assert.equal(nextRow(four[3], 'down', boxes), 6, 'the nearest in the next row');
+  assert.equal(nextRow(four[0], 'down', boxes), 4);
+  assert.equal(nextRow(three[1], 'down', boxes), 7, 'never past a row');
+  assert.equal(nextRow(wide, 'up', boxes), 5);
+  assert.equal(nextRow(four[1], 'up', boxes), -1, 'the top of the list');
+  assert.equal(nextRow(wide, 'down', boxes), -1);
 });
 
 test('the Fire TV app is recognised as the TV, and the site listens to the remote only on a TV', () => {

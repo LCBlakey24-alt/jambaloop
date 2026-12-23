@@ -1,0 +1,68 @@
+/* Spin the Wheel's turns (owner, 22 December 2026): whose spin it is, the big wheel on the spinner's phone, and the
+   topic and twist held up once the wheel stops. The wheel's own look stays in the show's stylesheets. */
+#app .wheel-turn .wheel-copy { container-type: inline-size; min-width: 0; text-align: center; }
+.wheel-turn[data-landed] .wheel-wait, .wheel-turn:not([data-landed]) .wheel-result { display: none; }
+.wheel-turn .wheel-disk { will-change: transform; }
+.wheel-frame[data-flick] { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.wheel-frame[data-flick]:active { cursor: grabbing; }
+
+.wheel-spinner-face { display: grid; place-items: center; margin: .4rem 0; }
+.wheel-crew { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin: .6rem 0; padding: 0; list-style: none; }
+.wheel-crew li { display: flex; align-items: center; gap: .45rem; min-width: 0; padding: .3rem .7rem .3rem .35rem; border-radius: 999px; background: #ffffff1c; font-weight: 700; }
+.wheel-crew li > span:not(.player-avatar) { overflow: hidden; max-width: 9em; text-overflow: ellipsis; white-space: nowrap; }
+.wheel-crew li.has-flicked { background: #2bb6a8; color: #12222b; }
+.wheel-crew .wheel-crew-more { padding-inline: .8rem; }
+
+.wheel-result h1 { margin: .15em 0 .3em; overflow-wrap: break-word; text-wrap: balance; }
+.wheel-result .twist-card { margin: 0; text-align: center; }
+@keyframes wheel-result-in { from { opacity: 0; transform: scale(.82); } to { opacity: 1; transform: none; } }
+.wheel-turn[data-landed] .wheel-result { animation: wheel-result-in .4s cubic-bezier(.2, 1.3, .4, 1) both; }
+
+/* The TV: read from the sofa for the three and a half seconds it is up. The words take all the room the wheel leaves. */
+@media (min-width: 761px) {
+  #app .host-screen > .wheel-turn { grid-template-columns: auto minmax(0, 1fr); gap: 4vw; padding-inline: 4vw; }
+}
+#app .host-screen .wheel-turn .eyebrow { justify-content: center; text-align: center; }
+#app .host-screen .wheel-turn .twist-legend { width: fit-content; max-width: 100%; margin-inline: auto; }
+#app .host-screen .wheel-turn .wheel-spinner-face .player-avatar { width: clamp(84px, 17dvh, 200px); height: clamp(84px, 17dvh, 200px); border-radius: 50%; border: 5px solid #ffcf74; font-size: clamp(36px, 8dvh, 90px); }
+#app .host-screen .wheel-turn .wheel-wait h1 { font-size: min(8dvh, 11cqw); line-height: 1.05; }
+#app .host-screen .wheel-turn .wheel-crew { font-size: clamp(17px, 2.7dvh, 32px); }
+#app .host-screen .wheel-turn .wheel-crew .player-avatar { width: 1.9em; height: 1.9em; font-size: 1em; }
+#app .host-screen .wheel-turn .turn-status { font-size: clamp(18px, 3dvh, 36px); }
+#app .host-screen .wheel-turn .wheel-result .eyebrow { font-size: clamp(16px, 2.6dvh, 30px); }
+#app .host-screen .wheel-turn .wheel-result h1 { font-size: min(15dvh, 13cqw); line-height: 1; color: #ffdf99; }
+#app .host-screen .wheel-turn .twist-card { gap: .3rem; padding: 2dvh 1.4rem; }
+#app .host-screen .wheel-turn .twist-card-label { font-size: clamp(16px, 2.4dvh, 28px); }
+#app .host-screen .wheel-turn .twist-card strong { font-size: min(9dvh, 11cqw); color: var(--twist); }
+#app .host-screen .wheel-turn .twist-card small { font-size: clamp(18px, 3dvh, 36px); }
+
+/* A Fire Stick's browser (960×540) keeps the toolbar, so the wheel and its words share what is left under it. */
+@media (min-width: 761px) and (max-height: 559px) {
+  #app .host-screen > .wheel-turn { min-height: 0; padding-block: 8px; }
+  #app .host-screen > .wheel-turn .wheel-frame { width: 48dvh; margin: 0; }
+  #app .host-screen .wheel-turn .wheel-label { font-size: 11px; }
+  #app .host-screen .wheel-turn :is(.wheel-spinner-face, .twist-legend) { display: none; }
+  #app .host-screen .wheel-turn .wheel-wait h1 { font-size: min(9dvh, 10cqw); margin-block: .2em; }
+  #app .host-screen .wheel-turn .wheel-result h1 { font-size: min(12dvh, 11cqw); margin: .05em 0 .15em; }
+  #app .host-screen .wheel-turn .twist-card { padding: 6px 1rem; gap: 0; }
+}
+
+/* Phones: a big wheel to flick on the spinner's own, a smaller one to watch on everyone else's. */
+#app .game.player-only .wheel-turn[data-mine] .wheel-frame { width: min(86vw, 46dvh, 420px); max-width: none; margin-block: 12px 14px; }
+#app .player-only .wheel-turn .wheel-label { font-size: clamp(11px, 3.7cqw, 16px); color: var(--wheel-letter, #fff8e6); }
+#app .player-only .wheel-turn .wheel-wait h1, #app .player-only .wheel-turn .wheel-result h1 { font-size: clamp(26px, 9cqw, 42px); line-height: 1.08; }
+#app .player-only .wheel-turn .wheel-result h1 { font-size: clamp(30px, 11.5cqw, 52px); color: #ffdf99; }
+#app .player-only .wheel-turn .eyebrow { justify-content: center; text-align: center; }
+#app .player-only .wheel-turn .turn-status { font-size: 17px; }
+#app .game.player-only .wheel-turn .wheel-copy .button[data-action="roll"] { width: min(100%, 340px); min-height: 54px; margin-top: 14px; font-size: 20px; }
+/* Once it has stopped, the wheel makes room for what it says. */
+#app .game.player-only .wheel-turn[data-mine][data-landed] .wheel-frame { width: min(64vw, 34dvh); }
+#app .player-only .wheel-turn .twist-card strong { font-size: 26px; color: var(--twist); }
+#app .player-only .wheel-turn .twist-card small { font-size: 15px; }
+
+@media (orientation: landscape) and (max-height: 540px) {
+  #app .game.player-only .wheel-turn[data-mine] .wheel-frame { width: min(44vw, 74dvh); margin-block: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wheel-turn[data-landed] .wheel-result { animation: none; }
+}

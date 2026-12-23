@@ -58,7 +58,7 @@ export const shelfSteps = {
   offer: ['Keep one sealed locker. Open the rest.', 'Take the Broker’s offer or play on.', 'Tipsters know a locker: help or bluff.'],
   bank: ['Keep your starter or replace it once.', 'Call Higher or Lower, then bank or continue.', 'A Joker wipes your bank. Reach the target first.'],
   classic: ['Pick a topic and how many questions.', 'Answer on your phone.', 'Fast right answers score the most.'],
-  wheel: ['Spin for a topic and a twist.', 'Double, Steal, Danger or Straight.', 'Answer on your phone.'],
+  wheel: ['Flick the wheel when it’s your turn.', 'It picks a topic and a twist.', 'Answer on your phone.'],
   board: ['Choose individual pieces or teams.', 'Roll, then answer the square you land on.', 'The furthest piece wins. Points break ties.'],
   marble: ['Pick your marble.', 'Then watch gravity do the rest: no buttons.', 'First across the line wins.'],
   dice: ['Bank ×1 or ride the dice.', 'Riders: 7+ doubles, 11+ trebles, 6 or under busts.', 'Answer on your phone.'],

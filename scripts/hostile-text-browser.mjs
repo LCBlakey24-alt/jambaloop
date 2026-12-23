@@ -8,6 +8,7 @@ import {chromium} from 'playwright';
 import {setTimeout as delay} from 'node:timers/promises';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
+import { rollKeys } from './wheel-spinners.mjs';
 const repo = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const only = process.argv[2]?.split(',');
 const server = spawn(process.execPath, ['server.js'], {cwd: repo, env: {...process.env, PORT: '0', PUBLIC_URL: '', ROOMS_PER_MINUTE: '100000', JOINS_PER_ROOM_PER_MINUTE: '100000',
@@ -131,10 +132,11 @@ async function playMode(mode) {
       }
     }
     const after = (await call(path, host, undefined, 'GET')).data;
-    if (after?.phase === 'ready') await call(path + '/roll', host, stamps(after));
+    if (after?.phase === 'ready') for (const key of await rollKeys(site, code, host, keys, after)) await call(path + '/roll', key, stamps(after));
     else if (after?.phase === 'finished') { await delay(600); await inspect('tv', tv.page, mode, 'finished'); await inspect('phone', phone.page, mode, 'finished'); await call(path + '/ceremony', host, {game: after.game}); await delay(900); tagRef.tag = 'finished:results'; await inspect('tv', tv.page, mode, tagRef.tag); await inspect('phone', phone.page, mode, tagRef.tag); break; }
     else await call(path + '/advance', host, stamps(after));
-    await delay(after?.phase === 'rolling' || after?.phase?.startsWith('race') ? 900 : 60);
+    // The wheel spins for several seconds and then holds up its result.
+    await delay(after?.phase === 'rolling' && mode === 'wheel' ? 3000 : after?.phase === 'rolling' || after?.phase?.startsWith('race') ? 900 : 60);
     const end = (await call(path, host, undefined, 'GET')).data;
     stuck = end?.revision + ':' + end?.phase + ':' + end?.index === before ? stuck + 1 : 0;
     if (stuck > 3) break;

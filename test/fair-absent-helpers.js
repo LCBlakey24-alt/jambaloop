@@ -6,10 +6,11 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { get } from 'node:http';
 import { setTimeout as pause } from 'node:timers/promises';
+import { quickWheel } from './wheel-helpers.js';
 
 export async function startServer(env = {}) {
   const child = spawn(process.execPath, ['server.js'], { cwd: new URL('..', import.meta.url).pathname,
-    env: { ...process.env, PORT: '0', PUBLIC_URL: '', ROOMS_PER_MINUTE: '5000', MAX_ROOMS: '5000', JOINS_PER_ROOM_PER_MINUTE: '5000', ...env },
+    env: { ...process.env, ...quickWheel, PORT: '0', PUBLIC_URL: '', ROOMS_PER_MINUTE: '5000', MAX_ROOMS: '5000', JOINS_PER_ROOM_PER_MINUTE: '5000', ...env },
     stdio: ['ignore', 'pipe', 'pipe'] });
   const warnings = [];
   child.stderr.on('data', chunk => { warnings.push(String(chunk)); });

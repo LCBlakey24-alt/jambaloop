@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { after, before, test } from 'node:test';
+import { quickWheel } from './wheel-helpers.js';
 
 let server;
 let origin;
 before(async () => {
-  server = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT: '0', PUBLIC_URL: '', WELCOME_LIMIT_MS: '400', BRIEFING_LIMIT_MS: '500' }, stdio: ['ignore', 'pipe', 'inherit'] });
+  server = spawn(process.execPath, ['server.js'], { env: { ...process.env, ...quickWheel, PORT: '0', PUBLIC_URL: '', WELCOME_LIMIT_MS: '400', BRIEFING_LIMIT_MS: '500' }, stdio: ['ignore', 'pipe', 'inherit'] });
   const [output] = await once(server.stdout, 'data');
   origin = String(output).match(/http:\/\/localhost:\d+/)[0];
 });

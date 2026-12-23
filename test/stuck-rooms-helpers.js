@@ -5,13 +5,14 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { get } from 'node:http';
 import { setTimeout as pause } from 'node:timers/promises';
+import { quickWheel } from './wheel-helpers.js';
 
 // A key for these tests only. The live key is never read or printed.
 export const secret = 'stuck-rooms-test-seal-key-2026-12-05';
 
 export async function startServer(t, env = {}) {
   const child = spawn(process.execPath, ['server.js'], { cwd: new URL('..', import.meta.url).pathname,
-    env: { ...process.env, PORT: '0', PUBLIC_URL: '', ROOM_SEAL_KEY: secret, ROOM_HANDOVER_URL: '', RENDER_EXTERNAL_URL: '',
+    env: { ...process.env, ...quickWheel, PORT: '0', PUBLIC_URL: '', ROOM_SEAL_KEY: secret, ROOM_HANDOVER_URL: '', RENDER_EXTERNAL_URL: '',
       RENDER_GIT_COMMIT: '', ROOMS_PER_MINUTE: '5000', JOINS_PER_ROOM_PER_MINUTE: '5000', ...env },
     stdio: ['ignore', 'pipe', 'pipe'] });
   let errors = '';

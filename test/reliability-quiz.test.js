@@ -10,6 +10,7 @@ import { get } from 'node:http';
 import { setTimeout as pause } from 'node:timers/promises';
 import { after, before, describe, test } from 'node:test';
 import { reconnectWindow } from '../room-presence.js';
+import { quickWheel } from './wheel-helpers.js';
 
 // A phone counts as gone once it has been silent for the reconnect grace; the server notices within 3 seconds.
 const GONE_MS = reconnectWindow + 9000;
@@ -17,7 +18,7 @@ let server;
 
 async function startServer(env = {}) {
   const child = spawn(process.execPath, ['server.js'], { cwd: new URL('..', import.meta.url).pathname,
-    env: { ...process.env, PORT: '0', PUBLIC_URL: '', ROOMS_PER_MINUTE: '5000', MAX_ROOMS: '5000', JOINS_PER_ROOM_PER_MINUTE: '5000', ...env },
+    env: { ...process.env, ...quickWheel, PORT: '0', PUBLIC_URL: '', ROOMS_PER_MINUTE: '5000', MAX_ROOMS: '5000', JOINS_PER_ROOM_PER_MINUTE: '5000', ...env },
     stdio: ['ignore', 'pipe', 'inherit'] });
   const [output] = await Promise.race([once(child.stdout, 'data'), once(child, 'exit').then(([code]) => assert.fail('server exited before listening: ' + code))]);
   child.stdout.resume();
@@ -294,7 +295,10 @@ describe('shared-question quiz games on a real server', { concurrency: true }, (
       const ready = await g.state();
       assert.equal(ready.phase, 'ready', mode);
       assert.equal((await g.state(captain)).tvAway, true, mode + ': no TV stream');
-      assert.equal((await g.roll(g.keys[1], ready)).status, 403, mode + ': not this phone\'s roll');
+      // Spin the Wheel deals the spin to one player; the captain may cover it here, nobody else may.
+      const ids = await Promise.all(g.keys.map(async key => (await g.state(key)).player.id));
+      const other = g.keys.find((key, seat) => seat && seat !== ids.indexOf(ready.wheelTurn?.spinners[0].id) && (mode !== 'board' || seat === 1));
+      assert.equal((await g.roll(other, ready)).status, 403, mode + ': not this phone\'s roll');
       // A double tap: one roll.
       assert.deepEqual([(await g.roll(captain, ready)).status, (await g.roll(captain, ready)).status], [204, 204], mode);
       const rolling = await g.state();

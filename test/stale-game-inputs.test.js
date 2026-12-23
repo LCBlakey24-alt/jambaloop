@@ -3,10 +3,11 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {setTimeout as delay} from 'node:timers/promises';
 import {test} from 'node:test';
+import { quickWheel } from './wheel-helpers.js';
 
 async function start(t, settings, environment = {}) {
   const server = spawn(process.execPath, ['server.js'], {
-    env: {...process.env, PORT:'0', PUBLIC_URL:'', ...environment},
+    env: {...process.env, ...quickWheel, PORT:'0', PUBLIC_URL:'', ...environment},
     stdio:['ignore','pipe','inherit'],
   });
   t.after(() => server.kill());

@@ -70,7 +70,9 @@ import {rememberSound, soundWanted, wakeSound, hasTouchscreen, isTvScreen, prepa
 import { markAppReady } from './launch-signal.js';
 import { enableRemote } from './tv-remote.js';
 import { isComingSoon, openFirst, flatViewsOnly, cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
-import { boardView, diceView, lobbyView, pawnMarks, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard, wheelView } from './game-views.js';
+import { boardView, diceView, lobbyView, pawnMarks, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard } from './game-views.js';
+import { wheelTurnView } from './wheel-turn-view.js';
+import { bindWheelFlick, driveWheel, letGo, quietWheel } from './wheel-spin.js';
 import { assetUrl } from './asset-url.js';
 
 const icons = (name, css = '') => `<img class="${css}" src="${assetUrl(`/icons/${name}.svg`)}" alt="">`;
@@ -1896,19 +1898,21 @@ function render(s) {
       const [label, description] = answerGuide(type);
       return `<div><dt>${label}</dt><dd>${description}</dd></div>`;
     }).join('')}</dl></section>`;
+  } else if (s.mode === 'wheel' && ['ready', 'rolling'].includes(s.phase)) {
+    body = wheelTurnView(s, { host, escape, icons, now: Date.now() + offset,
+      team: ownTeam && s.playStyle !== 'individual' ? `<p class="your-team" style="--team:${ownTeam.color}">You’re on Team ${ownTeam.name}</p>` : '' });
   } else if (s.phase === 'ready' || s.phase === 'rolling') {
     const rolling = s.phase === 'rolling';
     const canRoll = board ? host || ownTeam?.id === team.id : canControl;
     const needsPath = board && !rolling && boardRequiresChoice(s.boardLength,team.position,team.pathChoice);
-    const action = board || rally ? 'Roll the dice' : 'Spin the wheel';
+    const action = 'Roll the dice';
     const twisting = twistLive(s);
-    const title = board ? `${escape(team.name)}’s turn` : rally ? (rolling ? 'Dice in motion' : twisting ? 'Bank or ride?' : 'Roll for points') : rolling ? 'Spinning the wheel' : twisting ? 'Spin for a twist' : 'Spin for a category';
-    const status = rolling ? (board ? 'Watch the die drop through the tower.' : rally ? 'Rolling the dice…' : twisting ? 'Choosing a topic and a twist…' : 'Choosing a category…')
-      : twisting && rally ? (host ? 'Riders take the roll. Bankers score ×1 whatever it shows.' : 'Choose before the captain rolls.')
-      : twisting ? 'The wheel picks the next topic and how it scores.'
-      : board ? needsPath ? (s.playStyle === 'individual' ? 'This piece is on the junction. Choose a lane, then roll.' : 'Your team is on the junction. Choose a lane, then roll.') : 'The die sets the move, base points, and question level. ' + (s.playStyle === 'individual' ? 'Everyone answers' : 'Every team answers') + ' the landing square’s genre.' : rally ? 'The dice set the multiplier for everyone’s correct answers.' : 'The wheel picks the next topic.';
-    body = `<div class="game-panel turn-panel ${board || rally ? 'board-turn' : 'wheel-turn'}">
-      ${s.mode === 'wheel' ? wheelView(s, { handset: !host }) : host ? (board ? boardView(s) : diceView(s)) : ''}
+    const title = board ? `${escape(team.name)}’s turn` : rolling ? 'Dice in motion' : twisting ? 'Bank or ride?' : 'Roll for points';
+    const status = rolling ? (board ? 'Watch the die drop through the tower.' : 'Rolling the dice…')
+      : twisting ? (host ? 'Riders take the roll. Bankers score ×1 whatever it shows.' : 'Choose before the captain rolls.')
+      : board ? needsPath ? (s.playStyle === 'individual' ? 'This piece is on the junction. Choose a lane, then roll.' : 'Your team is on the junction. Choose a lane, then roll.') : 'The die sets the move, base points, and question level. ' + (s.playStyle === 'individual' ? 'Everyone answers' : 'Every team answers') + ' the landing square’s genre.' : 'The dice set the multiplier for everyone’s correct answers.';
+    body = `<div class="game-panel turn-panel board-turn">
+      ${host ? (board ? boardView(s) : diceView(s)) : ''}
       <div class="turn-copy"><div class="eyebrow">${board ? 'TURN' : 'QUESTION'} ${s.index + 1} OF ${s.total}</div>
         <h1>${title}</h1>
         ${ownTeam && s.playStyle !== 'individual' ? `<p class="your-team" style="--team:${ownTeam.color}">You’re on Team ${ownTeam.name}</p>` : ''}
@@ -1920,9 +1924,9 @@ function render(s) {
           <div class="board-path-options">${boardPathChoices.map(option => `<button class="board-path-option ${option.id}" type="button" data-action="board-path" data-path="${option.id}"
           ${!canRoll ? 'disabled' : ''}><b>${option.name}</b><small>${option.detail}</small></button>`).join('')}</div></div>` : ''}
         ${board && team.pathChoice && !rolling ? `<p class="board-route-selected">Route chosen: <strong>${team.pathChoice === 'power' ? 'Power Lane · ×2 points' : 'Question Trail · +4 spaces'}</strong></p>` : ''}
-        ${!rolling && canRoll && !needsPath ? `<button class="button primary" data-action="roll">${icons(board ? 'dice-5' : rally ? 'dices' : 'disc-3')} ${action}</button>` : ''}
+        ${!rolling && canRoll && !needsPath ? `<button class="button primary" data-action="roll">${icons(board ? 'dice-5' : 'dices')} ${action}</button>` : ''}
         ${board ? boardPrediction(s, host) : ''}
-        ${!rolling && !canRoll ? `<p class="turn-wait">${board ? 'Waiting for ' + (s.playStyle === 'individual' ? '' : 'Team ') + escape(team.name) + ' to roll.' : rally ? 'Waiting for the captain to roll.' : 'Waiting for the captain to spin.'}</p>` : ''}
+        ${!rolling && !canRoll ? `<p class="turn-wait">${board ? 'Waiting for ' + (s.playStyle === 'individual' ? '' : 'Team ') + escape(team.name) + ' to roll.' : 'Waiting for the captain to roll.'}</p>` : ''}
       </div></div>`;
   } else if (s.phase === 'score-break') {
     body = scoreBreakView(s, { host, canControl, escape, icons });
@@ -2063,7 +2067,9 @@ function render(s) {
     } else playCue(sound, s.mode, 'rolling'); } });
   const animateRoll = Boolean(boardDisplay && s.phase === 'rolling' && renderedPhase === `${s.code}/${s.game}/${s.index}/ready`);
   renderedPhase = phaseKey;
-  const stage = enter && !animateRoll ? null : app.querySelector('#board-stage, .wheel-frame');
+  // The same wheel carries on from the thumb that flicked it into the server's spin.
+  const sameWheel = s.mode === 'wheel' && s.phase === 'rolling' && Boolean(app.querySelector('.wheel-turn'));
+  const stage = enter && !animateRoll && !sameWheel ? null : app.querySelector('#board-stage, .wheel-frame');
   const backdrop = enter ? null : app.querySelector('.scene-backdrop');
   const focused = document.activeElement;
   const liveControls = !enter && captureLiveControls(app, s, host);
@@ -2179,6 +2185,7 @@ function render(s) {
     if (backdrop.dataset.motif === nextBackdrop.dataset.motif) nextBackdrop.replaceWith(backdrop);
   }
   renderGraphics(s, stage, animateRoll);
+  driveWheel(app, s, { now: () => Date.now() + offset, audio: () => session?.host && soundEnabled && !reconnecting && !document.hidden ? sound : undefined });
   // Bank's event effects follow accepted server revisions, never a receipt,
   // presence update or the first snapshot after opening/rejoining a room.
   const previousBank = renderedBank?.code === s.code && renderedBank.game === s.game ? renderedBank.bank : undefined;
@@ -2844,6 +2851,7 @@ async function toggleSound() {
     playSfx(sound, 'ui-switch', { volume: 0.5 });
     startSound();
   } else {
+    quietWheel();
     raceSound?.stop();
     stopMusic();
     stopGameCommentary();
@@ -2853,7 +2861,7 @@ async function toggleSound() {
 function quietController() {
   if (!soundEnabled) { soundRestored = false; return; }
   soundEnabled = false; soundRestored = false;
-  raceSound?.stop(); stopMusic(); stopGameCommentary();
+  quietWheel(); raceSound?.stop(); stopMusic(); stopGameCommentary();
 }
 /** The home page's own Sound button, for the screens that have sound. */
 function paintHomeSound() {
@@ -2912,7 +2920,6 @@ function soundMoments(before, next) {
     const recording = titleStingFor(next.picker?.mode ?? next.mode);
     if (recording) preloadSfx(sound, [recording]);
   }
-  if (next.phase === 'rolling' && next.mode === 'wheel') playSfx(sound, 'wheel', { volume: 0.5 });
   // Real dice on the table: a shake as the roll starts, then the dice landing.
   if (next.phase === 'rolling' && ['board', 'dice'].includes(next.mode)) {
     playSfx(sound, 'dice-shake', { volume: 0.6 });
@@ -3322,6 +3329,8 @@ document.addEventListener('wheel', event => {
   stopRulerCoast();
   setEditorNumber(editor, closestStep(context.question, context.value, -Math.sign(event.deltaY)));
 }, { passive: false });
+
+bindWheelFlick(app);
 
 // The ruler wheel follows the thumb pixel for pixel, clicks over one step per
 // row, and coasts to a stop after a flick. Larger numbers sit above the
@@ -4401,7 +4410,11 @@ document.addEventListener('click', async event => {
       await api('/' + current.code + '/dice-choice', { game: state.game, index: state.index, choice: button.dataset.choice });
       await refresh();
     } else if (action === 'roll') {
-      await api('/' + current.code + '/roll', { index: state.index, game: state.game });
+      // The wheel's flick, in turns a second, when a thumb let it go; the Spin button sends none.
+      const speed = button.dataset.speed === undefined ? undefined : Number(button.dataset.speed);
+      delete button.dataset.speed;
+      if (state.mode === 'wheel') letGo(app, speed ?? 1.4);
+      await api('/' + current.code + '/roll', { index: state.index, game: state.game, speed });
       await refresh();
     } else if (action === 'advance') {
       await api('/' + current.code + '/advance', { phase: state.phase, index: state.index, game: state.game, lobbyVersion: state.lobbyVersion, clockVersion:state.clockVersion,

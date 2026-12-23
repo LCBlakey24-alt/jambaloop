@@ -17,33 +17,32 @@ const twistChip = (id, extra = '') => {
 };
 
 /** The four twists, for the TV while the wheel waits: players learn them before the first spin. */
-function wheelLegend() {
+export function wheelLegend() {
   return `<ul class="twist-legend" aria-label="Twists the wheel can land on">${wheelTwists.map(twist =>
     `<li>${twistChip(twist.id)}<span>${twist.rule}</span></li>`).join('')}</ul>`;
 }
 
-/** The twist this spin landed on. While the wheel turns it waits for the landing (the CSS delay), unless motion is reduced. */
-function twistCard(s, { landing = false } = {}) {
+/** The twist this spin landed on. Uncovered with the topic when the wheel stops (wheel-turn-view.js). */
+export function twistCard(s) {
   const twist = wheelTwist(s.twist?.twist);
   if (!twist) return '';
   const cost = s.scoring?.base;
   const detail = twist.id === 'steal' ? `The fastest right answer takes up to ${points(cost)} from the leader.`
     : twist.id === 'danger' ? `A wrong answer costs ${points(cost)}. Not sure? Pass: it costs nothing.`
     : twist.rule;
-  return `<div class="twist-card twist-${twist.id}${landing ? ' is-landing' : ''}" role="status" style="--twist-delay:${landing ? Math.max(0, (s.motion?.duration ?? 0) - 200) : 0}ms">
+  return `<div class="twist-card twist-${twist.id}" role="status">
     <span class="twist-card-label">TWIST</span><strong>${twist.name}</strong><small>${detail}</small></div>`;
 }
 
 const rideTable = '<div class="dice-rules ride-rules" aria-label="Ride the dice"><span>2–6 <b>×0</b></span><span>7–10 <b>×2</b></span><span>11–12 <b>×3</b></span></div>';
 
 /**
- * Before the roll. The wheel shows its twists; Dice Rally asks each phone to bank or ride (its one current
- * action), and the TV counts how many have chosen without saying who chose what.
+ * Before the roll (Dice Rally; the wheel has its own screen, wheel-turn-view.js). Each phone banks or rides (its one
+ * current action), and the TV counts how many have chosen without saying who chose what.
  */
 export function twistTurnPanel(s, { host }) {
-  if (!twistLive(s)) return '';
+  if (!twistLive(s) || s.mode !== 'dice') return '';
   const rolling = s.phase === 'rolling';
-  if (s.mode === 'wheel') return rolling ? twistCard(s, { landing: true }) : host ? wheelLegend() : '';
   if (rolling) return host ? '' : rideStatus(s);
   if (host) return `<div class="ride-choice-tv"><p class="ride-question"><strong>Bank ×1</strong> or <strong>ride the dice</strong>? Everyone chooses privately on their phone.</p>
     ${rideTable}<p class="ride-count" role="status">${plural(s.twist.chosen ?? 0, 'player has', 'players have')} chosen. No choice means bank.</p></div>`;

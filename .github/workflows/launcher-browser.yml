@@ -158,6 +158,10 @@ on:
       - 'scripts/tv-all-modes.mjs'
       - 'scripts/spotlight-browser.mjs'
       - 'scripts/wheel-controller-browser.mjs'
+      - 'scripts/wheel-turns-browser.mjs'
+      - 'scripts/wheel-spinners.mjs'
+      - 'public/wheel-*'
+      - 'wheel-room.js'
       - 'scripts/brain-ladder-browser.mjs'
       - 'scripts/grid-gambit-browser.mjs'
       - 'scripts/top-answers-browser.mjs'
@@ -372,7 +376,7 @@ jobs:
           - group: Party
             suites: fork party-reconnect same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match party-cards bluff phone-ballot party-phone-quick-actions after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
-            suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller more-less screen-transitions so-close so-close-ruler so-close-short-phone question-types question-level knockout live-guesses shade dont-look catch-up host-question-fit host-pause-mouse
+            suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller wheel-turns more-less screen-transitions so-close so-close-ruler so-close-short-phone question-types question-level knockout live-guesses shade dont-look catch-up host-question-fit host-pause-mouse
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           # Relic fights alone can take 11 minutes. The combined race and arena job reached 17m48s of 18m.

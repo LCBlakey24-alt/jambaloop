@@ -55,6 +55,7 @@ import { networkInterfaces } from 'node:os';
 import { inviteOriginOptions, qrJoinUrl } from './room-invite.js';
 import { createStaticAssets } from './static-assets.js';
 import { isRoomMember, positiveSetting, readAvatar, requestBudget } from './room-http.js';
+import { armWheel, finishTurn, publicWheelTurn, readyWheel, shiftWheel, startWheel, stopWheel, takeFlick, wheelSpin } from './wheel-room.js';
 import { FEEDBACK_BODY_LIMIT, FEEDBACK_PATH, FEEDBACK_PER_WINDOW, FEEDBACK_SHARED_PER_WINDOW, createFeedbackHandler, feedbackBudget } from './tester-feedback.js';
 import { fileURLToPath } from 'node:url';
 import { validateQuiz, prepareCustomQuiz } from './public/custom-quiz.js';
@@ -328,10 +329,11 @@ function resetGame(room, settings, { keepWaiting = false } = {}) {
   clearOfferTimer(room);
   stopSlam(room);
   stopMainEvent(room);
+  stopWheel(room);
   Object.assign(room, settings, {
     settings, lobbyVersion: (room.lobbyVersion ?? 0) + 1, clockVersion: 0, questionVersion: 0, pausedAt: 0,
     scoreBreak: undefined, lastScoreBreak: new Map(), showdownRound: undefined, estimateReveal: undefined, estimateGuesses: undefined,
-    phase: 'lobby', index: 0, opened: 0, ends: 0, phaseClock: undefined, ceremony: undefined, awards: [], motion: null, predictions: new Map(), wheelRemaining: [], teams: [], roundReview: [], party: undefined, bank: undefined, tableCrews: undefined, strike: undefined, cardTable: undefined, offer: undefined, slam: undefined, slamQuestions: undefined, slamStables: undefined, mainEvent: undefined, privateReview: new Map(), privateRound: undefined, questionPresence: undefined, questionActivity: undefined, remaining: room.players.size, race: undefined, league: undefined, replayShow: undefined,
+    phase: 'lobby', index: 0, opened: 0, ends: 0, phaseClock: undefined, ceremony: undefined, awards: [], motion: null, predictions: new Map(), wheelRemaining: [], wheel: undefined, teams: [], roundReview: [], party: undefined, bank: undefined, tableCrews: undefined, strike: undefined, cardTable: undefined, offer: undefined, slam: undefined, slamQuestions: undefined, slamStables: undefined, mainEvent: undefined, privateReview: new Map(), privateRound: undefined, questionPresence: undefined, questionActivity: undefined, remaining: room.players.size, race: undefined, league: undefined, replayShow: undefined,
     twistBag: [], diceChoices: new Map(), twistResult: undefined,
     route: settings.mode === 'board' ? boardRoute(settings.boardLength, settings.includeChristmas) : undefined,
     quizTypes: settings.privateQuestions ? ['choice', 'boolean'] : settings.customQuiz ? [...new Set(settings.customQuiz.questions.map(item => item.type))] : undefined,
@@ -915,6 +917,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     marblePreview: room.marble ? true : undefined,
     classicRules: twistModes.includes(room.mode) ? room.classicRules === true : undefined,
     twist: waiting ? undefined : publicTwist(room, key, { isHost, hiddenScores }),
+    wheelTurn: waiting ? undefined : publicWheelTurn(room, key, { controls: controlsRoom(room, key) }),
     qr: isHost ? qr : undefined, joinUrl: isHost ? joinUrl : undefined,
     joinOptions: isHost ? room.joinOptions : undefined };
   // The captain's phone only: a short "you are the captain now" notice after the role has moved to them.
@@ -1761,6 +1764,11 @@ function readyTurn(room) {
   room.diceChoices = new Map();
   room.twistResult = undefined;
   room.phase = 'ready';
+  // Spin the Wheel: this question's spinner, or a small crew of them (wheel-room.js).
+  if (room.mode === 'wheel') {
+    readyWheel(room);
+    armWheel(room, wheelHooks);
+  }
   publish(room);
 }
 
@@ -1844,6 +1852,7 @@ function startGame(room) {
     for (const player of room.players.values()) { player.lives = 3; delete player.lifeLostAt; delete player.outAt; }
   }
   if (fixedQuestionModes.includes(room.mode) && room.mode !== 'dice') return openQuestion(room);
+  if (room.mode === 'wheel') startWheel(room);
   readyTurn(room);
 }
 
@@ -1929,8 +1938,9 @@ const testTwist = index => testTwists.length ? testTwists[index % testTwists.len
 app.post('/api/rooms/:code/roll', (req, res) => reply(res, rollTurn(res.locals.room, res.locals.key, req.body)));
 
 // The roll (Board Race die, Dice Rally dice, the wheel's spin), shared by the phone request and a computer
-// team's turn. Returns [status, error?].
+// player's turn. Returns [status, error?].
 function rollTurn(room, key, body) {
+  if (room.mode === 'wheel') return flickWheel(room, key, body);
   const activeTeam = room.mode === 'board' ? room.teams[room.index % room.teams.length] : undefined;
   const allowed = room.mode === 'board' ? key === room.host || (activeTeam && (room.players.get(key)?.team === activeTeam.id || coversAbsentTeam(room, key, activeTeam)))
     : controlsRoom(room, key);
@@ -1947,7 +1957,7 @@ function rollTurn(room, key, body) {
     const sum = dice[0] + dice[1];
     // The twist: riders take the roll (6 or under scores nothing); everyone else banks ×1. Choices lock here.
     room.motion = usesTwists(room.mode, room.classicRules) ? { dice, sum, ride: rideStake(sum) } : { dice, sum, multiplier: classicStake(sum) };
-  } else if (activeTeam) {
+  } else {
     const die = randomInt(1, 7);
     const from = activeTeam.position;
     const path = boardPath(room.boardLength, room.includeChristmas, activeTeam.pathChoice || 'power');
@@ -1963,36 +1973,58 @@ function rollTurn(room, key, body) {
       category: landed.category, pathChoice: activeTeam.pathChoice || 'power',
       pathMultiplier: landed.lane === 'power' ? 2 : 1,
       pathName: boardPathChoices.find(option => option.id === activeTeam.pathChoice)?.name ?? 'Board Race' };
-  } else {
-    if (!room.wheelRemaining.length) room.wheelRemaining = wheelCategories(room.includeChristmas).map(([id]) => id).filter(id=>makeQuestions(id,1,room.seen,room.format,room.includeChristmas,'standard',room.questionDifficulty).length);
-    const [category] = room.wheelRemaining.splice(randomInt(room.wheelRemaining.length), 1);
-    room.motion = { category };
-  }
-  if (room.mode !== 'dice') {
     const types = formatTypes(room.format);
-    const format = types[room.index % types.length];
-    if (room.mode === 'board') room.questions.push(boardQuestion(room.motion.category, format, room.motion.difficulty, room.seen));
-    else {
-      const recent = new Set(room.questions.map(question => question.prompt));
-      // If this type is empty, stay within the other formats and difficulty the host selected.
-      const candidates = makeQuestions(room.motion.category, 15, room.seen, format,room.includeChristmas,'standard',room.questionDifficulty);
-      const usable = candidates.length ? candidates : makeQuestions(room.motion.category,15,room.seen,room.format,room.includeChristmas,'standard',room.questionDifficulty);
-      room.questions.push(usable.find(question => !recent.has(question.prompt)) ?? usable[0]);
-      // The same spin lands on this question's twist.
-      if (usesTwists(room.mode, room.classicRules)) room.motion.twist = testTwist(room.index)
-        ?? drawWheelTwist(room.twistBag ??= [], {
-          index: room.index, questionType: room.questions.at(-1)?.type,
-          estimateOnly: types.length === 1 && types[0] === 'estimate', pick: randomInt,
-        });
-    }
+    room.questions.push(boardQuestion(room.motion.category, types[room.index % types.length], room.motion.difficulty, room.seen));
   }
+  return startRolling(room, { duration: room.mode === 'board' ? boardRollDuration : 2600 });
+}
+
+function startRolling(room, timing) {
   room.phase = 'rolling';
-  room.motion.duration = room.mode === 'board' ? boardRollDuration : 2600;
-  room.motion.ends = Date.now() + room.motion.duration;
+  Object.assign(room.motion, { ends: Date.now() + timing.duration }, timing);
   room.timer = setTimeout(() => roomTask(room, 'roll', () => openQuestion(room)), room.motion.duration);
   publish(room);
   return [204];
 }
+
+// Spin the Wheel: only this question's spinner, or whoever holds the controls once a turn may be covered, can spin.
+// `body.speed` is the thumb's flick in turns a second, left out by the Spin button. A crew goes together.
+function flickWheel(room, key, body) {
+  if (key !== room.host && !room.players.has(key)) return [403, 'You can spin from the next game.'];
+  if (room.phase !== 'ready' || body?.game !== room.game || body?.index !== room.index) return [204];
+  const turn = takeFlick(room, key, body.speed, { controls: controlsRoom(room, key) });
+  if (turn.error) return turn.error;
+  if (turn.go) return spinWheel(room);
+  armWheel(room, wheelHooks);
+  publish(room);
+  return [204];
+}
+
+// The topic and twist are drawn here, from the same no-repeat bags as ever; the flick only times the spin.
+function spinWheel(room) {
+  stopWheel(room);
+  if (!room.wheelRemaining.length) room.wheelRemaining = wheelCategories(room.includeChristmas).map(([id]) => id).filter(id=>makeQuestions(id,1,room.seen,room.format,room.includeChristmas,'standard',room.questionDifficulty).length);
+  const [category] = room.wheelRemaining.splice(randomInt(room.wheelRemaining.length), 1);
+  room.motion = { category };
+  const types = formatTypes(room.format);
+  const format = types[room.index % types.length];
+  const recent = new Set(room.questions.map(question => question.prompt));
+  // If this type is empty, stay within the other formats and difficulty the host selected.
+  const candidates = makeQuestions(category, 15, room.seen, format,room.includeChristmas,'standard',room.questionDifficulty);
+  const usable = candidates.length ? candidates : makeQuestions(category,15,room.seen,room.format,room.includeChristmas,'standard',room.questionDifficulty);
+  room.questions.push(usable.find(question => !recent.has(question.prompt)) ?? usable[0]);
+  // The same spin lands on this question's twist.
+  if (usesTwists(room.mode, room.classicRules)) room.motion.twist = testTwist(room.index)
+    ?? drawWheelTwist(room.twistBag ??= [], {
+      index: room.index, questionType: room.questions.at(-1)?.type,
+      estimateOnly: types.length === 1 && types[0] === 'estimate', pick: randomInt,
+    });
+  const timing = wheelSpin(room);
+  finishTurn(room);
+  return startRolling(room, timing);
+}
+
+const wheelHooks = { publish, spin: spinWheel };
 
 app.post('/api/rooms/:code/pause', (req, res) => {
   const { room, key } = res.locals;
@@ -2789,6 +2821,7 @@ setInterval(() => {
       clearTimeout(room.autoTimer);
       clearEstimateTimers(room);
       stopComputers(room);
+      stopWheel(room);
       clearStrikeTimers(room);
       clearOfferTimer(room);
       stopSlam(room);
@@ -2893,6 +2926,7 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
     if (room.opened) room.opened += gap;
   }
   if (room.motion?.ends) room.motion.ends += gap;
+  shiftWheel(room, gap);
   if (room.estimateReveal?.starts) room.estimateReveal.starts += gap;
   if (room.ceremony?.starts) room.ceremony.starts += gap;
   if (room.replayShow) { room.replayShow.startedAt += gap; room.replayShow.until += gap; }
@@ -2925,6 +2959,9 @@ function resumeTimers(room, now = Date.now()) {
   if (room.phase === 'rolling' && room.motion) {
     room.timer = setTimeout(() => roomTask(room, 'roll', () => openQuestion(room)), Math.max(0, (room.motion.ends ?? now) - now));
   }
+  // A turn at the wheel: the moment it may be covered, or a crew's last call.
+  if (room.mode === 'wheel' && room.phase === 'ready' && !room.wheel) readyWheel(room, now);
+  armWheel(room, wheelHooks, now);
   scheduleReveal(room);
   if (room.phase === 'reveal' && room.estimateReveal && !room.estimateReveal.skipped) scheduleEstimateStages(room, publish);
   const show = room.replayShow;
@@ -2953,7 +2990,7 @@ function moveOut(reason) {
   console.log('Handing rooms over:', reason);
   for (const room of rooms.values()) roomTask(room, 'hand over', () => {
     stopDeadline(room);
-    for (const timer of [room.timer, room.autoTimer, room.hostUpdate, room.briefingTimer, room.welcomeTimer, room.forkTimer, room.edgeTimer]) clearTimeout(timer);
+    for (const timer of [room.timer, room.autoTimer, room.hostUpdate, room.briefingTimer, room.welcomeTimer, room.forkTimer, room.edgeTimer, room.wheelTimer]) clearTimeout(timer);
     clearEstimateTimers(room);
     stopComputers(room);
     clearStrikeTimers(room);

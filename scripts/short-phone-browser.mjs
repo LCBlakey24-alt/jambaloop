@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
 import { verifiedNewsNovember29 } from '../verified-news-2026-11-29.js';
+import { rollKeys } from './wheel-spinners.mjs';
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const call = async (path, key, data) => {
@@ -51,7 +52,7 @@ try {
     for (let i = 0; i < 80; i++) {
       state = await call('/' + code, host);
       if (state.phase === 'question') break;
-      if (state.phase === 'ready') await call('/' + code + '/roll', host, { game: state.game, index: state.index });
+      if (state.phase === 'ready') for (const key of await rollKeys(site, code, host, keys, state)) await call('/' + code + '/roll', key, { game: state.game, index: state.index });
       await new Promise(done => setTimeout(done, 150));
     }
     assert.equal(state.phase, 'question', mode);

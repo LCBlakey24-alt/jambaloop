@@ -1,0 +1,29 @@
+# Symbol Dash in two dimensions (23 December 2026)
+
+The owner, 23 December 2026: "If any of these games can be turned from 3D to 2D, I think that could massively help with
+the processing of it." This is the first of the three 3D games. On `claude/symbol-dash-2d`; **not merged, not deployed
+and still Coming Soon** until the owner has seen it. Not yet played by a real group or on a real Fire TV Stick.
+
+## What players see
+
+- **TV:** one straight lane each, first to the flag. The place, name, mascot and kart stay in the same line all race.
+  Up to 16 lanes; above that the eleven leaders have lanes and everybody else shares one.
+- **Phone:** the symbol to find is large where the 3D road used to be, with the grid under the thumb. Alerts sit on its
+  edge. It fits one screen from 320 × 480 to a phone held sideways.
+- The result, the league table and the replay use the same page. The rules, bots, boosts, shoves and shields are the
+  same: the server decides the race and only the drawing changed.
+
+## How it works
+
+- `public/dash-lanes.js`: no 3D library and no canvas. Everything that moves is a CSS transform, so the TV lays the page
+  out once per race. Fallbacks for reduced motion are built in.
+- `flatRace()` in `public/game-config.js` picks it: always on the public site, and with `?flat` in a preview. Previews
+  otherwise keep the 3D race, so its checks still run.
+- `test/dash-lanes.test.js` covers the lanes, the crowd, the pages and that nothing measures the page mid-race.
+
+## Next in two dimensions
+
+1. **Pinfall Party:** the server already decides every ball. A flat top-down lane with ten pins needs the ball's path
+   and the fall order it already sends.
+2. **Marble Race:** the largest job. The course is a 3D path worked out on the server; a flat version is a side-on
+   drop drawn from the same positions.

@@ -2555,7 +2555,7 @@ function updateTimer() {
   const fraction = Math.min(1, remaining / (state.ends - state.opened));
   const fill = document.querySelector('#time-fill');
   if (fill) fill.style.transform = `scaleX(${fraction})`;
-  timer.closest('.tv-clock, .potato-stage-clock')?.style.setProperty('--clock-fill', `${fraction * 100}%`);
+  timer.closest('.tv-clock, .potato-stage-clock, .phase-timer-bar, .catch-clock')?.style.setProperty('--clock-fill', `${fraction * 100}%`);
   clockTension(timer.closest('.game'), { fraction, remaining, paused: Boolean(state.pausedAt), live: state.phase === 'question' });
   // A tick each second through the last ten on the TV, sharper in the last five, in every game with a clock.
   const tick = session?.host && soundEnabled ? everyday()?.clockTick(state, remaining) : undefined;

@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { homeLauncherModes } from '../public/home-launcher.js';
+import { showShelf } from './settings-helpers.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const expectedModes = new Set(homeLauncherModes().map(([id]) => id));
@@ -13,6 +14,7 @@ try {
   for (const [width, height, agent] of [[1280, 720, tv], [1920, 1080], [1366, 768], [1024, 768]]) {
     const page = await (await browser.newContext({ reducedMotion: 'reduce', viewport: { width, height }, ...(agent ? { userAgent: agent } : {}) })).newPage();
     await page.goto(site + '/');
+    if (agent) await showShelf(page);
     await page.locator('.carousel-info').waitFor();
     await page.locator('.brand-intro').waitFor({state:'detached'});
     const total = await page.locator('.carousel-card').count();

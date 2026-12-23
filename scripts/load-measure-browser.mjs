@@ -22,7 +22,7 @@ const browser = await chromium.launch({headless:true, executablePath:process.env
 const fireAgent = 'Mozilla/5.0 (Linux; Android 9; AFTKA Build/PS7633) AppleWebKit/537.36 (KHTML, like Gecko) Silk/120.4.1 Chrome/120.0.6099.230 Safari/537.36';
 const screens = {
   phone: {context:{viewport:{width:390,height:844}, isMobile:true, hasTouch:true}, ready:'.phone-home #home-room-code'},
-  tv: {context:{viewport:{width:960,height:540}, deviceScaleFactor:2, isMobile:true, hasTouch:false, userAgent:fireAgent}, ready:'.carousel-card'},
+  tv: {context:{viewport:{width:960,height:540}, deviceScaleFactor:2, isMobile:true, hasTouch:false, userAgent:fireAgent}, ready:'.tv-home-go'},
 };
 
 async function visit(context, ready) {

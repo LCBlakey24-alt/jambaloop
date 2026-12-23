@@ -14,7 +14,7 @@ import { chromium } from 'playwright';
 import { partySettings } from '../public/game-night.js';
 import { queuedSettings } from '../public/night-settings.js';
 import { homeLauncherModes } from '../public/home-launcher.js';
-import { openMore, playWithSettings, settingsPage } from './settings-helpers.mjs';
+import { openMore, playWithSettings, settingsPage, showShelf } from './settings-helpers.mjs';
 
 const origin = new URL(process.env.SITE || 'http://127.0.0.1:32000');
 const site = origin.origin;
@@ -135,8 +135,11 @@ for (const [width, height] of sizes) {
   if (only !== 'lobby') {
   const { context, page } = await tvContext(width, height);
   await page.goto(site + '/');
-  await page.locator('.carousel-card[aria-current="true"]').waitFor({ timeout: 15000 });
+  await page.locator('.tv-home').waitFor({ timeout: 15000 });
   await page.locator('.brand-intro').waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
+  await check(page, 'front page', width, height, { root: 'body', noScroll: true,
+    controls: ['.tv-home h1 img', '.tv-home-go', '.tv-home-bar span', ...['tv-browse', 'help', 'themes', 'join'].map(action => `.tv-home-bar [data-action="${action}"]`)] });
+  await showShelf(page);
   assert.ok(await page.evaluate(() => document.documentElement.classList.contains('tv-screen')), 'the screen is the TV');
   await check(page, 'home shelf', width, height, { root: 'body', noScroll: true,
     controls: [...homeControls, '.carousel-arrow', '.carousel-info .carousel-kind', '.carousel-info .carousel-name', '.carousel-info .carousel-actions .button.primary', '.carousel-info [data-action="preview-mode"]', '.mode-filters [data-group="party"]'] });
@@ -205,19 +208,21 @@ for (const [width, height] of sizes) {
   const tv = await tvContext(width, height);
   await tv.page.goto(site + '/');
   await tv.page.locator('.brand-intro').waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
-  await tv.page.locator('.home-actions [data-action="party"]').click();
+  await tv.page.locator('.tv-home-go').click();
   await tv.page.locator('[data-gather-tv]').waitFor({ timeout: 15000 });
   const { code, key: host } = JSON.parse(await tv.page.evaluate(() => sessionStorage.getItem('quizmas-session')));
   for (const name of ['Ada', 'Bo', 'Maximilian-Alexander']) assert.equal((await api('/' + code + '/join', { name })).status, 201);
   await tv.page.locator('[data-gather-tv] .gather-players li').nth(2).waitFor();
   await check(tv.page, 'lobby gathering', width, height, { root: '#app', noScroll: true,
-    controls: ['.gather-join .eyebrow', '.room-code', '.qr', '[data-action="party-start"]', '.gather-players li'] });
+    controls: ['.room-code', '.qr', '[data-action="party-start"]', '.gather-players li'] });
   // Arrivals redraw the room without replaying its entrance.
   const entrance = () => tv.page.evaluate(() => document.querySelector('.game')?.classList.contains('phase-enter'));
   await tv.page.locator('[data-action="party-start"]').click();
   await tv.page.locator('[data-picker-tv]').waitFor({ timeout: 15000 });
+  const onWall = await tv.page.locator('.picker-tile').evaluateAll(tiles => tiles.map(tile => tile.dataset.mode));
+  assert.ok(onWall.length >= 16 && new Set(onWall).size === onWall.length, 'every playable game is on the wall once');
   await check(tv.page, 'lobby game shelf', width, height, { root: '#app', noScroll: true,
-    controls: ['.picker-join .eyebrow', '.picker-join .room-code', '.picker-join .qr', '[data-action="picker-step"][data-direction="1"]', '[data-action="picker-play"]', '[data-action="welcome-play"]', '[data-action="after-hours-night"]', '.picker-room .players li', '.picker-name'] });
+    controls: ['.picker-join .eyebrow', '.picker-join .room-code', '.picker-join .qr', ...onWall.map(mode => `.picker-tile[data-mode="${mode}"]`), '[data-action="picker-play"]', '[data-action="after-hours-night"]', '.picker-room .players li', '.picker-name'] });
   // After Hours for the night: the switch asks for the adults' declaration, then reads "On · adults only".
   await tv.page.locator('[data-action="after-hours-night"]').click();
   const declaration = tv.page.locator('.safety-confirmation');
@@ -243,7 +248,7 @@ for (const [width, height] of sizes) {
     controls: ['.ready-tv h1', '.ready-how', '.lobby-settings-line', '.ready-join .room-code', '.ready-join .qr', '.ready-join small', '[data-action="lobby-page"]', '[data-action="picker-open"]', '[data-action="configure"]', '[data-action="advance"]'] });
   await openMore(tv.page);
   await check(tv.page, 'lobby More page', width, height, { root: '#app', noScroll: true,
-    controls: ['.more-tv h1', '.more-tv > header [data-action="lobby-page"]', '.more-game .lobby-game strong', '.more-game .facts-checked', '.more-join [data-action="copy"]', '.night-panel [data-action="night"]'] });
+    controls: ['.more-tv h1', '.more-tv > header [data-action="lobby-page"]', '.more-game .lobby-game strong', '.more-game .facts-checked', '.night-panel [data-action="night"]'] });
   await tv.context.close();
 
   // 3. The fullest lobbies: Board Race for twelve, and an After Hours party game with its 18+ label.

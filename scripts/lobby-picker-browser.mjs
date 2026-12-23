@@ -38,12 +38,20 @@ try{
   assert.equal(await guest.locator('[data-picker-phone][data-driver]').count(),0,'other phones watch');
   console.log('PASS: Host game night opens the carousel lobby');
 
-  // 1b. A laptop keyboard turns the room's carousel like the shelf on the home screen (9 December 2026: the
-  // arrow keys did nothing here, though the same shelf on the home screen says "← → to browse").
+  // 1b. The big screen shows every playable game at once (23 December 2026). The arrow keys walk that wall, on a
+  // laptop as with a TV remote, and the captain's phone follows.
+  const wall=tv.locator('.picker-tile');
+  assert.ok(await wall.count()>=16,'every playable game is on the wall');
+  assert.equal(await tv.locator('.picker-tile[aria-current="true"]').count(),1);
+  for(const box of await wall.evaluateAll(tiles=>tiles.map(t=>{const r=t.getBoundingClientRect(),n=t.querySelector('.tile-wordmark');return {mode:t.dataset.mode,on:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,name:n.scrollWidth<=t.clientWidth+1};})))
+    assert.ok(box.on&&box.name,'whole on the screen with its whole name: '+JSON.stringify(box));
   const turned=async mode=>{for(let t=0;t<40&&(await snap(host)).picker.mode!==mode;t++)await tv.waitForTimeout(150);assert.equal((await snap(host)).picker.mode,mode,'the arrow keys turn the carousel');};
   await tv.keyboard.press('ArrowRight'); await turned('wheel');
-  await tv.locator('[data-picker-tv] .carousel-card[aria-current="true"][data-mode="wheel"]').waitFor({timeout:5000});
+  await tv.locator('.picker-tile[aria-current="true"][data-mode="wheel"]').waitFor({timeout:5000});
   await captain.locator('.game[data-mode="wheel"]').waitFor({timeout:5000});
+  const cols=Number(await tv.locator('.picker-wall').getAttribute('data-cols')), order=await wall.evaluateAll(tiles=>tiles.map(t=>t.dataset.mode));
+  await tv.keyboard.press('ArrowDown'); await turned(order[1+cols]);
+  await tv.keyboard.press('ArrowUp'); await turned('wheel');
   await tv.keyboard.press('ArrowLeft'); await turned('classic');
   // Not while a dialog is open: the keys belong to its fields then.
   await tv.locator('[data-action="picker-play"]').click();
@@ -53,7 +61,14 @@ try{
   await tv.keyboard.press('Escape');
   await tv.locator('dialog[open]').waitFor({state:'detached',timeout:3000}).catch(()=>{});
   assert.equal(await tv.locator('dialog[open]').count(),0,'Escape closes the settings');
-  console.log('PASS: a laptop keyboard turns the room carousel, and not from inside a dialog');
+  // Pressing a game on the wall chooses it: its settings page opens.
+  await tv.locator('.picker-tile[data-mode="wheel"]').click();
+  await tv.locator('dialog.settings-page[open] h2',{hasText:'Spin the Wheel'}).waitFor();
+  assert.equal((await snap(host)).picker.mode,'wheel');
+  await tv.keyboard.press('Escape'); await tv.locator('dialog[open]').waitFor({state:'detached'});
+  await tv.locator('.picker-tile[aria-current="true"][data-mode="wheel"]').waitFor();
+  await tv.keyboard.press('ArrowLeft'); await turned('classic');
+  console.log('PASS: the wall holds every playable game; the arrow keys walk it, not from inside a dialog; pressing a game opens its settings');
 
   // 2. Captain taps through Wheel, Board and the shared Marble Race entry,
   // then swipes once to Dice Rally: everyone follows.
@@ -66,7 +81,7 @@ try{
       assert.equal(await screen.locator(`.game[data-mode="${mode}"] .scene-backdrop`).getAttribute('data-motif'), modeStyle(mode).motif,
         'browsing updates the background on both the TV and phones');
       // Marble Race once took the typeface off every name on the shelf while it was browsed (23 December 2026).
-      const faces = await screen.locator('.carousel-card:not([aria-hidden="true"]) .tile-wordmark').evaluateAll(names => names.map(name => {
+      const faces = await screen.locator(':is(.carousel-card:not([aria-hidden="true"]), .picker-tile) .tile-wordmark').evaluateAll(names => names.map(name => {
         const style = getComputedStyle(name), art = name.parentElement.getBoundingClientRect();
         return style.fontFamily.includes(style.getPropertyValue('--id-display').replace(/['"]/g, '').trim()) && parseFloat(style.fontSize) > 9 && art.width > 0;
       }));
@@ -87,7 +102,7 @@ try{
   await captain.mouse.move(shelf.x+shelf.width*.2,shelf.y+shelf.height/2,{steps:6});await captain.mouse.up();
   await captain.waitForFunction(()=>document.querySelector('.game')?.dataset.mode==='dice');
   assert.equal(await captain.locator('.game').getAttribute('data-mode'),'dice','the phone wears the browsed game too');
-  await tv.waitForFunction(()=>document.querySelector('.carousel-card[aria-current]')?.dataset.mode==='dice',null,{timeout:5000});
+  await tv.waitForFunction(()=>document.querySelector('.picker-tile[aria-current="true"]')?.dataset.mode==='dice',null,{timeout:5000});
   assert.equal((await snap(host)).picker.mode,'dice');
   assert.equal(await tv.locator('.game').getAttribute('data-mode'),'dice','the TV wears the browsed game');
   await guest.waitForFunction(()=>document.querySelector('[data-picker-name]')?.textContent==='Dice Rally'&&document.querySelector('.carousel-card[aria-current]')?.dataset.mode==='dice',null,{timeout:5000});

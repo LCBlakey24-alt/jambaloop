@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {tileFit} from './tile-fit.mjs';
+import { showShelf } from './settings-helpers.mjs';
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
 const fireAgent='Mozilla/5.0 (Linux; Android 9; AFTKA Build/PS7633) AppleWebKit/537.36 (KHTML, like Gecko) Silk/120.4.1 Chrome/120.0.6099.230 Safari/537.36';
@@ -15,23 +16,23 @@ try{
   const fire=await (await browser.newContext(tvStick(fireAgent))).newPage();
   fire.on('pageerror',e=>errors.push('fire: '+e.message));
   await fire.goto(site,{waitUntil:'domcontentloaded'});
-  await fire.locator('.carousel-card').first().waitFor({timeout:15000});
+  await fire.locator('.tv-home-go').waitFor({timeout:15000});
   await fire.locator('.brand-intro').waitFor({state:'detached'});
   assert.ok(await fire.evaluate(()=>document.documentElement.classList.contains('tv-screen')),'recognised as the TV');
   assert.equal(await fire.evaluate(()=>document.querySelector('meta[name="viewport"]').content),'width=1280');
   await fire.waitForFunction(()=>innerWidth>=1200,null,{timeout:5000});
   const size=await fire.evaluate(()=>({w:innerWidth,h:innerHeight}));
   assert.ok(size.w===1280&&size.h>=700,'laid out like the TV screens were built: '+JSON.stringify(size));
-  // As on a laptop: the game carousel, browsed with the arrow keys (the remote's left and right).
-  await fire.locator('.carousel-card').first().waitFor({timeout:10000});
+  await fire.screenshot({path:'browser-screenshots/fire-tv-front.png'});
+  // "See the games": the game carousel, as on a laptop, browsed with the arrow keys (the remote's left and right).
+  await showShelf(fire);
   assert.ok(await fire.locator('.carousel-card').count()>=24,'every game is in the carousel');
   await fire.screenshot({path:'browser-screenshots/fire-tv-home.png'});
   // The remote: left and right still turn the carousel; down moves to the buttons below; OK presses.
   const centre=()=>fire.evaluate(()=>document.querySelector('.carousel-card[aria-current="true"]')?.dataset.mode);
   const first=await centre();
-  // The first press shows the highlight on the centre game; on a game, right turns the shelf.
-  await fire.keyboard.press('ArrowRight');
-  assert.equal(await fire.evaluate(()=>document.activeElement?.dataset.mode),first,'the first press highlights the centre game');
+  // It opens with the centre game highlighted; on a game, right turns the shelf.
+  assert.equal(await fire.evaluate(()=>document.activeElement?.dataset.mode),first,'the centre game is highlighted');
   await fire.keyboard.press('ArrowRight');
   await fire.waitForFunction(m=>document.querySelector('.carousel-card[aria-current="true"]')?.dataset.mode!==m,first,{timeout:5000});
   await fire.keyboard.press('ArrowDown');
@@ -40,7 +41,7 @@ try{
   assert.equal(focused.ring,'4px','with a ring you can see from the sofa');
   await fire.screenshot({path:'browser-screenshots/fire-tv-remote-focus.png'});
   // Hosting goes straight to the TV lobby: no "made for a TV" prompt.
-  await fire.locator('[data-action="party"]').first().click();
+  await fire.locator('.home-actions [data-action="party"]').click();
   await fire.locator('.host-screen').first().waitFor({timeout:15000});
   assert.equal(await fire.locator('dialog[open] .bigscreen-steps').count(),0,'no "use a laptop" prompt on the TV');
   assert.equal(await fire.evaluate(()=>document.documentElement.classList.contains('mobile-deck')),false,'never the phone layout');
@@ -95,6 +96,7 @@ try{
   for(const options of [tvStick(fireAgent),{viewport:{width:1280,height:720}}]){
     const home=await (await browser.newContext(options)).newPage();
     await home.goto(site,{waitUntil:'domcontentloaded'});
+    if(options.userAgent)await showShelf(home);
     const link=home.locator('.home-tv-link');
     await link.waitFor({timeout:10000});
     assert.ok(await link.isVisible(),'"On a TV?" is visible on the home page');
@@ -185,11 +187,11 @@ try{
   assert.match(await after.evaluate(()=>localStorage.getItem('jambaloop-page-loads')),/"reason":"engine"/,'the TV notes why the page reloaded');
   await after.screenshot({path:'browser-screenshots/fire-tv-app-back-in-room.png'});
   await after.locator('[data-action="leave"]').first().click();
-  await after.locator('.carousel-card').first().waitFor({timeout:15000});
+  await after.locator('.tv-home-go').waitFor({timeout:15000});
   await after.close();
   const fresh=await tvApp.newPage();
   await fresh.goto(site+'/?tv&back=engine',{waitUntil:'domcontentloaded'});
-  await fresh.locator('.carousel-card').first().waitFor({timeout:15000});
+  await fresh.locator('.tv-home-go').waitFor({timeout:15000});
   assert.equal(await fresh.locator('.host-screen').count(),0,'after leaving, a fresh page opens the home screen');
   // A browser on the same stick (Silk) keeps the room to its own tab, as before.
   const silk=await browser.newContext(tvStick(fireAgent));

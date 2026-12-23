@@ -40,7 +40,7 @@ try{
   await tv.locator('[data-action="party-skip"]').click();
   await tv.locator('[data-picker-tv]').waitFor({timeout:15000});
   await post('/browse',{mode:'bluff',game:(await snap()).game});
-  await tv.locator('[data-picker-tv] .carousel-card[aria-current="true"][data-mode="bluff"]').waitFor({timeout:5000});
+  await tv.locator('[data-picker-tv] .picker-tile[aria-current="true"][data-mode="bluff"]').waitFor({timeout:5000});
   await chooseGame(tv);
   await tv.locator('.host-screen[data-mode="bluff"][data-phase="lobby"]').waitFor({timeout:5000});
 

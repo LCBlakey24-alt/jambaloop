@@ -28,6 +28,13 @@ export async function showMoreOptions(page) {
   if (await more.getAttribute('aria-expanded') !== 'true') await more.click();
 }
 
+/** The TV opens on its own front page: a logo and one button. "See the games" there shows the full shelf. */
+export async function showShelf(tv) {
+  await tv.locator('.brand-intro').waitFor({ state: 'detached', timeout: 20000 }).catch(() => {});
+  await tv.locator('.tv-home [data-action="tv-browse"]').click({ timeout: 20000 });
+  await tv.locator('.carousel-card[aria-current="true"]').waitFor({ timeout: 15000 });
+}
+
 /** "Host game night" opens a waiting room. The party can start once somebody is in it: "Start the party" on the TV. */
 export async function startParty(tv) {
   await tv.locator('[data-gather-tv]').waitFor({ timeout: 15000 });

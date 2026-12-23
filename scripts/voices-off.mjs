@@ -93,7 +93,7 @@ const pickGame = async (p, mode) => {
   const now = await p.state();
   if (!now.picker) await p.post('/browse', { open: true, game: now.game });
   await p.post('/browse', { mode, game: (await p.state()).game });
-  await p.tv.locator(`[data-picker-tv] .carousel-card[aria-current="true"][data-mode="${mode}"]`).waitFor({ timeout: 8000 });
+  await p.tv.locator(`[data-picker-tv] .picker-tile[aria-current="true"][data-mode="${mode}"]`).waitFor({ timeout: 8000 });
   await chooseGame(p.tv);
   await p.tv.locator(`.host-screen[data-mode="${mode}"][data-phase="lobby"]`).waitFor({ timeout: 8000 });
 };
@@ -108,7 +108,7 @@ const checks = {
     await s.quiet(p.tv, 'the waiting room');
     const started = Date.now();
     await phone.locator('[data-action="party-start"]').tap();
-    await p.tv.locator('[data-picker-tv] .carousel-card').first().waitFor({ timeout: 5000 });
+    await p.tv.locator('[data-picker-tv] .picker-tile').first().waitFor({ timeout: 5000 });
     await phone.locator('.picker-remote, [data-picker-phone], [data-action="picker-play"]').first().waitFor({ timeout: 5000 });
     assert.ok(Date.now() - started < 5000, 'the games are there at once, with nothing to skip');
     assert.equal((await p.state()).welcome, undefined, 'no welcome runs on the server either');

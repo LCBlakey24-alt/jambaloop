@@ -155,11 +155,11 @@ try {
     const page = watch(await context.newPage(), 'tv');
     const press = async key => { await page.keyboard.press(key); await page.waitForTimeout(80); };
     await page.goto(site + '/');
-    await page.locator('.carousel-card[aria-current="true"]').waitFor({ timeout: 15000 });
+    await page.locator('.tv-home').waitFor({ timeout: 15000 });
     await page.locator('.brand-intro').waitFor({ state: 'detached', timeout: 8000 });
     assert.ok(await page.evaluate(() => document.documentElement.classList.contains('tv-screen')), 'the Fire TV is the TV');
-    // How to play (in the header) → Report a problem, beside Help and support at the foot of the guide.
-    await page.locator('.header [data-action="help"]').focus();
+    // How to play (on the front page) → Report a problem, beside Help and support at the foot of the guide.
+    await page.locator('.tv-home [data-action="help"]').focus();
     await press('Enter');
     const guideLink = page.locator('#dialog[open] footer [data-action="report-problem"]');
     await guideLink.waitFor({ timeout: 10000 });

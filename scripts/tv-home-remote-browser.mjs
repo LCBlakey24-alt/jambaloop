@@ -2,7 +2,8 @@
 // shelf wherever the highlight was, so the Topics, My quizzes and Styles tabs and Host a party could not be
 // reached. Now left and right turn the shelf only while a game on it is highlighted, and move between the
 // tabs and buttons everywhere else. And browsing the shelf keeps the Jambaloop home background for every game:
-// a game's own design starts once it is opened.
+// a game's own design starts once it is opened. From 23 December 2026 the TV opens on a front page with one button,
+// and the shelf is behind "See the games"; a room's games are a wall of tiles.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
@@ -14,7 +15,7 @@ try {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 }, userAgent: agent })).newPage();
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(site + '/');
-  await page.locator('.carousel-card[aria-current="true"]').waitFor();
+  await page.locator('.tv-home').waitFor();
   await page.locator('.brand-intro').waitFor({state:'detached'});
   assert.ok(await page.evaluate(() => document.documentElement.classList.contains('tv-screen')), 'the Fire TV app is the TV');
   const centre = () => page.evaluate(() => document.querySelector('.carousel-card[aria-current="true"]')?.dataset.mode);
@@ -24,11 +25,56 @@ try {
   });
   const press = async key => { await page.keyboard.press(key); await page.waitForTimeout(120); };
 
-  // The first press only shows the highlight, on the centre game.
-  const first = await centre();
+  // The front page (23 December 2026): one button in the middle, a few on the bar below, all reached with the arrows.
+  assert.ok(!await page.locator('.carousel-card').first().isVisible(), 'the shelf waits behind "See the games"');
   await press('ArrowRight');
-  assert.equal(await focused(), 'game:' + first, 'the first press highlights the centre game');
-  assert.equal(await centre(), first, 'and does not turn the shelf');
+  assert.equal(await focused(), 'Start a party', 'the first press highlights the one big button');
+  await press('ArrowDown');
+  assert.equal(await focused(), 'See the games');
+  const bar = [await focused()];
+  for (let i = 0; i < 4; i++) { await press('ArrowRight'); bar.push(await focused()); }
+  assert.deepEqual(bar.slice(0, 4), ['See the games', 'How to play', 'Styles', 'Join a game']);
+  assert.match(bar[4], /^Sound/, 'the sound button ends the bar');
+  await press('ArrowUp');
+  assert.equal(await focused(), 'Start a party', 'up returns to it');
+  await page.screenshot({ path: 'browser-screenshots/tv-front-page.png' });
+  // The whole way into a game with the remote alone: start a party, start it once people are in, walk the wall, choose.
+  await page.keyboard.press('Enter');
+  await page.locator('[data-gather-tv]').waitFor({ timeout: 15000 });
+  const { code } = JSON.parse(await page.evaluate(() => sessionStorage.getItem('quizmas-session')));
+  for (const name of ['Maya', 'Theo']) assert.equal((await page.request.post(site + '/api/rooms/' + code + '/join', { data: { name } })).status(), 201);
+  await page.locator('.gather-players li').nth(1).waitFor();
+  await press('ArrowDown');
+  assert.match(await focused(), /Start the/, 'the highlight goes to starting the party');
+  await page.keyboard.press('Enter');
+  await page.locator('[data-picker-tv]').waitFor({ timeout: 15000 });
+  const tiles = await page.locator('.picker-tile').evaluateAll(all => all.map(tile => tile.dataset.mode));
+  const cols = Number(await page.locator('.picker-wall').getAttribute('data-cols'));
+  await press('ArrowRight');
+  assert.equal(await focused(), 'game:' + tiles[0], 'the first press highlights the game in hand');
+  await press('ArrowRight');
+  assert.equal(await focused(), 'game:' + tiles[1]);
+  await press('ArrowDown');
+  assert.equal(await focused(), 'game:' + tiles[1 + cols], 'down goes to the game below');
+  await page.locator('.picker-tile[aria-current="true"][data-mode="' + tiles[1 + cols] + '"]').waitFor();
+  await page.screenshot({ path: 'browser-screenshots/tv-game-wall.png' });
+  await press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await page.locator('dialog.settings-page[open]').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('dialog[open]').waitFor({ state: 'detached' });
+  // The app keeps its room through a reload, so go home with the button. The front page can now take it back up.
+  await page.locator('[data-action="leave"]').first().click();
+
+  // "See the games" shows the shelf, with its centre game highlighted.
+  await page.locator('.tv-home').waitFor();
+  await page.locator('.brand-intro').waitFor({state:'detached'});
+  await press('ArrowDown');
+  await press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.locator('.carousel-card[aria-current="true"]').waitFor();
+  const first = await centre();
+  assert.equal(await focused(), 'game:' + first, 'the centre game is highlighted');
 
   // On the shelf, left and right turn it.
   await press('ArrowRight');
@@ -126,7 +172,7 @@ try {
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.body.classList.contains('playing'), null, { timeout: 15000 });
   assert.deepEqual(errors, [], 'no page errors');
-  console.log(`PASS: on the TV, left/right turn the shelf only on a game; tabs and Host a party are reachable; ${seen.size} games keep the home background`);
+  console.log(`PASS: the remote alone starts a party, walks the wall and opens a game's settings; on the shelf, left/right turn the shelf only on a game; tabs and Host a party are reachable; ${seen.size} games keep the home background`);
 } finally {
   await browser.close();
 }

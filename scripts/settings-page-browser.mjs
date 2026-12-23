@@ -51,7 +51,7 @@ const until = async (check, message) => {
     await new Promise(resolve => setTimeout(resolve, 100));
   }
 };
-const browseTo = async (page, mode) => page.locator(`.game .carousel-card[aria-current="true"][data-mode="${mode}"]`).waitFor({ state: 'attached', timeout: 15000 });
+const browseTo = async (page, mode) => page.locator(`.game :is(.carousel-card,.picker-tile)[aria-current="true"][data-mode="${mode}"]`).waitFor({ state: 'attached', timeout: 15000 });
 const picked = (page, name) => page.locator(`.settings-page [name="${name}"] + .setting-choices [aria-pressed="true"]`).getAttribute('data-setting-value');
 const pick = (page, name, value) => page.locator(`.settings-page [name="${name}"] + .setting-choices [data-setting-value="${value}"]`).click();
 /** What the room would play: only a chosen game or changed settings alter this. */

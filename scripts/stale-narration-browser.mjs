@@ -44,7 +44,7 @@ try{
   const pick=async mode=>{
     if(!(await snap()).picker) await post('/browse',{open:true,game:(await snap()).game});
     await post('/browse',{mode,game:(await snap()).game});
-    await tv.locator(`[data-picker-tv] .carousel-card[aria-current="true"][data-mode="${mode}"]`).waitFor({timeout:5000});
+    await tv.locator(`[data-picker-tv] .picker-tile[aria-current="true"][data-mode="${mode}"]`).waitFor({timeout:5000});
     await chooseGame(tv);
     await tv.locator(`.host-screen[data-mode="${mode}"][data-phase="lobby"]`).waitFor({timeout:5000});
   };

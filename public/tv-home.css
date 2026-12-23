@@ -57,7 +57,7 @@
   body.playing :is(.is-picking-tv,.is-gathering-tv) > .game-top .screen-mode-title { color:#fff; font:800 max(20px,calc(2.1*var(--u)))/1 'House Sans',system-ui,sans-serif; }
   body.playing :is(.is-picking-tv,.is-gathering-tv) > .game-top .game-controls { display:flex; gap:calc(.8*var(--u)); margin:0; }
   body.playing :is(.is-picking-tv,.is-gathering-tv) > .game-top .game-controls .button {
-    min-height:0; height:max(30px,calc(3*var(--u))); padding:0 calc(1*var(--u)); border:0; background:none; color:#cdd3e6; font:600 max(16px,calc(1.35*var(--u)))/1 'House Sans',system-ui,sans-serif;
+    min-height:0; height:max(30px,calc(3*var(--u))); padding:0 calc(1*var(--u)); border:0; background:none; color:#cdd3e6 !important; font:600 max(16px,calc(1.35*var(--u)))/1 'House Sans',system-ui,sans-serif;
   }
   body.playing .is-picking-tv > .lobby-picker {
     position:absolute; inset:var(--bar) 0 0; box-sizing:border-box; display:grid; grid-template-rows:minmax(0,1fr) var(--foot); gap:0; width:auto; max-width:none; height:auto; margin:0; padding:0;
@@ -83,10 +83,13 @@
   .is-picking-tv .picker-issue { margin:0; color:#ffc93c; font-size:max(16px,calc(1.5*var(--u))); font-weight:700; }
   .is-picking-tv :is(.picker-night-note,.picker-night-on) { margin:0; color:#cdd3e6; font-size:max(16px,calc(1.3*var(--u))); }
   .is-picking-tv ul.face-wall.is-strip { height:calc(6.4*var(--u)); }
+  body.playing :is(.is-picking-tv,.is-gathering-tv) ul.face-wall > li > i { font-size:max(16px,calc(1.25*var(--u))); }
   body.playing .is-picking-tv ul.face-wall.is-strip > li > span:not(.player-avatar) { font-size:max(16px,calc(1.25*var(--u))); padding:.1em .15em; }
   .is-picking-tv .picker-act { display:grid; justify-items:center; gap:calc(.5*var(--u)); }
   body.playing .is-picking-tv .picker-act .button { min-height:0; height:calc(4*var(--u)); margin:0 !important; padding:0 calc(1.8*var(--u)) !important; border:0; border-radius:calc(.9*var(--u)); font:800 max(18px,calc(1.7*var(--u)))/1 'House Sans',system-ui,sans-serif !important; }
-  body.playing .is-picking-tv .picker-act .picker-night { display:flex; align-items:center; gap:.6em; height:calc(3*var(--u)); font-size:max(16px,calc(1.3*var(--u))) !important; background:#ffffff14; color:#fff; }
+  body.playing .is-picking-tv .picker-act .picker-night { display:flex; align-items:center; gap:.6em; height:max(44px,calc(3*var(--u))); font-size:max(16px,calc(1.3*var(--u))) !important; background:#ffffff14; color:#fff; }
+  /* With After Hours on, that a game plays its 18+ prompts matters more than its description; that it has none needs no words. */
+  .is-picking-tv .picker-night-note:not(.is-adult), .is-picking-tv .picker-info:has(.picker-night-note.is-adult) .picker-description { display:none; }
   body.playing .is-picking-tv .picker-act .picker-night > * { font-size:inherit; }
   body.playing .is-picking-tv .picker-act [data-action="picker-play"] { background:#ffc93c; color:#14110a; }
 /* Who is choosing, beside the screen's name on the top line. */

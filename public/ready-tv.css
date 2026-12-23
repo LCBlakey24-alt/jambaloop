@@ -113,6 +113,8 @@
   .more-tv > header { grid-column:1/-1; position:sticky; top:0; z-index:1; }
   .more-tv > .more-players { grid-column:2; grid-row:2/4; }
   .more-tv > .more-join { grid-column:1; align-self:start; }
+  /* A TV has nowhere to paste a link: people read it, or scan the code. */
+  .tv-screen .more-join [data-action="copy"] { display:none; }
   .more-tv > .game-panel { gap:calc(.9*var(--u)); padding:calc(1.3*var(--u)) calc(1.6*var(--u)); }
   .more-tv h1 { font-size:calc(3.6*var(--u)*var(--ds,1)); line-height:1.1; }
   .more-tv h2 { font-size:max(18px,calc(2.1*var(--u))); line-height:1.15; }

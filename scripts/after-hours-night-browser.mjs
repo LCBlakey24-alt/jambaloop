@@ -25,7 +25,7 @@ try{
     const p=await ctx.newPage();watch(p);await p.goto(site,{waitUntil:'domcontentloaded'});await p.locator('[data-picker-phone]').waitFor({timeout:15000});return p;};
   const captain=await open(players[0].key), guest=await open(players[1].key);
   const browse=async mode=>{const s=await snap(host);const r=await api.request.post(site+'/api/rooms/'+code+'/browse',{headers:{'x-game-key':players[0].key},data:{mode,game:s.game}});assert.equal(r.status(),204);
-    for(const page of [tv,captain])await page.waitForFunction(m=>document.querySelector('.carousel-card[aria-current]')?.dataset.mode===m,mode,{timeout:5000});};
+    for(const page of [tv,captain])await page.waitForFunction(m=>document.querySelector('.carousel-card[aria-current],.picker-tile[aria-current="true"]')?.dataset.mode===m,mode,{timeout:5000});};
 
   // The switch: on the TV and the captain's phone, off to start; not on other phones.
   const captainSwitch=captain.locator('[data-action="after-hours-night"]');

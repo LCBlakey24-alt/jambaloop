@@ -47,9 +47,9 @@ try {
   ]) {
     const { context, page } = await open({ viewport, isMobile: phone, hasTouch: phone, ...options });
     await page.goto(site, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('.phone-home, .carousel-card, .game-tile');
+    await page.waitForSelector('.phone-home, .tv-home');
     await page.locator('.brand-intro').waitFor({ state: 'detached' });
-    const opener = page.locator((phone ? '.phone-home' : '.header') + ' [data-action="help"]');
+    const opener = page.locator((phone ? '.phone-home' : '.tv-home') + ' [data-action="help"]');
     if (phone) await opener.tap(); else { await opener.focus(); await page.keyboard.press('Enter'); }
     const done = await readSteps(page, name, viewport);
     if (phone) await done.tap(); else await page.keyboard.press('Enter');

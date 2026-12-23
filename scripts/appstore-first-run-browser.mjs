@@ -93,7 +93,7 @@ try {
   const select = async mode => {
     const r = await tv.request.post(url+'/browse',{headers,data:{game:room.game,mode}});
     assert.equal(r.status(),204);
-    for (const p of [tv,phone]) await p.locator(`.carousel-track[data-centre="${mode}"]`).waitFor();
+    for (const p of [tv,phone]) await p.locator(`:is(.carousel-track,.picker-wall)[data-centre="${mode}"]`).waitFor();
   };
   await select('bank');
   for (const p of [tv,phone]) assert.match(await p.locator('[data-picker-players],.picker-kind').textContent(),/30 players · 6 crews/);

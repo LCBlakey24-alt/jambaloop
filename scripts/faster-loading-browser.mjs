@@ -33,7 +33,7 @@ async function open(context, ready) {
 const split = seen => Object.entries(Object.groupBy(seen, r => r.path)).filter(([, list]) => new Set(list.map(r => r.url)).size > 1).map(([path]) => path);
 
 try {
-  for (const [name, options, ready] of [['phone', phoneContext, '.phone-home #home-room-code'], ['tv', tvContext, '.carousel-card']]) {
+  for (const [name, options, ready] of [['phone', phoneContext, '.phone-home #home-room-code'], ['tv', tvContext, '.tv-home-go']]) {
     const context = await browser.newContext({...options, reducedMotion:'reduce'});
     const first = await open(context, ready);
     assert.deepEqual(first.errors, [], name + ': nothing fails on a first visit');

@@ -18,7 +18,7 @@ const isReal = ([name, volume, wait]) => {
   else assert.ok(existsSync(new URL(`../public/audio/sfx/${name}.mp3`, import.meta.url)), name + ' is a recording we have');
 };
 
-test('all sixteen open games and Fork in the Tracks are in the table', () => assert.equal(new Set(games).size, 17));
+test('all seventeen open games and Fork in the Tracks are in the table', () => assert.equal(new Set(games).size, 18));
 
 for (const mode of games) {
   test(mode + ' has a sound for every moment', () => {

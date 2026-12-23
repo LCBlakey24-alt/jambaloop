@@ -56,6 +56,8 @@ const lines = {
   moreless: state => ['Two choices. Which has more? Or which has less?', 'Lock in your answer on your phone.',
     state.moreLessStyle === 'elimination' ? ['Get it wrong and you’re out, unless everybody does!', 'wow'] : ['Most right answers wins!', 'happy']],
   gridgambit: () => ['On your turn, pick a topic and a square from 1 to 6.', ['Harder squares score more. A miss scores nothing.', 'think'], ['When the grid is empty, the highest score wins!', 'happy']],
+  quizrace: state => ['Your phone names a symbol. Tap the match as fast as you can.', ['A match speeds your car up. A wrong tap slows you down.', 'think'],
+    state.raceLeague ? ['Three races. Points for every place, and the most points wins!', 'happy'] : ['First over the line wins!', 'happy']],
   edge: () => ['Everyone answers at once. Get it right to win a counter.', ['Drop it down a chute, and the shelf pushes the pile.', 'wow'], ['Whatever falls off the front is yours!', 'happy']],
 };
 const potatoEnd = state => state.potatoSeconds === 0 ? [['This is practice, so there’s no timer.', 'happy']] : [['Don’t be holding it when the timer runs out!', 'wow']];

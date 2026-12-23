@@ -1,7 +1,7 @@
 import {defaultRaceAnswerSeconds} from './play-controls.js';
 import { questionLevelBadge } from './question-level.js';
 import {raceTrackMarkup} from './quiz-race-track.js';
-import {dashView} from './dash-lanes.js';
+import {dashNearMarkup, dashView, nextRace} from './dash-lanes.js';
 import {flatRace} from './game-config.js';
 import { computerTag, face } from './player-face.js';
 import { tileMarkup, tileName, tileLabel, symbolGridSize } from './race-symbols.js';
@@ -120,13 +120,13 @@ export function quizRaceView(s, {host,canControl,icons,replayButtons,sending,rep
     const heading = over ? `${name(champion?.name)} wins the league!` : `${name(leader?.name)} wins race ${league.round}!`;
     const eyebrow = over ? 'CHEQUERED FLAG · LEAGUE CHAMPION' : `LEAGUE · RACE ${league.round} OF ${league.races} DONE`;
     if (!host) return `<section class="game-panel race-phone race-phone-finish" aria-label="Your league position">
-      <div class="eyebrow">${eyebrow}</div>
-      <h1>${over ? (mine?.position === 1 ? 'You won the league!' : 'League complete!') : `Race ${league.round} done`}</h1>
+      ${flat ? '' : `<div class="eyebrow">${eyebrow}</div>`}
+      <h1>${over ? (mine?.position === 1 ? 'You won the league!' : 'League complete!') : `Race ${league.round}${flat ? ` of ${league.races}` : ''} done`}</h1>
       <div class="race-personal-finish"><span>YOUR LEAGUE POSITION</span>
         <strong>#${mine?.position ?? '-'} <small>of ${league.table.length}</small></strong>
         <span>${mine ? `${mine.points} points${mine.gained ? ` · +${mine.gained} that race` : ''}` : 'Watching this league'}</span></div>
-      <p>${over ? 'See the final table on the TV.' : `Next: the ${circuitName[league.next]} circuit. Shoves and boosts are topped up for every race.`}</p>
-      <details class="race-phone-results"><summary>View the league table without a TV</summary>${leagueRows()}</details>
+      <p>${over ? 'See the final table on the TV.' : flat ? `Next race: ${nextRace[league.next] ?? 'the last one'}. Boosts, shoves and shields are topped up.` : `Next: the ${circuitName[league.next]} circuit. Shoves and boosts are topped up for every race.`}</p>
+      <details class="race-phone-results"><summary>${flat ? 'See the league table' : 'View the league table without a TV'}</summary>${leagueRows()}</details>
       <div class="actions">${over ? (canControl ? replayButtons(s,icons) : '<button class="button outline" data-action="leave">Back to home</button>') : nextButton}</div>
     </section>`;
     return `<section class="game-panel race-finish-panel race-league-panel"><div class="eyebrow">${eyebrow}</div><h1>${heading}</h1>
@@ -176,7 +176,7 @@ export function quizRaceView(s, {host,canControl,icons,replayButtons,sending,rep
     :`<div class="race-symbol-round is-waiting" aria-live="polite"><div class="race-symbol-target"><span>${feedback?.outcome==='correct'?'YES!':feedback?.outcome==='wrong'?'WRONG ONE':feedback?.outcome==='timeout'?'TOO SLOW':'GET READY'}</span></div><div class="race-symbol-grid is-empty" data-size="${symbolGridSize(r.difficulty, (own?.distance ?? 0) / Math.max(1, r.length))}"></div></div>`;
   return `<section class="game-panel race-phone ${symbols?'is-symbols':''}"${flat?' data-flat':''} data-race-round="${league?.round ?? 0}"><div class="race-phone-head"><div><div class="eyebrow">${symbols?'YOUR PLACE':styleName}</div><strong data-race-position>${own?.position??'-'} / ${s.playerCount}</strong></div><div class="race-phone-speed" data-race-speed>READY</div></div>
     ${teamRace ? `<p class="race-team-label">Your team: ${name(s.teams.find(t=>t.id===s.player?.team)?.name || 'Unassigned')}</p>` : ''}
-    <div class="race-phone-progress" aria-label="Race progress"><i data-race-progress style="width:${percent(own?.distance||0,r.length)}%;background:${player?.color||'#1dd9be'}"></i></div>
+    ${flat && player ? `<div class="dash-near">${dashNearMarkup(r.racers, player.id, r.length)}` : ''}<div class="race-phone-progress" aria-label="Race progress"><i data-race-progress style="width:${percent(own?.distance||0,r.length)}%;background:${player?.color||'#1dd9be'}"></i></div>${flat && player ? '</div>' : ''}
     ${player && !flat ? `<div class="race-driver-view" role="group" aria-label="View from your kart on the ${name(r.track)} circuit" style="--kart-paint:${player.color}"><div class="race-driver-flat" aria-hidden="true"></div>${driver(s) ? steeringControls(player) : ''}</div>` : ''}
     ${intro?`<div class="race-phone-intro"><h1>Ready, set…</h1><p>${symbols?(r.questionSeconds===0?'Match or pass at your pace; the race keeps moving. The wrong symbol slows you down.':'Tap the match as fast as you can: shapes, numbers and letters. The wrong symbol slows you down.'):r.questionSeconds===0?'Answer or pass at your pace. The race keeps moving.':'Quick, correct answers give you a bigger boost.'}</p><strong data-race-countdown>3</strong></div>`:s.pausedAt?'<div class="race-phone-intro"><h1>Race paused</h1><p>Waiting for the host or captain to resume.</p></div>':symbols?symbolBoard+(r.questionSeconds===0&&own&&player?.finishedAt===undefined?`<button class="button outline race-pass" data-action="race-pass" data-question-id="${q?.id ?? ''}" ${sending||!q?'disabled':''}>Pass · small slowdown</button>`:''):q?`<div class="race-question" data-question-id="${q.id}"><div class="race-question-label"><span>QUESTION ${q.id}</span>${questionLevelBadge(q.difficulty)}<span data-race-deadline>${r.questionSeconds===0?'No timer':(r.questionSeconds??defaultRaceAnswerSeconds(r.style))+'s'}</span></div><h2>${name(q.prompt)}</h2><div class="race-options">${q.options.map((opt,index)=>`<button class="race-answer" data-action="race-answer" data-race-option="${index}" ${sending?'disabled':''}><span>${'ABCD'[index]}</span>${name(opt)}</button>`).join('')}</div><button class="button outline race-pass" data-action="race-pass" ${sending?'disabled':''}>Pass question · small slowdown</button></div>`:`<div class="race-phone-intro"><h2>${feedback?.outcome==='correct'?'Correct! Speed boost!':feedback?.outcome==='wrong'?'Not quite — slowing down':feedback?.outcome==='timeout'?'Time is up!':feedback?.outcome==='pass'?'Question passed':'Next question coming…'}</h2><p>${feedback?.answer?'Correct answer: '+name(feedback.answer):'Keep racing!'}</p></div>`}
     ${intro?'':`<div class="race-powers" data-race-powers><button type="button" class="race-power is-boost" data-action="race-power" data-kind="boost"><b>🚀 Boost</b><small data-power-note></small></button>
@@ -232,7 +232,9 @@ export function updateRacePowers(root, state) {
   bar.querySelector('[data-kind="boost"]').toggleAttribute('data-armed', Boolean(own.armed));
   set('shield', live && own.shields > 0 && !own.shieldLeft, own.shieldLeft ? `Up · ${Math.ceil(own.shieldLeft / 1000)}s` : own.shields > 0 ? (symbols ? 'Blocks for 6s' : 'Blocks shoves for 6s') : 'Used');
   // A shove can always be thrown while you have one: at nobody, it is wasted.
-  set('ram', live && own.rams > 0, own.rams < 1 ? 'None left' : symbols ? `${own.rams} left · ${own.ramTarget ? `hit ${own.ramTarget}` : 'nobody near'}` : own.ramTarget ? `${own.ramTarget} · ${own.rams} left` : `Nobody alongside · ${own.rams} left`);
+  // The strip of racers next to you marks who it would hit.
+  const marked = Boolean(root.querySelector('.dash-near'));
+  set('ram', live && own.rams > 0, own.rams < 1 ? 'None left' : marked ? `${own.rams} left` : symbols ? `${own.rams} left · ${own.ramTarget ? `hit ${own.ramTarget}` : 'nobody near'}` : own.ramTarget ? `${own.ramTarget} · ${own.rams} left` : `Nobody alongside · ${own.rams} left`);
   bar.querySelector('[data-kind="ram"]').toggleAttribute('data-target', Boolean(own.ramTarget));
   const alert = root.querySelector('[data-race-alert]');
   const text = raceAlert(state.race);

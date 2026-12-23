@@ -1,4 +1,4 @@
-// The action replay after a race: the TV plays the whole race back on the same 3D track, sped up with the
+// The action replay, asked for after a race: the TV plays the whole race back on the same 3D track, sped up with the
 // finish at race speed; phones point at the TV; the captain can skip it and the TV can watch it again.
 // Starts its own server with very short races (RACE_LENGTH_SCALE), so it does not need the shared test server.
 import assert from 'node:assert/strict';
@@ -62,7 +62,13 @@ try{
     await new Promise(r=>setTimeout(r,40));
   }
   assert.equal(state.phase,'finished');
-  // The replay starts on its own.
+  // The podium and the times come first (owner, 23 December 2026), and nothing plays over them. The TV asks for the replay.
+  assert.equal(state.raceReplay,undefined);
+  await tv.locator('.race-finish-panel,.dash-results').first().waitFor({state:'attached',timeout:15000});
+  assert.equal(await tv.locator('.race-replay-panel').count(),0);
+  assert.equal((await api.request.post(site+'/api/rooms/'+code+'/ceremony',{headers:{'x-game-key':host},data:{game:state.game}})).status(),204,'the podium is over');
+  assert.equal((await api.request.post(site+'/api/rooms/'+code+'/race-replay',{headers:{'x-game-key':host},data:{game:state.game,action:'again'}})).status(),204);
+  state=await snap(host);
   // The phone and broadcast run against the same server deadline. Observe both
   // together so warming the TV's 3D renderer cannot consume the phone's window.
   const checkPhone = async () => {
@@ -132,5 +138,5 @@ try{
   await tv.screenshot({path:'browser-screenshots/race-replay-after-tv.png'});
   assert.equal(await tv.locator('.race-replay-panel').count(),0);
   assert.deepEqual(errors,[],'no page errors');
-  console.log('PASS: action replay plays on the TV after the race (original race speed), phones point at the TV, captain skips, TV watches it again');
+  console.log('PASS: action replay plays on the TV when it is asked for (original race speed), phones point at the TV, captain skips, TV watches it again');
 }finally{connections.abort();await browser.close();server.kill();}

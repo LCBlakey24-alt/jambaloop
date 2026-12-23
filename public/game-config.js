@@ -46,7 +46,7 @@ export const modes = [
   ['bluff', 'Spot the Bluff', 'One player never sees the prompt. Vote for the bluff.', 'venetian-mask', '#f2d4ae'],
   ['bloodmoon', 'Bloodmoon', 'Vampires hide in Hollowmere. At night they choose whom to bite. By day the village votes on whom to banish.', 'moon', '#ff8a8f'],
   ['potato', 'Hot Potato', 'Answer correctly to pass the potato before the timer runs out.', 'timer', '#f5c1af'],
-  ['quizrace', 'Symbol Dash', 'Tap the matching symbol to power your kart round the track.', 'flag-triangle-right', '#1dd9be'],
+  ['quizrace', 'Symbol Dash', 'Tap the matching symbol to power your kart to the flag.', 'flag-triangle-right', '#1dd9be'],
   ['showdown', 'Team Showdown', 'Play together in two to four teams.', 'users-round', '#c1e3ec'],
   ['samepage', 'Same Page', 'Secretly write matching answers and score for thinking alike.', 'messages-square', '#77efdc'],
   ['spotlight', 'Spotlight Wheel', 'Take turns as contestant with an expert chosen by the wheel.', 'aperture', '#ffc88d'],
@@ -402,8 +402,9 @@ export const diceRollDuration = 4600;
 // Owner, 22 December 2026 (evening): only the question games are open. Games built on written prompts wait until the
 // owner has gone through the prompts; 3D games wait because they slow the TV down; card, bluffing and drawing games
 // wait too ("only have the ones that are question based"). To open a game again, add it here. Nothing was removed.
+// Symbol Dash came back first, on 23 December 2026: it is flat now, and it needs no prompts.
 export const openGameIds = Object.freeze(['classic', 'wheel', 'board', 'dice', 'knockout', 'potato', 'showdown', 'spotlight',
-  'brain', 'rare', 'soclose', 'wayoff', 'catchup', 'moreless', 'gridgambit', 'edge']);
+  'brain', 'rare', 'soclose', 'wayoff', 'catchup', 'moreless', 'gridgambit', 'edge', 'quizrace']);
 export const isOpenGame = mode => openGameIds.includes(mode);
 // The server marks the public page. Previews (the operator's switch, and the tests) open every game and the 3D views,
 // so the waiting games keep being checked. Without the marker (standalone Node fixtures) every mode works.

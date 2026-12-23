@@ -133,7 +133,7 @@ async function request(path, body, key, status = 200) {
   return res.status === 204 ? undefined : res.json();
 }
 
-test('on the server: the replay starts when the race ends, every screen is told when it ends, and it can be skipped or watched again', async () => {
+test('on the server: the results come first, and the replay is there to watch, skip and watch again, with every screen told when it ends', async () => {
   const room = await request('', { mode: 'quizrace', format: 'choice', category: 'general', count: 5, seconds: 0, raceLength: 'short', raceStyle: 'symbols', raceDifficulty: 'easy' }, undefined, 201);
   const path = '/' + room.code;
   const [ada, bo] = [await request(path + '/join', { name: 'Ada' }, undefined, 201), await request(path + '/join', { name: 'Bo' }, undefined, 201)];
@@ -149,6 +149,12 @@ test('on the server: the replay starts when the race ends, every screen is told 
     await delay(60);
   }
   assert.equal(state.phase, 'finished');
+  // The podium and each racer's time come first (owner, 23 December 2026); the replay waits to be asked for.
+  const results = await request(path, undefined, room.host);
+  assert.equal(results.raceReplay, undefined, 'no replay stands between the finish and the results');
+  assert.ok(results.ceremony.steps.length >= 3, 'the podium builds up');
+  assert.match(results.players[0].finish, /^\d+\.\d\d s$/, 'the winner has a time, not a hundred points');
+  await request(path + '/race-replay', { game: 1, action: 'again' }, room.host, 204);
   const tv = await request(path, undefined, room.host);
   assert.ok(tv.raceReplay, 'the replay is on');
   assert.ok(tv.raceReplay.until > tv.now, 'and still playing');

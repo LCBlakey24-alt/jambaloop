@@ -171,6 +171,10 @@
   #app .stage-set.host-screen .ceremony-ranks li { display:grid; grid-template-columns:calc(6*var(--u)) calc(4.6*var(--u)) minmax(0,1fr) auto; gap:calc(1.2*var(--u)); align-items:center; padding:calc(.7*var(--u)) calc(1.6*var(--u)); border:0; border-radius:calc(1*var(--u)); background:var(--st-plate); box-shadow:none; font:700 max(16px,calc(2.1*var(--u)))/1.2 'House Sans',sans-serif; color:var(--st-ink); }
   #app .stage-set.host-screen .ceremony-ranks li > * { font-size:inherit; } #app .stage-set.host-screen .ceremony-ranks .ceremony-rank { color:var(--st-trim); }
   #app .stage-set.host-screen .ceremony-ranks .player-avatar { box-sizing:border-box; width:calc(4.4*var(--u)); height:calc(4.4*var(--u)); margin:0; border:calc(.3*var(--u)) solid var(--st-trim); background-color:#fffaf0; color:#141828; font-size:calc(2.1*var(--u)); }
+  /* a full page of twelve keeps clear of the bottom bar */
+  #app .stage-set.host-screen .ceremony-ranks:has(> li:nth-child(9)) { gap:calc(.8*var(--u)) calc(1*var(--u)); }
+  #app .stage-set.host-screen .ceremony-ranks:has(> li:nth-child(9)) > li { padding-block:calc(.45*var(--u)); }
+  #app .stage-set.host-screen .ceremony-ranks:has(> li:nth-child(9)) .player-avatar { width:calc(3.8*var(--u)); height:calc(3.8*var(--u)); }
   /* the podium: it fills from third to first, and the winner's face lands last */
   #app .stage-set.host-screen .ceremony-podium { justify-content:space-between; }
   #app .stage-set.host-screen .ceremony-stand { flex:none; display:flex; align-items:flex-end; justify-content:center; gap:calc(1.8*var(--u)); width:100%; margin:0; padding:0; list-style:none; }
@@ -994,9 +998,9 @@
   #app#app .stage-set.host-screen .dash-trail { position:absolute; left:0; right:calc(var(--row)*-.4); top:36%; height:28%; border-radius:0 99px 99px 0; background:linear-gradient(90deg,transparent,var(--racer)); opacity:.75; transform:scaleX(0); transform-origin:0 50%; will-change:transform; }
   #app#app .stage-set.host-screen .dash-car { position:absolute; inset:0; will-change:transform; pointer-events:none; }
   #app#app .stage-set.host-screen .dash-kart { position:absolute; left:0; bottom:6%; width:calc(var(--row)*1.5); height:88%; }
-  #app#app .stage-set.host-screen .dash-kart-body { position:absolute; left:0; bottom:0; width:100%; height:auto; overflow:visible; }
-  #app#app .stage-set.host-screen .dash-kart > .player-avatar { position:absolute; left:26%; top:-2%; width:calc(var(--row)*.56); height:calc(var(--row)*.56); margin:0; border-radius:50%; font-size:calc(var(--row)*.3); }
-  #app#app .stage-set.host-screen .dash-flame { position:absolute; right:98%; bottom:16%; width:55%; height:34%; border-radius:99px 0 0 99px; background:linear-gradient(270deg,#fff 0,#ffd23f 30%,#ff5b2e 65%,transparent); opacity:0; transform:scaleX(.3); transform-origin:100% 50%; transition:opacity .2s,transform .2s; }
+  #app#app .stage-set.host-screen .dash-kart-body { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  #app#app .stage-set.host-screen .dash-kart > .player-avatar { position:absolute; z-index:1; left:calc(var(--row)*.33); top:calc(50% - var(--row)*.27); width:calc(var(--row)*.54); height:calc(var(--row)*.54); margin:0; border-radius:50%; font-size:calc(var(--row)*.3); }
+  #app#app .stage-set.host-screen .dash-flame { position:absolute; right:98%; top:34%; width:55%; height:32%; border-radius:99px 0 0 99px; background:linear-gradient(270deg,#fff 0,#ffd23f 30%,#ff5b2e 65%,transparent); opacity:0; transform:scaleX(.3); transform-origin:100% 50%; transition:opacity .2s,transform .2s; }
   #app#app .stage-set.host-screen [data-boosting] .dash-flame { opacity:1; transform:none; }
   #app#app .stage-set.host-screen .dash-shield { position:absolute; inset:-6% -8%; border-radius:50%; border:calc(.35*var(--u)) solid var(--id-accent2); background:color-mix(in srgb,var(--id-accent2) 18%,transparent); opacity:0; transition:opacity .2s; }
   #app#app .stage-set.host-screen [data-shielded] .dash-shield { opacity:1; }
@@ -1010,7 +1014,7 @@
   #app#app .stage-set.host-screen .dash-rest .dash-car > .player-avatar { position:absolute; left:calc(var(--row)*.4); top:12%; width:calc(var(--row)*.76); height:calc(var(--row)*.76); margin:0; border-radius:50%; box-shadow:0 0 0 2px var(--racer); }
   #app#app .stage-set.host-screen .dash-rest .dash-car[data-off] { display:none; }
   #app#app .stage-set.host-screen .dash-show > .round-footer { position:absolute; z-index:5; inset:auto calc(2.4*var(--u)) 0; height:7.4vh; min-height:0; margin:0; padding:0; display:flex; align-items:center; justify-content:flex-end; border:0; background:none; }
-  #app#app .stage-set.host-screen .dash-results > .dash-again { position:fixed; z-index:5; right:calc(4*var(--u)); top:calc(7.4*var(--u)); width:auto; margin:0; border:1px solid var(--st-dimtrim) !important; border-radius:calc(.7*var(--u)) !important; background:var(--id-bg2) !important; color:var(--st-ink) !important; }
+  #app#app .stage-set.host-screen .dash-results > .dash-again { position:absolute; grid-area:auto !important; align-self:auto; justify-self:auto; z-index:5; right:calc(4*var(--u)); top:calc(7.4*var(--u)); width:auto; margin:0; border:1px solid var(--st-dimtrim) !important; border-radius:calc(.7*var(--u)) !important; background:var(--id-bg2) !important; color:var(--st-ink) !important; }
   #app#app .stage-set.host-screen .dash-results[data-columns] { grid-template-columns:minmax(0,1fr) !important; }
   #app#app .stage-set.host-screen .dash-results[data-columns] > .ranking { grid-template-columns:repeat(var(--columns),minmax(0,1fr)) !important; grid-template-rows:repeat(var(--deep),minmax(0,calc(3.5*var(--u)))); grid-auto-flow:column; align-content:start !important; column-gap:calc(1.6*var(--u)) !important; }
   #app#app .stage-set.host-screen .dash-results > .ranking > li > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -1020,7 +1024,4 @@
   #app#app .stage-set.host-screen .dash-results > .ranking > .dash-more { background:none !important; color:var(--st-mute) !important; }
   #app#app .stage-set.host-screen .dash-replay { position:absolute; left:calc(4*var(--u)); right:calc(4*var(--u)); top:calc(11.9*var(--u)); height:calc(.5*var(--u)); border-radius:99px; background:var(--st-dim); overflow:hidden; }
   #app#app .stage-set.host-screen .dash-replay > b { display:block; width:0; height:100%; background:var(--st-trim); }
-}
-@media (prefers-reduced-motion:no-preference) {
-  #app .stage-set .dash-wheel { transform-box:fill-box; transform-origin:50% 50%; }
 }

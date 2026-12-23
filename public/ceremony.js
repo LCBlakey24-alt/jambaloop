@@ -17,7 +17,7 @@ const awardFrames = awards => awards.map((award, index) => (
   { awards: [award], number: index + 1, of: awards.length, rows: [], hold: awardHold, milliseconds: awardTime, sound: 'award' }));
 
 /** Games with pages of their own that end like the quizzes do: the podium countdown, then the shared results page. */
-export const sharedFinales = ['spotlight', 'brain', 'rare', 'moreless', 'gridgambit', 'edge'];
+export const sharedFinales = ['spotlight', 'brain', 'rare', 'moreless', 'gridgambit', 'edge', 'quizrace'];
 
 export function scoreReveal(phase, room) {
   if (!room.ceremony) return '';
@@ -41,7 +41,7 @@ export function revealFrames(players, awards = []) {
   }).reverse();
   const leading = ascending.slice(-3);
   const remaining = ascending.slice(0, -3);
-  const frames = [{ label: players[0]?.finish ? 'The dust has settled' : 'The scores are in', rows: [], milliseconds: introTime, sound: 'intro' }];
+  const frames = [{ label: /\d s$/.test(players[0]?.finish ?? '') ? 'The chequered flag!' : players[0]?.finish ? 'The dust has settled' : 'The scores are in', rows: [], milliseconds: introTime, sound: 'intro' }];
   for (let index = 0; index < remaining.length; index += 12) {
     const rows = remaining.slice(index, index + 12);
     frames.push({ label: 'The countdown begins', rows, milliseconds: listTime(rows.length), sound: 'list' });

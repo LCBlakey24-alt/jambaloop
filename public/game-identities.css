@@ -223,6 +223,8 @@ body .game[data-mode="dice"] { background:repeating-conic-gradient(from -90deg a
 .picker-phone > .picker-wall .tile-players { display:none; }
 /* The one face too wide to be read on a tile this narrow. */
 @container (max-width:100px) { .picker-phone .picker-tile[data-mode="showdown"] .tile-wordmark { font-family:'House Sans',sans-serif; letter-spacing:-.065em; } }
+/* The smallest phone, sideways: the three longest words would touch the tile's edges. */
+@container (max-width:64px) { .picker-phone .picker-tile:is([data-mode="showdown"],[data-mode="spotlight"],[data-mode="brain"]) .tile-wordmark { transform:scaleX(.86); } }
 .picker-phone > .picker-wall .tile-art { justify-content:center; }
 .picker-phone > .picker-wall .tile-art::before { flex:0 1 76cqmin; margin:2px 2px 5cqmin; background-position:center; background-size:auto 100%; }
 /* A phone's preview has the name right beside the cover, and the film button along its foot. */

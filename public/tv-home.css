@@ -37,8 +37,8 @@
 .picker-wall { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:10px; }
 .picker-tile { position:relative; aspect-ratio:1; min-width:0; padding:0; border:0; border-radius:8%; background:var(--id-tile); cursor:pointer; }
 .picker-tile:disabled { cursor:default; }
-.picker-soon { align-self:center; margin:0; padding:0 1em; color:#aeb7d8; text-wrap:balance; }
-.picker-soon strong { color:#fff; }
+.picker-soon { grid-column:span var(--spare); align-self:center; margin:0; padding:0 1em; color:#aeb7d8; text-wrap:balance; }
+.picker-soon strong { color:#fff; } .picker-soon[data-spare="0"] { display:none; }
 @media (min-width:761px) and (min-height:520px) {
   body.playing .game.host-screen:is(.is-picking-tv,.is-gathering-tv) {
     --u:min(1vw,1.7778vh); --foot:calc(11.4*var(--u)); --bar:calc(4.4*var(--u));
@@ -162,7 +162,9 @@ body.playing #app#app > .player-only > .picker-phone { flex:1 1 0; box-sizing:bo
 /* Sideways: the wall on the left, the lit game and its button on the right. */
 @media (orientation:landscape) and (max-height:500px) {
   body.playing #app#app > .player-only > .picker-phone { max-width:none; grid-template:minmax(0,1fr) auto / minmax(0,1.5fr) minmax(0,1fr); gap:0 16px; }
-  .picker-phone > .picker-wall { grid-row:1 / -1; gap:6px; }
+  .picker-phone > .picker-wall { grid-row:1 / -1; grid-template:repeat(var(--rows-wide),minmax(0,160px)) / repeat(var(--cols-wide),minmax(0,1fr)); gap:6px; }
+  .picker-phone .picker-soon { grid-column:span var(--spare-wide); } .picker-phone .picker-soon[data-spare-wide="0"] { display:none; }
+  .picker-phone .picker-soon:not([data-spare-wide="0"]) { display:block; }
   .picker-phone > .picker-foot { grid-area:1 / 2; align-content:center; gap:8px; }
   .picker-phone > .picker-now { grid-row:1 / -1; } .picker-now > .picker-tile { width:min(40vw,66dvh); }
   .picker-foot .picker-name { font-size:clamp(20px,3.6vw,30px); } .picker-foot .picker-description { font-size:14px; }

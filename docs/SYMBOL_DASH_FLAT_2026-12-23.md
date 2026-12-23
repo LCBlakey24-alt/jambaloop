@@ -21,6 +21,20 @@ and still Coming Soon** until the owner has seen it. Not yet played by a real gr
   otherwise keep the 3D race, so its checks still run.
 - `test/dash-lanes.test.js` covers the lanes, the crowd, the pages and that nothing measures the page mid-race.
 
+## Opening it (23 December 2026, awaiting the owner's yes)
+
+- `quizrace` joins `openGameIds`, so the wall shows 17 open games and 18 coming soon.
+- **Phone:** a strip shows the racers next to you: the one ahead, you, and the one behind, moving live, with the one a
+  Shove would hit marked. It takes the place of the locked view from your own car (owner's idea). Every size from
+  320 × 480 to 430 × 850 upright, and 667 × 331 to 932 × 380 sideways, fits without scrolling.
+- **Finish:** the podium builds up from last to first like the other games, then the results. A finish is a time
+  ("41.04 s"), or how much of the track was covered. Teams race on their first member home.
+- **Replay:** no longer plays by itself between the finish and the results. "Watch it again" is on the results page.
+- **Start:** nothing covers the 3, 2, 1.
+- **Cars:** the race car seen from above is the game's tile, and what every racer drives on the TV and on the phone, in
+  their own colour with their mascot in the cockpit (owner's choice).
+- Not yet played by a real group, or on a real phone or Fire TV Stick.
+
 ## What it saves
 
 The same 12-player race on a 1280 × 720 TV page, measured on the build computer, which draws 3D without a graphics chip.

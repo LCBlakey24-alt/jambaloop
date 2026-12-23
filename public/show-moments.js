@@ -48,6 +48,15 @@ export function lockRail(s, escape, avatarView) {
     .map((entry, order) => stamp(entry, order, revealed, escape, avatarView, false)).join('')}${more(s)}</div>`;
 }
 
+/** Everyone who was right, standing on the winning podium (TV reveal). The names behind the faces are read out below it. */
+export function stageCrowd(s, escape, avatarView, limit = 5) {
+  const right = (s.lockIns ?? []).filter(entry => entry.won);
+  if (!right.length) return '';
+  const extra = Math.max(s.lockRight ?? right.length, right.length) - Math.min(right.length, limit);
+  return `<span class="stage-crowd" aria-hidden="true">${right.slice(0, limit).map((entry, order) =>
+    `<span class="stage-man" style="--order:${order}">${avatarView(entry, escape)}</span>`).join('')}${extra > 0 ? `<b class="stage-more">+${extra.toLocaleString()}</b>` : ''}</span>`;
+}
+
 /** Show the newest faces; only the ones that just arrived land with a bounce. */
 export function updateLockRail(root, s, escape, avatarView) {
   const rail = root.querySelector('[data-lock-rail]');

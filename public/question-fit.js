@@ -35,6 +35,38 @@ export function fitQuestionPanel(panel) {
   return step;
 }
 
+// The question games' stage (live-art/stage.css) sizes its two texts on their own: the question on its plate
+// (--fit-q) and the answers on their podiums or buttons (--fit-a). A long question never shrinks short answers.
+/** The text (and disc) inside a box is taller or wider than the room its padding leaves. Long words count: they shrink, not split. */
+export function spills(box) {
+  const style = getComputedStyle(box), edge = box.getBoundingClientRect(), px = name => parseFloat(style[name]) || 0;
+  const top = edge.top + px('borderTopWidth') + px('paddingTop'), bottom = edge.bottom - px('borderBottomWidth') - px('paddingBottom');
+  const width = edge.width - px('borderLeftWidth') - px('borderRightWidth') - px('paddingLeft') - px('paddingRight');
+  const parts = [...box.children].filter(child => getComputedStyle(child).position !== 'absolute');
+  const rects = (parts.length ? parts : [box]).map(part => {
+    const range = document.createRange(); range.selectNodeContents(part);
+    return part === box || part.matches('span') ? range.getBoundingClientRect() : part.getBoundingClientRect();
+  }).filter(rect => rect.height);
+  if (!rects.length) return false;
+  const high = Math.max(...rects.map(rect => rect.bottom)) - Math.min(...rects.map(rect => rect.top));
+  return high > bottom - top + 1 || rects.some(rect => rect.width > width + 1);
+}
+function shrink(panel, name, boxes, floor) {
+  let size = 1;
+  panel.style.removeProperty(name);
+  while (size > floor && boxes.some(spills)) panel.style.setProperty(name, (size = Math.max(floor, size - .06)).toFixed(2));
+  return size;
+}
+export function fitStage(panel) {
+  if (!panel) return;
+  panel.classList.add('fit-measuring');
+  shrink(panel, '--fit-q', [...panel.querySelectorAll(':scope > h2')], .4);
+  shrink(panel, '--fit-a', [...panel.querySelectorAll('.answers > .answer')], .36);
+  panel.classList.remove('fit-measuring');
+}
+
 export function fitHostQuestion(root) {
+  const stage = root?.querySelector?.('.stage-set.host-screen .tv-round > .question-panel');
+  if (stage) { fitStage(stage); return 0; }
   return fitQuestionPanel(root?.querySelector?.('.host-screen.immersive .tv-round > .question-panel'));
 }

@@ -61,8 +61,8 @@ import { boardLengths, boardRoute, boardDuration, durationLabel, suggestedTurnCa
 import {teamPlayModes} from './team-play.js';
 import { avatarView, partyView, showAnswerPage } from './party-views.js';
 import { identityVariables } from './game-identities.js';
-import { loadLiveArt } from './live-art.js';
-import { bumpCount, clockTension, lockRail, reactionFor, stageReveal, stageable, updateLockRail } from './show-moments.js';
+import { loadLiveArt, onStage } from './live-art.js';
+import { bumpCount, clockTension, lockRail, reactionFor, stageCrowd, stageReveal, stageable, updateLockRail } from './show-moments.js';
 import { savedQuizzes } from './custom-quiz.js';
 import { answerGuide, helpTypes, closestStep, RULER_PITCH, createDraft, formatNumber, orderedItems, setEstimatePrecision, specialAnswer, numberWheelRows, estimateRoundStake } from './answer-controls.js';
 import { demoView, explainer, practicePlan, practiceView, samples } from './learning.js';
@@ -2139,7 +2139,7 @@ function render(s) {
       ${isEstimateShow(s.mode) ? soCloseView(question,{draft,selection,revealed,host,disabled:eliminated || sending,closest:s.closest,guesses:s.estimateGuesses},escape) : special ? specialAnswer(question, { draft, selection, revealed, host, disabled: eliminated || sending, closest: s.closest }, escape) : `<div class="answers ${s.question.options.length === 2 ? 'binary-answers' : ''}">${s.question.options.map((option, index) => `<button style="--answer:${colors[index]};--share:${s.breakdown && s.answered ? s.breakdown[index] * 100 / s.answered : 0}%" class="answer ${selection === index ? 'selected' : ''} ${revealed && s.question.correct === index ? 'correct' : ''}"
        data-dim="${revealed ? s.question.correct !== index : !host && selection !== undefined && selection !== index}" data-action="answer" data-option="${index}" ${!host && !revealed && s.removedOptions?.includes(index) ? 'data-removed="true" ' : ''}${host || revealed || locked || sending || eliminated || (!host && s.removedOptions?.includes(index)) ? 'disabled' : ''}>
       <strong>${'ABCD'[index]}</strong><span>${escape(option)}${revealed && s.question.correct === index ? '<b class="answer-tick" aria-hidden="true"> ✓</b>' : ''}</span>
-      ${s.breakdown ? `<small class="answer-count"><b class="vote-share">${s.answered ? Math.round(100 * s.breakdown[index] / s.answered) : 0}%</b><span>${s.breakdown[index]} ${s.breakdown[index] === 1 ? 'vote' : 'votes'}</span></small>` : ''}</button>`).join('')}</div>`}${passButton}
+      ${s.breakdown ? `<small class="answer-count"><b class="vote-share">${s.answered ? Math.round(100 * s.breakdown[index] / s.answered) : 0}%</b><span>${s.breakdown[index]} ${s.breakdown[index] === 1 ? 'vote' : 'votes'}</span></small>` : ''}${host && revealed && s.question.correct === index ? stageCrowd(s, escape, avatarView) : ''}</button>`).join('')}</div>`}${passButton}
       ${revealed && s.question.source ? `<a class="question-source" href="${escape(s.question.source)}" target="_blank" rel="noopener noreferrer">Verified answer source</a>` : ''}
        ${host && s.liveGuesses ? '<div class="live-guesses" data-live-guesses aria-label="Guesses, live"></div>' : ''}${host ? '' : checkpointNote(s)}<div class="round-footer">${host || openEstimate ? '' : `<div class="round-status"><p class="status" ${playerFeedback ? '' : 'role="status"'}>${revealed ? revealStatus + (showLiveScores ? ' Total: ' + s.player.score.toLocaleString() + ' pts.' : '') : answerStatus}</p>${revealed && s.player.streak >= 2 ? `<span class="streak-tag">${s.player.streak} in a row</span>` : ''}</div>`}
       ${pauseButton}
@@ -2241,10 +2241,11 @@ function render(s) {
     ${Array.from({ length: s.total }, (_, index) => `<i class="${index < completed ? 'done' : index === s.index ? 'current' : ''}"></i>`).join('')}</div>` : '';
   // Once play starts, the TV is locked to the game: chrome hides until summoned.
   const immersive = host && !['lobby', 'waiting'].includes(s.phase);
-  loadLiveArt(['lobby', 'waiting'].includes(s.phase) ? undefined : s.mode, { controller: !host });
+  // The question games' stage is fetched from the lobby on, so the first question never appears without it.
+  loadLiveArt(['lobby', 'waiting'].includes(s.phase) && !onStage(s.mode) ? undefined : s.mode, { controller: !host, ready: refitQuestion });
   // While the lobby carousel is open, every screen wears the browsed game's look.
   const shownMode = s.phase === 'lobby' && s.picker ? s.picker.mode : s.mode;
-  app.innerHTML = `<section class="game ${host ? 'host-screen' : 'player-only'} ${immersive ? 'immersive' : ''} ${host && tvFocus ? 'tv-focus' : ''} ${enter ? 'phase-enter' : ''}" data-deck-key="${phaseKey}" data-phase="${s.phase}" data-paused="${Boolean(s.pausedAt)}" data-mode="${shownMode}" data-result="${result}" style="${shownMode === 'marble' ? launcherVariables(shownMode) : modeVariables(shownMode)}">${sceneBackdrop(shownMode, enter && (s.phase === 'finished' || result === 'win'))}${host && s.afterDark && s.phase !== 'lobby' && s.mode !== 'tracks' ? '<div class="tv-after-hours-badge" role="note">AFTER HOURS 18+</div>' : ''}<div class="game-top">
+  app.innerHTML = `<section class="game ${host ? 'host-screen' : 'player-only'} ${immersive ? 'immersive' : ''} ${onStage(s.mode) && !['lobby', 'waiting'].includes(s.phase) ? 'stage-set' : ''} ${host && tvFocus ? 'tv-focus' : ''} ${enter ? 'phase-enter' : ''}" data-deck-key="${phaseKey}" data-phase="${s.phase}" data-paused="${Boolean(s.pausedAt)}" data-mode="${shownMode}" data-result="${result}" style="${shownMode === 'marble' ? launcherVariables(shownMode) : modeVariables(shownMode)}">${sceneBackdrop(shownMode, enter && (s.phase === 'finished' || result === 'win'))}${host && s.afterDark && s.phase !== 'lobby' && s.mode !== 'tracks' ? '<div class="tv-after-hours-badge" role="note">AFTER HOURS 18+</div>' : ''}<div class="game-top">
     <div class="screen-identity"><span class="screen-mode-icon" aria-hidden="true">${icons(mode[3])}</span>
       <div><div class="screen-mode-title">${s.phase === 'lobby' && s.picker ? (s.gathering ? 'Join the party' : 'Pick a game') : escape(s.quizTitle || (host && s.mode === 'classic' ? categoryName(s.category) : modeName(s.mode)))}</div>
       <div class="screen-status">${host && s.phase === 'lobby' && !s.picker && showIdentity(s.mode) ? `<span class="show-studio-label">${showIdentity(s.mode).studio}</span>` : ''}<span class="phase-caption">${caption}</span>${s.afterDark && s.phase !== 'lobby' ? '<span class="after-hours-tag">AFTER HOURS 18+</span>' : ''}

@@ -1,0 +1,217 @@
+/*
+ * Studio Stage (owner, 23 December 2026): every question game is played on the same simple stage, each in its own
+ * colours and its own font. A curtain, the question on a plate, the clock on the plate's edge and the answers as
+ * podiums. Loaded only while one of the question games is on the screen (live-art.js), in place of the painted sets.
+ *
+ * Colours and fonts come from game-identities.js (--id-*); what is set per game here is only the curtain, the
+ * question's font and how large that font may be. All rules start at #app .stage-set so they win over the older skins.
+ */
+
+/* ------------------------------------------------------------ each game -- */
+#app .stage-set {
+  --st-ink:var(--id-ink); --st-trim:var(--id-accent); --st-mute:var(--id-muted);
+  --st-plate:color-mix(in srgb,var(--id-bg2) 86%,#000); --st-floor:color-mix(in srgb,var(--id-bg2) 78%,#000);
+  --st-dim:color-mix(in srgb,var(--id-surface2) 82%,#0a0d18); --st-dimtrim:color-mix(in srgb,var(--id-muted) 42%,var(--id-surface2));
+  --st-curtain:#c8203f; --st-display:var(--id-display),'House Sans',sans-serif; --st-text:var(--id-question),'House Sans',sans-serif;
+  --st-weight:var(--id-weight); --st-case:none; --qs:1; --ds:1; --st-clock:#ff6b5a;
+}
+#app .stage-set[data-mode="wheel"] { --st-curtain:#d6217f; --st-text:'Club Wheel','House Sans',sans-serif; --ds:.84; }
+#app .stage-set[data-mode="board"] { --st-curtain:#a5321f; --qs:.94; --ds:.92; }
+#app .stage-set[data-mode="dice"] { --st-curtain:#12897c; --st-text:'Club Cards','House Serif',serif; --ds:.94; }
+#app .stage-set[data-mode="knockout"] { --st-curtain:#c8203f; --qs:1.12; --ds:1.12; --st-case:uppercase; --st-trim:#ffe600; --st-clock:#ff2a2a; }
+#app .stage-set[data-mode="potato"] { --st-curtain:#8c210c; --qs:1.06; --ds:1.04; }
+#app .stage-set[data-mode="showdown"] { --st-curtain:#d9600a; --st-text:var(--id-display),'House Sans',sans-serif; --qs:.76; --ds:.74; }
+#app .stage-set[data-mode="spotlight"] { --st-curtain:#c01b84; --qs:1.06; --ds:1.04; }
+#app .stage-set[data-mode="brain"] { --st-curtain:#0b6f8c; --st-text:'Show Tracks','House Sans',sans-serif; --qs:.92; --ds:.86; }
+#app .stage-set[data-mode="rare"] { --st-curtain:#7d4a14; --qs:1.04; }
+#app .stage-set[data-mode="soclose"] { --st-curtain:#b8552a; --st-text:var(--id-display),'House Sans',sans-serif; --qs:.84; --ds:.84; }
+#app .stage-set[data-mode="wayoff"] { --st-curtain:#7d8c12; --st-text:var(--id-display),'House Sans',sans-serif; --qs:.9; --ds:.92; }
+#app .stage-set[data-mode="catchup"] { --st-curtain:#6a2fd6; --st-text:var(--id-display),'House Sans',sans-serif; }
+#app .stage-set[data-mode="moreless"] { --st-curtain:#8a4fb8; --st-text:var(--id-display),'House Sans',sans-serif; --qs:.92; --ds:.92; }
+#app .stage-set[data-mode="gridgambit"] { --st-curtain:#a85a1c; --st-text:var(--id-display),'House Sans',serif; --qs:.94; }
+#app .stage-set[data-mode="edge"] { --st-curtain:#b5522f; --st-text:var(--id-display),'House Sans',serif; --qs:.86; --ds:.88; }
+
+/* --------------------------------------------------------- the backdrop -- */
+@media (forced-colors:none) {
+  #app .stage-set { background:none !important; }
+  #app .stage-set > .scene-backdrop {
+    position:fixed; inset:0; z-index:-1; opacity:1 !important; mix-blend-mode:normal !important; animation:none !important;
+    background:
+      repeating-conic-gradient(from 270deg at 50% var(--st-rays,92.6%),color-mix(in srgb,var(--st-trim) 9%,transparent) 0 5deg,transparent 0 10deg),
+      radial-gradient(ellipse 78% 88% at 50% 30%,var(--id-bg1),transparent 82%),
+      linear-gradient(var(--id-bg2),var(--id-bg2)) !important;
+  }
+  #app .stage-set > .scene-backdrop > i { display:none !important; }
+}
+/* Nothing else is laid over the stage: no "round complete" ribbon, no page lines, no source link on the TV (phones have it). */
+#app .stage-set::before, #app .stage-set::after, #app .stage-set.host-screen .question-source { content:none !important; display:none !important; }
+#app .stage-set .fit-measuring :is(h2,.answer > span) { overflow-wrap:normal !important; }
+#app .stage-set .question-panel, #app .stage-set .tv-status { --stage-panel-art:none; --stage-panel-wash:none; }
+
+/* ================================================================== TV == */
+@media (min-width:761px) {
+  #app .stage-set.host-screen {
+    --u:min(1vw,1.7778vh);
+    padding:0 !important; font-family:var(--st-text);
+  }
+  /* The floor and the curtain belong to the room, so they are there in every scene of the game. */
+  #app .stage-set.host-screen > .scene-backdrop::after {
+    content:""; position:absolute; inset:auto 0 0; height:7.4%; background:var(--st-floor); border-top:calc(.42*var(--u)) solid var(--st-trim);
+  }
+  #app .stage-set.host-screen > .scene-backdrop::before {
+    content:""; position:absolute; inset:0 0 auto; height:calc(5.6*var(--u)); transform:none; opacity:1; filter:none; animation:none;
+    background:
+      linear-gradient(color-mix(in srgb,var(--st-curtain) 72%,#000) 0 38%,transparent 38%),
+      radial-gradient(ellipse calc(6.1*var(--u)) calc(3.4*var(--u)) at 50% calc(2*var(--u)),var(--st-curtain) 0 91%,var(--st-trim) 92% 99%,transparent 100%)
+        50% 0/calc(12.5*var(--u)) 100% repeat-x;
+  }
+  /* Knockout is a boxing ring: three ropes instead of a curtain. */
+  #app .stage-set.host-screen[data-mode="knockout"] > .scene-backdrop::before {
+    background:linear-gradient(transparent 20%,#ff2a2a 0 32%,transparent 0 48%,#fff 0 60%,transparent 0 76%,#1d5fd0 0 88%,transparent 0);
+  }
+
+  /* ---------------------------------------------------- the question page -- */
+  #app .stage-set.host-screen .tv-round { position:absolute; inset:0; display:block !important; height:auto; perspective:none; }
+  #app .stage-set.host-screen .question-panel {
+    position:absolute; inset:0; display:flex !important; flex-direction:column; align-items:stretch; height:auto; min-height:0; margin:0; overflow:hidden;
+    padding:calc(6.7*var(--u)) calc(3.6*var(--u)) calc(7.4vh - 1px) !important; border:0 !important; border-radius:0 !important;
+    background:none !important; box-shadow:none !important; color:var(--st-ink); gap:0; transform:none;
+  }
+  #app .stage-set.host-screen .question-panel::before, #app .stage-set.host-screen .question-panel::after,
+  #app .stage-set.host-screen .tv-status::before, #app .stage-set.host-screen .tv-status::after { content:none !important; }
+  #app .stage-set.host-screen .question-panel > * { order:3; }
+  #app .stage-set.host-screen .question-panel > h2 {
+    order:1; flex:none; box-sizing:border-box; display:grid; align-content:safe center; justify-items:center; width:calc(79*var(--u)); max-width:none; height:calc(18*var(--u));
+    margin:0 auto; padding:calc(1.2*var(--u)) calc(3.2*var(--u)) calc(4.6*var(--u));
+    background:var(--st-plate); border:calc(.52*var(--u)) solid var(--st-trim); border-radius:calc(1.25*var(--u)); box-shadow:none;
+    color:var(--st-ink); font-family:var(--st-text) !important; font-weight:var(--st-weight) !important; text-transform:var(--st-case); text-align:center; text-wrap:balance;
+    font-size:calc(3.7*var(--u)*var(--qs)*var(--fit-q,1)); line-height:1.14; letter-spacing:0; word-spacing:normal; text-shadow:none; overflow-wrap:anywhere;
+  }
+  #app .stage-set.host-screen .question-panel > .round-kicker {
+    order:2; display:flex; gap:calc(1.2*var(--u)); align-items:baseline; width:calc(33*var(--u)); min-height:calc(4.6*var(--u)); margin:0 0 0 calc(6.9*var(--u)); padding:calc(1.3*var(--u)) 0 0;
+    background:none !important; border:0 !important; font-family:var(--st-display) !important; font-weight:var(--id-weight); text-transform:none; letter-spacing:0;
+    font-size:max(16px,calc(1.9*var(--u)*var(--ds))); line-height:1.2; color:var(--st-trim);
+  }
+  #app .stage-set.host-screen .round-kicker > span { white-space:nowrap; padding:0; border:0; background:none; color:inherit; font:inherit; animation:none; }
+  #app .stage-set.host-screen .round-kicker > span + span { color:var(--st-mute); }
+  #app .stage-set.host-screen .question-panel > :is(.round-value,.question-guide,.your-team,.twist-banner,.life-info,.roll-recap) {
+    margin:0 0 calc(.5*var(--u)) calc(6.9*var(--u)); max-width:calc(33*var(--u)); font-size:max(16px,calc(1.6*var(--u)));
+  }
+
+  #app .stage-set.host-screen .question-panel > :is(.roll-recap,.life-info) {
+    position:static; order:2; width:max-content; min-height:0; margin-top:calc(-.6*var(--u)); padding:0; border:0 !important; background:none !important; box-shadow:none; transform:none; color:var(--st-ink);
+  }
+  #app .stage-set.host-screen .roll-recap { display:flex; align-items:center; gap:calc(.8*var(--u)); }
+  #app .stage-set.host-screen .roll-recap small { display:none; }
+  #app .stage-set.host-screen .roll-recap strong { font:700 max(16px,calc(1.6*var(--u)))/1.2 var(--st-text); text-transform:none; }
+
+  /* Knockout: who is still in and their hearts, in one quiet row on the floor. */
+  #app .stage-set.host-screen .ko-ladder {
+    position:absolute; z-index:4; inset:auto calc(17*var(--u)) 0; height:7.4vh; margin:0; padding:0; border:0 !important; background:none !important; box-shadow:none !important; display:flex; align-items:center; justify-content:center; overflow:visible;
+  }
+  #app .stage-set.host-screen .ko-ladder::before, #app .stage-set.host-screen .ko-ladder::after, #app .stage-set.host-screen .ko-ladder > :is(.eyebrow,.ko-out),
+  #app .stage-set.host-screen .ko-rungs > li > :not(.ko-name,.ko-hearts) { display:none !important; }
+  #app .stage-set.host-screen .ko-rungs { display:flex; flex-direction:row; justify-content:center; gap:calc(1.5*var(--u)); width:auto; margin:0; padding:0; }
+  #app .stage-set.host-screen .ko-rungs > li { display:flex; align-items:center; gap:calc(.45*var(--u)); min-width:0; min-height:0; width:auto; height:auto; margin:0; padding:0; border:0; background:none; box-shadow:none; font:700 max(16px,calc(1.5*var(--u)))/1 var(--st-text); color:var(--st-ink); }
+  #app .stage-set.host-screen .ko-name { max-width:calc(7*var(--u)); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:inherit; color:inherit; }
+  #app .stage-set.host-screen .ko-more { margin:0 0 0 calc(1.4*var(--u)); white-space:nowrap; font:700 max(16px,calc(1.4*var(--u)))/1 var(--st-text); }
+
+  /* Four podiums. */
+  #app .stage-set.host-screen .question-panel > .answers {
+    order:4; flex:1 1 auto; min-height:0; width:100%; max-width:none; margin:0; padding:0 calc(.9*var(--u)); box-sizing:border-box;
+    display:flex !important; flex-direction:row; align-items:flex-end; gap:calc(4.8*var(--u)); perspective:none; overflow:visible;
+  }
+  #app .stage-set.host-screen .answers > .answer {
+    position:relative; flex:1 1 0; min-width:0; width:auto; height:calc(20.5*var(--u)); min-height:0; max-height:100%; margin:0; box-sizing:border-box;
+    display:flex !important; flex-direction:column; align-items:center; justify-content:center; gap:calc(1.1*var(--u)); padding:calc(1.6*var(--u)) calc(1*var(--u)) calc(.6*var(--u)) !important;
+    border:0 !important; border-radius:0 !important; clip-path:none !important; opacity:1 !important; filter:none !important; transform:none; outline:0;
+    background:var(--solid) !important; color:var(--solid-ink) !important; box-shadow:none !important; text-align:center; overflow:visible;
+    font-family:var(--st-display) !important; font-weight:var(--id-weight) !important; text-transform:none; letter-spacing:0; word-spacing:normal; line-height:1.08;
+    font-size:calc(3.7*var(--u)*var(--ds)*var(--fit-a,1)); transition:height .7s cubic-bezier(.2,1.3,.4,1),background-color .4s;
+  }
+  #app .stage-set.host-screen .answers > .answer::before {
+    content:"" !important; position:absolute; inset:calc(-.4*var(--u)) calc(-.8*var(--u)) auto; width:auto; height:calc(1.35*var(--u)); background:var(--st-trim) !important; border-radius:calc(.35*var(--u)); opacity:1; transform:none; box-shadow:none; mask:none; -webkit-mask:none;
+  }
+  #app .stage-set.host-screen .answers > .answer::after { content:none !important; }
+  #app .stage-set.host-screen .answers > .answer > strong {
+    flex:none; display:grid; place-items:center; width:calc(5.6*var(--u)) !important; height:calc(5.6*var(--u)) !important; min-width:0; margin:0; padding:0; border:0; border-radius:50% !important; clip-path:none; transform:none;
+    background:#fff !important; color:var(--solid) !important; font-family:var(--st-display) !important; font-size:calc(3.3*var(--u)*var(--ds)); line-height:1; box-shadow:none;
+  }
+  #app .stage-set.host-screen .answers > .answer:nth-child(3) > strong { color:#7a4b00 !important; }
+  #app .stage-set.host-screen .answers > .answer > span:not(.answer-count,.stage-crowd) { flex:0 1 auto; min-height:0; max-width:100%; padding:0; text-align:center; overflow-wrap:anywhere; text-wrap:balance; font:inherit; color:inherit; }
+  #app .stage-set.host-screen .answers > .answer > .answer-count { display:block; min-width:0; margin:0; padding:0; border:0; background:none !important; box-shadow:none; color:inherit !important; font:600 max(16px,calc(1.7*var(--u)))/1.1 var(--st-text); }
+  #app .stage-set.host-screen .answers > .answer .vote-share { display:none; }
+  #app .stage-set.host-screen .answers > .answer .answer-tick { color:inherit; }
+
+  /* The reveal: the wrong podiums sink, the right one rises with everyone who got it standing on top. */
+  #app .stage-set.host-screen .is-reveal > h2 { height:calc(11.6*var(--u)); padding-bottom:calc(1.2*var(--u)); font-size:calc(3*var(--u)*var(--qs)*var(--fit-q,1)); }
+  #app .stage-set.host-screen .answers > .answer.is-out, #app .stage-set.host-screen .answers:not([data-stage="drumroll"]):has(> .correct) > .answer:not(.correct) {
+    height:calc(15*var(--u)); background:var(--st-dim) !important; color:var(--st-mute) !important; font-size:calc(2.7*var(--u)*var(--ds)*var(--fit-a,1));
+  }
+  #app .stage-set.host-screen .answers > .answer.is-out::before, #app .stage-set.host-screen .answers:not([data-stage="drumroll"]):has(> .correct) > .answer:not(.correct)::before { background:var(--st-dimtrim) !important; }
+  #app .stage-set.host-screen .answers > .answer.is-out > strong, #app .stage-set.host-screen .answers:not([data-stage="drumroll"]):has(> .correct) > .answer:not(.correct) > strong {
+    width:calc(4*var(--u)) !important; height:calc(4*var(--u)) !important; font-size:calc(2.4*var(--u)*var(--ds)); background:var(--st-plate) !important; color:var(--st-mute) !important;
+  }
+  #app .stage-set.host-screen .answers > .answer.correct { flex-grow:1.2; height:calc(23*var(--u)); font-size:calc(4.4*var(--u)*var(--ds)*var(--fit-a,1)); }
+  #app .stage-set .stage-crowd { display:none; }
+  #app .stage-set.host-screen .answers > .answer.correct > .stage-crowd { display:flex; }
+  #app .stage-set.host-screen .stage-crowd {
+    position:absolute; left:50%; bottom:calc(100% + .35*var(--u)); transform:translateX(-50%); gap:calc(.5*var(--u)); justify-content:center; white-space:nowrap;
+  }
+
+  /* The clock sits on the bottom edge of the plate; the count is on its right. */
+  #app .stage-set.host-screen .tv-round-hud { position:static !important; display:block; width:auto; max-width:none; transform:none; }
+  #app .stage-set.host-screen .tv-status { position:static; display:block; padding:0 !important; border:0 !important; background:none !important; box-shadow:none !important; min-height:0; transform:none; }
+  #app .stage-set.host-screen .tv-status :is(.response-progress,.tv-status-title,.eyebrow) { display:none !important; }
+  #app .stage-set.host-screen .tv-clock {
+    position:absolute; z-index:4; left:50%; top:calc(24.7*var(--u)); transform:translate(-50%,-50%); box-sizing:border-box; width:calc(9.9*var(--u)) !important; height:calc(9.9*var(--u)) !important; margin:0; padding:0;
+    border:calc(.4*var(--u)) solid var(--st-trim) !important; border-radius:50% !important; clip-path:none !important; box-shadow:none !important; display:grid; place-items:center;
+    background:conic-gradient(var(--clock-color,var(--st-clock)) var(--clock-fill,100%),var(--st-dim) 0) !important;
+  }
+  #app .stage-set.host-screen .tv-clock::before { content:"" !important; position:absolute; inset:11%; border-radius:50%; background:var(--st-plate) !important; border:0; }
+  #app .stage-set.host-screen .tv-clock::after, #app .stage-set.host-screen .tv-clock small { content:none !important; display:none !important; }
+  #app .stage-set.host-screen .tv-clock .timer { position:relative; padding:0; margin:0; border:0; background:none; color:var(--st-ink); font-family:var(--st-display) !important; font-weight:var(--id-weight); font-size:calc(3.7*var(--u)*var(--ds)); line-height:1; letter-spacing:0; }
+  #app .stage-set.host-screen #host-answer-count {
+    position:absolute; z-index:3; right:calc(10.5*var(--u)); top:calc(26*var(--u)); margin:0; font-family:var(--st-display) !important; font-weight:var(--id-weight);
+    font-size:max(16px,calc(1.9*var(--u)*var(--ds))) !important; line-height:1.2; color:var(--st-ink); white-space:nowrap;
+  }
+  #app .stage-set.host-screen .lock-rail { position:absolute; z-index:3; right:calc(10.5*var(--u)); top:calc(29*var(--u)); margin:0; justify-content:flex-end; }
+  #app .stage-set.host-screen[data-phase="reveal"] :is(#host-answer-count,.lock-rail) { display:none; }
+
+  /* Host buttons live on the floor, out of the way. */
+  #app .stage-set.host-screen .question-panel > .round-footer {
+    position:absolute; z-index:5; inset:auto calc(2.4*var(--u)) 0; height:7.4vh; min-height:0; margin:0; padding:0; display:flex; align-items:center; justify-content:space-between; gap:12px; border:0; background:none;
+  }
+  #app .stage-set.host-screen .round-footer .button {
+    min-height:0; height:calc(100% - 14px); max-height:52px; margin:0; padding:0 calc(1.3*var(--u)); font:700 max(16px,calc(1.45*var(--u)))/1 'House Sans',sans-serif !important; border-radius:calc(.7*var(--u)) !important; box-shadow:none !important; text-transform:none; letter-spacing:0;
+  }
+  #app .stage-set.host-screen .round-footer .button.primary { margin-left:auto; background:var(--st-trim) !important; border-color:var(--st-trim) !important; color:var(--id-bg2) !important; }
+  #app .stage-set.host-screen .round-footer .button.outline { background:transparent !important; border:1px solid var(--st-dimtrim) !important; color:var(--st-ink) !important; }
+}
+
+/* A player standing on the stage: a face disc and shoulders in the show's trim. */
+#app .stage-set .stage-man { position:relative; display:inline-block; flex:none; width:calc(5.6*var(--u)); height:calc(7.4*var(--u)); text-align:center; }
+#app .stage-set .stage-man::after { content:""; position:absolute; inset:auto 0 0; height:calc(2.9*var(--u)); background:var(--st-shirt,var(--st-trim)); border-radius:calc(2.8*var(--u)) calc(2.8*var(--u)) 0 0; }
+#app .stage-set .stage-man > .player-avatar {
+  position:absolute; z-index:1; left:50%; top:0; transform:translateX(-50%); box-sizing:border-box; width:calc(4.9*var(--u)); height:calc(4.9*var(--u)); min-width:0; margin:0; border-radius:50%; display:grid; place-items:center;
+  background-color:#fffaf0; border:calc(.35*var(--u)) solid var(--st-shirt,var(--st-trim)); color:#141828; font:800 calc(2.4*var(--u))/1 'House Sans',sans-serif; box-shadow:none;
+}
+#app .stage-set .stage-man.is-off::after { background:var(--st-dimtrim); }
+#app .stage-set .stage-man.is-off > .player-avatar { border-color:var(--st-dimtrim); filter:grayscale(1) brightness(.7); }
+#app .stage-set .stage-more { align-self:center; color:var(--st-ink); font:800 calc(2.4*var(--u))/1 'House Sans',sans-serif; }
+@media (min-width:761px) {
+  /* One entrance for every game: the plate drops in, the podiums rise out of the floor. */
+  #app .stage-set.host-screen :is(.question-panel,.question-panel > h2,.answers > .answer,.round-kicker > span) { animation:none; }
+}
+@media (min-width:761px) and (prefers-reduced-motion:no-preference) {
+  #app .stage-set.host-screen.phase-enter[data-phase="question"] .question-panel > h2 { animation:stage-drop .6s cubic-bezier(.2,1.2,.4,1) backwards; }
+  #app .stage-set.host-screen.phase-enter[data-phase="question"] .answers > .answer { animation:stage-rise .55s calc(.35s + var(--n,0)*.1s) cubic-bezier(.2,1.2,.4,1) backwards; }
+  #app .stage-set.host-screen .answers > .answer:nth-child(2) { --n:1; } #app .stage-set.host-screen .answers > .answer:nth-child(3) { --n:2; } #app .stage-set.host-screen .answers > .answer:nth-child(4) { --n:3; }
+}
+@keyframes stage-drop { from { transform:translateY(-120%); } }
+@keyframes stage-rise { from { transform:translateY(110%); } }
+@media (prefers-reduced-motion:no-preference) {
+  #app .stage-set .answer.is-flare .stage-man { animation:stage-hop .5s calc(var(--order,0)*90ms + .35s) cubic-bezier(.2,1.5,.4,1) backwards; }
+}
+@media (prefers-reduced-motion:reduce) { #app .stage-set .answers > .answer { transition:none; } }
+@keyframes stage-hop { from { transform:translateY(60%) scale(.6); opacity:0; } }

@@ -291,6 +291,25 @@ try {
     assert.match(await page.locator('.settings-page #after-dark-field').innerText(), /adults only \(18\+\)/);
     await page.context().close();
   }
+  // 9. If the page's layout cannot be fetched, choosing a game still works: the same form opens plain.
+  {
+    const weak = await pickerRoom();
+    const page = await screen(weak, weak.alex.key, { width: 390, height: 844 });
+    await page.route(/settings-page[^/]*\.js/, route => route.abort());
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await call('/' + weak.code + '/browse', { mode: 'wheel', game: 1 }, weak.host);
+    await browseTo(page, 'wheel');
+    await page.locator('[data-action="picker-play"]').click();
+    const plain = page.locator('#dialog[open] #configure-form');
+    await plain.waitFor({ timeout: 15000 });
+    assert.equal(await page.locator('#dialog.settings-page').count(), 0);
+    await plain.locator('[name="count"]').selectOption('5');
+    await plain.locator('[type="submit"]').click();
+    await page.locator('.lobby-settings-line', { hasText: /5/ }).waitFor({ timeout: 15000 });
+    const chosen = await call('/' + weak.code, undefined, weak.host);
+    assert.deepEqual([chosen.mode, chosen.total], ['wheel', 5]);
+    await page.context().close();
+  }
   assert.deepEqual(errors, []);
   console.log('PASS: settings page');
 } finally {

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {timeSensitiveRecheck} from '../time-sensitive-recheck-2026-12-01.js';
 import {reviewedNewsBooleanDecember1} from '../verified-news-boolean-2026-12-01.js';
-import {makeQuestions, questionCategories, questionLevelAudit, verifiedSourceFor} from '../questions.js';
+import {makeQuestions, questionCategories, questionLevelAudit, packSourceFor} from '../questions.js';
 import {verifiedChoiceQuestions} from '../verified-questions.js';
 import {reviewedArtGames} from '../verified-art-games-2026-11-29.js';
 import {reviewedEasyReplay} from '../verified-easy-replay-2026-11-29.js';
@@ -15,7 +15,7 @@ import {comparisons} from '../more-less-bank.js';
 import {rareFindBank} from '../rare-find-bank.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {inQuestionBand} from '../public/play-controls.js';
-import {retiredReason} from '../question-levels.js';
+import {correctedRow, retiredReason} from '../question-levels.js';
 import {servedRows} from './served-question-helpers.js';
 
 const {checkedOn, entries, editionDated, stable, corrections} = timeSensitiveRecheck;
@@ -64,7 +64,9 @@ test('every registered time-sensitive question is still live with the answer tha
       assert.ok(!live.some(row => row.bank === 'trivia' && row.category === entry.category && row.prompt === entry.prompt), entry.prompt);
       continue;
     }
-    const matches = live.filter(row => row.bank === entry.bank && row.prompt === entry.prompt);
+    // Two of them now say "As of 2026" in the question itself (question-corrections-2026-12-23.js).
+    const asked = correctedRow(entry.category, entry.format, entry.prompt)?.[0] ?? entry.prompt;
+    const matches = live.filter(row => row.bank === entry.bank && row.prompt === asked);
     assert.equal(matches.length, 1, `${entry.prompt} is served exactly once by ${entry.bank}`);
     const [row] = matches;
     assert.equal(row.answer, entry.answer, `${entry.prompt}: answer changed since the re-check; re-verify it`);
@@ -119,7 +121,7 @@ test('the Formula 1 constructors order no longer ties Williams and Mercedes', ()
   assert.ok(question, 'the corrected question is still served');
   assert.deepEqual(question.correct.map(index => question.options[index]), correction.after);
   assert.ok(!question.options.includes('Mercedes'));
-  assert.equal(verifiedSourceFor(correction.prompt), correction.source);
+  assert.equal(packSourceFor(correction.prompt), correction.source);
   assert.deepEqual(questionLevelAudit(), []);
 });
 
@@ -151,7 +153,7 @@ test('World News true/false hard now holds at least ten sourced, dated questions
     assert.ok(dealt, `${row.id} reaches the draw`);
     assert.equal(dealt.correct, row.answer ? 0 : 1, row.id);
     assert.equal(dealt.difficulty, served.difficulty, row.id);
-    assert.equal(verifiedSourceFor(row.prompt), row.source, row.id);
+    assert.equal(packSourceFor(row.prompt), row.source, row.id);
   }
   // An unseen new question is preferred to ones already played.
   const target = servedRows('news', added).find(row => inQuestionBand(row.difficulty, 'hard'));

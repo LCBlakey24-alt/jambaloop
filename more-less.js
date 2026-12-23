@@ -1,6 +1,7 @@
 import {randomInt} from 'node:crypto';
 import {isConnected,spendFreeMiss,watchQuestionPresence} from './room-presence.js';
 import {comparisons} from './more-less-bank.js';
+import {comparisonSource} from './confirmed-sources.js';
 import {questionHistoryId} from './public/question-history.js';
 import {defaultMoreLessDifficulty, moreLessLevels} from './public/more-less-settings.js';
 import {regularChoices, regularTopic} from './more-less-regular.js';
@@ -118,7 +119,7 @@ export function publicMoreLess(room,key) {
     locked:party.votes.has(key), ownVote:party.votes.get(key), watching:!room.moreLessAlive.has(key),
     count:party.votes.size, target:responseTarget(room), style:room.moreLessStyle,
     ...(revealed ? {correct:party.correct, counts:party.counts, values:party.question.options.map(option=>option.value),
-      unit:party.question.unit,source:party.question.source,lastRound:party.lastRound,
+      unit:party.question.unit,source:comparisonSource(party.question.id),lastRound:party.lastRound,
       reprieve:party.reprieve,sharedFinish:party.sharedFinish,
       freeMiss:party.freeMisses?.includes(room.players.get(key)?.id) || undefined,
       freeMisses:room.players.get(key) ? undefined : party.freeMisses?.map(id=>[...room.players.values()].find(player=>player.id===id)?.name).filter(Boolean)} : {})

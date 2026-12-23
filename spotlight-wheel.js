@@ -1,5 +1,6 @@
 import {randomInt} from 'node:crypto';
-import {makeQuestions, verifiedSourceFor} from './questions.js';
+import {confirmedSource} from './confirmed-sources.js';
+import {makeQuestions} from './questions.js';
 import {rememberTriviaFact, triviaFactId} from './related-trivia-facts.js';
 import {wheelCategories} from './public/game-config.js';
 import {isConnected} from './room-presence.js';
@@ -198,7 +199,7 @@ export function publicSpotlight(room,key) {
   const question=asking && p.question ? {
     category:p.category.id,historyId:triviaFactId(p.question.prompt),
     prompt:p.question.prompt,options:p.question.options,difficulty:p.question.difficulty,
-    ...(reveal?{correct:p.question.correct,source:verifiedSourceFor(p.question.prompt)}:{}),
+    ...(reveal?{correct:p.question.correct,source:confirmedSource(p.question.prompt)}:{}),
   }:undefined;
   const adviceVisible=reveal || key===p.expertKey ||
     (key===p.contestantKey && room.phase==='spotlight-answer');

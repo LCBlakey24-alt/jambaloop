@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {settingsOptions} from '../settings-options.js';
 import {reviewedSportsDecember1} from '../verified-sports-2026-12-01.js';
-import {makeQuestions, questionCategories, verifiedSourceFor, questionLevelAudit} from '../questions.js';
+import {makeQuestions, questionCategories, packSourceFor, questionLevelAudit} from '../questions.js';
 import {questionAudit, verifiedChoiceQuestions} from '../verified-questions.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {inQuestionBand} from '../public/play-controls.js';
@@ -67,7 +67,7 @@ test('every Sports addition reaches its real difficulty selector with the correc
         assert.ok(question, row.id);
         assert.equal(question.difficulty, row.difficulty, row.id);
         assert.equal(format === 'boolean' ? question.correct === 0 : question.options[question.correct], row.answer, row.id);
-        assert.equal(verifiedSourceFor(row.prompt), row.source, row.id);
+        assert.equal(packSourceFor(row.prompt), row.source, row.id);
         if (format === 'choice') assert.deepEqual([...question.options].sort(), [row.answer, ...row.distractors].sort(), row.id);
       }
     }
@@ -75,8 +75,8 @@ test('every Sports addition reaches its real difficulty selector with the correc
 });
 
 test('Sports additions preserve unique replay identities across all quiz categories and formats', () => {
-  const mine = new Set(rows.map(row => questionHistoryId(row.prompt)));
-  assert.equal(mine.size, rows.length);
+  assert.equal(new Set(rows.map(row => questionHistoryId(row.prompt))).size, rows.length);
+  const mine = new Set(served.map(row => questionHistoryId(row.prompt)));
   const occurrences = new Map([...mine].map(id => [id, []]));
   for (const category of questionCategories) {
     if (category === 'mixed') continue; // Mixed Bag intentionally reuses named topics.

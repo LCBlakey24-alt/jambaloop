@@ -136,9 +136,6 @@ export const levelMovesEveryday2 = {
         'Olive oil is made from the fruit of olive trees.',
         'A Cornish pasty is traditionally filled with fish.',
       ],
-      '3 to 1': [
-        'Maple syrup is made from tree sap.',
-      ],
       '3 to 2': [
         'Sourdough bread is named after a variety of grape.',
         'Couscous is a type of rice.',
@@ -175,6 +172,7 @@ export const levelMovesEveryday2 = {
         'The Jersey Royal potato was first selected and marketed in the 1980s.',
       ],
       '6 to 5': [
+        'The croissant is based on a crescent-shaped pastry from Austria.',
         'Traditional balsamic vinegar comes from the Italian city of Parma.',
         'To a botanist, a Brazil nut is a seed rather than a true nut.',
         'Cornish clotted cream is made by boiling the cream.',
@@ -662,7 +660,6 @@ export const levelMovesEveryday2 = {
       '6 to 5': [
         'What is the name of the shallow hollow in the ground where a hare rests?',
         'Which is the largest species of zebra?',
-        'About how much sleep does a giraffe need in 24 hours?',
         'Which is the only armadillo native to the United States?',
       ],
     },
@@ -766,7 +763,6 @@ export const levelMovesEveryday2 = {
         'According to the Smithsonian’s National Zoo, up to how many pounds of bamboo does a giant panda need to eat each day?',
         'A cheetah can go from a standstill to what speed in just 2.5 seconds, in miles per hour?',
         'About how many days does a Sumatran tiger’s pregnancy last?',
-        'How many months does a two-toed sloth’s pregnancy last?',
       ],
       '4 to 6': [
         'How many baby (milk) teeth does a kitten have?',
@@ -1236,7 +1232,6 @@ export const levelMovesEveryday2 = {
       ],
       '6 to 5': [
         'Which ancient Egyptian board game, played on a grid of thirty squares, was found in Tutankhamun’s tomb?',
-        'Who patented The Landlord’s Game, a precursor to Monopoly, in 1904?',
       ],
     },
     boolean: {
@@ -1595,9 +1590,6 @@ export const levelMovesEveryday2 = {
       '6 to 4': [
         'How fast does light travel in a vacuum, in thousands of kilometres per second, to the nearest thousand?',
       ],
-      '6 to 5': [
-        'How many Earth days is a sidereal year on Mars, rounded to the nearest whole day?',
-      ],
     },
     order: {
       '1 to 2': [
@@ -1724,7 +1716,6 @@ export const levelMovesEveryday2 = {
       ],
       '4 to 5': [
         'The “caboodle” in “the whole caboodle” comes from a Dutch word meaning what?',
-        'From which language did English borrow the word “knapsack”?',
         'The words “tomato”, “avocado” and “coyote” all come from which language?',
         'The word “clue” comes from an older word for what?',
         'The word “radical” originally meant relating to what?',
@@ -1802,6 +1793,9 @@ export const levelMovesEveryday2 = {
       ],
     },
     boolean: {
+      '1 to 2': [
+        'An antonym is a word with the opposite meaning to another word.',
+      ],
       '2 to 1': [
         'The words \'flour\' and \'flower\' are homophones in standard English.',
         'A verb is a doing or being word.',
@@ -1814,6 +1808,7 @@ export const levelMovesEveryday2 = {
         'The plural of “knife” is “knifes”.',
       ],
       '3 to 2': [
+        '“Goodbye” began as “God be with ye”.',
         'A simile compares two things without using "like" or "as".',
         'The word “bookkeeper” has three pairs of double letters in a row.',
       ],
@@ -1848,6 +1843,7 @@ export const levelMovesEveryday2 = {
         'In Italian, the "sch" in "bruschetta" is pronounced like "sk".',
       ],
       '6 to 5': [
+        'In the Middle Ages, the English word “girl” could mean a child of either sex.',
         'Finnish and Hungarian are both Indo-European languages.',
         'The Dutch source of “yacht” is short for a word meaning “hunting ship”.',
         'The English word “tooth” is related to the German word “Zahn”.',
@@ -2114,7 +2110,6 @@ export const levelMovesEveryday2 = {
     boolean: {
       '1 to 2': [
         'A prime number has exactly two positive factors.',
-        'Zero is an odd integer.',
       ],
       '2 to 1': [
         'The square root of 49 is 8.',
@@ -2242,9 +2237,6 @@ export const levelMovesEveryday2 = {
         'Order these values from smallest to largest.',
         'Order these numbers by how many whole-number divisors they have, fewest first.',
       ],
-      '6 to 2': [
-        'Order these factorial values from smallest to largest.',
-      ],
       '6 to 5': [
         'Order these numbers that are close to 3.14 from smallest to largest.',
         'Order these numbers, all greater than 7, from smallest to largest.',
@@ -2256,7 +2248,6 @@ export const levelMovesEveryday2 = {
       '2 to 1': [
         'What is given on the fifth day in “The Twelve Days of Christmas”?',
         'In Elf, what is the name of Will Ferrell’s character?',
-        'What is the name of the main character in Dickens\'s A Christmas Carol?',
         'In “The Twelve Days of Christmas”, what is given on the first day?',
         'Which grumpy green Dr Seuss character tries to steal Christmas?',
         'In the film Home Alone, what is the first name of the boy who is left behind?',
@@ -2347,7 +2338,6 @@ export const levelMovesEveryday2 = {
       '5 to 2': [
         'In The Muppet Christmas Carol, who plays Scrooge?',
         'Troops from which country took over Christmas Island in March 1942?',
-        'Who was the first US minister to Mexico, who brought poinsettias to the United States in 1828?',
         'The deepest snow ever lying on a UK Christmas Day, 47 cm in 1981, was recorded in which country?',
       ],
       '5 to 3': [
@@ -2445,7 +2435,6 @@ export const levelMovesEveryday2 = {
       '6 to 5': [
         'The tune of Carol of the Bells comes from a Ukrainian song called Shchedryk.',
         'Orthodox churches that keep the Julian calendar celebrate Christmas Day on 6 January.',
-        'The carol “Silent Night” was first performed in 19th-century Switzerland.',
       ],
     },
     estimate: {

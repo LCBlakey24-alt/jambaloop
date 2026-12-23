@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {reviewedChoiceDepth2} from '../verified-choice-2-2026-12-01.js';
 import {settingsOptions} from '../settings-options.js';
-import {makeQuestions, questionCategories, questionLevelAudit, verifiedSourceFor} from '../questions.js';
+import {makeQuestions, questionCategories, questionLevelAudit, packSourceFor} from '../questions.js';
 import {verifiedChoiceQuestions, questionAudit} from '../verified-questions.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {inQuestionBand} from '../public/play-controls.js';
@@ -109,7 +109,7 @@ test('each record is served by the real selector in its own band, with its answe
             assert.deepEqual([...question.options].sort(), [row.answer, ...row.distractors].sort(), row.id);
             assert.equal(question.options.filter(option => option === row.answer).length, 1, row.id);
           }
-          assert.deepEqual(verifiedSourceFor(row.prompt), row.source, row.id);
+          assert.deepEqual(packSourceFor(row.prompt), row.source, row.id);
         }
       }
     }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { verifiedNovember28 } from '../verified-pack-2026-11-28.js';
 import { verifiedChoiceQuestions, questionAudit } from '../verified-questions.js';
-import { makeQuestions, boardQuestion, verifiedSourceFor } from '../questions.js';
+import { makeQuestions, boardQuestion, packSourceFor } from '../questions.js';
 import { questionHistoryId } from '../public/question-history.js';
 import { boardExpert } from '../board-questions.js';
 import {servedRows} from './served-question-helpers.js';
@@ -41,7 +41,7 @@ test('each reviewed fact can be the unseen quiz or board draw, with the reviewed
         assert.equal(question.prompt, entry.prompt);
         assert.equal(question.options[question.correct], entry.answer);
         assert.deepEqual(new Set(question.options), new Set([entry.answer, ...entry.distractors]));
-        assert.equal(verifiedSourceFor(question.prompt), entry.source);
+        assert.equal(packSourceFor(question.prompt), entry.source);
       }
       assert.equal(board.difficulty, entry.difficulty);
       for (const otherLevel of [1, 2, 3, 4, 5, 6].filter(level => level !== entry.difficulty)) {

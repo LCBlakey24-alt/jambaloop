@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as v5 from '../creative-expansion-v5.js';
 import * as v4 from '../creative-expansion-v4.js';
 import { authoredTiers, boardQuestion, levelled, makeQuestions } from '../questions.js';
-import { retiredReason } from '../question-levels.js';
+import { correctedRow, retiredReason } from '../question-levels.js';
 import { triviaFactId } from '../related-trivia-facts.js';
 import { difficultyQuestions } from '../difficulty-questions.js';
 import { isSpecialist } from '../public/game-config.js';
@@ -35,7 +35,8 @@ test('levelled trivia packs: 17 everyday and 8 specialist topics, six levels eac
       assert.equal(row.difficulty, Number(level), row[0]);
       return row[0];
     }));
-    assert.deepEqual(live.sort(), authored.filter(prompt => !retiredReason(category, format, prompt)).sort(), `${category} ${format}`);
+    assert.deepEqual(live.sort(), authored.filter(prompt => !retiredReason(category, format, prompt))
+      .map(prompt => correctedRow(category, format, prompt)?.[0] ?? prompt).sort(), `${category} ${format}`);
   }
 });
 

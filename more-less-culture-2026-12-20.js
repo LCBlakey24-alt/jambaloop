@@ -116,7 +116,7 @@ export const cultureCloseCalls = Object.freeze([
     ['Ashmolean Museum', 1072267], ['Blenheim Palace', 969323]),
   pair('alva', 'portrait-barbican', 4, 'more', 'Which London attraction recorded more visits in ALVA’s 2025 figures?',
     ['National Portrait Gallery', 1523447], ['Barbican Centre', 1587017]),
-  pair('alva', 'greenwich-scotland', 4, 'less', 'Which entry had fewer total visits in ALVA’s 2025 UK attractions table?',
+  pair('alva', 'greenwich-scotland', 4, 'less', 'Which UK attraction had fewer visits in 2025, by ALVA’s count?',
     ['Royal Museums Greenwich', 2364348], ['National Museum of Scotland', 2318305]),
   pair('alva', 'parliament-hampton', 4, 'more', 'Which site had more visits in 2025, according to ALVA?',
     ['UK Parliament', 823258], ['Hampton Court Palace', 782780]),

@@ -3,7 +3,7 @@ import { randomInt } from 'node:crypto';
 import { categories } from './public/game-config.js';
 import { triviaHistoryRank, triviaFactId } from './related-trivia-facts.js';
 import { levelled } from './questions.js';
-import { currentLevel, retiredReason } from './question-levels.js';
+import { correctedRow, currentLevel, retiredReason } from './question-levels.js';
 import { verifiedChoiceQuestions } from './verified-questions.js';
 import { reviewedDistractors } from './numeric-distractors-2026-11-30.js';
 
@@ -15,8 +15,13 @@ const olderRows = Object.entries(levelled).flatMap(([category, formats]) =>
       category, prompt, answer, distractors, difficulty: Number(level), reviewStatus: 'editorial',
     }))));
 
+// The corrected question and answers, where a second read found the first ones wrong or unclear.
+const corrected = row => {
+  const now = correctedRow(row.category, 'choice', row.prompt);
+  return now ? {...row, prompt: now[0], answer: now[1], distractors: now.slice(2)} : row;
+};
 const sourceRows = Object.entries(verifiedChoiceQuestions).flatMap(([category, rows]) =>
-  rows.filter(row => row.status === 'verified' && !retiredReason(category, 'choice', row.prompt)).map(row => ({
+  rows.filter(row => row.status === 'verified' && !retiredReason(category, 'choice', row.prompt)).map(row => corrected({
     ...row, category, difficulty: currentLevel(category, 'choice', row.prompt, row.difficulty), reviewStatus: 'source-reviewed',
   })));
 
@@ -47,7 +52,7 @@ export const gridOnlyRows = Object.freeze([{
   verifiedOn: '2026-11-29', mayChange: false,
   evidence: 'The published April 2026 regulation E2d1 sets an 80-move limit including rotations using Execution Turn Metric.',
 }]);
-sourceRows.push(...gridOnlyRows.filter(row => !retiredReason(row.category, 'choice', row.prompt, 'grid')));
+sourceRows.push(...gridOnlyRows.filter(row => !retiredReason(row.category, 'choice', row.prompt, 'grid')).map(corrected));
 
 const topicNames = new Map(categories.map(([id, name]) => [id, name]));
 const key = text => text.normalize('NFKC').trim().toLowerCase().replace(/[’']/g, '').replace(/\s+/g, ' ');

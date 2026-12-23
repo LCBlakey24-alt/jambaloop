@@ -1,4 +1,6 @@
 import { questionHistoryId } from './public/question-history.js';
+import { questionCorrections } from './question-corrections-2026-12-23.js';
+import { sameFactPrompts } from './same-fact-prompts-2026-12-23.js';
 
 // Reviewed against FIDE Laws of Chess, articles 3.2, 3.6 and 3.8.2.
 // Keep exact variants server-side. Each family designates an existing opaque
@@ -124,9 +126,20 @@ const scienceFamilies = [
     ],
   },
 ];
-const families = [...chessFamilies.map(prompts => ({prompts, source: chessSource})), ...musicFamilies, ...animalFamilies, ...scienceFamilies];
+const reviewed = [...chessFamilies.map(prompts => ({prompts, source: chessSource})), ...musicFamilies, ...animalFamilies, ...scienceFamilies];
+// A corrected question keeps the old wording's place in a phone's history.
+const reworded = Object.values(questionCorrections).flatMap(formats => Object.values(formats).flat())
+  .filter(({was, now}) => was !== now[0]).map(({was, now}) => ({prompts: [was, now[0]]}));
+// Join lists that share a wording, so each fact ends up as one family with the oldest ID.
+const groups = new Map();
+for (const {prompts, source} of [...reviewed, ...reworded, ...sameFactPrompts.map(prompts => ({prompts}))]) {
+  const joined = [...new Set(prompts.map(prompt => groups.get(prompt)).filter(Boolean))].sort((a, b) => a.order - b.order);
+  const group = {order: joined[0]?.order ?? groups.size, source: joined.find(one => one.source)?.source ?? source,
+    prompts: [...new Set([...joined.flatMap(one => one.prompts), ...prompts])]};
+  for (const prompt of group.prompts) groups.set(prompt, group);
+}
 const byPrompt = new Map();
-for (const {prompts, source} of families) {
+for (const {prompts, source} of new Set(groups.values())) {
   const ids = prompts.map(questionHistoryId);
   const family = { id: ids[0], source, keys: [...prompts, ...ids] };
   for (const prompt of prompts) byPrompt.set(prompt, family);

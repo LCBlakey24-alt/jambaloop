@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {authoredRowsForAudit, boardQuestion, choiceRowsForAudit, makeQuestions, specialistLevelQuestion} from '../questions.js';
 import {gridOnlyRows, gridQuestionCatalogue, makeGridBoard} from '../grid-gambit-bank.js';
 import {numericDistractorRevisions, numericDistractorRevisionsDecember23, reviewedDistractors} from '../numeric-distractors-2026-11-30.js';
+import {firstWording} from '../question-levels.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {triviaFactId} from '../related-trivia-facts.js';
 
@@ -197,12 +198,15 @@ test('numeric revisions preserve the identity of every authored row and Grid Gam
     .map(({scope, category, authoredLevel, row}) => ['shared', scope, category, authoredLevel, row[0], row[1], questionHistoryId(row[0])]);
   assert.equal(shared.length, 139);
   assert.equal(digest(shared), 'bdac454c3e09a708d2283d125836d8f102617e6db521c8a3bd64f263d61f88c1');
-  // 47 of the 65 revised tiles are still dealt. Levels are left out here because
+  // 46 of the 65 revised tiles are still dealt (the piano-keys tile was retired as a repeat,
+  // and the two adult-skeleton wordings now share one identity). Levels are left out here because
   // the scale moved many of them.
-  const grid = gridQuestionCatalogue.filter(row => revised.has(row.prompt + '\0' + row.answer))
+  // The one reworded on 23 December 2026 is counted under its first wording.
+  const grid = gridQuestionCatalogue.map(row => ({...row, prompt: firstWording(row.prompt)}))
+    .filter(row => revised.has(row.prompt + '\0' + row.answer))
     .map(row => [row.category, row.prompt, row.answer, row.historyId, row.id ?? null]);
-  assert.equal(grid.length, 47);
-  assert.equal(digest(grid), '6397ddbed0f0e338ad28b8370c211356e787c00b5f920bbbac6484494b7d5452');
+  assert.equal(grid.length, 46);
+  assert.equal(digest(grid), 'ead1cbe43d805729e55a6d3a54f1b936b9486a71d8d4878f7018efc7ec536d35');
   for (const {item, question} of served) {
     assert.equal(question.difficulty, item.level, question.prompt);
     assert.equal(questionHistoryId(question.prompt), questionHistoryId(item.row[0]));

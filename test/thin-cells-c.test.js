@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {reviewedThinCNovember30} from '../verified-thin-c-2026-11-30.js';
-import {makeQuestions, questionLevelAudit, verifiedSourceFor} from '../questions.js';
+import {makeQuestions, questionLevelAudit, packSourceFor} from '../questions.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {inQuestionBand} from '../public/play-controls.js';
 import {servedRows} from './served-question-helpers.js';
@@ -79,7 +79,7 @@ test('each new record still drawn is reachable through the real selector with it
     assert.equal(actual.type, row.type, row.id);
     assert.equal(actual.difficulty, row.difficulty, row.id);
     assert.deepEqual(selectedAnswer(actual), row.answer, row.id);
-    assert.deepEqual(verifiedSourceFor(actual.prompt), row.source, row.id);
+    assert.deepEqual(packSourceFor(actual.prompt), row.source, row.id);
     if (row.type === 'estimate') {
       assert.equal(actual.unit, row.unit, row.id);
       assert.equal(actual.min, row.min, row.id);

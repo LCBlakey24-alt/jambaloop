@@ -1,3 +1,4 @@
+import {confirmedSource} from '../confirmed-sources.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {once} from 'node:events';
@@ -179,7 +180,7 @@ test('a Hard Rare Find round deals a Hard set and keeps its answer list hidden u
 
     const reveal = await state();
     assert.equal(reveal.phase, 'rare-reveal');
-    assert.equal(reveal.party.source, target.source);
+    assert.equal(reveal.party.source, confirmedSource(target.prompt));
     const korea = reveal.party.results.groups.find(group => group.answer === 'North Korea');
     assert.equal(korea.count, 2, 'the alias DPRK shares a group with North Korea');
     assert.equal(korea.points, 100);

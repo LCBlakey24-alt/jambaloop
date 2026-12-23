@@ -94,7 +94,7 @@ const rows = [
 
   // Music, art and technology
   graded(5, ['music', 'In what year did the Beatles release their first UK album, Please Please Me?', 1963, 'year', 1950, 1980, 'https://en.wikipedia.org/wiki/Please_Please_Me']),
-  graded(6, ['art', 'How tall is Leonardo da Vinci’s Mona Lisa painting, to the nearest centimetre?', 77, 'cm', 20, 200, 'https://collections.louvre.fr/en/ark:/53355/cl010062370']),
+  graded(6, ['art', 'How tall is the wooden panel the Mona Lisa is painted on, to the nearest centimetre?', 79, 'cm', 20, 200, 'https://collections.louvre.fr/en/ark:/53355/cl010062370']),
   graded(6, ['books', 'In what year was William Shakespeare baptised in Stratford-upon-Avon?', 1564, 'year', 1450, 1700, 'https://www.shakespeare.org.uk/explore-shakespeare/shakespedia/william-shakespeare/']),
   graded(5, ['technology', 'In what year was the first SMS text message sent?', 1992, 'year', 1970, 2010, 'https://www.britannica.com/technology/text-messaging']),
   graded(5, ['technology', 'In what year did Tim Berners-Lee first propose the World Wide Web?', 1989, 'year', 1960, 2010, 'https://info.cern.ch/Proposal.html']),

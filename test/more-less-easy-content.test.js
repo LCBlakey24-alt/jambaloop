@@ -1,3 +1,4 @@
+import {comparisonSource} from '../confirmed-sources.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {comparisons} from '../more-less-bank.js';
@@ -63,7 +64,7 @@ test('all 24 Easy answers reach their reviewed reveal through the real selector'
     advanceMoreLess(room, () => {});
     const reveal = publicMoreLess(room, 'a');
     assert.equal(reveal.options[reveal.correct], winner, id);
-    assert.deepEqual(reveal.source, question.source, id);
+    assert.deepEqual(reveal.source, comparisonSource(id), id);
     assert.equal(reveal.unit, question.unit, id);
     assert.equal(reveal.values[reveal.correct], question.options.find(option => option.label === winner).value, id);
   }

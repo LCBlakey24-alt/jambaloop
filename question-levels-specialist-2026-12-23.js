@@ -93,7 +93,6 @@ export const levelMovesSpecialist = {
         'Under the Laws as published in 2026, what happens if a throw-in is not taken within the referee’s five-second countdown?',
       ],
       '6 to 5': [
-        'The defensive Italian system “catenaccio” is named after what?',
         'Which club won the first Football League title in 1888–89 without losing a match?',
         'In which year did the Football Association ban women’s football from the grounds of its member clubs?',
         'Which Turkish striker scored after about 11 seconds against South Korea at the 2002 men’s World Cup?',
@@ -410,6 +409,9 @@ export const levelMovesSpecialist = {
       ],
     },
     estimate: {
+      '5 to 3': [
+        'In what year did James Naismith invent basketball?',
+      ],
       '2 to 3': [
         'How many minutes are on the clock at the start of each NBA overtime period?',
         'After how many technical fouls for unsportsmanlike conduct must an NBA player be ejected?',
@@ -444,7 +446,6 @@ export const levelMovesSpecialist = {
         'How many games did the 2025 NBA Finals between Oklahoma City and Indiana last?',
       ],
       '5 to 4': [
-        'In what year did James Naismith invent basketball?',
         'How many seconds does an NBA team have to move the ball out of its backcourt?',
         'By the end of the 2025–26 season, how many regular-season NBA MVP awards had Nikola Jokić won?',
         'As of the end of the 2025–26 season, how many NBA championships had the Lakers franchise won?',
@@ -616,9 +617,6 @@ export const levelMovesSpecialist = {
         'The NFL has 30 teams.',
         'The line of scrimmage is the imaginary line where each play begins.',
       ],
-      '3 to 4': [
-        'The Pittsburgh Steelers have their logo on only one side of their helmets.',
-      ],
       '4 to 3': [
         'The Rams played in St. Louis before returning to Los Angeles in 2016.',
       ],
@@ -663,7 +661,6 @@ export const levelMovesSpecialist = {
         'How many officials work on the field during a professional American football game such as the NFL?',
       ],
       '3 to 2': [
-        'How many yards long is an NFL field between the goal lines?',
         'How many players does one NFL team have on the field at a time?',
         'How many minutes of game time are in a regulation NFL game?',
       ],
@@ -1723,7 +1720,6 @@ export const levelMovesSpecialist = {
     },
     boolean: {
       '2 to 1': [
-        'Batman has superhuman strength.',
         'Thor is the god of thunder.',
         'Superman lives in Gotham City.',
         'Aquaman can talk to sea creatures.',
@@ -1781,6 +1777,7 @@ export const levelMovesSpecialist = {
         'In Captain America: Civil War (2016), into how many camps do the Avengers split?',
       ],
       '2 to 3': [
+        'How many Infinity Stones does Thanos collect?',
         'In Marvel comics, how many mechanical arms are attached to Doctor Octopus’s original harness?',
         'How many heroes make up the main Avengers team in the 2012 film The Avengers?',
         'How many heroes make up the main team in Guardians of the Galaxy (2014)?',

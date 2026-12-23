@@ -75,7 +75,7 @@ add('natural-notes',2,'Music','Name a natural musical note using one letter (wit
 add('vowels',1,'General','Name one of the five traditional vowel letters in English.',['A','E','I','O','U']);
 add('seasons',1,'General','Name one of the four seasons of the year.',['Spring','Summer','Autumn','Winter'],null,{Autumn:['Fall']});
 add('months-ber',1,'General','Name a month whose name ends with the letters “ber”.',['September','October','November','December']);
-add('weekdays-ts',1,'General','Name a weekday or weekend day starting with T or S.',['Tuesday','Thursday','Saturday','Sunday']);
+add('weekdays-ts',1,'General','Name a day of the week beginning with T or S.',['Tuesday','Thursday','Saturday','Sunday']);
 add('cardinal-points',1,'General','Name a cardinal compass direction.',['North','East','South','West'],null,{North:['N'],East:['E'],South:['S'],West:['W']});
 add('matter-basic',2,'Science','Name a state of matter from the three-state school model.',['Solid','Liquid','Gas']);
 add('polygons-three-eight',2,'Maths','Name a common polygon with between three and eight sides (inclusive).',['Triangle','Quadrilateral','Pentagon','Hexagon','Heptagon','Octagon'],null,{Quadrilateral:['Four-sided polygon','Square','Rectangle','Rhombus','Parallelogram','Trapezium','Trapezoid','Kite'],Heptagon:['Septagon']});

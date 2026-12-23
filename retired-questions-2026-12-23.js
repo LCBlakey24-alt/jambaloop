@@ -87,6 +87,7 @@ export const retiredQuestions = {
       ],
       repeat: [
         'What is the name of the small dot written over a lower-case i or j?',
+        'How many keys does a standard full-size piano have?',
       ],
     },
     boolean: {
@@ -223,6 +224,9 @@ export const retiredQuestions = {
         'Whitehall Palace, the home of Tudor and Stuart monarchs, was destroyed by fire in 1698.',
         'Robert Walpole accepted 10 Downing Street from George II as a personal gift.',
       ],
+      repeat: [
+        'Most people executed for witchcraft in England were burned at the stake.',
+      ],
     },
     estimate: {
       specialist: [
@@ -298,6 +302,7 @@ export const retiredQuestions = {
       ],
       wording: [
         'Approximately how many smaller islands does Japan have in addition to its four main islands?',
+        'Approximately how many seas are there on Earth?',
       ],
     },
     order: {
@@ -356,6 +361,8 @@ export const retiredQuestions = {
         'What is the process by which plants lose water vapour through pores in their leaves called?',
         'What is the SI unit of electrical resistance?',
         'Which scientist first published a systematic periodic table predicting undiscovered elements in 1869?',
+        'People with which blood group are called “universal donors”?',
+        'Which physicist discovered spontaneous radioactivity in 1896?',
       ],
     },
     boolean: {
@@ -381,6 +388,7 @@ export const retiredQuestions = {
       repeat: [
         'How many chambers does a human heart have?',
         'How many chromosomes are in a typical human body cell?',
+        'How many pairs of ribs do most adult humans have?',
       ],
     },
     order: {
@@ -416,6 +424,9 @@ export const retiredQuestions = {
         'How many electoral votes did Barack Obama win in the 2008 election?',
         'How many missions had NASA’s space shuttle programme flown when it ended in 2011?',
         'How many medals did Michael Phelps win at the Athens Olympics in 2004?',
+      ],
+      repeat: [
+        'In 2018, divers rescued twelve boys and their coach from a flooded cave in which country?',
       ],
     },
     estimate: {
@@ -526,6 +537,7 @@ export const retiredQuestions = {
       repeat: [
         'In the film Back to the Future, which make of car is turned into a time machine?',
         'What is the name of the coffee shop in Friends?',
+        'Which animated family lives in Springfield?',
       ],
     },
     boolean: {
@@ -540,6 +552,12 @@ export const retiredQuestions = {
         'James Bond’s agent number is 007.',
         'Elsa and Anna are cousins in Frozen.',
         'E.T. was directed by Steven Spielberg.',
+      ],
+    },
+    estimate: {
+      repeat: [
+        'How many Academy Awards did the 1997 film Titanic win?',
+        'How many Academy Awards did the 1959 film Ben-Hur win?',
       ],
     },
   },
@@ -598,6 +616,13 @@ export const retiredQuestions = {
       ],
       repeat: [
         'How many players make up a standard woodwind quintet?',
+        'How many semitones make an octave in standard Western tuning?',
+        'How many keys does a standard full-size modern piano have?',
+      ],
+    },
+    order: {
+      repeat: [
+        'Put these groups in order of size, smallest first.',
       ],
     },
   },
@@ -665,6 +690,9 @@ export const retiredQuestions = {
     order: {
       tooEasy: [
         'Put these moments from Goldilocks and the Three Bears in story order.',
+      ],
+      repeat: [
+        'Put these moments from The Lion, the Witch and the Wardrobe in order.',
       ],
     },
   },
@@ -761,6 +789,7 @@ export const retiredQuestions = {
       repeat: [
         'Traditional mozzarella was originally made with buffalo milk in parts of Italy.',
         'Cinnamon is made from the dried seeds of a tropical tree.',
+        'Maple syrup is made from tree sap.',
       ],
     },
     estimate: {
@@ -833,6 +862,9 @@ export const retiredQuestions = {
       exactNumber: [
         'When London’s National Gallery was founded in 1824, how many paintings were in its first collection?',
       ],
+      repeat: [
+        'How many people sit at the table in Leonardo’s Last Supper, counting Jesus?',
+      ],
     },
     order: {
       specialist: [
@@ -893,6 +925,13 @@ export const retiredQuestions = {
         'Which is the only mammal capable of true flight?',
         'Which is the only mammal capable of true powered flight?',
         'Which is the heaviest animal living on land?',
+        'Why do cuckoos not need to build nests?',
+        'Why do owls bob and turn their whole heads to look around?',
+        'A sloth’s fur can look green. Why?',
+        'Naked mole-rats live like bees. In what way?',
+      ],
+      wording: [
+        'About how much sleep does a giraffe need in 24 hours?',
       ],
     },
     boolean: {
@@ -914,11 +953,15 @@ export const retiredQuestions = {
         'A dolphin is a type of fish.',
         'A koala is a type of bear.',
         'Male seahorses carry the eggs until the young are born.',
+        'Koalas are a kind of bear.',
       ],
     },
     estimate: {
       exactNumber: [
         'According to NOAA Fisheries, on average how many eggs does a female Atlantic salmon lay?',
+      ],
+      wording: [
+        'How many months does a two-toed sloth’s pregnancy last?',
       ],
     },
     order: {
@@ -1073,6 +1116,7 @@ export const retiredQuestions = {
         'Which chess piece can only ever move diagonally?',
         'What is the chess move called in which the king and a rook move in the same turn?',
         'Which game features the tetromino shapes I, O, T, S, Z, J and L?',
+        'Who patented The Landlord’s Game, a precursor to Monopoly, in 1904?',
       ],
     },
     boolean: {
@@ -1176,11 +1220,15 @@ export const retiredQuestions = {
         'A light year is a measure of distance.',
         'Neptune is farther from the Sun than Uranus.',
         'Venus takes longer to rotate once than it takes to orbit the Sun.',
+        'There is no gravity at the height where the space station flies.',
       ],
     },
     estimate: {
       specialist: [
         'What is the surface gravity of Jupiter, in metres per second squared, to the nearest whole number?',
+      ],
+      repeat: [
+        'How many Earth days is a sidereal year on Mars, rounded to the nearest whole day?',
       ],
     },
   },
@@ -1221,6 +1269,8 @@ export const retiredQuestions = {
       ],
       wording: [
         'Which Greek god of sleep gave his name to the word “hypnosis”?',
+        'What does “café” mean in French, besides a place to sit?',
+        'From which language did English borrow the word “knapsack”?',
       ],
       repeat: [
         'Which type of word describes a noun, like "red" or "tall"?',
@@ -1233,6 +1283,7 @@ export const retiredQuestions = {
         'Which language gave English the word "kindergarten"?',
         'Which of these words is spelt correctly?',
         'In medieval medicine, someone ruled by which bodily humour was called sanguine?',
+        'What is a word that sounds the same as another but is spelled differently, such as “knight” and “night”?',
       ],
     },
     boolean: {
@@ -1345,10 +1396,16 @@ export const retiredQuestions = {
         'Half of 50 is 20.',
         'There are 14 days in two weeks.',
       ],
+      repeat: [
+        'Zero is an odd integer.',
+      ],
     },
     estimate: {
       repeat: [
         'How many degrees are in the sum of the interior angles of a regular pentagon?',
+        'What is the sum of the whole numbers from 1 through 20?',
+        'What is the value of 5 factorial (5!)?',
+        'How many degrees are in the interior angle sum of a pentagon?',
       ],
     },
     order: {
@@ -1356,6 +1413,9 @@ export const retiredQuestions = {
         'Arrange these percentages from smallest to largest.',
         'Arrange these fractions from smallest to largest.',
         'Put these powers of two in increasing order.',
+      ],
+      repeat: [
+        'Order these factorial values from smallest to largest.',
       ],
     },
   },
@@ -1415,6 +1475,10 @@ export const retiredQuestions = {
         'What present does Della buy for Jim in The Gift of the Magi?',
         'Adult male caribou shed their antlers in late autumn. Which caribou can keep theirs all winter?',
         'Which country is credited with starting the modern Christmas tree tradition?',
+        "What is the name of the main character in Dickens's A Christmas Carol?",
+        'Who was the first US minister to Mexico, who brought poinsettias to the United States in 1828?',
+        'On Christmas Eve in Finland, families often clean up and relax together in what?',
+        'In Catalonia, children sing and hit something with sticks until presents “come out”. What is it?',
       ],
     },
     boolean: {
@@ -1429,6 +1493,10 @@ export const retiredQuestions = {
       repeat: [
         'In Australia, Christmas Day falls during the summer.',
         'Panettone is a traditional Christmas cake from Spain.',
+        'The carol “Silent Night” was first performed in 19th-century Switzerland.',
+      ],
+      wording: [
+        'Christmas Day only became a public holiday in Scotland in the 1950s.',
       ],
     },
     estimate: {
@@ -1468,6 +1536,7 @@ export const retiredQuestions = {
       ],
       repeat: [
         'Which country did Pelé play international football for?',
+        'The defensive Italian system “catenaccio” is named after what?',
       ],
     },
     boolean: {
@@ -1480,6 +1549,7 @@ export const retiredQuestions = {
       repeat: [
         'Spain won the 2010 men’s World Cup.',
         'The first Women’s World Cup was held in 1991.',
+        'A red card means a team finishes the match a player short.',
       ],
     },
     estimate: {
@@ -1514,6 +1584,7 @@ export const retiredQuestions = {
       repeat: [
         'Michael Jordan won six NBA titles with which team?',
         'Which Oklahoma City player won the NBA MVP award for both the 2024–25 and 2025–26 seasons?',
+        'Which rival league played with a red, white and blue ball before joining the NBA in 1976?',
       ],
     },
     boolean: {
@@ -1593,6 +1664,7 @@ export const retiredQuestions = {
         'Patrick Mahomes was drafted by the Kansas City Chiefs.',
         'The Miami Dolphins completed a perfect season in 1972.',
         'The Buffalo Bills reached four Super Bowls in a row in the early 1990s.',
+        'The Pittsburgh Steelers have their logo on only one side of their helmets.',
       ],
     },
     estimate: {
@@ -1601,6 +1673,8 @@ export const retiredQuestions = {
       ],
       repeat: [
         'How many points does the defence score for a safety in the NFL?',
+        'How many yards long is an NFL field between the goal lines?',
+        'How many yards must a team gain in four downs to keep the ball?',
       ],
     },
     order: {
@@ -1709,6 +1783,7 @@ export const retiredQuestions = {
         'Ayrton Senna won three world championships.',
         'Nigel Mansell won the world title in 1992.',
         'Ferrari is based in Maranello.',
+        'The Monaco Grand Prix is raced on ordinary city streets.',
       ],
     },
     estimate: {
@@ -1740,6 +1815,7 @@ export const retiredQuestions = {
       ],
       repeat: [
         'Which city hosted the Summer Olympics in 1908, 1948 and 2012?',
+        'How do “skeleton” racers go down the ice track?',
       ],
     },
     boolean: {
@@ -1767,6 +1843,9 @@ export const retiredQuestions = {
       tooEasy: [
         'How many runners make up one team in an Olympic 4 × 100 metres relay?',
         'How many swimmers race for one team in an Olympic 4 × 100 m medley relay?',
+      ],
+      repeat: [
+        'How many metres long is an Olympic swimming pool?',
       ],
     },
     order: {
@@ -1815,6 +1894,7 @@ export const retiredQuestions = {
         'Steamboat Willie (1928) was the first Mickey Mouse cartoon released with synchronised sound.',
         'Stitch is Experiment 626.',
         'Pixar’s Up was the first animated film ever nominated for the Academy Award for Best Picture.',
+        'Mary Poppins mixes real actors with cartoon animals.',
       ],
     },
     estimate: {
@@ -1825,6 +1905,11 @@ export const retiredQuestions = {
       repeat: [
         'What is Lightning McQueen’s racing number?',
         'What is Stitch’s experiment number?',
+      ],
+    },
+    order: {
+      repeat: [
+        'Put these moments from The Lion King in order.',
       ],
     },
   },
@@ -1865,6 +1950,7 @@ export const retiredQuestions = {
         'Loki is Thor’s adopted brother.',
         'Wolverine’s claws are coated in vibranium.',
         'In the Marvel films, Captain America’s shield is made of adamantium.',
+        'Batman has superhuman strength.',
       ],
     },
     estimate: {

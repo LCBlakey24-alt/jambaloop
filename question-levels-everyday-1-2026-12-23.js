@@ -69,7 +69,6 @@ export const levelMovesEveryday1 = {
         'Which language has the most native speakers in the world?',
         'Which of the five vowels is the only one missing from the top row of letters on a QWERTY keyboard?',
         'In chess, which piece can only ever stand on squares of one colour during a game?',
-        'How many keys does a standard full-size piano have?',
         'In the northern hemisphere, around which date does the autumn equinox fall?',
         'Which time standard replaced GMT as the international standard of civil time in 1972?',
         'In “Greenwich Mean Time”, what does the word “mean” refer to?',
@@ -472,9 +471,6 @@ export const levelMovesEveryday1 = {
       ],
     },
     estimate: {
-      '1 to 2': [
-        'In what year did the Titanic sink?',
-      ],
       '2 to 1': [
         'In what year did the Battle of Hastings take place?',
       ],
@@ -680,7 +676,6 @@ export const levelMovesEveryday1 = {
         'The Galápagos Islands are part of Ecuador.',
       ],
       '2 to 1': [
-        'Sydney is the capital of Australia.',
         'The Andes are in Europe.',
         'The Amazon River flows through Brazil.',
         'The Pacific is the smallest of the world’s oceans.',
@@ -793,7 +788,6 @@ export const levelMovesEveryday1 = {
         'According to the Council on Tall Buildings and Urban Habitat, how tall is Merdeka 118 in Kuala Lumpur, to the nearest metre?',
         'How high is Ben Macdhui in the Cairngorms, to the nearest metre?',
         'Approximately what percentage of the world’s unfrozen fresh water is held by Lake Baikal?',
-        'Approximately how many seas are there on Earth?',
       ],
     },
     order: {
@@ -890,9 +884,6 @@ export const levelMovesEveryday1 = {
         'Which chemical element has the symbol K?',
         'What is the chemical formula for ammonia?',
         'What do the many different kinds of plankton have in common?',
-      ],
-      '3 to 5': [
-        'Which physicist discovered spontaneous radioactivity in 1896?',
       ],
       '4 to 1': [
         'What is the name for an animal that eats both plants and other animals?',
@@ -1036,14 +1027,12 @@ export const levelMovesEveryday1 = {
         'How many teeth are in a full adult human set, including wisdom teeth?',
       ],
       '2 to 3': [
-        'Enter the usual number of bones in an adult human skeleton.',
         'On the Mohs scale of mineral hardness, what number is diamond?',
         'What is the atomic number of hydrogen?',
         'How many chromosomes are normally found in a human body cell?',
       ],
       '2 to 4': [
         'How many tiny bones are in each human middle ear?',
-        'How many pairs of ribs do most adult humans have?',
       ],
       '2 to 5': [
         'How many bones are in one human hand, including the wrist?',
@@ -1166,7 +1155,6 @@ export const levelMovesEveryday1 = {
         'Which team did Argentina beat in the 2022 men’s World Cup final?',
       ],
       '3 to 4': [
-        'Which Japanese city hosted Expo 2025?',
         'Which country adopted the euro in January 2023?',
         'Approximately how long did Expo 2025 in Osaka run?',
         'What kind of object did NASA launch the Psyche spacecraft to study in October 2023?',
@@ -1272,10 +1260,8 @@ export const levelMovesEveryday1 = {
       ],
     },
     boolean: {
-      '1 to 2': [
-        'The 2025 World Expo was held in Canada.',
-      ],
       '1 to 3': [
+        'The 2025 World Expo was held in Canada.',
         'The 2023 FIFA Women’s World Cup final was played in Sydney.',
       ],
       '2 to 1': [
@@ -1287,7 +1273,6 @@ export const levelMovesEveryday1 = {
       ],
       '2 to 3': [
         'The 2024 total solar eclipse crossed parts of Mexico, the United States, and Canada.',
-        'The 2025 Ryder Cup ended in a tie.',
         'Athletes from only ten nations took part in the 2026 Commonwealth Games.',
       ],
       '3 to 1': [
@@ -1300,6 +1285,7 @@ export const levelMovesEveryday1 = {
         'The 2024 G7 summit was held in Italy.',
       ],
       '4 to 2': [
+        'France beat South Africa in the first rugby Nations Championship final, in 2026.',
         'Andy Burnham was elected Labour leader in 2025.',
       ],
       '4 to 3': [
@@ -1912,7 +1898,6 @@ export const levelMovesEveryday1 = {
         'In what year did The Simpsons begin as a half-hour television series?',
       ],
       '3 to 4': [
-        'How many Academy Awards did the 1997 film Titanic win?',
         'How many Academy Awards did Oppenheimer win at the 2024 Oscars?',
         'In what year was the first episode of Coronation Street broadcast?',
       ],
@@ -2165,6 +2150,7 @@ export const levelMovesEveryday1 = {
         'Bob Dylan’s 2016 Nobel Prize was the Nobel Peace Prize.',
       ],
       '5 to 4': [
+        'The pianist playing John Cage’s piece 4′33″ does not play a single note.',
         'The bass clef is also called the G clef.',
         'Johann Sebastian Bach wrote the Brandenburg Concertos.',
         'Only artists from England can win the Mercury Prize.',
@@ -2199,9 +2185,6 @@ export const levelMovesEveryday1 = {
       '2 to 5': [
         'How many white keys are on a standard 88-key piano?',
         'How many strings does a standard concert harp have?',
-      ],
-      '3 to 4': [
-        'How many semitones make an octave in standard Western tuning?',
       ],
       '4 to 3': [
         'In what year did ABBA win Eurovision with “Waterloo”?',

@@ -1,5 +1,6 @@
 import {randomInt} from 'node:crypto';
 import {makeGridBoard} from './grid-gambit-bank.js';
+import {confirmedSource} from './confirmed-sources.js';
 import {captainCovers, connectedPlayers, isConnected} from './room-presence.js';
 
 // Play along (big groups, 19 December 2026). While the player on turn answers, everyone else seated may lock one
@@ -189,7 +190,7 @@ export function publicGridGambit(room, key) {
     selected:tile && {id:party.selected, category:tile.column.category, name:tile.column.name, level:tile.level, points:tile.level * 100},
     question:tile && privateQuestion ? {
       prompt:tile.question.prompt, options:tile.question.options, historyId:tile.question.historyId,
-      ...(revealed && tile.question.source && {source:tile.question.source}),
+      ...(revealed && confirmedSource(tile.question.prompt) && {source:confirmedSource(tile.question.prompt)}),
     } : undefined,
     result:revealed ? party.result : undefined,
     // Play along: may this phone guess now, its own guess, and only a count for anyone else.

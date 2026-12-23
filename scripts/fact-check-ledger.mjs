@@ -25,6 +25,7 @@ import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {questionHistoryId} from '../public/question-history.js';
 import {authoredRowsForAudit} from '../questions.js';
+import {firstWording} from '../question-levels.js';
 import {boardExpert} from '../board-questions.js';
 import {difficultyQuestions} from '../difficulty-questions.js';
 import {extraChoiceQuestions, extraBooleanQuestions} from '../question-expansion-v2.js';
@@ -278,8 +279,10 @@ export function liveFactRows() {
     for (const [format, row] of Object.entries(formats)) trivia(format, category, row, 'board-questions.js');
   }
   // Grid Gambit serves the levelled and source-reviewed choices plus a few of its own.
+  // A corrected question (question-corrections-2026-12-23.js) is recorded under its first wording.
   for (const record of gridQuestionCatalogue) {
-    if ([...rows.keys()].some(key => key.startsWith(ledgerKey('trivia', 'choice', record.prompt) + '='))) continue;
+    const written = firstWording(record.prompt);
+    if ([...rows.keys()].some(key => key.startsWith(ledgerKey('trivia', 'choice', written) + '='))) continue;
     put('trivia', 'choice', record.category, record.prompt, record.answer, 'grid-gambit-bank.js', record.source ? record : null);
   }
   const soCloseReviewed = new Set(measurementsNovember30.map(row => row.prompt));

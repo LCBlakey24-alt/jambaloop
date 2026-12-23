@@ -1,3 +1,4 @@
+import {comparisonSource} from '../confirmed-sources.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {comparisons} from '../more-less-bank.js';
@@ -80,8 +81,9 @@ test('Regular deals each new pair, hides figures until the reveal and credits th
     const reveal = tv();
     assert.equal(reveal.options[reveal.correct], winner, q.id);
     assert.deepEqual([...players.values()].map(p => p.score), [100,0]);
-    assert.equal(reveal.source, q.source);
+    assert.deepEqual(reveal.source, comparisonSource(q.id));
     const html = moreLessView({party:reveal, phase:room.phase, index:0, total:3}, {host:true, escape:String});
-    assert.ok(html.includes(' · ' + credits[q.topic]), q.id);
+    // Only a page somebody opened and found both figures on is credited.
+    assert.equal(html.includes(' · ' + credits[q.topic]), comparisonSource(q.id) !== undefined, q.id);
   }
 });

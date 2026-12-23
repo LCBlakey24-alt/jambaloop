@@ -1,3 +1,4 @@
+import {comparisonSource} from '../confirmed-sources.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { comparisons } from '../more-less-bank.js';
@@ -27,6 +28,6 @@ test('the new paired measurements reach the game without revealing values before
     advanceMoreLess(room, () => {});
     const reveal = publicMoreLess(room, 'a');
     assert.equal(reveal.options[reveal.correct], expected[index], question.id);
-    assert.deepEqual(reveal.source, question.source);
+    assert.deepEqual(reveal.source, comparisonSource(question.id));
   }
 });

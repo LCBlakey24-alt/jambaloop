@@ -66,8 +66,8 @@ import { FEEDBACK_BODY_LIMIT, FEEDBACK_PATH, FEEDBACK_PER_WINDOW, FEEDBACK_SHARE
 import { fileURLToPath } from 'node:url';
 import { validateQuiz, prepareCustomQuiz } from './public/custom-quiz.js';
 import { boardQuestionOrder } from './board-questions.js';
-import { boardQuestion, specialistLevelQuestion, makeQuestions, makeRaceQuestions, makeSoCloseQuestions, questionCategories, verifiedSourceFor } from './questions.js';
-import { soCloseSourceFor } from './so-close-bank.js';
+import { boardQuestion, specialistLevelQuestion, makeQuestions, makeRaceQuestions, makeSoCloseQuestions, questionCategories } from './questions.js';
+import { confirmedSource } from './confirmed-sources.js';
 import {triviaFactId, rememberTriviaFact} from './related-trivia-facts.js';
 import {questionHistoryLimit, validQuestionHistoryId} from './public/question-history.js';
 import { isOpenGame, marbleRaceCapacity, relicBattles, cardTableModes, isEstimateShow, maximumTeams, afterHoursModes, modes, isQuestionFormat, formatTypes, difficulties, teams, socialModes, minimumPlayers, boardRollDuration, diceRollDuration, defaultTheme, fixedQuestionModes, questionCounts, wheelCategories, scoreIntervals, supportsScoreCheckpoints, maximumPlayers, capacityError } from './public/game-config.js';
@@ -323,7 +323,6 @@ function roundQuestions({ mode, category, count, format, includeChristmas, diffi
 
 // So Close references are cited sources, labelled separately from the
 // independently verified multiple-choice set.
-const answerSourceFor = (mode, prompt) => verifiedSourceFor(prompt) ?? (isEstimateShow(mode) ? soCloseSourceFor(prompt) : undefined);
 
 function resetGame(room, settings, { keepWaiting = false } = {}) {
   // Play again in a room that last ran the old question race: the new game is Symbol Dash.
@@ -941,7 +940,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
       : room.estimateGuesses) : undefined,
     breakdown: revealed && isHost && !room.privateQuestions && ['choice', 'boolean'].includes(question.type) ? question.options.map((_, option) =>
       [...answers.values()].filter(entry => entry.option === option).length) : undefined,
-    question: visible && question ? { ...publicQuestion, ...(question.type === 'estimate' && (!revealed || holdAnswer) ? { min: undefined, max: undefined } : {}), historyId:triviaFactId(question.prompt), basePoints: room.motion?.points ?? (question.type === 'estimate' && room.legacyScoring ? 1000 : room.scoring?.base), prompt: isHost || room.phoneView === 'full' ? publicQuestion.prompt : undefined, correct: revealed && !holdAnswer ? correct : undefined, source: revealed && !holdAnswer ? answerSourceFor(room.mode, question.prompt) : undefined } : undefined,
+    question: visible && question ? { ...publicQuestion, ...(question.type === 'estimate' && (!revealed || holdAnswer) ? { min: undefined, max: undefined } : {}), historyId:triviaFactId(question.prompt), basePoints: room.motion?.points ?? (question.type === 'estimate' && room.legacyScoring ? 1000 : room.scoring?.base), prompt: isHost || room.phoneView === 'full' ? publicQuestion.prompt : undefined, correct: revealed && !holdAnswer ? correct : undefined, source: revealed && !holdAnswer ? confirmedSource(question.prompt) : undefined } : undefined,
     marblePreview: room.marble ? true : undefined,
     classicRules: twistModes.includes(room.mode) ? room.classicRules === true : undefined,
     twist: waiting ? undefined : publicTwist(room, key, { isHost, hiddenScores }),
@@ -1693,7 +1692,7 @@ function reveal(room) {
   const correct = question.type === 'estimate' ? question.correct
     : question.type === 'order' ? question.correct.map(index => question.options[index])
     : question.options[question.correct];
-  if (!room.privateQuestions) room.roundReview.push({ prompt: question.prompt, type: question.type, correct, unit: question.unit, source: answerSourceFor(room.mode, question.prompt) });
+  if (!room.privateQuestions) room.roundReview.push({ prompt: question.prompt, type: question.type, correct, unit: question.unit, source: confirmedSource(question.prompt) });
   for (const [key, player] of room.players) {
     const tapped = room.answers.get(key);
     // A pass is recorded like no answer: not a miss, not a time, and it ends a streak.

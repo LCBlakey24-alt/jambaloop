@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {reviewedThinTopicsDecember8} from '../verified-thin-topics-2026-12-08.js';
-import {boardQuestion, choiceRowsForAudit, makeQuestions, questionCategories, questionLevelAudit, verifiedSourceFor} from '../questions.js';
+import {boardQuestion, choiceRowsForAudit, makeQuestions, questionCategories, questionLevelAudit, packSourceFor} from '../questions.js';
 import {questionAudit, verifiedChoiceQuestions} from '../verified-questions.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {inQuestionBand} from '../public/play-controls.js';
@@ -92,7 +92,7 @@ test('every record reaches its band in the live draw with its answer, level and 
       assert.equal(question.difficulty, row.difficulty, row.id);
       assert.equal(question.options[question.correct], row.answer, row.id);
       assert.deepEqual([...question.options].sort(), [row.answer, ...reviewedDistractors(row.prompt, row.answer, row.distractors)].sort(), row.id);
-      assert.equal(verifiedSourceFor(row.prompt), row.source, row.id);
+      assert.equal(packSourceFor(row.prompt), row.source, row.id);
     }
   }
   assert.deepEqual(questionLevelAudit(), []);

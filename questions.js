@@ -28,7 +28,7 @@ import { reviewedNbaDecember16 } from './verified-nba-2026-12-16.js';
 import { reviewedLadderDecember23 } from './verified-ladder-2026-12-23.js';
 import {inQuestionBand} from './public/play-controls.js';
 import { graded } from './question-grade.js';
-import { currentLevel, currentRows, retiredReason } from './question-levels.js';
+import { correctedRow, currentLevel, currentRows, firstWording, retiredReason } from './question-levels.js';
 import { boardExpert, boardQuestionOrder } from './board-questions.js';
 import { reviewedFactSourceFor, triviaFactId, triviaHistoryRank } from './related-trivia-facts.js';
 import { soCloseBank } from './so-close-bank.js';
@@ -615,6 +615,8 @@ const sources = Object.fromEntries(Object.entries(authored).map(([format, topics
 const editionRows = Object.fromEntries(Object.entries(difficultyQuestions).map(([edition, rows]) => [edition,
   rows.filter(([topic, prompt]) => !retiredReason(topic, 'choice', prompt, edition)).map(row => {
     const level = currentLevel(row[0], 'choice', row[1], row.difficulty, edition);
+    const now = correctedRow(row[0], 'choice', row[1]);
+    if (now) return graded(level, [row[0], ...now]);
     return level === row.difficulty ? row : graded(level, [...row]);
   })]));
 // Board Race also has one hand-picked question per topic and format, and the
@@ -631,7 +633,9 @@ export const levelled = Object.fromEntries(Object.entries(authoredTiers).map(([t
     return [format, Object.fromEntries([1, 2, 3, 4, 5, 6].map(level => [level, rows.filter(row => row.difficulty === level)]))];
   }))]));
 
-export const verifiedSourceFor = prompt => verifiedSources.get(prompt) ?? reviewedFactSourceFor(prompt);
+// What the packs recorded when a row was written, by its first wording. For audits and
+// tests only: a player's link comes from confirmed-sources.js.
+export const packSourceFor = prompt => verifiedSources.get(firstWording(prompt)) ?? reviewedFactSourceFor(prompt);
 // Every multiple-choice row the shared selectors can serve, before any reviewed
 // wrong answers are applied. Read-only, for content audits and tests.
 export const choiceRowsForAudit = () => [

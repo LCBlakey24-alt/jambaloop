@@ -4,7 +4,7 @@ import {reviewedSupplyNovember30} from '../verified-supply-2026-11-30.js';
 import {measurementsNovember30} from '../so-close-reviewed-2026-11-30.js';
 import {comparisonsNovember30} from '../more-less-reviewed-2026-11-30.js';
 import {rareReviewedNovember30} from '../rare-find-reviewed-2026-11-30.js';
-import {boardQuestion, makeQuestions, makeRaceQuestions, makeSoCloseQuestions, questionLevelAudit, verifiedSourceFor} from '../questions.js';
+import {boardQuestion, makeQuestions, makeRaceQuestions, makeSoCloseQuestions, questionLevelAudit, packSourceFor} from '../questions.js';
 import {questionAudit} from '../verified-questions.js';
 import {gridQuestionCatalogue} from '../grid-gambit-bank.js';
 import {soCloseAudit, soCloseSourceFor} from '../so-close-bank.js';
@@ -63,7 +63,7 @@ test('the shared additions still in the draw are reachable with their authored a
     assert.equal(actual.difficulty, row.difficulty, row.id);
     assert.equal(actual.type, row.type, row.id);
     assert.deepEqual(selectedAnswer(actual), row.answer, row.id);
-    assert.deepEqual(verifiedSourceFor(actual.prompt), row.source, row.id);
+    assert.deepEqual(packSourceFor(actual.prompt), row.source, row.id);
     if (row.type === 'estimate') {
       assert.equal(actual.unit, row.unit, row.id);
       assert.ok(actual.min < actual.correct && actual.correct < actual.max, row.id);

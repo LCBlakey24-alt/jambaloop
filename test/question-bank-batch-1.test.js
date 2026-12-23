@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { reviewedAnimalsDecember16 } from '../verified-animals-2026-12-16.js';
 import { reviewedNbaDecember16 } from '../verified-nba-2026-12-16.js';
-import { formatRowsForAudit, choiceRowsForAudit, makeQuestions, boardQuestion, specialistLevelQuestion, verifiedSourceFor } from '../questions.js';
+import { formatRowsForAudit, choiceRowsForAudit, makeQuestions, boardQuestion, specialistLevelQuestion, packSourceFor } from '../questions.js';
 import { triviaFactId, hasSeenTriviaFact } from '../related-trivia-facts.js';
 import { buildQuestionTargetInventory, LEVELS } from '../scripts/question-target-inventory.mjs';
 import { buildLedger } from '../scripts/fact-check-ledger.mjs';
@@ -88,7 +88,7 @@ test('each batch 1 row is served in its topic, format and level, with its source
     if (row.type === 'choice') assert.equal(entry.row[1], row.answer, row.id);
     if (row.type === 'boolean') assert.equal(entry.row[1], row.answer, row.id);
     if (row.type === 'estimate') assert.deepEqual(entry.row.slice(1), [row.answer, row.unit, row.min, row.max], row.id);
-    assert.equal(verifiedSourceFor(row.prompt), row.source, row.id);
+    assert.equal(packSourceFor(row.prompt), row.source, row.id);
   }
   for (const [topic] of packs) {
     for (const type of ['choice', 'boolean', 'estimate']) {

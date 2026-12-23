@@ -337,7 +337,8 @@ async function tapStep(room, seat, page, {callOnly = false} = {}) {
 async function keepsButtons(room, pages) {
   const views = await Promise.all(room.seats.map(seat => api(room.path, seat.key)));
   const s = views[0];
-  if (s.mainEvent.phase !== 'round' || s.mainEvent.lockedIn.length) return false;
+  if (s.mainEvent.phase !== 'round') return false;
+  const already = s.mainEvent.lockedIn.length;
   const index = pages.findIndex((page, n) => page && views[n].mainEvent.me?.canAct);
   const others = room.seats.filter((seat, n) => !pages[n] && views[n].mainEvent.me?.canAct).slice(0, 2);
   if (index < 0 || !others.length) return false;
@@ -350,7 +351,7 @@ async function keepsButtons(room, pages) {
   await page.evaluate(() => { document.querySelector('[data-me-phone]').dataset.kept = 'yes'; });
   for (const other of others) await apiStep(room, other);
   const after = await api(room.path, seat.key);
-  if (after.mainEvent.turnId !== s.mainEvent.turnId || after.mainEvent.lockedIn.length < others.length) return false;
+  if (after.mainEvent.turnId !== s.mainEvent.turnId || after.mainEvent.lockedIn.length < already + others.length) return false;
   await shown(after.mainEvent.revision);
   if ((await api(room.path, seat.key)).mainEvent.turnId !== s.mainEvent.turnId) return false;
   const kept = await page.evaluate(() => document.querySelector('[data-me-phone]')?.dataset.kept === 'yes');
@@ -360,9 +361,10 @@ async function keepsButtons(room, pages) {
 
 /**
  * Play to the end. Each pass: the TV's own step (roll-off bell, Next bout) through the API, phone spectators, the API seats, then the
- * phones (last, so a round resolves on a phone's tap). onPass runs after every pass with the TV state.
+ * phones (last, so a round resolves on a phone's tap). onPass runs after every pass with the TV state; beforePass runs before
+ * anyone in the pass has moved. By the end of a pass a phone has often locked in for the next round already.
  */
-async function playOut(room, pages, {onPass = async () => {}, limit = 900} = {}) {
+async function playOut(room, pages, {beforePass = async () => {}, onPass = async () => {}, limit = 900} = {}) {
   const taps = {};
   for (let guard = 0; guard < limit; guard++) {
     const tv = await api(room.path, room.host);
@@ -373,6 +375,7 @@ async function playOut(room, pages, {onPass = async () => {}, limit = 900} = {})
       continue;
     }
     let acted = false;
+    await beforePass(tv);
     // A singles bout can have both fighters in the API pass, in turn order. They can finish lap one
     // before either phone gets a turn in this loop. Let spectators call before attacks close that window.
     if (tv.mainEvent.callsOpen) {
@@ -458,10 +461,11 @@ try {
     let peak = {calls:0, textureMB:0};
     let seen = null;
     let ringShot = false, lockShot = false, outShot = false, buttonsKept = false;
-    const taps = await playOut(royal, [...phones, null, null, null, null, null], {onPass:async tv1 => {
+    const seats = [...phones, null, null, null, null, null];
+    // While a phone is still choosing, two other wrestlers lock in: its buttons must stay put.
+    const beforePass = async () => { buttonsKept ||= await keepsButtons(royal, seats); };
+    const taps = await playOut(royal, seats, {beforePass, onPass:async tv1 => {
       const me = tv1.mainEvent;
-      // While a phone is still choosing, two other wrestlers lock in: its buttons must stay put.
-      if (!buttonsKept && me.phase === 'round') buttonsKept = await keepsButtons(royal, [...phones, null, null, null, null, null]);
       if (me.phase === 'round' && seen !== me.turnId) {
         seen = me.turnId;
         if (!lockShot && me.round >= 2 && (await api(royal.path, royal.seats[0].key)).mainEvent.me?.canAct) {

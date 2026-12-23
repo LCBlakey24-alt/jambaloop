@@ -1,7 +1,7 @@
 import { estimateRoundStake } from './answer-controls.js';
 import {defaultPotatoSeconds,defaultRaceAnswerSeconds} from './play-controls.js';
 import { assetUrl } from './asset-url.js';
-import { captainPassButton } from './captain-cover-view.js';
+import { awaySeatsView, captainPassButton } from './captain-cover-view.js';
 import { settingUpLine } from './lobby-picker.js';
 import {bandLabel,gradedModes,timerSummary,phaseSeconds,timeLabel,symbolGridSummary,wheelQuestionCount} from './play-controls.js';
 import { boardRoute, boardPath, boardPathChoices, boardFinish, boardFork, boardMappedPosition, boardDuration, durationLabel, boardPowers } from './board-route.js';
@@ -206,7 +206,49 @@ export function settingsLine(state) {
   return [topic, band, count, state.seconds ? state.seconds + 's each' : 'No timer', teams].filter(Boolean).join(' · ');
 }
 
-export function lobbyView(state, { host, escape, icons, modeName }) {
+/** Who the room is waiting for, in a few words. The captain presses Start, so they are never waited for. */
+function readyLine(state, escape, readyText) {
+  const names = state.notReady ?? [], left = state.notReadyCount ?? names.length;
+  if (!left) return 'Everyone’s ready!';
+  return left <= 2 && names.length === left ? `Waiting for ${names.map(escape).join(' and ')}` : readyText;
+}
+
+/**
+ * The phone lobby: one screen, one thing to do (owner, 23 December 2026). Players say they are ready; the captain sees
+ * who is still to come and starts. How to play and the captain's player list are pages of their own on this screen,
+ * so nothing opens downwards past the edge of the phone.
+ */
+function phoneLobby(state, { page, escape, icons, game, start, steps, contentNotes, briefing, twistRules, customContinuation, minimum, canControl, inCup, peopleHere, readyText, modeName }) {
+  const done = '<button type="button" class="button primary hand-done" data-action="lobby-page">Done</button>';
+  if (page === 'how' && steps.length) return `<section class="game-panel hand-lobby" data-page="how"><h2>How to play</h2>
+    <ol class="hand-steps">${steps.map(step => `<li>${escape(step)}</li>`).join('')}</ol>
+    ${contentNotes ? `<p class="phone-content-notes">${contentNotes}</p>` : ''}
+    ${state.isCaptain && !state.briefing ? '<button type="button" class="button outline" data-action="guide-play">Show the guide on the TV</button>' : ''}${done}</section>`;
+  if (page === 'players' && canControl) return `<section class="game-panel hand-lobby" data-page="players"><h2>Players</h2>
+    ${inCup ? '' : computerPlayersView(state, { escape, modeName })}${awaySeatsView(state, { escape })}
+    ${state.captainChoices?.length ? `<p class="hand-pass">You are the captain. ${captainPassButton(state)}</p>` : ''}${done}</section>`;
+  const tool = (icon, label, action) => `<button type="button" class="button outline hand-tool" ${action}>${icons(icon)}<span>${label}</span></button>`;
+  const tools = [steps.length ? tool('circle-help', 'How to play', 'data-action="lobby-page" data-page="how"') : '',
+    canControl && !inCup ? tool('settings', 'Settings', 'data-action="configure"') + tool('layout-grid', 'Change game', 'data-action="picker-open"') : '',
+    canControl ? tool('users', 'Players', 'data-action="lobby-page" data-page="players"') : ''].join('');
+  const short = state.connected < minimum, all = !state.notReadyCount && peopleHere > 1;
+  const line = short ? `Needs at least ${minimum} players` : peopleHere < 2 ? 'Waiting for more players' : readyLine(state, escape, readyText);
+  const notes = [customContinuation ? `<span class="custom-quiz-note">${customContinuation}</span>` : '',
+    twistRules ? `<span class="twist-rules-note">${escape(twistRules)}</span>` : ''].join('');
+  return `<section class="game-panel hand-lobby" data-page="ready">
+    <h2 class="hand-you">${avatarView(state.player, escape)}<span>${escape(state.player.name)}${state.isCaptain ? '<small>★ You’re the captain</small>' : ''}</span></h2>
+    ${briefing}
+    <div class="hand-game"><strong>${game}</strong><span class="lobby-settings-line">${escape(settingsLine(state))}</span>
+      ${state.afterDark ? '<span class="lobby-after-dark">After Hours · adults only (18+)</span>' : ''}${notes}</div>
+    ${settingUpNote(state, state.isCaptain ? 'captain' : undefined, escape)}
+    <div class="hand-ready"${all && !short ? ' data-all-ready' : ''}>${canControl ? start
+      : `<button type="button" class="button primary hand-ready-button" data-action="ready-toggle" aria-pressed="${Boolean(state.player.ready)}">${icons(state.player.ready ? 'circle-check' : 'circle')} ${state.player.ready ? 'You’re ready' : 'I’m ready'}</button>`}
+      <p role="status">${line}${!canControl && !state.notReadyCount && !short && peopleHere > 1 ? ` ${state.captainName ? escape(state.captainName) + ' can start.' : ''}` : ''}</p></div>
+    ${tools ? `<div class="hand-tools">${tools}</div>` : ''}
+    <div class="room-install-offer" data-install-slot hidden></div></section>`;
+}
+
+export function lobbyView(state, { host, escape, icons, modeName, page = '' }) {
   const canControl = host || state.isCaptain;
   const inCup = state.cup?.status === 'active';
   const config = (inCup ? '' : `<button class="button outline change-settings" data-action="configure">${icons('settings')} Change settings</button>`)
@@ -280,41 +322,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
     !findsSymbols(state) && asksFacts(state.mode) && !state.quizTitle ? `<span class="facts-checked">${factsCheckedLabel()}</span>` : '',
     contentUpdate ? `<span class="content-updated">${contentUpdate}</span>` : '',
   ].filter(Boolean).join('');
-  const playerGuide = steps.length ? `<details class="player-game-guide">
-    <summary><span class="player-game-guide-label">How to play <strong>${game}</strong></span><span class="player-game-guide-count">${steps.length} steps <span aria-hidden="true">⌄</span></span></summary>
-    <ol>${steps.map(step => `<li>${escape(step)}</li>`).join('')}</ol>
-    <p>Keep this phone open. The game will start when the captain is ready.</p>
-    ${contentNotes ? `<p class="phone-content-notes">${contentNotes}</p>` : ''}
-    ${state.isCaptain && !state.briefing ? '<button type="button" class="button outline" data-action="guide-play">Show the guide on the TV</button>' : ''}
-  </details>` : '';
-  if (!host) {
-    // The phone lobby is one simple screen (owner direction, 28 November 2026): who you are, the game, ready,
-    // how to play. The captain also gets Start, Change game and Settings. Host settings, practice rounds and
-    // the game switcher stay on the TV.
-    // The game's name is in the bar at the top; here only what players need to know about this room.
-    const notes = [`<span class="lobby-settings-line">${escape(settingsLine(state))}</span>`,
-      state.afterDark ? '<span class="lobby-after-dark">After Hours · adults only (18+)</span>' : '',
-      state.connected < minimum ? `<span>Needs at least ${minimum} players</span>` : '',
-      customContinuation ? `<span class="custom-quiz-note">${customContinuation}</span>` : '',
-      twistRules ? `<span class="twist-rules-note">${escape(twistRules)}</span>` : ''].filter(Boolean);
-    const phoneGame = notes.length ? `<p class="phone-lobby-notes">${notes.join('')}</p>` : '';
-    const phoneConfig = inCup ? '' : `<button class="button outline change-settings" data-action="configure">${icons('settings')} Change settings</button>
-      <button class="button outline" data-action="picker-open">${icons('layout-grid')} Change game</button>`;
-    const scene = modes.some(([id]) => id === state.mode)
-      ? ` style="--welcome-scene:url('${assetUrl('/live-art/phone/' + state.mode + '.webp')}')"` : '';
-    return `<div class="game-panel phone-lobby"${scene}>
-    <h2 class="phone-welcome">${avatarView(state.player, escape)}<span>${state.game > 1 ? 'Rematch ready, ' : 'You’re in, '}${escape(state.player.name)}!</span></h2>
-    ${briefing}
-    ${phoneGame}
-    ${settingUpNote(state, state.isCaptain ? 'captain' : undefined, escape)}
-    <p class="phone-lobby-note">${state.isCaptain ? `★ You are the captain: start when everyone is ready. ${captainPassButton(state)}` : state.captainName ? `${escape(state.captainName)} is the captain and starts the game.` : 'The first player to join becomes captain.'}</p>
-    <div class="ready-actions"><button class="button outline" data-action="ready-toggle" aria-label="I’m ready" aria-pressed="${Boolean(state.player.ready)}">
-      ${icons(state.player.ready ? 'circle-check' : 'circle')}${state.player.ready ? 'Ready' : 'I’m ready'}</button><span role="status">${readyText}</span></div>
-    ${playerGuide}
-    ${canControl ? `<div class="actions phone-lobby-captain">${start}<div class="phone-lobby-more">${phoneConfig}</div></div>` : ''}
-    ${canControl && !inCup ? computerPlayersView(state, { escape, modeName }) : ''}
-    <div class="room-install-offer" data-install-slot hidden></div></div>`;
-  }
+  if (!host) return phoneLobby(state, { page, escape, icons, game, start, steps, contentNotes, briefing, twistRules, customContinuation, minimum, canControl, inCup, peopleHere, readyText, modeName });
 
   const people = state.players.filter(player => !player.computer);
   const computerHead = !inCup && computerPlayersView(state, { escape, modeName, compact: true });
@@ -332,7 +340,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
       <div class="join-qr-frame"><img class="qr" src="${state.qr}" alt="QR code to join room ${state.code}"></div></div>
     <div class="game-panel roster-panel"><div class="eyebrow">IN THE ROOM</div>
       ${computerHead ? `<div class="roster-head"><h2>Players (${state.playerCount})</h2>${computerHead}</div>` : `<h2>Players (${state.playerCount})</h2>`}
-      <div class="roster-status">${captain}${peopleHere ? `<div class="ready-meter"><strong>${readyText}</strong><progress value="${readyCount}" max="${peopleHere}" aria-label="Players ready"></progress></div>` : ''}
+      <div class="roster-status">${captain}${peopleHere ? `<div class="ready-meter"${peopleHere > 1 && !state.notReadyCount ? ' data-all-ready' : ''}><strong>${peopleHere > 1 ? readyLine(state, escape, readyText) : readyText}</strong><progress value="${readyCount}" max="${peopleHere}" aria-label="Players ready"></progress></div>` : ''}
         <div class="roster-counts"><span class="online-count"><i></i>${peopleHere} connected</span>${computerCount ? `<span class="computer-count">${computerCount} computer · never earn Game Night stars</span>` : ''}
         ${state.connected < state.playerCount ? `<span>${state.playerCount - state.connected} away</span>` : ''}</div></div>
       ${state.players.length ? `<ul class="players face-wall is-roster" data-rows="${state.players.length > 10 ? 2 : 1}" style="--cols:${Math.max(4, state.players.length > 10 ? Math.ceil(state.players.length / 2) : state.players.length)}">${state.players.map(player => `<li data-connected="${player.connected}" data-ready="${Boolean(player.ready && player.connected)}">${avatarView(player, escape)}<span class="wall-name">${escape(player.name)}${player.computer ? `<small class="computer-level"> · ${escape(computerLevel(player))}</small>` : ''}${player.id === state.captainId ? '<span aria-label="Captain"> ★</span>' : ''}</span>${player.computer ? '<small class="computer-tag">Computer<span class="sr-only"> player</span></small>' + computerRemoveButton(player, state, escape) : player.connected ? player.ready ? '<small class="ready-badge">Ready</small>' : '' : '<small>Away</small>'}</li>`).join('')}</ul>` : '<p>Waiting for players to join…</p>'}

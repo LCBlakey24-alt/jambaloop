@@ -63,3 +63,25 @@ export function playerFinish(state, escape = String) {
     <div><small>TOTAL SCORE</small><strong>${points.toLocaleString('en-GB')}</strong><span>points</span></div>
   </div>`;
 }
+
+/** Who won, in one line for a phone. Teams come from the server; otherwise it is everyone in first place. */
+function winnerLine(state, escape, place) {
+  const teams = state.teams?.length && Array.isArray(state.teamWinners) ? state.teams.filter(team => state.teamWinners.includes(team.id)) : [];
+  if (teams.length) return teams.length > 1 ? 'It’s a tie!' : (state.playStyle === 'individual' ? '' : 'Team ') + escape(teams[0].name) + ' wins!';
+  const first = state.players.filter(player => place(player) === 1);
+  return first.length === 1 ? escape(first[0].name) + ' wins!' : first.length === 2 ? first.map(player => escape(player.name)).join(' and ') + ' tie!' : 'It’s a tie!';
+}
+
+/**
+ * A phone's results: one screen (owner, 23 December 2026). Your own place, your awards, the top three and what happens
+ * next. The full standings and the answers are one tap away, never further down the page.
+ */
+export function phoneResults(state, { escape, avatarView, awards = '', canControl, place, replay = '', nextGame = '' }) {
+  const top = state.players.slice(0, 3);
+  return `<section class="game-panel phone-results"><h1 role="status">${state.rank === 1 && !state.teams?.length ? 'You won!' : winnerLine(state, escape, place)}</h1>
+    ${playerFinish(state, escape)}${awards}
+    <ol class="hand-top" aria-label="Top ${top.length}">${top.map(player => `<li${player.id === state.player?.id ? ' data-you' : ''}><b>${place(player)}</b>${avatarView(player, escape)}
+      <span>${escape(player.name)}</span><strong>${player.score.toLocaleString('en-GB')}</strong></li>`).join('')}</ol>
+    <div class="hand-after">${canControl ? `<div class="actions">${nextGame}${replay}</div>` : `<p class="status">${state.captainName ? escape(state.captainName) + ' is choosing' : 'The captain is choosing'} what’s next…</p>`}
+      <button type="button" class="hand-all" data-action="phone-results">All results</button></div></section>`;
+}

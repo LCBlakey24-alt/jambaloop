@@ -17,9 +17,9 @@ import { createScreenTransitions } from './screen-transitions.js';
 import { enforceTvLegibility } from './tv-legibility.js';
 import { fitHostQuestion } from './question-fit.js';
 import { scoreBreakView, updateScoreBreak } from './score-break.js';
-import { winnerBanner, playerFinish } from './result-highlights.js';
+import { winnerBanner, phoneResults, playerFinish } from './result-highlights.js';
 import { bindRoomAvatars } from './room-avatars.js';
-import { mobileDeck } from './mobile-deck.js';
+import { fitPhone, mobileDeck } from './mobile-deck.js';
 import { phoneHomeView } from './phone-home.js';
 import { installKind, installOfferView, onInstallChange, promptInstall, setUpInstall } from './install-app.js';
 import { buildWatcher, connectionMessage, noteBuild } from './app-build.js';
@@ -1370,6 +1370,8 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
       <p class="history-status" data-history-status role="status" aria-live="polite"></p>`;
   } else if (mode === 'captain-pass') {
     content.innerHTML = captainPassView(state, {escape});
+  } else if (mode === 'phone-results') {
+    content.innerHTML = allResultsView(state);
   } else if (mode === 'help') {
     content.innerHTML = siteGuideView(gameMode ? {mode:gameMode, title:modeName(gameMode), steps:launcherCopy(gameMode).steps} : undefined);
   }
@@ -1746,16 +1748,6 @@ function nextQuestionLabel(s) {
   return s.mode === 'board' ? 'Next turn' : 'Next question';
 }
 
-function checkpointNote(s) {
-  if (s.phase !== 'reveal' || showsScoresEachQuestion(s) || s.lastTurn) return '';
-  if (s.scoreCheckpointNext) return '<p class="checkpoint-note">Leaderboard up next</p>';
-  if (s.scoreInterval > 1) {
-    const next = (Math.floor((s.index + 1) / s.scoreInterval) + 1) * s.scoreInterval;
-    if (next < s.total) return `<p class="checkpoint-note">Leaderboard after ${s.mode === 'board' ? 'turn' : 'question'} ${next}</p>`;
-  }
-  return '';
-}
-
 function tvRoundHud(s, timer, progress, host) {
   if (!host) return '';
   const revealed = s.phase === 'reveal';
@@ -1921,6 +1913,19 @@ function steer(direction, toggle = false) {
     session, state, api, toggle, current:() => ({session, state}),
   });
 }
+/** Games whose phone results are the shared one-screen page. Catch Up keeps its own: a side wins it, not a player. */
+const onePageResults = s => onStage(s.mode) && s.mode !== 'catchup' && Number.isInteger(s.rank);
+
+/** Everything the one-screen results leave out: this player's own figures, the whole table and the answers. */
+function allResultsView(s) {
+  const own = s.player && s.phase === 'finished' ? `<dl class="personal-scorecard"><div><dt>Rounds won</dt><dd>${s.player.wins} / ${s.index + 1}</dd></div><div><dt>Best streak</dt><dd>${s.player.bestStreak}</dd></div><div><dt>${s.teams.length ? 'Your own rank' : 'Final rank'}</dt><dd>#${s.rank}</dd></div></dl>` : '';
+  return `<div class="eyebrow">FINAL RESULTS</div><h2>${s.playerCount > s.players.length ? 'Top 10' : 'Everyone’s scores'}</h2>${s.teams.length && s.mode !== 'board' ? teamScoreboard(s.teams, s.player?.team) : ''}
+    ${leaderboard(s.players)}${own}${s.review?.length ? reviewView(s.review, escape, formatNumber) : ''}${gameNightView(s, { canControl: s.isCaptain, escape, icons, host: false })}`;
+}
+
+/** The page open in this phone's lobby: '' (are you ready?), 'how' or 'players'. */
+let lobbyPage = '';
+
 function syncHandset(s, host) {
   if (host || s.pausedAt || !app.querySelector('[data-motion], .board-turn [data-action="roll"], [data-bank-own-turn], .potato-choice, .me-moves, .sd-sig-use')) {
     handset?.resetHandset();
@@ -1944,6 +1949,7 @@ function render(s) {
   if (viewMode && !gameViews.need(viewMode)) return renderHolding(s);
   holdingShown = false;
   const { host } = session;
+  if (s.phase !== 'lobby' || s.picker) lobbyPage = '';
   const showLiveScores = showsScoresEachQuestion(s);
   const won = s.answerCorrect ?? Boolean(s.earned);
   const canControl = host || s.isCaptain;
@@ -2013,7 +2019,8 @@ function render(s) {
       + (heldForTv ? `<p class="captain-tv-step" role="note">${escape(tvStepNote(s.mode, s.phase))}</p>` : '');
     const phaseTimer=phaseTimerField(s.mode,s.phase);
     if(phaseTimer && s.mode!=='bloodmoon' && !s.pausedAt && (!body.includes('id="timer"')||pauseButton)){
-      const clock=body.includes('id="timer"')?'':s.ends?'<span class="timer" id="timer" role="timer"></span>':'<strong>No timer</strong>';
+      // Catch Up's seconds are already at the top of the phone.
+      const clock=body.includes('id="timer"')||!host&&s.phase==='catch-leg'?'':s.ends?'<span class="timer" id="timer" role="timer"></span>':'<strong>No timer</strong>';
       body=`<div class="round-pace phase-timer-bar">${clock?`<span>${escape(phaseTimer.label)}</span>`:''}${clock}${pauseButton}</div>`+body;
     }
     if(s.mode==='potato' && s.party.practice && s.phase==='party-potato' && canControl)body=`<div class="round-pace"><strong>Untimed practice · no winner or stars</strong><button class="button outline small" data-action="advance">End practice potato</button></div>`+body;
@@ -2027,7 +2034,7 @@ function render(s) {
   } else if (s.phase === 'lobby' && s.picker) {
     body = host ? pickerTv(s, { escape, canDrive: true }) : pickerPhone(s, { escape, canDrive: s.isCaptain });
   } else if (s.phase === 'lobby') {
-    body = lobbyView(s, { host, escape, icons, modeName });
+    body = lobbyView(s, { host, escape, icons, modeName, page: host ? '' : lobbyPage });
     const types = s.quizTypes ?? (s.format === 'mixed' ? helpTypes : formatTypes(s.format));
     if (host && !partyModes.includes(s.mode)) body += `<section class="game-panel lobby-guide"><h2>How to answer</h2><dl>${types.map(type => {
       const [label, description] = answerGuide(type);
@@ -2148,13 +2155,14 @@ function render(s) {
     const playerFeedback = !host && (revealed || locked || sending || eliminated || passed)
       ? `<div class="player-answer-feedback" role="status" data-feedback="${revealed ? won ? 'correct' : passedReveal ? 'passed' : 'incorrect' : eliminated ? 'spectating' : locked ? 'locked' : passed ? 'passed' : 'sending'}">
         <span class="feedback-mark" aria-hidden="true">${revealed ? won ? '✓' : passedReveal ? '–' : '!' : eliminated ? '•' : locked ? '✓' : passed ? '–' : '…'}</span>
-        <span><strong>${revealed ? won ? 'Correct answer!' : passedReveal ? 'You passed' : 'Round complete' : eliminated ? 'Spectating' : locked ? 'Answer locked in' : passed ? 'You passed' : 'Sending your answer'}</strong>
-        <small>${revealed ? revealStatus : eliminated ? 'You can watch the remaining rounds.' : locked ? 'You can relax while everyone else finishes.' : passed ? 'Nothing won or lost. Tap an answer to play instead.' : 'Hold on while we save your choice.'}</small></span>
+        <span><strong>${revealed ? won ? question.type === 'estimate' ? 'Closest guess!' : 'Correct answer!' : passedReveal ? 'You passed' : 'Round complete' : eliminated ? 'Spectating' : locked ? 'Answer locked in' : passed ? 'You passed' : 'Sending your answer'}</strong>
+        <small>${revealed ? [won ? showLiveScores && s.earned ? `+${s.earned.toLocaleString()} ${s.earned === 1 ? 'point' : 'points'}.` : 'Well done.' : revealStatus, showLiveScores ? `Total: ${s.player.score.toLocaleString()} pts.` : ''].filter(Boolean).join(' ') : eliminated ? 'You can watch the remaining rounds.' : locked ? 'You can relax while everyone else finishes.' : passed ? 'Nothing won or lost. Tap an answer to play instead.' : 'Hold on while we save your choice.'}</small></span>
+        ${revealed && s.player.streak >= 2 ? `<span class="streak-tag">${s.player.streak} in a row</span>` : ''}
         ${revealed && won && showLiveScores && s.earned ? `<b class="points-pop" aria-hidden="true">+${s.earned.toLocaleString()}</b>` : ''}
       </div>` : '';
     body = `${host ? '<div class="tv-round' + (showdown ? ' showdown-round' : '') + '">' : ''}<div class="game-panel question-panel ${revealed ? 'is-reveal' : ''}" data-question-version="${s.questionVersion ?? 0}">
       <div class="eyebrow round-kicker"><span>${knockout && s.playerCount > 1 ? (s.decider ? 'THE DECIDER' : `LEVEL ${s.level} OF 6 · QUESTION ${s.index + 1}`) : `${board ? 'TURN' : 'QUESTION'} ${s.index + 1} OF ${s.total}`}</span>
-        <span>${escape(s.quizTitle || categoryName(question.category))}</span>${host ? '' : `<span>${answerGuide(question.type)[0]}</span>${questionLevelBadge(question.difficulty)}`}</div>
+        <span>${escape(s.quizTitle || categoryName(question.category))}</span>${host ? '' : questionLevelBadge(question.difficulty)}</div>
       ${board || rally ? rollRecap(s) : ''}${board ? boardPrediction(s, host) : ''}${scoringLine}${twistQuestionBanner(s, { host })}${lifeInfo}
       ${ownTeam && s.playStyle === 'teams' ? `<p class="your-team" style="--team:${ownTeam.color}">Team ${escape(ownTeam.name)}${showdown ? ' · Captain ' + escape(ownTeam.captain) : ''}${showLiveScores ? ' · ' + ownTeam.score.toLocaleString() + (showdown ? (ownTeam.score === 1 ? ' round win' : ' round wins') : ' pts') : ''}</p>` : ''}
       <h2>${controllerOnly ? (revealed ? 'Answer revealed' : 'Look at the TV') : escape(s.question.prompt)}</h2>
@@ -2166,7 +2174,7 @@ function render(s) {
       <strong>${'ABCD'[index]}</strong><span>${escape(option)}${revealed && s.question.correct === index ? '<b class="answer-tick" aria-hidden="true"> ✓</b>' : ''}</span>
       ${s.breakdown ? `<small class="answer-count"><b class="vote-share">${s.answered ? Math.round(100 * s.breakdown[index] / s.answered) : 0}%</b><span>${s.breakdown[index]} ${s.breakdown[index] === 1 ? 'vote' : 'votes'}</span></small>` : ''}${host && revealed ? s.picks ? pickCrowd(s.picks[index], escape, avatarView) : s.question.correct === index ? stageCrowd(s, escape, avatarView) : '' : ''}</button>`).join('')}</div>`}${passButton}
       ${revealed && s.question.source ? `<a class="question-source" href="${escape(s.question.source)}" target="_blank" rel="noopener noreferrer">Verified answer source</a>` : ''}
-       ${host && s.liveGuesses ? '<div class="live-guesses" data-live-guesses aria-label="Guesses, live"></div>' : ''}${host ? '' : checkpointNote(s)}<div class="round-footer">${host || openEstimate ? '' : `<div class="round-status"><p class="status" ${playerFeedback ? '' : 'role="status"'}>${revealed ? revealStatus + (showLiveScores ? ' Total: ' + s.player.score.toLocaleString() + ' pts.' : '') : answerStatus}</p>${revealed && s.player.streak >= 2 ? `<span class="streak-tag">${s.player.streak} in a row</span>` : ''}</div>`}
+       ${host && s.liveGuesses ? '<div class="live-guesses" data-live-guesses aria-label="Guesses, live"></div>' : ''}<div class="round-footer">${host || openEstimate || playerFeedback ? '' : `<div class="round-status"><p class="status" role="status">${answerStatus}</p></div>`}
       ${pauseButton}
       ${canControl ? `<button class="button primary captain-next" data-action="advance">${nextQuestionLabel(s)} ${icons('arrow-right')}</button>` : ''}</div>
       </div>${tvRoundHud(s, timer, response, host)}${host ? '</div>' : ''}${revealed && board && showLiveScores ? `<div class="game-panel round-leaders"><h2>Race standings</h2>${teamList(s, ownTeam?.id, true)}</div>` : ''}
@@ -2179,6 +2187,15 @@ function render(s) {
     // The TV is still counting down: this phone gives nothing away before it does.
     finaleShown = `${s.code}/${s.game}/${finale}`;
     body = finalePhone(s, finale, { escape, icons, canControl, finish: playerFinish(s, escape) });
+  } else if (s.phase === 'finished' && !host && onStage(s.mode) && !onePageResults(s) && !s.cup) {
+    // A game with a results page of its own (Catch Up's sides, an untimed Hot Potato practice): still one screen.
+    finaleShown = `${s.code}/${s.game}/full`;
+    body += '<button type="button" class="hand-all" data-action="phone-results">All results</button>';
+  } else if (s.phase === 'finished' && !host && onePageResults(s)) {
+    finaleShown = `${s.code}/${s.game}/full`;
+    const next = canControl && s.cup?.status !== 'active' && s.night.queue.length ? `<button class="button primary" data-action="night-next" ${queuedGameIssue(s.night.entries[0], playlistGroupSize(s)) ? 'disabled' : ''}>Next game: ${escape(modeName(nightEntryMode(s.night.entries[0])))}</button>` : '';
+    body = phoneResults(s, { escape, avatarView, canControl, place: player => rankOf(s.players, player), awards: ownAwardShelf(s.ownAwards, icons), replay: replayButtons(s, icons), nextGame: next })
+      + (s.cup ? cupView(s, {canControl,escape}) : '');
   } else if (s.phase === 'finished' && !replayPlaying(s) && !finishingMainEvent) {
     if (!host) finaleShown = `${s.code}/${s.game}/full`;
     // Phones keep the end short: the awards and Game Night planning are on the TV; a captain still gets
@@ -2228,8 +2245,6 @@ function render(s) {
   const sketchDraft = !enter && s.phase === 'sketch-draw' && app.querySelector('#sketch-guess-input');
   const sketchCaret = sketchDraft && sketchDraft === focused
     ? [sketchDraft.selectionStart, sketchDraft.selectionEnd, sketchDraft.selectionDirection] : null;
-  const guideWasOpen = !enter && !host && s.phase === 'lobby' && Boolean(app.querySelector('.player-game-guide')?.open);
-  const guideHadFocus = guideWasOpen && Boolean(focused?.closest('.player-game-guide'));
   // A room update from another player must not close a private brief or expose
   // one the player just hid. Dismiss the old brief when this player locks a name.
   const privatePanels = [];
@@ -2278,7 +2293,7 @@ function render(s) {
   loadLiveArt(['lobby', 'waiting'].includes(s.phase) && !onStage(s.mode) ? undefined : s.mode, { controller: !host, ready: refitQuestion });
   // While the lobby carousel is open, every screen wears the browsed game's look.
   const shownMode = s.phase === 'lobby' && s.picker ? s.picker.mode : s.mode;
-  app.innerHTML = `<section class="game ${host ? 'host-screen' : 'player-only'} ${immersive ? 'immersive' : ''} ${onStage(s.mode) && !['lobby', 'waiting'].includes(s.phase) ? 'stage-set' : ''} ${host && tvFocus ? 'tv-focus' : ''} ${enter ? 'phase-enter' : ''}" data-deck-key="${phaseKey}" data-phase="${s.phase}" data-paused="${Boolean(s.pausedAt)}" data-mode="${shownMode}" data-result="${result}" style="${shownMode === 'marble' ? launcherVariables(shownMode) : modeVariables(shownMode)}">${sceneBackdrop(shownMode, enter && (s.phase === 'finished' || result === 'win'))}${host && s.afterDark && s.phase !== 'lobby' && s.mode !== 'tracks' ? '<div class="tv-after-hours-badge" role="note">AFTER HOURS 18+</div>' : ''}<div class="game-top">
+  app.innerHTML = `<section class="game ${host ? 'host-screen' : 'player-only'} ${immersive ? 'immersive' : ''} ${onStage(s.mode) && !['lobby', 'waiting'].includes(s.phase) ? 'stage-set' : ''} ${!host && (onStage(s.mode) || ['lobby', 'waiting'].includes(s.phase)) ? 'one-screen' : ''} ${host && tvFocus ? 'tv-focus' : ''} ${enter ? 'phase-enter' : ''}" data-deck-key="${phaseKey}" data-phase="${s.phase}" data-paused="${Boolean(s.pausedAt)}" data-mode="${shownMode}" data-result="${result}" style="${shownMode === 'marble' ? launcherVariables(shownMode) : modeVariables(shownMode)}">${sceneBackdrop(shownMode, enter && (s.phase === 'finished' || result === 'win'))}${host && s.afterDark && s.phase !== 'lobby' && s.mode !== 'tracks' ? '<div class="tv-after-hours-badge" role="note">AFTER HOURS 18+</div>' : ''}<div class="game-top">
     <div class="screen-identity"><span class="screen-mode-icon" aria-hidden="true">${icons(mode[3])}</span>
       <div><div class="screen-mode-title">${s.phase === 'lobby' && s.picker ? (s.gathering ? 'Join the party' : 'Pick a game') : escape(s.quizTitle || (host && s.mode === 'classic' ? categoryName(s.category) : modeName(s.mode)))}</div>
       <div class="screen-status">${host && s.phase === 'lobby' && !s.picker && showIdentity(s.mode) ? `<span class="show-studio-label">${showIdentity(s.mode).studio}</span>` : ''}<span class="phase-caption">${caption}</span>${s.afterDark && s.phase !== 'lobby' ? '<span class="after-hours-tag">AFTER HOURS 18+</span>' : ''}
@@ -2300,18 +2315,11 @@ function render(s) {
     ${(host || s.isCaptain) && !['lobby', 'finished', 'waiting'].includes(s.phase) && s.night.queue.length ? `<p class="live-lineup">Up next <strong>${modeName(s.night.queue[0]) || 'Unavailable game'}</strong>
       ${canControl ? '<button class="button outline small" data-action="night">Edit playlist</button>' : ''}</p>` : ''}
     ${host && roomToolsOpen && !['lobby', 'waiting'].includes(s.phase) ? roomToolsView(s, { escape, extra: `<div class="room-tools-row">${subtitlesButton()}</div>` + endGameView(s, { escape, confirming: endConfirming(s) }) }) : ''}
-    ${s.phase === 'lobby' ? endedEarlyView(s, { escape, modeName }) + awaySeatsView(s, { escape }) : ''}
+    ${s.phase === 'lobby' ? endedEarlyView(s, { escape, modeName }) + (host || s.picker ? awaySeatsView(s, { escape }) : '') : ''}
     ${!host && s.captainCover ? captainCoverView(s, { escape, confirming: coverConfirm?.session === session && coverConfirm.token === coverToken(s) }) : ''}${body}${!host && s.captainNotice && captainNoticeSeen !== captainNoticeKey(s) ? captainNoticeView(s, { escape }) : ''}${!host ? captainEndGameView(s, { escape, confirming: endConfirming(s) }) : ''}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || offerError || raceError || slamError(s))}</p></section>`;
   syncHandset(s, host);
   if (s.mode === 'shade' && !host && app.querySelector('.shade-picker')) bindShade(app, s.party);
   if (sketchCanvas) app.querySelector('canvas[data-sketch-interactive="true"]')?.replaceWith(sketchCanvas);
-  if (guideWasOpen) {
-    const guide = app.querySelector('.player-game-guide');
-    if (guide) {
-      guide.open = true;
-      if (guideHadFocus) guide.querySelector('summary')?.focus({ preventScroll: true });
-    }
-  }
   for (const saved of privatePanels) {
     const panel = app.querySelector(saved.selector);
     if (!panel) continue;
@@ -2498,6 +2506,8 @@ function render(s) {
   }
   // Run after the existing caret, private-panel and live-canvas restoration.
   screenTransitions.game(app, s, {host, replaying:replayPlaying(s)});
+  // Last of all: the whole page on this phone's screen.
+  if (!host) fitPhone();
 }
 
 function updateSoCloseReveal(s=state){
@@ -4485,6 +4495,10 @@ document.addEventListener('click', async event => {
     } else if (action === 'ceremony-skip') {
       await api('/' + current.code + '/ceremony', { game: state.game });
       await refresh();
+    } else if (action === 'lobby-page') {
+      lobbyPage = button.dataset.page ?? '';
+      render(state);
+      app.querySelector('.hand-lobby h2')?.scrollIntoView?.({ block: 'nearest' });
     } else if (action === 'ready-toggle') {
       await api('/' + current.code + '/ready', { ready: !state.player.ready, lobbyVersion: state.lobbyVersion });
       await refresh();
@@ -4526,8 +4540,8 @@ document.addEventListener('click', async event => {
       roomToolsOpen = !roomToolsOpen;
       render(state);
       app.querySelector(roomToolsOpen ? '.room-tools select, .room-tools button' : '[data-action="room-tools"]')?.focus({ preventScroll: true });
-    } else if (action === 'captain-pass') {
-      openDialog('captain-pass');
+    } else if (action === 'captain-pass' || action === 'phone-results') {
+      openDialog(action);
     } else if (action === 'captain-pass-to') {
       try {
         await api('/' + current.code + '/captain', { player: button.dataset.player, game: state.game });

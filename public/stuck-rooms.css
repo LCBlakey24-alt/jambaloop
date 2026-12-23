@@ -50,3 +50,5 @@ body.playing .game.host-screen.immersive > .room-tools{position:fixed;z-index:59
 #dialog .home-choice-actions .button{min-height:64px;font-size:max(22px,1.8vw)}
 #dialog .home-choice-actions .button.quiet{min-height:52px;font-size:max(18px,1.5vw)}
 }
+/* On a phone the question sits at the bottom, where the thumb is, not up by the Home button that opened it. */
+html.mobile-deck #dialog[open]:has(.home-choice){top:auto;bottom:max(8px,env(safe-area-inset-bottom))}

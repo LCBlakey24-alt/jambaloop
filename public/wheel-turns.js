@@ -3,10 +3,7 @@
 // positive. It decides how long and how far the wheel spins, and which way. It never decides where it stops: the
 // topic is the server's own draw (server.js), whatever the flick.
 
-/** With more players than this, a question has a small crew who flick together instead of one spinner. */
-export const WHEEL_MAX_QUESTIONS = 12;
-/** Enough questions for everyone to spin once: the chosen number, or one each up to twelve. */
-export const wheelQuestionCount = (chosen, players) => Math.max(chosen, Math.min(players, WHEEL_MAX_QUESTIONS));
+export { WHEEL_MAX_QUESTIONS, wheelQuestionCount } from './play-controls.js';
 
 /** Slower than `least` is a nudge, not a spin; faster than `most` counts as `most`. Turns a second. */
 export const flickLimits = Object.freeze({ least: 0.3, most: 3 });

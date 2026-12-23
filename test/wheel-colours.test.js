@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { wheelCategories } from '../public/game-config.js';
-import { wheelView } from '../public/game-views.js';
+import { wheelView } from '../public/wheel-turn-view.js';
 import { colourDistance, contrast, letteringOn, neighbourDistance, wheelColours, wheelInks } from '../public/wheel-colours.js';
 
 const drawn = html => [...html.match(/--wheel-colors:([^;"]+)/)[1].matchAll(/(#[0-9a-f]{6}) ([\d.]+)deg ([\d.]+)deg/gi)].map(match => match[1]);

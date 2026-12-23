@@ -71,8 +71,6 @@ import { markAppReady } from './launch-signal.js';
 import { enableRemote } from './tv-remote.js';
 import { isComingSoon, openFirst, flatViewsOnly, cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
 import { boardView, diceView, lobbyView, pawnMarks, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard } from './game-views.js';
-import { wheelTurnView } from './wheel-turn-view.js';
-import { bindWheelFlick, driveWheel, letGo, quietWheel } from './wheel-spin.js';
 import { assetUrl } from './asset-url.js';
 
 const icons = (name, css = '') => `<img class="${css}" src="${assetUrl(`/icons/${name}.svg`)}" alt="">`;
@@ -131,6 +129,7 @@ const soCloseRevealView = viewCall('so-close-view', 'soCloseRevealView');
 const soCloseFrame = viewCall('so-close-reveal', 'presentationFrame');
 const knockoutLadder = viewCall('knockout-ladder', 'knockoutLadder');
 const phoneHearts = viewCall('knockout-ladder', 'phoneHearts');
+const wheelTurnView = viewCall('wheel-turn-view', 'wheelTurnView');
 /** Effects that also run when the game is not on screen: nothing to do until its module is here. */
 const animateBankChange = (...args) => gameViews.module('bank-view')?.animateBankChange(...args);
 const animateOfferChange = (...args) => gameViews.module('offer-view')?.animateOfferChange(...args);
@@ -140,6 +139,14 @@ const rememberLadder = (...args) => gameViews.module('knockout-ladder')?.remembe
 const animatePotato = (...args) => gameViews.module('potato-stage')?.animatePotato(...args);
 const potatoHeat = (...args) => gameViews.module('potato-stage')?.potatoHeat(...args);
 const thawPotato = (...args) => gameViews.module('potato-stage')?.thawPotato(...args);
+/** Turns Spin the Wheel's wheel. The thumb's flick is listened for from the first time a wheel is on screen. */
+const driveWheel = (root, ...args) => {
+  const spin = gameViews.module('wheel-spin');
+  spin?.bindWheelFlick(root);
+  spin?.driveWheel(root, ...args);
+};
+const letGo = (...args) => gameViews.module('wheel-spin')?.letGo(...args);
+const quietWheel = () => gameViews.module('wheel-spin')?.quietWheel();
 const paintSketchBoard = (...args) => gameViews.module('sketch-canvas')?.paintSketchBoard(...args);
 // The room safety panel and the After Hours age check arrive when first opened (public/view-loader.js). If the age
 // check cannot be fetched, the request fails like any other and nothing grown-up is confirmed.
@@ -3352,8 +3359,6 @@ document.addEventListener('wheel', event => {
   stopRulerCoast();
   setEditorNumber(editor, closestStep(context.question, context.value, -Math.sign(event.deltaY)));
 }, { passive: false });
-
-bindWheelFlick(app);
 
 // The ruler wheel follows the thumb pixel for pixel, clicks over one step per
 // row, and coasts to a stop after a flick. Larger numbers sit above the

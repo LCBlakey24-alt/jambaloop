@@ -2,12 +2,12 @@ import { estimateRoundStake } from './answer-controls.js';
 import {defaultPotatoSeconds,defaultRaceAnswerSeconds} from './play-controls.js';
 import { assetUrl } from './asset-url.js';
 import { captainPassButton } from './captain-cover-view.js';
-import {bandLabel,gradedModes,timerSummary,phaseSeconds,timeLabel,symbolGridSummary} from './play-controls.js';
+import {bandLabel,gradedModes,timerSummary,phaseSeconds,timeLabel,symbolGridSummary,wheelQuestionCount} from './play-controls.js';
 import { boardRoute, boardPath, boardPathChoices, boardFinish, boardFork, boardMappedPosition, boardDuration, durationLabel, boardPowers } from './board-route.js';
 import { avatarView, wallColumns } from './party-views.js';
 import { computerLevel } from './player-face.js';
 import { computerPlayersView, computerRemoveButton } from './computer-players-view.js';
-import { isComingSoon, categories, categoryName, modes, partyModes, minimumPlayers, wheelCategories, capacityError, BOARD_PIECES, offerSummary, strikeGroupingLine, strikeSetupSummary } from './game-config.js';
+import { isComingSoon, categories, categoryName, modes, partyModes, minimumPlayers, capacityError, BOARD_PIECES, offerSummary, strikeGroupingLine, strikeSetupSummary } from './game-config.js';
 import {requiredPlayers, teamPlayModes} from './team-play.js';
 import { practicePlan } from './learning.js';
 import { findSymbolSteps, launcherSteps } from './home-launcher.js';
@@ -17,24 +17,6 @@ import { showMark } from './show-identity.js';
 import {moreLessDifficultyLabel} from './more-less-settings.js';
 import { rideOutcome } from './quiz-twists-view.js';
 import { classicSentence, classicSteps, twistModes, usesTwists } from './quiz-twists.js';
-import { letteringOn, wheelColours } from './wheel-colours.js';
-import { wheelQuestionCount } from './wheel-turns.js';
-
-export function wheelView(state, { handset = false, labels = !handset } = {}) {
-  const entries = wheelCategories(state.includeChristmas);
-  const slice = 360 / entries.length;
-  // Dealt round the whole circle, so no slice ever sits beside its own colour (public/wheel-colours.js).
-  const inks = wheelColours(entries.length);
-  const colors = inks.map((ink, index) => `${ink} ${index * slice}deg ${(index + 1) * slice}deg`).join(',');
-  const selected = entries.findIndex(([id]) => id === state.motion?.category);
-  return `<div class="wheel-frame${handset ? ' wheel-handset' : ''}" role="img" aria-label="${selected < 0 ? 'Category wheel ready to spin' : 'Category wheel landing on ' + categoryName(state.motion.category)}">
-    <div class="wheel-pointer"></div>
-    <div class="wheel-disk" style="--wheel-colors:${colors};--wheel-slice:${slice}deg;--wheel-start:${-slice / 2}deg">
-      ${!labels ? '' : entries.map(([, , , , , short], index) => `<span class="wheel-label" style="--wheel-letter:${letteringOn(inks[index])};--angle:${index * slice}deg;--flip:${index * slice > 180 ? 180 : 0}deg">${short}</span>`).join('')}
-    </div>
-    <span class="wheel-hub">✦</span>
-  </div>`;
-}
 
 const safeName = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 export const pawnMarks = ['◆', '▲', '●', '■', '▬', '◯', '⬟', '▼'];

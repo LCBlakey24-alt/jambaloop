@@ -127,3 +127,9 @@ const questionCall = /\b(three|five)\b|\banswers?\b|knows their stuff/i;
 export const raceCallsAllowed = (lines, style) => lines.map(([, text]) => style !== offeredRaceStyle || !questionCall.test(text));
 /** Hot Potato's calls say "answer fast": skipped when the holder is finding a symbol. */
 export const potatoCallsAllowed = (lines, style) => lines.map(take => style !== 'symbols' || !questionCall.test(JSON.stringify(take)));
+
+// ---- Spin the Wheel: everyone gets a turn (wheel-turns.js) ----
+/** With more players than this, a question has a small crew who flick together instead of one spinner. */
+export const WHEEL_MAX_QUESTIONS = 12;
+/** Enough questions for everyone to spin once: the chosen number, or one each up to twelve. */
+export const wheelQuestionCount = (chosen, players) => Math.max(chosen, Math.min(players, WHEEL_MAX_QUESTIONS));

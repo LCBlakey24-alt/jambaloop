@@ -2,10 +2,26 @@
 // decides whose turn it is (`state.wheelTurn`), when the wheel stops and where; this draws it. The wheel itself is
 // turned by wheel-spin.js, which also uncovers the result when it stops.
 import { avatarView } from './party-views.js';
-import { categories } from './game-config.js';
-import { wheelView } from './game-views.js';
+import { categories, categoryName, wheelCategories } from './game-config.js';
+import { letteringOn, wheelColours } from './wheel-colours.js';
 import { wheelTwist } from './quiz-twists.js';
 import { twistCard, twistLive, wheelLegend } from './quiz-twists-view.js';
+
+export function wheelView(state, { handset = false, labels = !handset } = {}) {
+  const entries = wheelCategories(state.includeChristmas);
+  const slice = 360 / entries.length;
+  // Dealt round the whole circle, so no slice ever sits beside its own colour (public/wheel-colours.js).
+  const inks = wheelColours(entries.length);
+  const colors = inks.map((ink, index) => `${ink} ${index * slice}deg ${(index + 1) * slice}deg`).join(',');
+  const selected = entries.findIndex(([id]) => id === state.motion?.category);
+  return `<div class="wheel-frame${handset ? ' wheel-handset' : ''}" role="img" aria-label="${selected < 0 ? 'Category wheel ready to spin' : 'Category wheel landing on ' + categoryName(state.motion.category)}">
+    <div class="wheel-pointer"></div>
+    <div class="wheel-disk" style="--wheel-colors:${colors};--wheel-slice:${slice}deg;--wheel-start:${-slice / 2}deg">
+      ${!labels ? '' : entries.map(([, , , , , short], index) => `<span class="wheel-label" style="--wheel-letter:${letteringOn(inks[index])};--angle:${index * slice}deg;--flip:${index * slice > 180 ? 180 : 0}deg">${short}</span>`).join('')}
+    </div>
+    <span class="wheel-hub">✦</span>
+  </div>`;
+}
 
 export const listed = names => names.length < 2 ? names[0] ?? '' : names.slice(0, -1).join(', ') + ' and ' + names.at(-1);
 const strength = force => force < 0.25 ? 'a gentle spin' : force < 0.7 ? 'a good spin' : 'a mighty spin';

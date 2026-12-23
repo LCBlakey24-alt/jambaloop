@@ -111,7 +111,11 @@ export function letGo(root, speed) {
 }
 
 /** A thumb on the wheel turns it. Letting go fast enough presses the Spin button with that speed. */
+let bound;
+/** Listen for a thumb on the wheel. Asked for on every drawing of the screen, and done once. */
 export function bindWheelFlick(root) {
+  if (bound === root) return;
+  bound = root;
   const hint = text => { const line = root.querySelector('[data-wheel-hint]'); if (line) line.textContent = text; };
   root.addEventListener('pointerdown', event => {
     const frame = event.target.closest?.('.wheel-frame[data-flick]');

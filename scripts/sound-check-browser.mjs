@@ -105,7 +105,7 @@ const isClosest = mode => ['soclose', 'wayoff'].includes(mode);
 const quiz = settings => ({ act: quizMove, settings });
 const games = {
   classic: quiz(), wheel: quiz(), board: quiz(), dice: quiz(), knockout: quiz(), showdown: quiz(), soclose: quiz(), wayoff: quiz(),
-  potato: { settings: { potatoSeconds: 60, potatoRounds: 2 }, async act(c) {
+  potato: { settings: { potatoSeconds: 60, potatoRounds: 3 }, async act(c) {
     const { s, ps } = c, holder = ps.findIndex(p => p.party?.holding);
     if (s.phase !== 'party-potato') return pause(2500).then(() => c.next());
     const key = 'moves' + s.index;
@@ -113,7 +113,7 @@ const games = {
     if (s.party.passes >= 2 || c.memo[key] > 24 || holder < 0) return quick || s.index ? c.next() : pause(1000);
     return c.act('answers', () => c.party(holder, { action: 'answer', step: ps[holder].party.step, option: c.memo[key] % 4 })).then(() => pause(500));
   } },
-  tracks: { settings: { count: 2 }, players: 5, async act(c) {
+  tracks: { settings: { count: 3 }, players: 5, async act(c) {
     const { s, ps } = c;
     if (s.phase === 'party-build') return submit(c, p => p.party.hand && !p.party.voted, p => ({ action: 'card', step: p.party.step, option: longest(p.party.hand) }));
     if (s.phase === 'party-judge') return pause(800).then(() => c.act('judges', () => c.party(ps.findIndex(p => p.party.judge), { action: 'judge', track: s.index % 2 })));
@@ -251,6 +251,8 @@ async function playGame(mode) {
     for (; c.step < 400; c.step++) {
       c.s = s = await c.state();
       if (s.phase === 'finished') break;
+      // The question stands alone first (public/question-lead.js): nobody can answer yet.
+      if (s.opened > s.now + 100 && s.phase !== 'finished') { c.memo.led = true; await pause(s.opened - s.now + 300); c.s = s = await c.state(); }
       c.ps = await Promise.all(keys.map(key => c.state(key)));
       // Once in each game nobody answers, so the clock is heard running out.
       if (!quick && !c.memo.timed && s.ends && s.phase !== 'party-potato' && /question|vote|write|build|leg|answer|expert|review/.test(s.phase) && ++moves > 0) {
@@ -270,11 +272,11 @@ async function playGame(mode) {
     await pause(Math.min(60000, ceremony) + 2500);
     mark('leaves the TV');
     const heard = await tv.evaluate(() => window.heard);
-    return { mode, sounds: [...heard, ...marks].sort((a, b) => a.t - b.t), files: Object.fromEntries(files), finished: s.phase };
+    return { mode, led: Boolean(c.memo.led), sounds: [...heard, ...marks].sort((a, b) => a.t - b.t), files: Object.fromEntries(files), finished: s.phase };
   } finally { streams.abort(); await context.close(); }
 }
 
-function summarise({ mode, sounds, files }) {
+function summarise({ mode, led, sounds, files }) {
   const lines = ['== ' + mode];
   let line, seen, page = '';
   const flush = () => { if (line && seen.size) lines.push('  ' + line.padEnd(34) + [...seen].map(([name, count]) => name + (count > 1 ? ' x' + count : '')).join(', ')); };
@@ -298,8 +300,9 @@ function summarise({ mode, sounds, files }) {
     return !(by ? names.has('~' + by) : planned.length && names.has(planned.at(-1)[0]));
   });
   lines.push('  not heard in this game: ' + (silent.join(', ') || 'nothing'));
-  const always = ['picked', 'all-ready', 'start', 'next-round', 'lock-in', 'build-up', 'reveal', 'finish', 'podium', 'winner', 'award', ...(quick ? [] : ['clock-10', 'clock-5'])];
-  for (const moment of silent.filter(moment => always.includes(moment))) wrong.push(`${mode}: ${gameMoments[moment].toLowerCase()} was silent`);
+  const always = ['picked', 'all-ready', 'start', 'next-round', 'lock-in', 'build-up', 'reveal', 'finish', 'podium', 'winner', 'award', ...(led ? ['lead', 'answers-in'] : []), ...(quick ? [] : ['clock-10', 'clock-5'])];
+  // One person answers in Spotlight and Grid Gambit, so their answer is also the last one in.
+  for (const moment of silent.filter(moment => always.includes(moment) && !(moment === 'lock-in' && names.has('@allin')))) wrong.push(`${mode}: ${gameMoments[moment].toLowerCase()} was silent`);
   console.log('\n' + lines.join('\n'));
 }
 

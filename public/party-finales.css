@@ -211,6 +211,7 @@ html.mobile-deck #app:has(.player-only[data-phase="finished"]) {
 .team-tag { display:inline-flex; align-items:center; gap:.3em; margin-left:.6em; font-size:.86em; font-weight:700; white-space:nowrap; vertical-align:baseline; }
 .team-tag i { color:var(--team); font-style:normal; text-shadow:0 0 2px #000a; }
 .team-tag b { font-weight:700; opacity:.85; }
+.full-standings:not([open]) > summary > span:last-child, .full-standings[open] > summary > span:first-child { display:none; }
 .full-standings .team-tag { margin:0 .35em 0 0; }
 .full-standings .team-tag b { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 /* Three or four teams stacked one above another pushed the last one, "Full standings" and the question review below the

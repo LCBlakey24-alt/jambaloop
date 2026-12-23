@@ -73,37 +73,43 @@ const stress=el=>{
   [...el.closest('.edge-tv').querySelectorAll('.edge-options li span')].forEach((node,i)=>{node.textContent=['Andalusia','Castile and León','Catalonia','Basque Country'][i];});
 };
 const library=choiceRowsForAudit().map(({row})=>({prompt:row[0],options:row.slice(1,5).map(String)})).filter(q=>q.options.length===4);
-/** Every question in the library, on the stage the TV is showing: none may reach the button below it or the tray's floor. */
+// The stage is drawn to scale, so one 16:9 size checks every question; the longest five hundred are checked at the others too.
+const heaviest=[...library].sort((a,b)=>weight(b)-weight(a)).slice(0,500);
+function weight(q){ return q.prompt.length/2+Math.max(...q.options.map(option=>option.length+2*Math.max(...option.split(' ').map(word=>word.length)))); }
+/** Every question in the library, on the stage the TV is showing, sized as the game sizes it: the plate holds the whole
+    question, every podium holds its whole answer in letters a room can read, and nothing reaches the floor bar. */
 async function everyQuestionFits(page, phase) {
   await page.locator(`.edge-tv[data-edge="${phase}"]`).waitFor();
   // The page is measured as it stands: a redraw part-way through would swap the panel being measured.
   await page.evaluate(async () => { await document.fonts.ready; Object.defineProperty(document.querySelector('#app'),'innerHTML',{configurable:true,set(){},get(){return '';}}); });
-  for (const [width,height] of [[960,540],[1024,576],[1280,720]]) {
+  for (const [width,height,questions] of [[1280,720,library],[960,540,heaviest],[1024,768,heaviest]]) {
     await page.setViewportSize({width,height});
     const measured=await page.evaluate(async questions => {
-      const {questionWords}=await import('/over-the-edge-view.js');
+      const {fitHostQuestion,spills}=await import('/question-fit.js');
       await new Promise(requestAnimationFrame);
-      const el=document.querySelector('.edge-tv'), strip=el.querySelector('.edge-strip'), words=el.querySelector('.edge-question');
-      const options=[...el.querySelectorAll('.edge-options li span')], actions=el.querySelector('.edge-actions');
+      const root=document.querySelector('#app'), el=root.querySelector('.edge-tv'), words=el.querySelector('.edge-question');
+      const podiums=[...el.querySelectorAll('.edge-options > li')], options=podiums.map(node=>node.querySelector('span'));
       // The tallest result there is: a wrong answer, the longest line about the pot, and somebody playing along.
       const line=el.querySelector('.edge-verdict-line');
       if(line){
         line.textContent='Not this time! The 12 counters and the Lighthouse token in Bartholomew Featherstone’s pot go back on the tray.';
-        el.querySelectorAll('.edge-options li').forEach((node,i)=>{node.dataset.correct=String(i===0);if(i===1)node.dataset.chosen='true';else delete node.dataset.chosen;});
+        podiums.forEach((node,i)=>{node.dataset.correct=String(i===0);if(i===1)node.dataset.chosen='true';else delete node.dataset.chosen;});
       }
-      let least=1e9, tray=1e9; const over=[];
+      // Podiums rise and fall over most of a second in play; here they are measured where they end up.
+      for(const node of podiums) node.style.transition='none';
+      let least=1e9, letters=1e9; const over=[];
       for (const q of questions) {
-        words.textContent=q.prompt; options.forEach((node,i)=>{node.textContent=q.options[i];}); strip.dataset.words=questionWords(q);
-        const floor=actions?actions.getBoundingClientRect().top:el.getBoundingClientRect().bottom;
-        const room=floor-strip.getBoundingClientRect().bottom, stage=el.querySelector('.edge-stage').getBoundingClientRect();
-        least=Math.min(least,room); tray=Math.min(tray,stage.width,stage.height);
-        if(room<0||strip.scrollWidth>strip.clientWidth+1) over.push(`${Math.round(room)}px ${q.prompt}`);
+        words.textContent=q.prompt; options.forEach((node,i)=>{node.textContent=q.options[i];});
+        fitHostQuestion(root);
+        const spill=[words,...podiums].filter(spills).length, room=Math.min(...podiums.map(node=>node.getBoundingClientRect().top))-(line??words).getBoundingClientRect().bottom;
+        const size=Math.min(...[words,...options].map(node=>parseFloat(getComputedStyle(node).fontSize)));
+        least=Math.min(least,room); letters=Math.min(letters,size);
+        if(spill||room<0||size<15*innerHeight/720) over.push(`${spill} too full, ${Math.round(room)}px clear, letters ${size.toFixed(1)}px: ${q.prompt}`);
       }
-      return {over,least,tray};
-    },library);
-    assert.deepEqual(measured.over.slice(0,5),[],`${phase} ${width}x${height}: ${measured.over.length} of ${library.length} questions run past their space`);
-    assert.ok(measured.tray>=180,`${phase} ${width}x${height}: the tray stays large enough to watch`);
-    console.log('PASS',phase,`${width}x${height}`,library.length,'questions, least room',Math.round(measured.least));
+      return {over,least,letters};
+    },questions);
+    assert.deepEqual(measured.over.slice(0,5),[],`${phase} ${width}x${height}: ${measured.over.length} of ${questions.length} questions run past their space`);
+    console.log('PASS',phase,`${width}x${height}`,questions.length,'questions, least room',Math.round(measured.least)+'px, smallest letters',measured.letters.toFixed(1)+'px');
   }
 }
 /** Below 1000 px the top bar shows pictures instead of words, so a button with neither would be blank. */

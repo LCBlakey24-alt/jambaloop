@@ -128,5 +128,5 @@ try {
   assert.equal(clipped, false, 'final team rows stay inside the results panel at 720p');
   await tv.screenshot({path:out+'/tv-final.png'});
   assert.deepEqual(errors, []);
-  console.log('PASS: four captains, private questions, phone reconnect, three TV sizes, recorded captions and silent controllers');
+  console.log('PASS: four captains, private questions, phone reconnect, three TV sizes, no voices and silent controllers');
 } finally { streams.abort(); await browser.close(); }

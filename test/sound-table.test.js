@@ -30,7 +30,10 @@ for (const mode of games) {
       sounds.forEach(isReal);
     }
     // Hot Potato has the fewest: no scores, no countdown and no answer to show.
-    assert.ok(Object.keys(without[mode] ?? {}).length <= 9, mode + ' has most of the moments');
+    const lead = ['lead', 'answers-in'], missing = Object.keys(without[mode] ?? {}).filter(moment => !lead.includes(moment));
+    assert.ok(missing.length <= 9, mode + ' has most of the moments');
+    // Every game that shows its question alone first (question-lead.js) has the beat under it and the answers' cue.
+    for (const moment of lead) assert.equal(Boolean(without[mode]?.[moment]), ['potato', 'catchup', 'tracks'].includes(mode), mode + ' ' + moment);
     for (const moment of Object.keys(without[mode] ?? {})) assert.ok(gameMoments[moment], moment);
     // Music under every page: its own track in play, and the house music before and after.
     assert.equal(musicFor(mode), 'game-' + mode);

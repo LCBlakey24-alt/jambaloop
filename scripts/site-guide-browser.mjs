@@ -75,6 +75,7 @@ try {
   await room.page.goto(site + '/?tv');
   await room.page.locator('section.game').waitFor();
   assert.equal(await room.page.locator('video').count(), 0);
+  await room.page.locator('.ready-tv [data-action="lobby-page"][data-page="more"]').click();
   await room.page.locator('[data-action="help"][data-mode="classic"]').first().click();
   await readSteps(room.page, 'room', viewport, launcherCopy('classic').steps);
   await room.context.close();

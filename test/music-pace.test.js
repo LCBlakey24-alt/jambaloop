@@ -103,6 +103,6 @@ test('the TV paces its music only for a live, timed potato', () => {
   const tension = app.slice(app.indexOf('function potatoTension()'), app.indexOf('function updateTimer()'));
   assert.match(tension, /state\?\.phase !== 'party-potato' \|\| !state\.ends\) \{[^}]*return paceMusic\(1\)/, 'untimed practice, the break, the result and other games play at normal speed');
   assert.match(tension, /state\.pausedAt \|\| Date\.now\(\)/, 'a pause holds the speed where it was');
-  assert.match(app, /if \(session\?\.host && soundEnabled\) potatoTension\(\);/, 'on the TV, with Sound on');
+  assert.match(app, /if \(session\?\.host && soundEnabled\) \{ potatoTension\(\);/, 'on the TV, with Sound on');
   assert.equal(app.match(/paceMusic\(/g).length, 2, 'nothing else changes the speed of the music');
 });

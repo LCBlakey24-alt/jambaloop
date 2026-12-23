@@ -1,5 +1,6 @@
-import {needleBeat, presentationFrame} from './so-close-reveal.js';
-import {rulerModel, rulerPosition} from './so-close-scale.js';
+import {needleBeat, presentationFrame, revealPlan} from './so-close-reveal.js';
+import {formatNumber} from './answer-controls.js';
+import {labelRows, rulerModel, rulerPosition} from './so-close-scale.js';
 
 const frameKey = frame => `${frame.kind}/${frame.shown}/${Boolean(frame.static)}`;
 const roundKey = state => `${state.code}/${state.game}/${state.index}/${state.estimateReveal.starts}`;
@@ -9,14 +10,18 @@ const ease = progress => 1 - (1 - progress) ** 3;
 export function needleSample(state, model, now) {
   const beat = needleBeat(state.estimateReveal, now);
   const rows = model.rows;
+  // The slower reveal runs every guess in from the start of the ruler, and the answer in from whichever end is
+  // further away, so it passes the players on its way. An older kept room hops from one guess to the next.
+  const {fromEdge} = revealPlan(state.estimateReveal);
+  const {min, max} = model.scale;
   let from, to;
   if (beat.kind === 'opening') return {...beat, visible:false};
   if (beat.kind === 'guesses') {
-    from = rows[beat.from - 1]?.guess ?? model.scale.min;
+    from = fromEdge ? min : rows[beat.from - 1]?.guess ?? min;
     to = rows[beat.shown - 1]?.guess;
   } else if (beat.kind === 'actual' && model.actual) {
-    from = rows.at(-1)?.guess ?? model.scale.min;
     to = model.correct;
+    from = fromEdge ? to - min > max - to ? min : max : rows.at(-1)?.guess ?? min;
   } else {
     from = to = model.actual ? model.correct : rows.at(-1)?.guess;
   }
@@ -70,9 +75,8 @@ function syncChildren(target, fresh) {
 function retainRuler(previous, fresh) {
   const changedScale = previous.dataset.rulerAxis !== fresh.dataset.rulerAxis;
   for (const attribute of fresh.attributes) previous.setAttribute(attribute.name, attribute.value);
-  for (const slot of ['caption', 'note', 'actual']) {
-    previous.querySelector(`[data-ruler-${slot}]`).innerHTML = fresh.querySelector(`[data-ruler-${slot}]`).innerHTML;
-  }
+  previous.querySelector('[data-ruler-actual]').innerHTML = fresh.querySelector('[data-ruler-actual]').innerHTML;
+  previous.querySelector('[data-ruler-leaders]').setAttribute('viewBox', fresh.querySelector('[data-ruler-leaders]').getAttribute('viewBox'));
   for (const slot of ['markers', 'labels', 'leaders']) {
     syncChildren(previous.querySelector(`[data-ruler-${slot}]`), fresh.querySelector(`[data-ruler-${slot}]`));
   }
@@ -111,7 +115,25 @@ export function createRulerMotion({
       needle.dataset.needleProgress = String(sample.progress);
     }
     element.dataset.rulerMode = sample.kind;
-    element.querySelector('[data-ruler-active]')?.toggleAttribute('data-landed', reduced || sample.progress === 1);
+    const landed = reduced || sample.progress === 1;
+    for (const part of element.querySelectorAll('[data-ruler-active]')) part.toggleAttribute('data-landed', landed);
+    // The answer's own flag waits for the needle: until then only the needle knows where it is going.
+    element.toggleAttribute('data-answered', Boolean(model.actual) && (sample.kind !== 'actual' || landed));
+    // The tag rides on the needle, then settles in its own place on its row.
+    const tag = element.querySelector('.ruler-label[data-ruler-active]');
+    if (tag) {
+      const place = model.labels.find(label => label.id === tag.dataset.rulerId)?.labelPosition ?? 50;
+      const {edge} = labelRows(model.rows.length);
+      tag.style.setProperty('--label-position', `${landed ? place : Math.max(edge, Math.min(100 - edge, sample.position))}%`);
+    }
+    // The number over the ruler counts with the needle and stops on the exact figure.
+    const count = element.closest('#so-close-frame')?.querySelector('[data-rolling]');
+    if (count && sample.visible) {
+      const exact = landed ? sample.kind === 'actual' ? model.correct : model.rows[sample.shown - 1]?.guess : Math.round(sample.value);
+      const text = formatNumber(exact, model.unit);
+      if (count.textContent !== text) count.textContent = text;
+      count.parentElement.toggleAttribute('data-landed', landed);
+    }
   }
 
   function draw() {

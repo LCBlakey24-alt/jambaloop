@@ -10,6 +10,7 @@ import { once } from 'node:events';
 import { get } from 'node:http';
 import { setTimeout as pause } from 'node:timers/promises';
 import { after, before, describe, test } from 'node:test';
+import { revealPlan, estimateRevealVersion } from '../public/so-close-reveal.js';
 import { quickWheel } from './wheel-helpers.js';
 
 const secret = 'reliability-quiz-seal-key-0123456789';
@@ -79,6 +80,8 @@ async function until(check, what, timeout = 9000) {
 }
 
 const names = ['Ada', 'Bo', 'Cy', 'Di'];
+// How long the So Close reveal takes for these players, with a little over for a busy computer.
+const revealTime = revealPlan({ count: names.length, version: estimateRevealVersion }).duration + 4000;
 const trueFalse = title => ({ title, questions: Array.from({ length: 5 }, (_, i) => ({ type: 'boolean', prompt: `${title} statement ${i + 1} is true.`, correct: 0 })) });
 const roll = async g => { const at = await g.state(); assert.equal((await g.post('/roll', g.host, { game: at.game, index: at.index })).status, 204); };
 const guessAll = async g => {
@@ -129,10 +132,10 @@ const cases = {
       assert.deepEqual([view.estimateReveal.stage, view.question.correct, mine.answerCorrect, mine.selection], ['guesses', undefined, undefined, 10], 'the answer is still held back');
       assert.deepEqual(view.players.map(row => row.score), [0, 0, 0, 0], 'and so are the scores');
     },
-    then: line => line.estimateReveal?.stage === 'results' && typeof line.question.correct === 'number', within: 14000 },
+    then: line => line.estimateReveal?.stage === 'results' && typeof line.question.correct === 'number', within: revealTime },
   wayoff: { settings: { mode: 'wayoff', category: 'mixed', count: 5, seconds: 0 }, step: 'reveal', reach: guessAll,
     kept: view => assert.deepEqual([view.estimateReveal.stage, view.question.correct, view.wayOut, view.stillIn], ['guesses', undefined, undefined, 4], 'nobody is shown as out yet'),
-    then: line => line.estimateReveal?.stage === 'results' && line.wayOut?.length === 1 && line.stillIn === 3, within: 14000 },
+    then: line => line.estimateReveal?.stage === 'results' && line.wayOut?.length === 1 && line.stillIn === 3, within: revealTime },
   catchup: { settings: { mode: 'catchup', category: 'mixed', count: 1, seconds: 0 }, step: 'catch-leg',
     reach: async g => {
       assert.equal((await g.press()).status, 204);

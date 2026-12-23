@@ -187,21 +187,12 @@ test('Grid Gambit: another phone’s reveal shows the question only once it is p
   assert.ok(art.length && art.every(rule => /data-gg-phase="grid-reveal"/.test(rule.selector) && /var\(--id-cover/.test(rule.body) && !/position:\s*absolute/.test(rule.body)), 'the game’s cover, in the flow');
 });
 
-test('Way Off: held sideways the final result is two columns; upright is unchanged', () => {
-  // Scope the legacy layout assertion to its own block; the later crowded-result rules have separate browser coverage.
-  const legacy = batch3('public/so-close.css').split('/* Way Off uses the same result structure')[0];
-  const rules = cssRules(legacy);
-  assert.ok(rules.length);
-  for (const rule of rules) {
-    assert.match(rule.media, /orientation:\s*landscape/);
-    assert.match(rule.media, /max-height:\s*500px/);
-    assert.match(rule.selector, /player-only\[data-mode="wayoff"\]/, 'Way Off phones only; So Close and the TV are unchanged');
-    assert.match(rule.selector, /data-frame\^="winner\/"/, 'only the final frame of the reveal');
-  }
-  const grid = rules.find(rule => declaration(rule, 'display') === 'grid');
-  assert.match(declaration(grid, 'grid-template-columns'), /minmax\(0,\s*1fr\)\s+minmax\(0,\s*1\.1fr\)/);
-  const source = rules.find(rule => /question-source/.test(rule.selector));
-  assert.equal(declaration(source, 'min-height'), '44px', 'the source link stays a proper target');
+test('So Close and Way Off: held sideways the result is two columns, and the source link stays thumb-sized', () => {
+  const rules = cssRules(read('public/so-close.css')).filter(rule => /orientation:\s*landscape/.test(rule.media) && /max-height:\s*500px/.test(rule.media));
+  const grid = rules.find(rule => /player-only \.so-close-final-copy$/.test(rule.selector) && declaration(rule, 'display') === 'grid');
+  assert.match(declaration(grid, 'grid-template-columns'), /^minmax\(0,1\.1fr\)\s+minmax\(0,1fr\)$/);
+  const source = cssRules(read('public/game-journey.css')).find(rule => rule.selector === '.game.player-only .question-source');
+  assert.equal(declaration(source, 'min-height'), '44px');
 });
 
 test('Quiz Race: the replay phone has the track picture between its words and its finish, never over them', () => {
@@ -260,7 +251,8 @@ test('Dice Rally and Knockout: the vote share on the TV never drops under the TV
 });
 
 test('no batch-three art fetches the TV’s full-size pictures on a phone', () => {
-  const files = ['public/shade.css', 'public/grid-gambit.css', 'public/quiz-race.css', 'public/bloodmoon.css', 'public/relic-riot.css', 'public/dont-look.css', 'public/so-close.css', 'public/sketch-sprint.css'];
+  const files = ['public/shade.css', 'public/grid-gambit.css', 'public/quiz-race.css', 'public/bloodmoon.css', 'public/relic-riot.css', 'public/dont-look.css', 'public/sketch-sprint.css'];
+  assert.doesNotMatch(read('public/so-close.css'), /url\(/, 'So Close and Way Off draw their reveal without any picture of their own');
   for (const file of files) {
     const added = batch3(file);
     assert.ok(added, file + ' has a third-batch block');

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {estimateScale, rulerPosition, rulerModel, markerLabels, estimateRulerView} from '../public/so-close-scale.js';
-import {revealPlan, revealFrame, presentationFrame, needleBeat} from '../public/so-close-reveal.js';
+import {revealPlan, revealFrame, presentationFrame, phoneFrame, untilAnswer, needleBeat, estimateRevealVersion} from '../public/so-close-reveal.js';
 import {createRulerTickTracker, needleSample} from '../public/so-close-ruler.js';
 import {soCloseRevealView} from '../public/so-close-view.js';
 import {encodeRoom, decodeRoom} from '../room-handover.js';
@@ -162,4 +162,80 @@ test('ruler ticks are rate limited, ignore repeated state, respect mute and seek
   tracker.sample({...resumed,segment:'guess/3',division:25,progress:0},5200,true);
   assert.ok(tracker.sample({...resumed,segment:'guess/3',division:26,progress:.2},5300,true));
   assert.equal(tracker.sample({...resumed,segment:'guess/3',division:27,progress:.4},5400,false),null,'Muted TV stays silent');
+});
+
+/* The slower reveal (owner, 23 December 2026): plan version 3. */
+const slow = (guesses, extra = {}) => state(guesses, {estimateReveal:{starts:1000,count:guesses.length,version:3,stage:'guesses'}, ...extra});
+
+test('the slower reveal gives each player time in an ordinary group and still ends in good time in a big one', () => {
+  assert.equal(estimateRevealVersion, 3);
+  for (const count of [1, 2, 6, 8, 12, 13, 50, 300]) {
+    const plan = revealPlan({count, version:3}), before = revealPlan({count, version:2});
+    assert.equal(plan.groups, count, 'one player at a time');
+    assert.ok(plan.travel < plan.step, 'each tag stops before the next one sets off');
+    if (count <= 12) assert.ok(plan.step > before.step, count + ' players get longer each than before');
+    assert.ok(plan.suspense >= 3000 && plan.actual - plan.sweep >= 1500, 'a held breath, then time to read the answer');
+    assert.ok(plan.duration <= 45_000, `${count} players take ${plan.duration} ms`);
+  }
+});
+
+test('a phone never shows the answer before the marker has reached it on the TV', () => {
+  const reveal = {starts:0, count:4, version:3, stage:'answer'};
+  const plan = revealPlan(reveal), setsOff = plan.duration - plan.actual, lands = setsOff + plan.sweep;
+  assert.equal(presentationFrame(reveal, setsOff + 10).kind, 'actual', 'the TV is already on its way');
+  for (const reduced of [false, true]) {
+    assert.equal(phoneFrame(reveal, setsOff + 10, reduced).kind, 'suspense');
+    assert.equal(phoneFrame(reveal, lands - 1, reduced).kind, 'suspense');
+    assert.equal(phoneFrame(reveal, lands, reduced).kind, 'actual');
+  }
+  assert.equal(untilAnswer(reveal, setsOff), plan.sweep);
+  assert.equal(untilAnswer({...reveal, skipped:true}, setsOff), 0, 'Skip does not wait');
+  assert.equal(phoneFrame({...reveal, version:2}, 1e6).kind, 'actual', 'a room kept from before is not held back');
+});
+
+test('the marker runs to the answer from the far end of the ruler, past the players', () => {
+  const plan = revealPlan({count:3, version:3});
+  const at = 1000 + plan.duration - plan.actual;
+  const first = correct => {
+    const s = slow([400, 500, 600], {question:{unit:'metres', correct}, estimateReveal:{starts:1000, count:3, version:3, stage:'answer'}});
+    const model = rulerModel(s, {kind:'actual', shown:3});
+    return {model, start:needleSample(s, model, at).value, end:needleSample(s, model, at + plan.sweep).value};
+  };
+  const low = first(410), high = first(590);
+  assert.equal(low.start, low.model.scale.max); assert.equal(low.end, 410);
+  assert.equal(high.start, high.model.scale.min); assert.equal(high.end, 590);
+});
+
+test('every player up to twelve has a tag with their name and number; a bigger room tags the people in the points', () => {
+  const rows = count => Array.from({length:count}, (_, i) => ({id:'p'+i, name:'Player '+i, guess:100 + i * 7, distance:i, won:i === 0, points:[100, 75, 50, 25][i] ?? 0}));
+  const final = (count, extra = {}) => {
+    const s = slow([], {estimateGuesses:rows(count), question:{unit:'metres', correct:100}, estimateReveal:{starts:0, count, version:3, stage:'results'}, ...extra});
+    return {s, model:rulerModel(s, {kind:'winner', shown:count}), html:estimateRulerView(s, {kind:'winner', shown:count}, String)};
+  };
+  for (const [count, lanes] of [[3, 1], [6, 2], [12, 3]]) {
+    const {model, html} = final(count);
+    assert.equal(model.labels.length, count); assert.equal(model.lanes, lanes);
+    for (const row of rows(count)) assert.ok(html.includes(`<b>${row.name}</b>`), row.name + ' is named');
+    for (const label of model.labels) assert.ok(label.labelPosition >= 11 && label.labelPosition <= 89, 'the whole tag stays on the screen');
+  }
+  assert.deepEqual(final(18).model.labels.map(label => label.id), ['p0', 'p1', 'p2', 'p3']);
+  const during = slow(Array.from({length:18}, (_, i) => i));
+  assert.equal(rulerModel(during, {kind:'suspense', shown:18}).labels.length, 0);
+  // Way Off is about who goes out, not about points.
+  const wayOff = final(4, {mode:'wayoff', wayOut:[{id:'p3', name:'Player 3'}]}).html;
+  assert.match(wayOff, /is-out[^>]*data-ruler-id="p3"/); assert.match(wayOff, /<em>OUT<\/em>/); assert.doesNotMatch(wayOff, /<em>\+/);
+});
+
+test('Way Off names who is out only with the results, on the TV and on each phone', () => {
+  const base = {mode:'wayoff', stillIn:2, question:{unit:'yards', correct:22}, player:{id:'b', name:'Bo'}, selection:900,
+    estimateGuesses:[{id:'a', name:'Ada', guess:20, distance:2, won:true, points:100}, {id:'b', name:'Bo', guess:900, distance:878, won:false, points:0}]};
+  const at = stage => ({...base, estimateReveal:{starts:0, count:2, version:3, stage}, wayOut:stage === 'results' ? [{id:'b', name:'Bo'}] : undefined});
+  for (const host of [true, false]) {
+    assert.doesNotMatch(soCloseRevealView(at('answer'), {kind:'actual', shown:2}, host, String), /way-out|Way off!/);
+    assert.match(soCloseRevealView(at('results'), {kind:'winner', shown:2}, host, String), /Way off![\s\S]*1 out[\s\S]*Bo/);
+  }
+  assert.match(soCloseRevealView(at('results'), {kind:'winner', shown:2}, true, String), /Ada was closest!/);
+  assert.match(soCloseRevealView(at('results'), {kind:'winner', shown:2}, false, String), /You’re out!/);
+  assert.match(soCloseRevealView({...at('results'), player:{id:'c'}, selection:30}, {kind:'winner', shown:2}, false, String), /You’re still in!/);
+  assert.match(soCloseRevealView({...at('results'), wayOut:[], wayLevel:true}, {kind:'winner', shown:2}, true, String), /Nobody is out[\s\S]*equally far/);
 });

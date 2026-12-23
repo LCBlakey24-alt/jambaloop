@@ -1,15 +1,24 @@
 // Shared deterministic reveal clock. The server owns the start, version and
-// skip state. Versionless kept rooms finish with their original timing.
-export const estimateRevealVersion = 2;
+// skip state. A room kept from an older version finishes on its own timing.
+export const estimateRevealVersion = 3;
+const within = (low, value, high) => Math.max(low, Math.min(high, value));
 export function revealPlan(reveal){
   const count = Math.max(0, typeof reveal === 'number' ? reveal : reveal?.count ?? 0);
-  const individual = typeof reveal === 'object' && reveal?.version === 2;
-  const batch = individual ? 1 : Math.max(1, Math.ceil(count / 10));
+  const version = typeof reveal === 'object' ? reveal?.version ?? 1 : 1;
+  if (version >= 3) {
+    // Slow enough to follow (owner, 23 December 2026): each player slides along the ruler on their own and
+    // stops for a moment; then a held breath, and the marker runs the length of the ruler to the answer.
+    // A big room goes faster, one player at a time, so 300 guesses still finish in about 40 seconds.
+    const step = count <= 12 ? within(1300, Math.floor(15600 / Math.max(1, count)), 1900) : within(100, Math.floor(18000 / count), 1100);
+    // The curtain between two scenes takes the first second of the opening.
+    const opening = 2600, suspense = 3000, sweep = 2600, actual = sweep + 1900;
+    return {batch:1, groups:count, opening, step, travel:Math.min(1250, step * .7), suspense, actual, sweep, fromEdge:true,
+      duration:opening + count * step + suspense + actual};
+  }
+  const batch = version === 2 ? 1 : Math.max(1, Math.ceil(count / 10));
   const groups = Math.ceil(count / batch);
-  // Twelve guests each get a clear travel-and-settle beat. Bigger rooms reveal
-  // every player separately, faster: even 300 guesses finish in about 40s.
-  const step = individual ? count <= 12 ? 1200 : Math.max(120, Math.min(1000, Math.floor(20000 / count))) : 900;
-  return {batch,groups,opening:1000,step,travel:Math.min(850,step*.7),suspense:1800,actual:1700,
+  const step = version === 2 ? count <= 12 ? 1200 : Math.max(120, Math.min(1000, Math.floor(20000 / count))) : 900;
+  return {batch,groups,opening:1000,step,travel:Math.min(850,step*.7),suspense:1800,actual:1700,sweep:1050,
     duration:1000+groups*step+1800+1700};
 }
 export function revealFrame(reveal,now){
@@ -55,7 +64,20 @@ export function needleBeat(reveal, now) {
   }
   if (frame.kind === 'actual') {
     const start = reveal.starts + plan.duration - plan.actual;
-    return {...frame, segment:'actual', progress:Math.min(1, Math.max(0, (now - start) / Math.min(1050, plan.actual)))};
+    return {...frame, segment:'actual', progress:Math.min(1, Math.max(0, (now - start) / plan.sweep))};
   }
   return {...frame, segment:frame.kind, progress:1};
+}
+
+/** How long from now until the marker on the TV reaches the answer: the fanfare and every phone wait for it.
+ * Rooms kept from an older version do not wait. */
+export function untilAnswer(reveal, now) {
+  const plan = revealPlan(reveal);
+  return plan.fromEdge && !reveal.skipped ? Math.max(0, reveal.starts + plan.duration - plan.actual + plan.sweep - now) : 0;
+}
+
+/** What a phone shows: the same stages, but never the answer while the marker is still on its way to it on the TV. */
+export function phoneFrame(reveal, now, reduced = false) {
+  const frame = presentationFrame(reveal, now, reduced);
+  return frame.kind === 'actual' && untilAnswer(reveal, now) > 0 ? {...frame, kind:'suspense'} : frame;
 }

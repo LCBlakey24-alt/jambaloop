@@ -126,6 +126,8 @@ const shadeLens = viewCall('shade-view', 'shadeLens');
 const soCloseView = viewCall('so-close-view', 'soCloseView');
 const soCloseRevealView = viewCall('so-close-view', 'soCloseRevealView');
 const soCloseFrame = viewCall('so-close-reveal', 'presentationFrame');
+const soClosePhoneFrame = viewCall('so-close-reveal', 'phoneFrame');
+const untilAnswer = viewCall('so-close-reveal', 'untilAnswer');
 const heartsShow = viewCall('knockout-ladder', 'heartsShow');
 const heartsPhone = viewCall('knockout-ladder', 'heartsPhone');
 const phoneHearts = viewCall('knockout-ladder', 'phoneHearts');
@@ -2244,7 +2246,7 @@ function render(s) {
       ${!host && s.playerCount > s.players.length ? `<h2>${s.teams.length ? 'Top 10 players' : 'Top 10'}</h2>` : ''}${fullLeaderboard(s.players, 'Full standings', host && s.teams.length > 0)}${s.review.length ? reviewView(s.review, escape, formatNumber) : ''}<div class="actions">${canControl ? replayButtons(s, icons) : `<button class="button outline" data-action="leave">Back to home ${icons('arrow-right')}</button>`}</div>
       ${canControl ? '' : '<p class="status">Stay here if the captain or host starts a rematch.</p>'}</div>`;
   } else if(isEstimateShow(s.mode) && s.phase==='reveal' && s.estimateReveal){
-    body=`<div class="game-panel so-close-broadcast"><div class="eyebrow">ROUND ${s.index+1}${s.mode==='wayoff'?` · ${s.stillIn} STILL IN`:` OF ${s.total}`} ${host ? '' : questionLevelBadge(s.question.difficulty)}</div><p class="so-close-reveal-prompt">${controllerOnly?'Round results':escape(s.question.prompt)}</p>${s.wayOut?`<div class="way-out" role="status">${s.wayOut.length?`<strong>WAY OFF!</strong> ${s.wayOut.map(row=>`<span class="way-out-player">${avatarView(row,escape)}${escape(row.name)}</span>`).join('')} ${s.wayOut.length===1?'is':'are'} out.${!host&&s.out?' That includes you.':''}`:`<strong>NOBODY IS OUT</strong> ${s.wayLevel?'Every guess was equally far.':'Not enough guesses to cut anyone.'}`}</div>`:''}${host?freeMissTvNote(s.freeMisses?.map(row=>row.name),escape):s.freeMiss?freeMissPhoneNote():''}<div id="so-close-frame" aria-live="polite"></div>${canControl?`<div class="actions so-close-reveal-actions"><button class="button outline" data-action="estimate-reveal-skip">Skip to results</button><button class="button primary" data-action="advance" hidden>${nextQuestionLabel(s)} ${icons('arrow-right')}</button></div>`:''}</div>`;
+    body=`<div class="game-panel so-close-broadcast"><div class="eyebrow">ROUND ${s.index+1}${s.mode==='wayoff'?` · ${s.stillIn} STILL IN`:` OF ${s.total}`} ${host ? '' : questionLevelBadge(s.question.difficulty)}</div><p class="so-close-reveal-prompt">${controllerOnly?'Round results':escape(s.question.prompt)}</p>${host?freeMissTvNote(s.freeMisses?.map(row=>row.name),escape):s.freeMiss?freeMissPhoneNote():''}<div id="so-close-frame" aria-live="polite"></div>${canControl?`<div class="actions so-close-reveal-actions"><button class="button outline" data-action="estimate-reveal-skip">Skip to results</button><button class="button primary" data-action="advance" hidden>${nextQuestionLabel(s)} ${icons('arrow-right')}</button></div>`:''}</div>`;
   } else if (s.phase === 'hearts') {
     const footer = canControl ? `<button class="button primary captain-next" data-action="advance">${nextQuestionLabel(s)} ${icons('arrow-right')}</button>` : '';
     body = host ? heartsShow(s, {escape, footer}) : heartsPhone(s, {footer});
@@ -2672,7 +2674,7 @@ function updateSoCloseReveal(s=state){
     return;
   }
   const at=Date.now()+offset;
-  const frame=soCloseFrame(s.estimateReveal,at,prefersReducedMotion());
+  const frame=(session?.host?soCloseFrame:soClosePhoneFrame)(s.estimateReveal,at,prefersReducedMotion());
   const key=frame.kind+'/'+frame.shown+'/'+Boolean(frame.static);
   if(target.dataset.frame===key)return;
   target.dataset.frame=key;
@@ -2694,8 +2696,14 @@ function updateSoCloseReveal(s=state){
     // the old repeated guess melody; the actual/winner still get their cues.
     if(session?.host&&soundEnabled&&frame.kind!=='guesses'
       &&(!fresh||(frame.kind==='opening'&&at-s.estimateReveal.starts<300))){
-      playCue(sound,s.mode,'estimate-'+frame.kind);
-      for(const moment of {suspense:['build-up'],actual:['reveal'],winner:s.estimateGuesses?.some(row=>row.won)?['right',...(s.mode==='soclose'?['points']:[])]:[]}[frame.kind]??[])playMoment(s.mode,moment,moment==='points'?1:0);
+      const tell=()=>{
+        playCue(sound,s.mode,'estimate-'+frame.kind);
+        for(const moment of {suspense:['build-up'],actual:['reveal'],winner:s.estimateGuesses?.some(row=>row.won)?['right',...(s.mode==='soclose'?['points']:[])]:[]}[frame.kind]??[])playMoment(s.mode,moment,moment==='points'?1:0);
+      };
+      // The answer is announced as the marker reaches it, not as it sets off.
+      const wait=frame.kind==='actual'&&!frame.static?untilAnswer(s.estimateReveal,at):0;
+      if(wait)setTimeout(()=>{if(lastSoCloseCue===cueKey&&soundEnabled)tell();},wait);
+      else tell();
     }
   }
 }

@@ -79,7 +79,7 @@ export function awaySeatsView(state, { escape }) {
 export function captainNoticeView(state, { escape }) {
   const notice = state?.captainNotice;
   if (!notice) return '';
-  const why = notice.reason === 'away' ? 'The last captain’s phone has been away for a while, so the role has passed to you.'
+  const why = notice.reason === 'away' ? 'The last captain’s phone has gone.'
     : notice.reason === 'captain' ? `${notice.by ? escape(notice.by) : 'The last captain'} has made you the captain.`
     : 'The TV has made you the captain.';
   return `<section class="captain-notice" role="status" data-captain-notice="${escape(String(notice.version))}">

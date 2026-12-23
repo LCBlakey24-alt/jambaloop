@@ -34,7 +34,7 @@ try {
     const player = await context.newPage();
     player.on('pageerror', error => errors.push(error.message));
     await player.goto(site, { waitUntil: 'domcontentloaded', timeout: 30000 });
-    await player.locator('.phone-lobby').waitFor({ timeout: 15000 });
+    await player.locator('.hand-lobby').waitFor({ timeout: 15000 });
     const advance = await context.request.post(site + '/api/rooms/' + code + '/advance', {
       headers: { 'x-game-key': host }, data: { game: 1, index: 0, phase: 'lobby' }
     });

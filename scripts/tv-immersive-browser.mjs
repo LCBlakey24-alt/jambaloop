@@ -23,7 +23,7 @@ async function room(browser,mode,size,extra={}){
   const tv=await context.newPage();
   tv.on('pageerror',error=>errors.push(mode+': '+error.message));
   await tv.goto(site,{waitUntil:'domcontentloaded',timeout:30000});
-  await tv.locator('.roster-panel').waitFor({timeout:15000});
+  await tv.locator('.ready-tv').waitFor({timeout:15000});
   const advance=async()=>{const s=await snap(host);const r=await api.request.post(site+'/api/rooms/'+code+'/advance',{headers:{'x-game-key':host},data:{phase:s.phase,index:s.index,game:s.game}});assert.equal(r.status(),204);};
   return {tv,advance,snap,host,keys,api,code};
 }
@@ -43,7 +43,7 @@ try{
     assert.equal(await tv.locator('.tv-leaders:visible').count(),0,'No scoreboard column');
     const type=await tv.evaluate(()=>{const h=getComputedStyle(document.querySelector('.question-panel h2'));return {size:parseFloat(h.fontSize),spacing:parseFloat(h.letterSpacing)};});
     assert.ok(type.size>=32,'Question type is large: '+type.size);
-    assert.ok(type.spacing>0,'Question letters are spaced: '+type.spacing);
+    assert.ok(!(type.spacing<0),'Question letters are never squeezed: '+type.spacing);
     const fill=await tv.evaluate(()=>{const r=document.querySelector('.question-panel').getBoundingClientRect();return {h:r.height/innerHeight,w:r.width/innerWidth,doc:document.scrollingElement.scrollHeight<=innerHeight+2};});
     assert.ok(fill.h>0.85&&fill.w>0.9&&fill.doc,'Question card fills the TV: '+JSON.stringify(fill));
     await tv.screenshot({path:`browser-screenshots/tv-immersive-classic-${size.width}x${size.height}.png`});

@@ -42,7 +42,7 @@ try {
   const lobby = await lobbyContext.newPage();
   lobby.on('pageerror', error => errors.push(error.message));
   await lobby.goto(site, { waitUntil: 'load' });
-  await lobby.locator('.phone-lobby').waitFor({ timeout: 15000 });
+  await lobby.locator('.hand-lobby').waitFor({ timeout: 15000 });
   await settle(lobby);
   await lobby.screenshot({ path: new URL('phone-lobby.jpg', folder).pathname, type: 'jpeg', quality: 82 });
 

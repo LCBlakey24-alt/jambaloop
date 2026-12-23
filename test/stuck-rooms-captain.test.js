@@ -1,13 +1,15 @@
 // Stuck rooms, item 2 (owner, 5 December 2026): the TV can move the captain's role at any time, and a captain
-// whose phone has been disconnected for two minutes hands the role to the phone connected longest. The new
-// captain's phone shows a short notice. The record is docs/STUCK_ROOMS_2026-12-05.md.
+// whose phone has gone hands the role to the phone connected longest (after two minutes then; after 10 to 15 seconds
+// since 23 December 2026, test/captain-away.test.js). The new captain's phone shows a short notice.
+// The record is docs/STUCK_ROOMS_2026-12-05.md.
 import assert from 'node:assert/strict';
 import { setTimeout as pause } from 'node:timers/promises';
 import { test } from 'node:test';
-import { longAwayMs, reconnectWindow } from '../room-presence.js';
+import { captainAwayMs, longAwayMs, reconnectWindow } from '../room-presence.js';
 import { lobby, openLive, start, startServer, until } from './stuck-rooms-helpers.js';
 
-test('the captain is away "for a while" after two minutes by default', () => {
+test('the captain has gone after ten seconds; a seat is away "for a while" after two minutes', () => {
+  assert.equal(captainAwayMs, 10_000);
   assert.equal(longAwayMs, 120_000);
 });
 
@@ -51,8 +53,8 @@ test('the captain hands the role to somebody else from their own phone, in the l
   assert.equal((await room.view()).captainId, room.ids[2]);
 });
 
-test('a captain away for a while hands the role to the longest-connected phone, by the presence check alone', { timeout: 90_000 }, async t => {
-  const server = await startServer(t, { LONG_AWAY_MS: '1000' });
+test('a captain whose phone has gone hands the role to the longest-connected phone, by the presence check alone', { timeout: 90_000 }, async t => {
+  const server = await startServer(t);
   const room = await lobby(server, { mode: 'classic', count: 5 }, 4);
   const tv = openLive(t, server, room.code, room.host);
   await tv.ready;
@@ -64,10 +66,13 @@ test('a captain away for a while hands the role to the longest-connected phone, 
   const sam = openLive(t, server, room.code, room.keys[1]);
   const robin = openLive(t, server, room.code, room.keys[2]);
   await sam.ready; await robin.ready;
-  // The captain (Alex) goes quiet. Inside the reconnect grace the role stays.
-  await pause(reconnectWindow - 4000);
-  assert.equal((await room.view()).captainId, room.ids[0], 'inside the grace the captain keeps the role');
-  // Past the grace and the "while" away: the presence check moves the role with no request from anyone.
+  // The captain (Alex) had a live stream and goes. For the first seconds the role stays.
+  const alex = openLive(t, server, room.code, room.keys[0]);
+  await alex.ready;
+  alex.close();
+  await pause(captainAwayMs - 3000);
+  assert.equal((await room.view()).captainId, room.ids[0], 'a short lock or a reload changes nothing');
+  // After that the presence check moves the role with no request from anyone.
   await until(() => kit.last()?.isCaptain === true, 'Kit to become captain', 15_000);
   assert.deepEqual(kit.last().captainNotice, { version: 1, id: room.ids[3], reason: 'away' });
   await until(() => sam.last()?.captainName === 'Kit', 'the other phones to be told who the captain is');

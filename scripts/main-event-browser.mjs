@@ -298,7 +298,7 @@ try {
   const phones = [await screen({phone:true}), await screen({landscape:true}), await screen({reduced:true})];
   await mount(tv, room);
   for (const [index, page] of phones.entries()) await mount(page, room, room.seats[index]);
-  await tv.waitForSelector('.lobby-tile, .lobby', {timeout:15000});
+  await tv.waitForSelector('.ready-tv, .hand-lobby', {timeout:15000});
   const lobbyText = await tv.evaluate(() => document.body.innerText);
   assert.match(lobbyText, /Main Event/i, 'the TV lobby names the Main Event format');
   const lobby = await api(room.path, room.host);
@@ -375,7 +375,7 @@ try {
   await mount(flatTv, pack);
   await mount(stillTv, pack);
   for (const [index, page] of packPhones.entries()) await mount(page, pack, pack.seats[index]);
-  await flatTv.waitForSelector('.lobby-tile, .lobby', {timeout:15000});
+  await flatTv.waitForSelector('.ready-tv, .hand-lobby', {timeout:15000});
   const packLobby = await api(pack.path, pack.host);
   await api(pack.path + '/advance', pack.host, {game:packLobby.game, phase:packLobby.phase, index:packLobby.index});
   await flatTv.waitForSelector('.me-pack-screen .me-wheel', {timeout:15000});
@@ -407,7 +407,7 @@ try {
   await connectSeats(big);
   const bigTv = await screen({tv:true});
   await mount(bigTv, big);
-  await bigTv.waitForSelector('.lobby-tile, .lobby', {timeout:15000});
+  await bigTv.waitForSelector('.ready-tv, .hand-lobby', {timeout:15000});
   const bigLobby = await api(big.path, big.host);
   await api(big.path + '/advance', big.host, {game:bigLobby.game, phase:bigLobby.phase, index:bigLobby.index});
   let peak = {calls:0, textureMB:0};
@@ -456,7 +456,7 @@ try {
     const phone = await screen({phone:true});
     await mount(tv, crowd);
     await mount(phone, crowd, crowd.seats[0]);
-    await tv.waitForSelector('.lobby-tile, .lobby', {timeout:15000});
+    await tv.waitForSelector('.ready-tv, .hand-lobby', {timeout:15000});
     const lobby = await api(crowd.path, crowd.host);
     await api(crowd.path + '/advance', crowd.host, {game:lobby.game, phase:lobby.phase, index:lobby.index});
     await tv.waitForSelector('.me-pick-screen .me-stables', {timeout:15000});

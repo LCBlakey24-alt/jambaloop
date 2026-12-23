@@ -20,13 +20,13 @@ try{
   for(const size of [{width:390,height:844},{width:360,height:740}]){
     const r=await room({mode:'classic',category:'mixed',count:5,seconds:20,format:'choice'});
     const phone=await open(r.code,r.captain.key,size);
-    await phone.locator('.phone-lobby [data-action="advance"]').waitFor({timeout:15000});
+    await phone.locator('.hand-lobby [data-action="advance"]').waitFor({timeout:15000});
     await phone.waitForTimeout(600);
     const screen=await phone.evaluate(()=>{const app=document.querySelector('#app');const box=app.getBoundingClientRect();
       return {pager:Boolean(document.querySelector('.mobile-pager')),overflow:app.scrollHeight-app.clientHeight,
-        offscreen:[...document.querySelectorAll('.phone-lobby button')].filter(b=>b.getBoundingClientRect().height&&b.getBoundingClientRect().bottom>box.bottom+1).map(b=>b.innerText.trim())};});
+        offscreen:[...document.querySelectorAll('.hand-lobby button')].filter(b=>b.getBoundingClientRect().height&&b.getBoundingClientRect().bottom>box.bottom+1).map(b=>b.innerText.trim())};});
     assert.deepEqual(screen,{pager:false,overflow:0,offscreen:[]},`the lobby fits one screen at ${size.width}x${size.height}`);
-    for(const action of ['advance','picker-open','configure'])assert.ok(await phone.locator(`.phone-lobby [data-action="${action}"]`).isVisible(),`${action} is on the captain's lobby at ${size.width}x${size.height}`);
+    for(const action of ['advance','picker-open','configure'])assert.ok(await phone.locator(`.hand-lobby [data-action="${action}"]`).isVisible(),`${action} is on the captain's lobby at ${size.width}x${size.height}`);
     assert.equal(await phone.locator('[data-action="practice"], [data-action="lobby-mode"]').count(),0,'no practice or game-by-game switcher on the phone');
   }
   console.log('PASS: the captain phone lobby is one screen with Start, Change game and Settings');
@@ -55,6 +55,20 @@ try{
   assert.equal(await captain.locator('video, [data-action="guide-play"]').count(), 0, 'the phone offers no film');
   await dialog.locator('[data-settings-back]').click();
   await captain.waitForFunction(() => !document.querySelector('dialog[open]'));
-  console.log('PASS: the captain\'s phone settings open and close, with no film');
+  await captain.locator('.hand-lobby [data-action="lobby-page"][data-page="how"]').click();
+  const guide = captain.locator('.hand-lobby[data-page="how"]');
+  await guide.waitFor();
+  const steps = guide.locator('ol > li');
+  assert.ok(await steps.count() >= 3, 'the written steps are listed');
+  for (const step of await steps.all()) {
+    await step.scrollIntoViewIfNeeded();
+    const fit = await step.evaluate(element => {
+      const rect = element.getBoundingClientRect();
+      const probe = document.elementFromPoint(rect.left + Math.min(rect.width / 2, 40), rect.top + Math.min(rect.height / 2, 10));
+      return {name: element.textContent.trim().slice(0, 40), fits: rect.height > 0 && rect.top >= 0 && rect.bottom <= innerHeight && rect.left >= 0 && rect.right <= innerWidth && element.contains(probe)};
+    });
+    assert.ok(fit.fits, `Fork step is clipped or covered on the captain's phone: ${fit.name}`);
+  }
+  console.log('PASS: the captain\'s phone settings open and close with no film, and Fork\'s written steps fit the phone');
   assert.deepEqual(errors,[],'no page errors');
 }finally{await browser.close();}

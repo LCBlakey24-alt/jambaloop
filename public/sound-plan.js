@@ -97,22 +97,23 @@ export const elsewhere = Object.freeze({
 const scoresEachTime = 'The scores are on every result, so there is no score break.';
 const nobodyOut = 'Nobody goes out.';
 const noTwist = 'It has no twists or powers.';
-const together = { podium: 'Its results come up all together, with the winner.', award: 'It gives no awards.' };
+const noAwards = { award: 'It gives no awards.' };
+const together = { ...noAwards, podium: 'Its results come up all together, with the winner.' };
 /** The moments a game does not have, and why. */
 export const without = Object.freeze({
   classic: { out: nobodyOut }, wheel: { out: nobodyOut }, board: { out: nobodyOut }, dice: { out: nobodyOut }, showdown: { out: nobodyOut },
   knockout: { 'score-break': 'Hearts, not scores: the hearts page follows every question.' },
   potato: { ...together, 'lock-in': 'Each answer is heard at once, as a pass or a slip.', reveal: 'There is no answer to show: the potato is the only secret.', points: 'It has no points.', 'score-break': 'It has no points.', twist: noTwist,
     'all-in': 'One player holds the potato.', 'time-up': 'Running out of time is being caught.' },
-  spotlight: { ...together, 'score-break': scoresEachTime, out: nobodyOut, twist: noTwist },
-  brain: { ...together, 'score-break': scoresEachTime, twist: noTwist },
-  rare: { ...together, 'score-break': scoresEachTime, out: nobodyOut, twist: noTwist },
+  spotlight: { ...noAwards, 'score-break': scoresEachTime, out: nobodyOut, twist: noTwist },
+  brain: { ...noAwards, 'score-break': scoresEachTime, twist: noTwist },
+  rare: { ...noAwards, 'score-break': scoresEachTime, out: nobodyOut, twist: noTwist },
   soclose: { 'score-break': scoresEachTime, out: nobodyOut, twist: noTwist, wrong: 'The closest number wins; nobody is wrong.' },
   wayoff: { 'score-break': 'It has no scores.', points: 'It has no points: the furthest guess is out.', wrong: 'The furthest number is out instead.' },
   catchup: { ...together, 'score-break': scoresEachTime, 'lock-in': 'Each answer is heard at once, as right or wrong.', 'all-in': 'One side answers against the clock.' },
-  moreless: { ...together, 'score-break': scoresEachTime },
-  gridgambit: { ...together, 'score-break': scoresEachTime, out: nobodyOut, twist: noTwist },
-  edge: { 'score-break': scoresEachTime, out: nobodyOut, award: together.award },
+  moreless: { ...noAwards, 'score-break': scoresEachTime },
+  gridgambit: { ...noAwards, 'score-break': scoresEachTime, out: nobodyOut, twist: noTwist },
+  edge: { ...noAwards, 'score-break': scoresEachTime, out: nobodyOut },
   tracks: { ...together, 'score-break': scoresEachTime, out: 'The trolley hits cards, not players.', right: 'The driver picks a track; there is no right answer.', wrong: 'The driver picks a track; there is no wrong answer.', twist: noTwist },
 });
 

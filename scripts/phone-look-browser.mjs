@@ -143,7 +143,7 @@ try {
     // 3. The lobby, as an ordinary player and as the captain; then the captain's Settings.
     const player = await phone(size, { code: classic.code, key: classic.ordinary.key });
     await player.goto(site, { waitUntil: 'domcontentloaded' });
-    await player.locator('.phone-lobby').waitFor({ timeout: 15000 });
+    await player.locator('.hand-lobby').waitFor({ timeout: 15000 });
     await check(player, `lobby-player-${t}`);
     // 4. Reconnecting: the strip under the bar.
     await player.context().setOffline(true);
@@ -154,9 +154,9 @@ try {
 
     const captain = await phone(size, { code: classic.code, key: classic.captain.key });
     await captain.goto(site, { waitUntil: 'domcontentloaded' });
-    await captain.locator('.phone-lobby [data-action="advance"]').waitFor({ timeout: 15000 });
-    await check(captain, `lobby-captain-${t}`, { fold: ['.phone-lobby [data-action="advance"]', '.phone-lobby [data-action="ready-toggle"]'] });
-    await captain.locator('.phone-lobby [data-action="configure"]').tap();
+    await captain.locator('.hand-lobby [data-action="advance"]').waitFor({ timeout: 15000 });
+    await check(captain, `lobby-captain-${t}`, { fold: ['.hand-lobby [data-action="advance"]'] });
+    await captain.locator('.hand-lobby [data-action="configure"]').tap();
     await captain.locator('dialog[open] form').waitFor({ timeout: 8000 });
     await check(captain, `settings-${t}`);
     await captain.context().close();
@@ -165,7 +165,7 @@ try {
     const shelf = await newRoom();
     const picker = await phone(size, { code: shelf.code, key: shelf.captain.key });
     await picker.goto(site, { waitUntil: 'domcontentloaded' });
-    await picker.locator('.phone-lobby [data-action="picker-open"]').tap();
+    await picker.locator('.hand-lobby [data-action="picker-open"]').tap();
     await picker.locator('[data-picker-phone] .carousel-card[aria-current="true"]').waitFor({ timeout: 10000 });
     await check(picker, `picker-captain-${t}`, { fold: ['[data-picker-phone] [data-action="picker-step"]', '[data-picker-phone] [data-action="picker-play"]'] });
     await picker.context().close();
@@ -173,7 +173,7 @@ try {
     // 5. A game with its own identity in the lobby.
     const forkPhone = await phone(size, { code: fork.code, key: fork.ordinary.key });
     await forkPhone.goto(site, { waitUntil: 'domcontentloaded' });
-    await forkPhone.locator('.phone-lobby').waitFor({ timeout: 15000 });
+    await forkPhone.locator('.hand-lobby').waitFor({ timeout: 15000 });
     await check(forkPhone, `lobby-tracks-${t}`);
     await forkPhone.context().close();
   }

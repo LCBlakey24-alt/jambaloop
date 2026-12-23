@@ -2,8 +2,16 @@ import {randomInt} from 'node:crypto';
 import {captainCovers, isConnected} from './room-presence.js';
 import {roomTask} from './room-clock.js';
 
-// After each placement the TV shows the two new cards before play moves on.
-export const FORK_REVEAL_MS = 9000;
+// Each round is told in small steps (owner, 23 December 2026):
+//   party-teams   who is on which track, with time to go and sit together
+//   party-build   both teams pick a card, or write their own, for the same place in the sentence
+//   party-placed  the TV shows one new prompt at a time: Track A's, then Track B's
+//   party-judge   the Driver pulls the lever
+//   party-reveal  the track that was hit
+// How long each new prompt has the TV to itself.
+export const FORK_REVEAL_MS = 7000;
+// A player's own prompt: at most this many characters, and one each for every placement.
+export const FORK_OWN_LENGTH = 70;
 import {forkGoodCards, forkBadCards, forkScenes, forkStages} from './public/fork-cards.js';
 import {forkSentenceDecks, forkSentenceStages, variedForkOffer} from './fork-sentence-cards.js';
 import {v2ForkGood,v2ForkBad} from './creative-expansion-v2.js';
@@ -78,6 +86,26 @@ function assignRoundRoles(room) {
   return driverKey;
 }
 
+const ideasOf = (party, teamId) => party.ideas?.[teamId] ?? [];
+
+const smallWord = /^(?:it|its|it[’']s|the|a|an|they|they[’']re|he|she|we|you|your|his|her|their|there|there[’']s|this|that|these|those|all|every|everyone|everything|everybody|nobody|nothing|no|none|only|one|some|someone|most|my|our|inside|now|on|in|at)(?=\s)/iu;
+
+/**
+ * A prompt typed by a player, made to fit its place in the track's sentence: "but" and "although" join it on, as they
+ * do on the dealt cards, whether or not the player typed them. Returns '' when there is nothing to use.
+ */
+export function ownPrompt(text, slot) {
+  if (typeof text !== 'string') return '';
+  let words = text.normalize('NFKC').replace(/[\p{Cf}\p{Cc}]/gu, ' ').replace(/\s+/g, ' ').trim();
+  if (words.length > FORK_OWN_LENGTH) return '';
+  if (slot) words = words.replace(/^[,;.\s]*(?:(?:and|but|although|though)(?=[\s,]|$)[\s,]*)+/iu, '');
+  words = words.replace(/^[,;:.!?\s]+|[,;:.!?\s]+$/gu, '');
+  if (!/[\p{L}\p{N}]/u.test(words)) return '';
+  // A phone's keyboard puts a capital on the first word, which would land in the middle of the sentence.
+  if (slot) return (slot === 1 ? ', but ' : ', although ') + words.replace(smallWord, word => word.toLowerCase());
+  return words.replace(/^\p{Ll}(?=[^\s\p{Lu}]*(?:\s|$))/u, letter => letter.toLocaleUpperCase('en-GB'));
+}
+
 function eligibleVoters(room, votes) {
   let count = 0;
   for (const key of room.players.keys()) {
@@ -94,15 +122,19 @@ export function startForkRound(room, publish) {
   room.party = {
     type:'fork', sentenceChain:true, driverKey, driver:{id:driverPlayer.id,name:driverPlayer.name},
     step:0, placements:[[null,null,null],[null,null,null]],
-    hands:deal(room,'opening'), votes:new Map(), judgeChoice:null, winner:null,
+    hands:deal(room,'opening'), ideas:[[],[]], votes:new Map(), judgeChoice:null, winner:null,
     scene:scenesFor(room)[room.index % scenesFor(room).length],
   };
-  room.phase='party-build';
+  room.phase='party-teams';
   publish(room);
 }
 
-function winningCard(votes, teamId, hand, room) {
-  const choices=[0,0,0];
+// Every option a team can vote for: its three dealt cards, then the prompts its own players wrote.
+const optionsFor = (party, teamId) => [...party.hands[teamId], ...ideasOf(party,teamId).map(idea=>idea.text)];
+
+function winningCard(votes, teamId, party, room) {
+  const options=optionsFor(party,teamId);
+  const choices=options.map(()=>0);
   let first=null;
   for(const [key,option] of votes) {
     if(room.players.get(key)?.team !== teamId)continue;
@@ -110,11 +142,12 @@ function winningCard(votes, teamId, hand, room) {
     choices[option]++;
   }
   const largest=Math.max(...choices);
-  // If the team is tied, respect the first submitted vote; if nobody is
+  // In a tie the team's own writing beats a dealt card, then the first vote counts; if nobody is
   // connected, permit the host to keep the round moving using card 1.
-  const pick=first!==null && choices[first]===largest
+  const written=largest ? choices.findIndex((count,index)=>index>2 && count===largest) : -1;
+  const pick=written>2 ? written : first!==null && choices[first]===largest
     ? first : choices.indexOf(largest);
-  return hand[pick];
+  return options[pick];
 }
 
 function lockPlacement(room, publish) {
@@ -122,14 +155,16 @@ function lockPlacement(room, publish) {
   if (!party || room.phase!=='party-build') return false;
   const slot=party.step;
   for(const team of room.teams) {
-    const chosen=winningCard(party.votes,team.id,party.hands[team.id],room);
+    const chosen=winningCard(party.votes,team.id,party,room);
     const destination=slot===1 ? 1-team.id : team.id;
     party.placements[destination][slot]=chosen;
   }
   party.votes=new Map();
-  // Reveal beat: both new cards land on the tracks; nobody picks again until
+  party.ideas=[[],[]];
+  // Reveal beat: the new prompts take the TV one at a time; nobody picks again until
   // the host moves on or the beat times out.
   party.placedSlot=slot;
+  party.showing=0;
   room.phase='party-placed';
   party.placedAt=Date.now();
   armForkReveal(room,publish);
@@ -142,10 +177,10 @@ export function armForkReveal(room,publish) {
   const party=room.party;
   clearTimeout(room.forkTimer);
   if(!party||room.phase!=='party-placed')return;
-  const game=room.game,index=room.index,slot=party.placedSlot;
+  const game=room.game,index=room.index,slot=party.placedSlot,showing=party.showing;
   const left=Math.max(0,(party.placedAt??Date.now())+FORK_REVEAL_MS-Date.now());
   room.forkTimer=setTimeout(()=>roomTask(room,'fork reveal',()=>{
-    if(room.game===game&&room.index===index&&room.party===party&&party.placedSlot===slot)continuePlacement(room,publish);
+    if(room.game===game&&room.index===index&&room.party===party&&party.placedSlot===slot&&party.showing===showing)continuePlacement(room,publish);
   }),left);
   room.forkTimer.unref?.();
 }
@@ -154,6 +189,14 @@ function continuePlacement(room, publish) {
   const party=room.party;
   if(!party || room.phase!=='party-placed') return false;
   clearTimeout(room.forkTimer);
+  if(party.showing===0) {
+    // Track A's prompt has been read: Track B's is next.
+    party.showing=1;
+    party.placedAt=Date.now();
+    armForkReveal(room,publish);
+    publish(room);
+    return true;
+  }
   if(party.placedSlot===2) {
     room.phase='party-judge';
   }else {
@@ -179,6 +222,12 @@ export function advanceForkWhenReady(room,publish) {
 }
 
 export function advanceFork(room,publish) {
+  if(room.phase==='party-teams') {
+    // Everyone is sitting with their team, or the time to move is up.
+    room.phase='party-build';
+    publish(room);
+    return true;
+  }
   if(room.phase==='party-build') {
     // The host may close a placement even when a phone disconnects.
     if(lockPlacement(room,publish))return true;
@@ -210,10 +259,28 @@ export function submitFork(room,key,data,publish) {
     const player=room.players.get(key);
     if(!player || ![0,1].includes(player.team))return [403,'Join one of the two teams to place a card.'];
     if(data.step!==party.step)return [409,'That placement has already ended.'];
-    if(!Number.isInteger(data.option)||data.option<0||data.option>=3)
-      return [400,'Select one of the three cards.'];
-    if(party.votes.has(key))return [409,'You have already chosen this placement.'];
+    if(!Number.isInteger(data.option)||data.option<0||data.option>=optionsFor(party,player.team).length)
+      return [400,'Select one of the cards.'];
+    // A vote can be changed until the placement closes, so a team can come round to a prompt someone wrote.
+    if(party.votes.get(key)===data.option)return [204];
+    party.votes.delete(key);
     party.votes.set(key,data.option);
+    if(!advanceForkWhenReady(room,publish))publish(room,true);
+    return [204];
+  }
+  // A player's own prompt: only their team sees it until it is on the track, and it counts as their vote.
+  if(data.action==='write' && room.phase==='party-build') {
+    const player=room.players.get(key);
+    if(!player || ![0,1].includes(player.team))return [403,'Join one of the two teams to write a prompt.'];
+    if(data.step!==party.step)return [409,'That placement has already ended.'];
+    party.ideas??=[[],[]];
+    const ideas=party.ideas[player.team];
+    if(ideas.some(idea=>idea.id===player.id))return [409,'You have already written one for this placement.'];
+    const text=ownPrompt(data.text,party.step);
+    if(!text)return [400,`Write a few words, up to ${FORK_OWN_LENGTH} letters.`];
+    ideas.push({id:player.id,name:player.name,text});
+    party.votes.delete(key);
+    party.votes.set(key,2+ideas.length);
     if(!advanceForkWhenReady(room,publish))publish(room,true);
     return [204];
   }
@@ -239,20 +306,44 @@ export function submitFork(room,key,data,publish) {
   return [409,'This action is not available during the current trolley phase.'];
 }
 
+/** Votes so far for each of a team's options, in the order they are shown. */
+function teamTally(room, team) {
+  const counts=optionsFor(room.party,team).map(()=>0);
+  for(const [key,option] of room.party.votes) if(room.players.get(key)?.team===team && option<counts.length) counts[option]++;
+  return counts;
+}
+/** How many of a team are here and still to choose. */
+const teamWaiting=(room,team)=>[...room.players].filter(([key,player])=>player.team===team && !room.party.votes.has(key) && isConnected(room,key)).length;
+
 export function publicFork(room,key) {
   const party=room.party;
   if(!party || party.type!=='fork')return undefined;
   const player=room.players.get(key);
   const team=player?.team;
+  const choosing=room.phase==='party-build' && [0,1].includes(team);
+  const placing=room.phase==='party-placed';
+  // Track B's new prompt is not in anyone's state until the TV gets to it. (A copy from before 23 December 2026 has
+  // no `showing`: it shows both, as it did then.)
+  const held=placing && party.showing===0 ? party.placedSlot : -1;
+  const mates=side=>[...room.players.values()].filter(entry=>entry.team===side).map(entry=>({id:entry.id,name:entry.name,avatar:entry.avatar}));
   return {
     type:'fork', sentenceChain:Boolean(party.sentenceChain),
     scene:party.scene,
     step:party.step,
-    placed:room.phase==='party-placed' ? party.placedSlot : undefined,
+    placed:placing ? party.placedSlot : undefined,
+    showing:placing ? party.showing : undefined,
+    sides:room.phase==='party-teams' ? [mates(0),mates(1)] : undefined,
     stage:room.phase==='party-build' ? stagesFor(room)[party.step] : null,
     afterDark:Boolean(room.afterDark),
-    placements:party.placements.map(arr=>[...arr]),
-    hand:room.phase==='party-build' && [0,1].includes(team) ? [...party.hands[team]] : undefined,
+    placements:party.placements.map((arr,track)=>arr.map((card,slot)=>track===1 && slot===held ? null : card)),
+    // Private to the player's own team: its cards, the prompts it wrote and how its vote stands.
+    hand:choosing ? [...party.hands[team]] : undefined,
+    ideas:choosing ? ideasOf(party,team).map(({id,name,text})=>({id,name,text})) : undefined,
+    tally:choosing ? teamTally(room,team) : undefined,
+    waitingFor:choosing ? teamWaiting(room,team) : undefined,
+    pick:choosing ? party.votes.get(key) : undefined,
+    wrote:choosing ? ideasOf(party,team).some(idea=>idea.id===player.id) : undefined,
+    ownLength:choosing ? FORK_OWN_LENGTH : undefined,
     voted:party.votes.has(key),
     submissions:party.votes.size,
     responseTarget:room.phase==='party-build' ? eligibleVoters(room,party.votes) : 0,

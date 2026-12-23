@@ -168,7 +168,8 @@ test('bots count towards the minimum, but a room needs one connected person to s
   await add(server, room);
   let state = await server.ok(path, host);
   assert.equal(state.connected, 2, 'the bot counts as connected');
-  assert.equal(state.readyCount, 1, 'the bot is always ready (the phone has not pressed Ready)');
+  // The captain is ready by pressing Start, so nobody waits for them (23 December 2026).
+  assert.equal(state.readyCount, 2, 'the bot is always ready, and the captain is never waited for');
   await until(async () => (await server.ok(path, host)).connected === 1, 'the quiet phone to stop counting', reconnectWindow + 8000);
   state = await server.ok(path, host);
   const refused = await server.call(path + '/advance', host, { game: state.game, phase: 'lobby', index: 0, lobbyVersion: state.lobbyVersion });

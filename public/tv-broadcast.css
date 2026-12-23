@@ -68,7 +68,6 @@
   color:var(--game-accent);font-weight:900;letter-spacing:.07em;
 }
 .host-screen .question-panel .answer,
-.host-screen .fork-card-pick,
 .host-screen .bluff-card,
 .host-screen .board-team {
   border-color:color-mix(in srgb,var(--game-accent) 18%,#6b7b97);
@@ -109,7 +108,6 @@
 .host-screen[data-mode="knockout"] .life-info {color:#ffb2c8;font-weight:900;}
 .host-screen[data-mode="punchline"] .bluff-card {border-left:3px solid #ffc0a5;}
 .host-screen[data-mode="cards"] .play-card {border-color:#f4c0de85;}
-.host-screen[data-mode="tracks"] .fork-track {box-shadow:0 9px 26px #020c1429,inset 0 1px 0 #ffffff12;}
 .host-screen[data-mode="bluff"] .bluff-card {border-left:3px solid #98e5cf;}
 .host-screen[data-mode="potato"] .potato-panel .party-holder {filter:drop-shadow(0 0 15px #ffd17633);}
 .host-screen[data-mode="quizrace"] .race-rank-row {background:linear-gradient(110deg,#1dd9be12,#0b193014);}
@@ -175,7 +173,7 @@
 
 /* A stationary score tower at sofa distance. Keep the quiz and the host's
    advance button in their own column even when all four captains are present. */
-@media (min-width:761px) and (min-height:560px) {
+@media (min-width:761px) and (min-height:520px) {
   body.playing .immersive .tv-round.showdown-round {
     grid-template-columns:minmax(0,1fr) clamp(250px,26vw,460px);
     gap:clamp(10px,1.2vw,24px);
@@ -207,7 +205,7 @@
 }
 .mobile-deck .game.player-only[data-mode="showdown"] .screen-mode-title { font-size:clamp(12px,3.6vw,16px); }
 .mobile-deck .player-only .showdown-phone-verdict { margin:.35rem 0; font-weight:700; }
-@media (min-width:1000px) and (min-height:560px) {
+@media (min-width:1000px) and (min-height:520px) {
   body.playing .host-screen[data-mode="showdown"][data-phase="finished"] .results {
     grid-template-rows:repeat(4,max-content) minmax(74px,1fr);
     padding-block:clamp(18px,2.2dvh,24px);
@@ -245,7 +243,7 @@
   }
   body.playing .host-screen[data-mode="showdown"] .results .team-points small { display:none; }
 }
-@media (min-width:1000px) and (max-width:1100px) and (min-height:560px) {
+@media (min-width:1000px) and (max-width:1100px) and (min-height:520px) {
   body.playing .host-screen[data-mode="showdown"][data-phase="finished"] .results > h1 {
     font-size:clamp(2rem,3.6vw,2.5rem);
   }

@@ -17,38 +17,26 @@ test('all game modes have three original, readable player-lobby steps', () => {
   }
 });
 
-test('player lobby offers optional rules without hiding the Ready control', () => {
+test('the player lobby keeps Ready in view, with the rules and content dates on a page of their own', () => {
   const state = {
     code: '654321', game: 1, mode: 'samepage', total: 5,
-    connected: 3, playerCount: 3, readyCount: 1, isCaptain: false,
+    connected: 3, playerCount: 3, readyCount: 1, notReadyCount: 2, notReady: ['Ada', 'Bo'], isCaptain: false,
     playStyle: 'individual', player: { name: 'Test Player', ready: false },
   };
-  const html = lobbyView(state, { host: false, escape, icons, modeName: () => 'Same Page' });
-  assert.match(html, /<details class="player-game-guide">/);
-  assert.match(html, /How to play <strong>Same Page<\/strong>/);
-  for (const step of launcherSteps('samepage')) assert.ok(html.includes(escape(step)));
-  assert.match(html, /data-action="ready-toggle"/);
-  assert.match(html, /1 of 3 ready/);
-  // The phone lobby is kept simple: practice rounds are on the TV, not the phone.
-  assert.doesNotMatch(html, /data-action="practice"/);
-  assert.doesNotMatch(html, /<details class="player-game-guide" open/);
-});
-
-test('phone lobby keeps content dates in the optional guide and age/minimum notices in view', () => {
-  const base = { code: '654321', game: 1, total: 5, connected: 1, playerCount: 1, readyCount: 0,
-    isCaptain: true, playStyle: 'individual', player: { name: 'Maya', ready: false } };
-  const draw = mode => lobbyView({ ...base, mode, afterDark: mode === 'cards' },
-    { host: false, escape, icons, modeName: () => mode });
-  const quiz = draw('classic');
-  const guide = quiz.match(/<details class="player-game-guide">[\s\S]*?<\/details>/)?.[0];
-  assert.match(guide, /class="phone-content-notes"/);
-  assert.match(guide, /class="facts-checked"/);
-  assert.doesNotMatch(quiz.replace(guide, ''), /class="facts-checked"/);
-  const cards = draw('cards');
-  const visible = cards.replace(/<details class="player-game-guide">[\s\S]*?<\/details>/, '');
-  assert.match(visible, /After Hours · adults only \(18\+\)/);
-  assert.match(visible, /Needs at least \d+ players/);
-  assert.match(visible, /data-action="ready-toggle"/);
+  const draw = (overrides = {}, page = '') => lobbyView({ ...state, ...overrides }, { host: false, escape, icons, page, modeName: () => 'Same Page' });
+  const ready = draw();
+  assert.match(ready, /data-action="ready-toggle"/);
+  assert.match(ready, /Waiting for Ada and Bo/);
+  assert.match(ready, /data-action="lobby-page" data-page="how"/);
+  assert.match(draw({ notReadyCount: 3 }), /1 of 3 ready/, 'a longer list is counted instead');
+  const how = draw({}, 'how');
+  for (const step of launcherSteps('samepage')) assert.ok(how.includes(escape(step)));
+  assert.doesNotMatch(ready + how, /data-action="practice"/, 'practice rounds are on the TV, not the phone');
+  assert.match(draw({ mode: 'classic' }, 'how'), /class="phone-content-notes"><span class="facts-checked"/);
+  assert.doesNotMatch(draw({ mode: 'classic' }), /class="facts-checked"/);
+  const cards = draw({ mode: 'cards', afterDark: true, connected: 1 });
+  assert.match(cards, /After Hours · adults only \(18\+\)/);
+  assert.match(cards, /Needs at least \d+ players/);
 });
 
 test('join screen collects only a room code and nickname as required fields', async () => {

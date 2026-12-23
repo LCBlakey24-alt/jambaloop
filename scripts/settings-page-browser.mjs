@@ -104,7 +104,7 @@ try {
     await line.waitFor({ timeout: 10000 });
     assert.equal(await line.innerText(), `Mixed Bag · Hard · 5 questions · 60s each · ${state.teamCount} teams`);
   }
-  for (const page of [tv, captain]) assert.equal(await page.locator('[data-action="configure"]:visible', { hasText: 'Change settings' }).count(), 1, 'the TV and the captain can change them');
+  for (const page of [tv, captain]) assert.equal(await page.locator('[data-action="configure"]:visible', { hasText: 'Settings' }).count(), 1, 'the TV and the captain can change them');
   assert.equal(await guest.locator('[data-action="configure"]').count(), 0, 'other players cannot');
   assert.equal(await tv.locator('.lobby-detail:visible').count(), 0, 'the TV keeps the rest behind the scenes');
   await tv.screenshot({ path: 'browser-screenshots/settings-page-tv-lobby.png' });

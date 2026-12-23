@@ -51,7 +51,7 @@ try {
   const cy = await screen(code, keys[2], false, { width: 844, height: 390 });
   const phones = [ada, bo, cy];
   let state = await call('/' + code, host);
-  assert.match(await tv.locator('.lobby').innerText(), /twist/i, 'the TV lobby names the twist rules');
+  assert.match(await tv.locator('.ready-how').innerText(), /a twist: Double, Steal, Danger or Straight/i, 'the TV lobby names the twists');
   await call('/' + code + '/advance', host, { game: state.game, phase: state.phase, index: state.index, lobbyVersion: state.lobbyVersion });
   const seen = new Set();
   for (let round = 0; ; round++) {
@@ -97,6 +97,7 @@ try {
     for (const page of phones) assert.equal(await page.locator('[data-action="danger-pass"]').count(), twist === 'danger' ? 1 : 0, 'Pass only on Danger');
     assert.equal(await tv.locator('[data-action="danger-pass"]').count(), 0, 'never on the TV');
     if (twist === 'danger') {
+      await ada.screenshot({ path: `${shots}/danger-pass-phone-320.png` });
       for (const [page, label] of [[ada, '320'], [bo, '390'], [cy, '844']]) {
         const passButton = page.locator('[data-action="danger-pass"]');
         await passButton.scrollIntoViewIfNeeded();
@@ -108,7 +109,6 @@ try {
         assert.match(await passButton.innerText(), /^Pass/);
         await noSideScroll(page, 'danger pass ' + label);
       }
-      await ada.screenshot({ path: `${shots}/danger-pass-phone-320.png`, fullPage: true });
       await bo.screenshot({ path: `${shots}/danger-pass-phone-390.png` });
       // Ada passes and stays passed; Bo passes, then answers instead.
       await ada.locator('[data-action="danger-pass"]').tap();

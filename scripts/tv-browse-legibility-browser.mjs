@@ -14,7 +14,7 @@ import { chromium } from 'playwright';
 import { partySettings } from '../public/game-night.js';
 import { queuedSettings } from '../public/night-settings.js';
 import { homeLauncherModes } from '../public/home-launcher.js';
-import { playWithSettings, settingsPage } from './settings-helpers.mjs';
+import { openMore, playWithSettings, settingsPage } from './settings-helpers.mjs';
 
 const origin = new URL(process.env.SITE || 'http://127.0.0.1:32000');
 const site = origin.origin;
@@ -226,9 +226,12 @@ for (const [width, height] of sizes) {
   await check(tv.page, 'settings page', width, height, { root: '#dialog', noScroll: true,
     controls: ['.settings-head h2', '[data-settings-back]', '.settings-page select[name="category"]', '.settings-foot [type="submit"]'] });
   await playWithSettings(tv.page);
-  await tv.page.locator('.host-screen[data-phase="lobby"] .roster-panel [data-action="advance"]').waitFor({ timeout: 15000 });
+  await tv.page.locator('.host-screen[data-phase="lobby"] .ready-tv [data-action="advance"]').waitFor({ timeout: 15000 });
   await check(tv.page, 'lobby classic', width, height, { root: '#app', noScroll: true,
-    controls: ['.join-panel .eyebrow', '.join-panel .room-code', '.join-qr-frame .qr', '[data-action="copy"]', '.roster-panel h2', '#captain-form select', '#captain-form button', '.lobby-game strong', '.lobby-game small', '[data-action="configure"]', '[data-action="advance"]', '.night-panel .eyebrow', '.night-panel [data-action="night"]'] });
+    controls: ['.ready-tv h1', '.ready-how', '.lobby-settings-line', '.ready-join .room-code', '.ready-join .qr', '.ready-join small', '[data-action="lobby-page"]', '[data-action="picker-open"]', '[data-action="configure"]', '[data-action="advance"]'] });
+  await openMore(tv.page);
+  await check(tv.page, 'lobby More page', width, height, { root: '#app', noScroll: true,
+    controls: ['.more-tv h1', '.more-tv > header [data-action="lobby-page"]', '.more-game .lobby-game strong', '.more-game .facts-checked', '.more-join [data-action="copy"]', '.night-panel [data-action="night"]'] });
   await tv.context.close();
 
   // 3. The fullest lobbies: Board Race for twelve, and an After Hours party game with its 18+ label.
@@ -239,9 +242,9 @@ for (const [width, height] of sizes) {
     const room = await tvContext(width, height);
     await room.context.addInitScript(({ code, key }) => { sessionStorage.setItem('quizmas-session', JSON.stringify({ code, key, host: true })); sessionStorage.setItem('jambaloop-welcomed', code); }, { code: made.body.code, key: made.body.host });
     await room.page.goto(site + '/');
-    await room.page.locator('.host-screen[data-phase="lobby"] .roster-panel [data-action="advance"]').waitFor({ timeout: 15000 });
+    await room.page.locator('.host-screen[data-phase="lobby"] .ready-tv [data-action="advance"]').waitFor({ timeout: 15000 });
     await check(room.page, name, width, height, { root: '#app', noScroll: true,
-      controls: ['.join-panel .room-code', '[data-action="advance"]', '#captain-form select', '.lobby-game strong', '.night-panel [data-action="night"]', ...(settings.afterDark ? ['.lobby-after-dark'] : [])] });
+      controls: ['.ready-join .room-code', '[data-action="advance"]', '.ready-tv h1', '.ready-faces li .ready-name', ...(settings.afterDark ? ['.lobby-after-dark'] : [])] });
     await room.context.close();
   }
 }

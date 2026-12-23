@@ -86,7 +86,7 @@
 .bluff-show-finale > p {color:#cce9e4;}
 .bluff-show-standings {width:min(100%,790px);margin:0 auto;max-height:38dvh;overflow-y:auto;}
 .bluff-show-standings li {justify-content:space-between;}
-@media (min-width:761px) and (min-height:560px) {
+@media (min-width:761px) and (min-height:520px) {
  body.playing .host-screen .bluff-game {flex:1;overflow:hidden;}
  .host-screen .bluff-show-cards {grid-template-columns:repeat(3,minmax(0,1fr));}
 }
@@ -156,7 +156,7 @@
 /* 2 December 2026: every reply stays on the TV. With four or more players the cards ran onto a second row that
    the screen cut off, and at the unmasking even the first row was cut mid-sentence. The columns and the text
    size now follow the number of replies (data-size), and the unmasking banner is shorter on a 720p screen. */
-@media (min-width:761px) and (min-height:560px) {
+@media (min-width:761px) and (min-height:520px) {
   .host-screen .bluff-show-cards:is([data-size="four"],[data-size="eight"]) {grid-template-columns:repeat(4,minmax(0,1fr));}
   .host-screen .bluff-show-cards[data-size="many"] {grid-template-columns:repeat(6,minmax(0,1fr));}
   body.playing .immersive[data-mode="bluff"] .bluff-show-cards[data-size="four"] .bluff-card p {font-size:clamp(18px,2.7dvh,36px);}
@@ -177,7 +177,7 @@
   .host-screen .bluff-show-cards[data-unmasked]:not([data-size="few"]) .bluff-card p {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
   .host-screen .bluff-show-cards[data-unmasked][data-size="four"] .bluff-card p {-webkit-line-clamp:4;}
 }
-@media (min-width:761px) and (min-height:560px) and (max-height:820px) {
+@media (min-width:761px) and (min-height:520px) and (max-height:820px) {
   .host-screen .bluff-show-cards[data-unmasked][data-size="four"] .bluff-card p {-webkit-line-clamp:2;}
   /* Five or more replies make two rows under the banner: one line of each reply, the name kept to one line. */
   .host-screen .bluff-show-cards[data-unmasked]:is([data-size="six"],[data-size="eight"],[data-size="many"]) .bluff-card p {-webkit-line-clamp:1;}
@@ -194,7 +194,7 @@
   .host-screen .bluff-show-unmask .face {width:clamp(56px,6.4vw,92px);height:clamp(56px,6.4vw,92px);font-size:clamp(26px,3.2vw,44px);}
 }
 /* Final results on a TV: two long names sharing a title ran off the bottom and took the replay buttons with them. */
-@media (min-width:1000px) and (min-height:560px) {
+@media (min-width:1000px) and (min-height:520px) {
   .host-screen .bluff-show-titles {margin:0;gap:clamp(6px,1dvh,12px);}
   .host-screen .bluff-show-titles div {padding:clamp(6px,1dvh,12px) 12px;align-content:start;}
   .host-screen .bluff-show-titles strong {font-size:clamp(16px,2.7dvh,30px);line-height:1.15;overflow-wrap:anywhere;}
@@ -202,25 +202,25 @@
 }
 /* On a 720p TV the winner's headline keeps to two lines, so the titles and replay buttons fit above the game-night strip.
    (5 December 2026: at 1080p too, where a shared win with long names put the buttons 26px past the panel.) */
-@media (min-width:1000px) and (min-height:560px) {
+@media (min-width:1000px) and (min-height:520px) {
   .game.host-screen[data-phase="finished"] .results .bluff-show-finale h1 {font-size:clamp(26px,4.6vh,60px);}
 }
 /* 5 December 2026. The standings span twelve grid rows beside the winner, and the row gaps between the empty
    ones made the final panel 54px taller than the TV: the panel then scrolled and lost its headline when the
    host controls came down. The left column is spaced with margins instead. */
-@media (min-width:1000px) and (min-height:560px) {
+@media (min-width:1000px) and (min-height:520px) {
   .game.host-screen[data-phase="finished"] .results.bluff-game { row-gap:0; }
   .game.host-screen[data-phase="finished"] .results.bluff-game > header,
   .game.host-screen[data-phase="finished"] .results.bluff-game .bluff-show-finale > :not(.ranking) { margin-block-end:clamp(6px,1.4dvh,16px); }
 }
 /* A shared win with long names wraps both titles to three lines: on a short TV their names are a little smaller. */
-@media (min-width:1000px) and (min-height:560px) and (max-height:820px) {
+@media (min-width:1000px) and (min-height:520px) and (max-height:820px) {
   .game.host-screen[data-phase="finished"] .bluff-show-titles strong { font-size:clamp(16px,2.3dvh,30px); }
 }
 
 /* 22 December 2026: thirty names in the final standings. The awards keep to one line of small print each and the
    repeated "Final results" heading goes, so Replay and Choose another game stay on the screen. */
-@media (min-width:761px) and (min-height:560px) {
+@media (min-width:761px) and (min-height:520px) {
   .game.host-screen[data-phase="finished"] .bluff-game:has(.bluff-show-standings > :nth-child(11)) .bluff-show-finale > .eyebrow {display:none;}
   .game.host-screen[data-phase="finished"] .bluff-game.results:has(.bluff-show-standings > :nth-child(11)) .bluff-show-finale > h1 {font-size:clamp(24px,4.4dvh,56px);margin:0;}
   .game.host-screen[data-phase="finished"] .bluff-game:has(.bluff-show-standings > :nth-child(11)) .bluff-show-titles div {padding-inline:6px;}

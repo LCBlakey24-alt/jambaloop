@@ -69,8 +69,38 @@ export function captainCovers(room, key, now = Date.now()) {
   return key !== undefined && key === room.captain && room.players.has(key) && tvGone(room, now);
 }
 
-// "Away for a while": a phone that has been disconnected this long loses the captain's role to the phone that
-// has been connected longest, and its seat can be removed in the lobby. LONG_AWAY_MS is for tests only.
+// A phone that dies, goes out of range or falls asleep can leave its live stream looking open for minutes. So each phone
+// also says "here" every three or four seconds (/here; its stream opens with a promise to, x-says-here), and one that
+// has then been silent for this long has gone, whatever its stream says: a missed one is allowed for. A phone that never
+// promised (a page from before 23 December 2026) is judged by its stream alone. `room.heard` belongs to this server
+// only. It is not a sign of taking part, so it changes nothing about answers, free misses or how long a room is kept.
+export const quietPhoneMs = 7500;
+// Its last word came a little before it went: about this long.
+const lastWordMs = 2000;
+export function noteHere(room, key, now = Date.now()) {
+  if (room.players.has(key) || room.waiting.has(key)) (room.heard ??= new Map()).set(key, now);
+}
+
+const quietFor = (room, key, now) => now - Math.max(room.lastSeen?.get(key) ?? 0, room.heard?.get(key) ?? 0);
+
+/** True once a phone has been gone for `ms`: no live stream, or an open one gone silent. Never a computer player. */
+export function phoneGone(room, key, ms, now = Date.now()) {
+  if (isComputerKey(key)) return false;
+  if (liveConnection(room, key)) return Boolean(room.heard?.has(key)) && quietFor(room, key, now) >= Math.max(ms + lastWordMs, quietPhoneMs);
+  return quietFor(room, key, now) >= ms;
+}
+
+/** True as soon as a phone may have gone: its stream is closed, or it has missed saying "here". */
+export function phoneInDoubt(room, key, now = Date.now()) {
+  return !isComputerKey(key) && (!liveConnection(room, key) || Boolean(room.heard?.has(key)) && quietFor(room, key, now) >= 4500);
+}
+
+// How long the captain's phone must have been gone before somebody else is made captain (owner, 23 December 2026).
+// With presence checked every 3 seconds, that is 10 to 15 seconds. CAPTAIN_AWAY_MS is for tests only.
+export const captainAwayMs = /^\d+$/.test(process.env.CAPTAIN_AWAY_MS ?? '') ? Number(process.env.CAPTAIN_AWAY_MS) : 10_000;
+
+// "Away for a while": a phone that has been disconnected this long can have its seat removed in the lobby.
+// LONG_AWAY_MS is for tests only.
 export const longAwayMs = /^\d+$/.test(process.env.LONG_AWAY_MS ?? '') ? Number(process.env.LONG_AWAY_MS) : 120_000;
 export function longAway(room, key, now = Date.now()) {
   return !isConnected(room, key, now) && now - (room.lastSeen.get(key) ?? 0) >= longAwayMs;
@@ -81,6 +111,8 @@ export function trackConnection(room, key, response) {
   room.connectedSince ??= new Map();
   if (!room.connectedSince.has(key) || !isConnected(room, key)) room.connectedSince.set(key, Date.now());
   room.liveConnections.set(key, response);
+  // A new stream, perhaps on another phone: what the last one said is nothing to do with it.
+  room.heard?.delete(key);
   noteQuestionPresence(room, key);
   response.once('close', () => {
     // A delayed close from an old transport must not clear its replacement.

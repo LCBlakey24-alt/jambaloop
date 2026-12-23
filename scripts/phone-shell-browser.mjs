@@ -30,15 +30,15 @@ try {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(site);
-    await page.locator('.phone-lobby').waitFor();
+    await page.locator('.hand-lobby').waitFor();
     await page.evaluate(() => document.fonts.ready);
-    assert.ok(await page.getByRole('button', { name: 'I’m ready', exact: true }).isVisible());
-    assert.equal(await page.locator('.player-game-guide').getAttribute('open'), null, 'rules start optional');
+    // The first to join is the captain: Start is theirs, so nothing asks them to say they are ready.
+    assert.ok(await page.locator('.hand-lobby [data-action="advance"]').isVisible());
     if (mode === 'classic') {
-      assert.equal(await page.locator('.phone-content-notes').isVisible(), false, 'dates do not crowd the captain controls');
-      await page.locator('.player-game-guide summary').click();
+      assert.equal(await page.locator('.phone-content-notes').count(), 0, 'dates do not crowd the captain controls');
+      await page.locator('.hand-lobby [data-action="lobby-page"][data-page="how"]').click();
       assert.ok(await page.locator('.phone-content-notes .facts-checked').isVisible(), 'fact-check information remains available');
-      await page.locator('.player-game-guide summary').click();
+      await page.locator('.hand-lobby .hand-done').click();
     }
     await page.screenshot({ path: `browser-screenshots/phone-shell-${mode}-lobby-320.png` });
     let state = await call('/' + room.code, room.host);

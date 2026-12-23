@@ -690,14 +690,14 @@ body.playing .host-screen[data-phase="finished"] .results .actions [data-action=
 /* TV results: the buttons used to stick to the bottom of the left column and sit on top of whatever
    overflowed underneath (the team scores in Team Showdown, the question review elsewhere). They now
    come straight after the winner, with the team scores and the review below them, so nothing overlaps. */
-@media (min-width: 1000px) and (min-height: 560px) {
+@media (min-width: 1000px) and (min-height:520px) {
   .game.host-screen[data-phase="finished"] .results > .actions { position: static; order: 1; margin-block: clamp(.3rem, 1.2vh, .9rem); }
   .game.host-screen[data-phase="finished"] .results > :is(.team-scoreboard, .team-list, .review-details, .personal-scorecard) { order: 2; }
 }
 .host-screen .answer-wall ul.face-wall > li.is-waiting { filter:grayscale(.7) brightness(.8); }
 /* Team results on the TV: the heading already names the winning team, so the banner that repeats it
    gives way to the team scores, which were being cut off at the bottom. */
-@media (min-width: 1000px) and (min-height: 560px) {
+@media (min-width: 1000px) and (min-height:520px) {
   .game.host-screen[data-phase="finished"] .results:has(> .team-scoreboard) > .results-winner-banner { display: none; }
 }
 

@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
+import { sharedFinales } from '../public/ceremony.js';
 import { openGameIds } from '../public/game-config.js';
 import { musicFor } from '../public/game-media.js';
 import { motifLength, motifs, pitch, playMotif, voiceOf } from '../public/game-motifs.js';
@@ -36,6 +37,11 @@ for (const mode of games) {
     assert.ok(existsSync(new URL(`../public/audio/music/game-${mode}.mp3`, import.meta.url)));
   });
 }
+
+test('the games that share the quizzes\u2019 podium have its sounds too', () => {
+  for (const mode of sharedFinales) for (const moment of ['finish', 'podium', 'winner'])
+    assert.deepEqual(tableEntry(mode, moment).sounds.map(([name]) => name), soundsFor('classic', moment).map(([name]) => name), mode + ' ' + moment);
+});
 
 test('the pages round the games have a sound for every moment too', () => {
   for (const moment of Object.keys(pageMoments)) {

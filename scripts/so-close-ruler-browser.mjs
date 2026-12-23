@@ -105,7 +105,7 @@ try{
   };
   const tv=await open(host,true,{width:1280,height:720});
   const phone=await open(players[0].key,false,{width:390,height:844});
-  await tv.page.locator('.roster-panel').waitFor();
+  await tv.page.locator('.ready-tv').waitFor();
   await advance();
   await phone.page.locator('.so-close-editor').waitFor();
   const round=await snap();
@@ -223,7 +223,7 @@ try{
   };
   const advance=async()=>{const {game,index,phase}=await snap();await post('/advance',host,{game,index,phase});};
   const tv=await open(host,true,{width:1280,height:720},code);
-  await tv.page.locator('.roster-panel').waitFor();
+  await tv.page.locator('.ready-tv').waitFor();
   await advance();
   const next=await snap();
   assert.equal(next.question.prompt,prompt,'Replay history deterministically selects the long prompt');

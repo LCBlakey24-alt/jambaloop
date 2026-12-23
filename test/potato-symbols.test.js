@@ -218,9 +218,9 @@ test('the holder\'s phone names the symbol and gives every square a name; the ot
 });
 
 test('the lobby, playlist, guide and spoken calls describe the version being played', () => {
-  const lobby = (potatoStyle, host = true) => lobbyView({ code: '123456', game: 1, mode: 'potato', potatoStyle, total: 3, potatoSeconds: 300, seconds: 0, connected: 4, playerCount: 4, readyCount: 0, isCaptain: true,
+  const lobby = (potatoStyle, host = true, page = host ? 'more' : 'how') => lobbyView({ code: '123456', game: 1, mode: 'potato', potatoStyle, total: 3, potatoSeconds: 300, seconds: 0, connected: 4, playerCount: 4, readyCount: 0, isCaptain: true,
     playStyle: 'individual', teamCount: 2, format: 'choice', questionDifficulty: 'mixed', players: [], teamPreview: [], player: { name: 'Ada', ready: false }, captainName: 'Ada', joinUrl: 'https://example.test/?join=123456', qr: '' },
-  { host, escape, icons: () => '', modeName: () => 'Hot Potato' });
+  { host, page, escape, icons: () => '', modeName: () => 'Hot Potato' });
   assert.match(lobby('symbols'), /Find the symbol to pass it · 3 potatoes · 5 minutes each · fewest catches wins/);
   for (const host of [true, false]) assert.doesNotMatch(lobby('symbols', host), /levels 1–6|Facts checked|Question bank updated|receives questions/);
   assert.match(lobby('symbols', false), /names a symbol above a grid of symbols/);

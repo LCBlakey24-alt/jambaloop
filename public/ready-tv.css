@@ -1,0 +1,121 @@
+/*
+ * The TV's ready screen (owner, 23 December 2026: "simplify the ready screen for each game"). The game, one line on how
+ * to play it, the code and who is ready, on the game's own stage and in its own colours and font (--id-*). The rest of
+ * the TV's controls are the older lobby, behind More.
+ */
+.ready-tv { --rt-trim:var(--st-trim,var(--id-accent,#ffc93c)); --rt-ink:var(--id-ink,#fff); --rt-mute:var(--id-muted,#cdd3e6); display:grid; gap:16px; color:var(--rt-ink); text-align:center; }
+.ready-tv :is(h1,h2,p,ul) { margin:0; padding:0; }
+.ready-tv ul { list-style:none; }
+.ready-tv > header h1 { font-family:var(--id-display),'House Sans',sans-serif; font-weight:var(--id-weight,700); color:var(--rt-trim); line-height:1.05; text-wrap:balance; }
+.ready-tv .ready-settings { display:flex; flex-wrap:wrap; justify-content:center; gap:.3em 1em; color:var(--rt-mute); }
+.ready-tv .ready-settings > .lobby-after-dark { padding:.1em .6em; border-radius:.4em; background:#c8203f; color:#fff; font-weight:800; }
+.ready-tv .ready-join .qr { display:block; padding:4%; background:#fff; border-radius:12px; box-sizing:border-box; }
+.ready-tv .ready-join .room-code { color:var(--rt-trim); font-family:var(--id-display),'House Sans',sans-serif; font-weight:var(--id-weight,700); line-height:1; letter-spacing:.04em; white-space:nowrap; }
+.ready-tv .ready-join small { color:var(--rt-mute); font-family:'House Sans',sans-serif; font-weight:500; text-transform:none; font-variant:normal; letter-spacing:0; overflow-wrap:anywhere; }
+.ready-faces { display:grid; grid-template-columns:repeat(var(--cols,6),minmax(0,1fr)); }
+.ready-faces > li { position:relative; display:grid; justify-items:center; align-content:start; min-width:0; }
+.ready-faces .player-avatar { margin:0; border-radius:50%; background-color:#fffaf0; object-fit:contain; border-style:solid; border-color:color-mix(in srgb,var(--rt-mute) 60%,transparent); }
+.ready-faces > li[data-ready="true"] .player-avatar { border-color:#2fbf71; }
+.ready-faces > li[data-connected="false"] { opacity:.5; }
+.ready-faces .ready-name { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:700; }
+.ready-faces small { color:var(--rt-mute); }
+.ready-faces .ready-tick { position:absolute; display:grid; place-items:center; border-radius:50%; background:#2fbf71; color:#06210f; font-weight:900; }
+/* The captain never has to say they are ready, so their badge is the star. */
+.ready-faces .ready-tick.is-captain { background:var(--rt-trim); color:var(--id-on-accent,#101626); }
+.ready-tv .ready-line { font-weight:800; }
+.ready-tv .ready-line[data-all-ready] { color:var(--rt-trim); }
+.ready-tv .ready-bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:center; }
+.game.is-ready-tv > .lobby-setting-up[hidden], .ready-tv .lobby-setting-up[hidden] { display:none; }
+
+/* A phone acting as the TV keeps the bar above and one column. It never shows a QR code (presentation.css): it is the scanner. */
+@media (max-width:760px), (max-height:519px) {
+  .ready-tv > header h1 { font-size:32px; }
+  .ready-tv .ready-join { display:grid; justify-items:center; gap:6px; }
+  .ready-tv .ready-join .room-code { font-size:40px; }
+  .ready-tv .ready-room { display:grid; gap:14px; }
+  .ready-tv .ready-faces { gap:10px; }
+  .ready-faces .player-avatar { width:54px; height:54px; border-width:3px; }
+  .ready-faces .ready-tick { width:22px; height:22px; top:-2px; right:10%; }
+  .ready-tv .ready-teams { display:grid; gap:14px; }
+  .ready-tv .ready-bar > span { display:none; }
+}
+
+@media (min-width:761px) and (min-height:520px) {
+  body.playing .game.host-screen.is-ready-tv { --u:min(1vw,1.7778vh); position:relative; width:100% !important; max-width:none; height:100%; min-height:100dvh; margin:0; padding:0 !important; }
+  body.playing .game.host-screen.is-ready-tv > .game-top { display:none; }
+  /* Games without the shared stage get its floor from their own colours. */
+  body.playing .game.host-screen.is-ready-tv:not(.stage-set) { background:radial-gradient(ellipse 78% 88% at 50% 30%,var(--id-bg1),transparent 82%),var(--id-bg2) !important; }
+  body.playing .game.host-screen.is-ready-tv:not(.stage-set)::after { content:""; position:absolute; inset:auto 0 0; height:7.4%; background:color-mix(in srgb,var(--id-bg2) 78%,#000); border-top:calc(.42*var(--u)) solid var(--id-accent); }
+  .is-ready-tv > .ready-tv {
+    position:absolute; inset:0; z-index:1; box-sizing:border-box; gap:calc(1.2*var(--u)) calc(4*var(--u)); padding:calc(6.6*var(--u)) calc(4*var(--u)) 0;
+    grid-template:auto minmax(0,1fr) 7.4vh/calc(22*var(--u)) minmax(0,1fr); font-size:max(16px,calc(1.7*var(--u)));
+  }
+  .ready-tv > header { grid-column:1/-1; display:grid; gap:calc(.7*var(--u)); justify-items:center; }
+  .ready-tv > header h1 { font-size:calc(5.6*var(--u)*var(--ds,1)); }
+  .ready-tv .ready-how { max-width:calc(80*var(--u)); font-size:max(18px,calc(2.3*var(--u))); font-weight:600; line-height:1.25; text-wrap:balance; }
+  .ready-tv .ready-cup, .ready-tv .ended-early-note { font-size:max(16px,calc(1.7*var(--u))); color:var(--rt-mute); }
+  .ready-tv .ready-join { min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(.45*var(--u)); }
+  .ready-tv .ready-join > * { flex:none; }
+  /* The picture gives way first when a long line above leaves less room; a phone still reads it at 10% of the screen. */
+  .ready-tv .ready-join .qr { flex:0 1 calc(14.4*var(--u)); min-height:calc(10*var(--u)); width:auto; height:auto; aspect-ratio:1; max-width:none; object-fit:contain; border-radius:calc(1*var(--u)); }
+  .ready-tv .ready-join > p { margin-top:calc(.4*var(--u)); font-weight:700; }
+  .ready-tv .ready-join .room-code { font-size:calc(4.6*var(--u)*var(--ds,1)); }
+  .ready-tv .ready-join small { font-size:max(16px,calc(1.35*var(--u))); line-height:1.18; }
+  .ready-tv .ready-room { min-width:0; min-height:0; display:grid; grid-template-rows:minmax(0,1fr) auto auto; gap:calc(1.2*var(--u)); align-items:center; }
+  .ready-tv .ready-empty { font-size:calc(3.4*var(--u)); font-weight:800; }
+  .ready-tv .ready-line { min-height:1.3em; font-size:max(18px,calc(2.5*var(--u))); line-height:1.2; }
+  .ready-tv { --face:calc(8.6*var(--u)); }
+  .ready-tv[data-players="some"] { --face:calc(6.4*var(--u)); }
+  .ready-tv[data-players="many"] { --face:calc(4.2*var(--u)); }
+  .ready-tv .ready-faces { gap:calc(1.4*var(--u)) calc(.8*var(--u)); }
+  .ready-tv[data-players="many"] .ready-faces { gap:calc(.7*var(--u)) calc(.6*var(--u)); }
+  .ready-faces .player-avatar { width:var(--face); height:var(--face); font-size:calc(var(--face)*.45); border-width:calc(.4*var(--u)); }
+  .ready-faces .ready-name { margin-top:calc(.3*var(--u)); font-size:max(16px,calc(1.7*var(--u))); line-height:1.25; }
+  .ready-tv[data-players="many"] .ready-name { font-size:max(16px,calc(1.35*var(--u))); }
+  .ready-faces small { font-size:max(16px,calc(1.3*var(--u))); line-height:1.15; }
+  .ready-faces .ready-tick { width:calc(var(--face)*.36); height:calc(var(--face)*.36); left:calc(50% + var(--face)*.2); top:calc(var(--face)*.68); font-size:max(16px,calc(var(--face)*.24)); }
+  .ready-teams { display:grid; grid-template-columns:repeat(var(--teams),minmax(0,1fr)); gap:calc(1.2*var(--u)) calc(1.4*var(--u)); align-self:center; }
+  .ready-teams > section { min-width:0; padding:calc(1*var(--u)) calc(1*var(--u)) calc(1.2*var(--u)); border-top:calc(.5*var(--u)) solid var(--team); background:color-mix(in srgb,var(--id-bg2) 70%,transparent); border-radius:0 0 calc(.8*var(--u)) calc(.8*var(--u)); }
+  .ready-teams h2 { margin-bottom:calc(.8*var(--u)) !important; color:var(--team); font-size:max(18px,calc(2.1*var(--u))); font-weight:800; line-height:1.15; }
+  .ready-tv .ready-teams { --face:calc(5*var(--u)); }
+  .ready-tv[data-players="many"] .ready-teams { --face:calc(2.8*var(--u)); }
+  .ready-tv[data-players="many"] .ready-teams > section { padding-block:calc(.5*var(--u)) calc(.6*var(--u)); }
+  .ready-tv[data-players="many"] .ready-teams h2 { margin-bottom:calc(.3*var(--u)) !important; }
+  .ready-tv[data-players="many"] .ready-teams .ready-faces { row-gap:calc(.3*var(--u)); }
+  .ready-tv .ready-bar { grid-column:1/-1; flex-wrap:nowrap; gap:calc(1*var(--u)); margin-inline:calc(-1.6*var(--u)); }
+  .ready-tv .ready-bar > span { flex:1; }
+  #app .ready-tv .ready-bar > .button { min-height:0; height:calc(3.1*var(--u)); padding:0 calc(1.5*var(--u)); border-radius:calc(.6*var(--u)); font-size:max(16px,calc(1.45*var(--u))); }
+  #app .ready-tv .ready-bar > .button.primary { background:var(--rt-trim) !important; border-color:var(--rt-trim) !important; color:var(--id-on-accent,#101626) !important; font-weight:800; }
+  #app .ready-tv .ready-bar > .button.outline { background:transparent; border:calc(.14*var(--u)) solid color-mix(in srgb,var(--rt-mute) 50%,transparent); color:var(--rt-ink); }
+  body.playing .is-ready-tv > #game-error:not(:empty), body.playing .is-ready-tv > .connection-strip:not([hidden]) { position:fixed; z-index:4; left:50%; bottom:calc(5.4*var(--u)); transform:translateX(-50%); margin:0; padding:.5em 1em; border-radius:.6em; background:#101626; color:#fff; font-size:max(16px,calc(1.6*var(--u))); }
+}
+
+/* ------------------------------------------------------------ More, on the TV -- */
+.more-tv { display:grid; gap:16px; }
+.more-tv > header { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.more-tv :is(h1,h2) { margin:0; font-family:var(--id-display),'House Sans',sans-serif; font-weight:var(--id-weight,700); }
+.more-tv > .game-panel { display:grid; align-content:start; gap:12px; margin:0; min-width:0; }
+.more-tv > .game-panel > * { margin:0; }
+.more-tv .lobby-tile { display:none; }
+.more-tv .lobby-game { display:block; padding:0; border:0; background:none; box-shadow:none; }
+.more-tv .lobby-game-copy { display:grid; gap:4px; }
+.more-tv .lobby-game-copy > small { line-height:1.35; }
+.more-tv .actions { display:flex; flex-wrap:wrap; gap:10px; }
+.more-tv .captain-form { display:flex; flex-wrap:wrap; align-items:end; gap:10px; }
+.more-tv .captain-form label { display:grid; gap:4px; flex:1 1 200px; }
+.more-tv .join-url { overflow-wrap:anywhere; font-weight:700; }
+@media (min-width:761px) and (min-height:520px) {
+  body.playing .game.host-screen.is-more-tv { --u:min(1vw,1.7778vh); display:flex; flex-direction:column; gap:calc(1.2*var(--u)); width:min(100% - 24px,calc(97*var(--u))) !important; height:100dvh; min-height:0; margin:0 auto; padding:calc(1*var(--u)) 0 !important; }
+  body.playing .game.is-more-tv > :not(.more-tv,.scene-backdrop) { flex:none !important; margin:0; }
+  body.playing .game.is-more-tv > .night-panel { min-height:0 !important; height:auto !important; padding-block:calc(.8*var(--u)) !important; }
+  /* Two columns on any TV. A long list of computer players or away phones scrolls inside, with Back always on top. */
+  .is-more-tv > .more-tv { flex:1 1 0; min-height:0; overflow-y:auto; grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr); gap:calc(1.2*var(--u)); font-size:max(16px,calc(1.6*var(--u))); }
+  .more-tv > header { grid-column:1/-1; position:sticky; top:0; z-index:1; }
+  .more-tv > .more-players { grid-column:2; grid-row:2/4; }
+  .more-tv > .more-join { grid-column:1; align-self:start; }
+  .more-tv > .game-panel { gap:calc(.9*var(--u)); padding:calc(1.3*var(--u)) calc(1.6*var(--u)); }
+  .more-tv h1 { font-size:calc(3.6*var(--u)*var(--ds,1)); line-height:1.1; }
+  .more-tv h2 { font-size:max(18px,calc(2.1*var(--u))); line-height:1.15; }
+  #app .more-tv > .game-panel :is(p,label,small,select,li,span,strong,a) { font-size:max(16px,calc(1.6*var(--u))); }
+  #app .more-tv .button { min-height:calc(3.4*var(--u)); padding:0 calc(1.4*var(--u)); font-size:max(16px,calc(1.5*var(--u))); }
+}

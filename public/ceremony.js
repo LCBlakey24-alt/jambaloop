@@ -16,6 +16,9 @@ const listTime = rows => 3600 + rows * 450;
 const awardFrames = awards => awards.map((award, index) => (
   { awards: [award], number: index + 1, of: awards.length, rows: [], hold: awardHold, milliseconds: awardTime, sound: 'award' }));
 
+/** Games with pages of their own that end like the quizzes do: the podium countdown, then the shared results page. */
+export const sharedFinales = ['spotlight', 'brain', 'rare', 'moreless', 'gridgambit', 'edge'];
+
 export function scoreReveal(phase, room) {
   if (!room.ceremony) return '';
   const finale = showIdentity(room.mode)?.finale ?? modes.find(([id]) => id === room.mode)?.[1];

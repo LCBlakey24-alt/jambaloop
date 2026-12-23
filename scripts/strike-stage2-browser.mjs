@@ -144,6 +144,8 @@ async function remotePress(selector) {
 async function finale(game, label) {
   const final = await game.snapshot();
   assert.equal(final.phase, 'finished', label + ' reached its final scores');
+  // The places are counted down first, then the shared results page has Tenpin's own table.
+  await tv.locator('[data-action="ceremony-skip"]').click({timeout:15000});
   await tv.locator('.strike-finale').waitFor();
   for (const row of final.strike.results) assert.match(await tv.locator('.strike-standings').innerText(), new RegExp(row.name));
   await fit(tv, '.strike-finale, .strike-standings li', {vertical: false});

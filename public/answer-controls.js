@@ -85,7 +85,7 @@ export function specialAnswer(question, { draft, selection, revealed, host, disa
     ${Array.isArray(selection) ? `<details><summary>Your order</summary><ol class="order-list">${orderedItems(question, selection, false, escape)}</ol></details>` : ''}</div>`;
 
   if (host) return type === 'estimate'
-    ? `<div class="special-result"><span>No range, no clues</span><strong>${unit ? (unit === 'year' ? 'Name the year' : 'In ' + escape(unit)) : 'Pick a number'}</strong></div>`
+    ? `<div class="special-result"><span>Your best guess, on your phone</span><strong>${unit ? (unit === 'year' ? 'Name the year' : 'Answer in ' + escape(unit)) : 'Pick a number'}</strong></div>`
     : `<ol class="order-list unordered">${question.options.map(item => `<li>${escape(item)}</li>`).join('')}</ol>`;
 
   const active = selection === undefined && !disabled;

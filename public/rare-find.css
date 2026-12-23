@@ -109,7 +109,7 @@
 }
 @keyframes rare-reveal{from{opacity:.4;transform:translateY(7px)}to{opacity:1;transform:none}}
 
-/* The brass star is cropped from the crown of scripts/show-films/art/rare-set.webp.
+/* The brass star is drawn here, not a picture.
    Its ornament stays the same for every category, including during private entry. */
 .rare-game {
   --vault-metal: #be925e;
@@ -119,8 +119,12 @@
 }
 .rare-game .rare-vault-seal {
   display: inline-block; flex: none; width: 36px; height: 36px;
-  border-radius: 50%; background: #603b20 url('/live-art/rare-vault-seal.webp') center / cover no-repeat;
+  border-radius: 50%; background: radial-gradient(circle at 36% 30%, #7d5230, #603b20 58%, #452812);
   box-shadow: 0 1px 3px #0e0908, 0 0 0 1px #f0c98580;
+}
+.rare-game .rare-vault-seal::before {
+  content: ''; display: block; width: 100%; height: 100%; background: linear-gradient(135deg, #ffe2a8, #be925e 62%, #96683a);
+  clip-path: polygon(50% 14%, 59% 38%, 85% 39%, 65% 55%, 72% 80%, 50% 66%, 28% 80%, 35% 55%, 15% 39%, 41% 38%);
 }
 .game.host-screen[data-mode="rare"] .rare-game .rare-cabinet,
 .game.host-screen[data-mode="rare"] .rare-game .rare-review-area,

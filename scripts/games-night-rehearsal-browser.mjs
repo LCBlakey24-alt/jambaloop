@@ -167,6 +167,8 @@ async function recapScreens(room,size,teamCount){
   await view.page.screenshot({path:`${out}/night-${size}p-${teamCount}t-${view===room.tv?'tv':'phone'}-recap.png`});
   await view.page.keyboard.press('Escape');
   await dialog.waitFor({state:'hidden'});
+  // The box is hidden a moment before its close event hands the focus back.
+  await opener.evaluate(async node=>{const until=performance.now()+2000;while(node!==document.activeElement&&performance.now()<until)await new Promise(requestAnimationFrame);});
   assert.ok(await opener.evaluate(node=>node===document.activeElement),'Closing recap returns focus to its opener');
  }
 }

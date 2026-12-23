@@ -9,7 +9,9 @@ import { playWithSettings, settingsPage, showMoreOptions, startParty } from './s
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 await mkdir('browser-screenshots', { recursive: true });
-const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome',
+  // GitHub's machines have no graphics card, and Chrome no longer draws 3D in software unless it is asked to.
+  args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const errors = [];
 const seats = new AbortController();
 

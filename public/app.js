@@ -2324,7 +2324,7 @@ function render(s) {
   } else if (s.phase === 'finished' && !replayPlaying(s) && !finishingMainEvent) {
     if (!host) finaleShown = `${s.code}/${s.game}/full`;
     // Phones keep the end short: the awards and Game Night planning are on the TV; a captain still gets
-    // "Load next game" when a playlist is queued.
+    // "Next: Dice Rally" when a playlist is queued.
     const nextUp = gameNightView(s, { canControl, escape, icons, host });
     const cup = cupView(s, {canControl,escape});
     const upper = s.cup?.status === 'active' ? cup : cup + nextUp;

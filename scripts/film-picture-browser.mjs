@@ -1,3 +1,5 @@
+// The films are not used since 23 December 2026 (owner: no explanation videos), so this check has nothing to open and is
+// out of the browser workflow. It is kept for the day they come back. site-guide-browser.mjs checks the written steps.
 // Run against a local app: SITE=http://localhost:32000 node scripts/film-picture-browser.mjs
 // Tests actual images/clock/captions and injects only the missing-picture failure.
 import assert from 'node:assert/strict';

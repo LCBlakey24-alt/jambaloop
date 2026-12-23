@@ -1,5 +1,6 @@
 // Subtitles are off by default with an accessibility toggle (owner direction, 22 December 2026). Off never means
-// silence: a line that no voice on this screen can say is still written out.
+// silence: a line that no voice on this screen can say is still written out. The voices themselves are off since
+// 23 December 2026 (voices.js), so no screen offers the toggle now; this keeps the narrator right for their return.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setSubtitles, subtitlesButton, subtitlesOn } from '../public/device.js';
@@ -111,6 +112,6 @@ test('with subtitles off, words still appear when no voice can say them', async 
   });
 });
 
-test('the toggle is in the home help', () => {
-  assert.match(siteGuideView(), /<footer>.*data-action="subtitles"/s);
+test('there is no toggle while there are no voices to write out', () => {
+  assert.doesNotMatch(siteGuideView(), /subtitles/i);
 });

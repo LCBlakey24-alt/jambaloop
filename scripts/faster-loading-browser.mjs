@@ -86,14 +86,13 @@ try {
       assert.ok(loaded, 'and that face is ready by the time the card reaches the front');
       console.log(`PASS tv: ${fonts.length} faces on the home screen; turning the shelf loaded ${faces.length ? faces.join(' ') : 'a face already cached'}`);
 
-      // A voice line: versioned when fetched, from the cache when played in a later visit.
-      const voice = again.waitForRequest(request => new URL(request.url()).pathname.startsWith('/audio/duo/'), {timeout:10000});
-      await again.locator('[data-action="carousel-voice"]').click();
-      const line = await voice;
-      assert.match(line.url(), /\/audio\/duo\/[\w-]+\.mp3\?v=[\w-]{12}$/, 'the recording is fetched at its versioned address');
-      const response = await again.request.get(line.url());
+      // A sound: versioned when fetched, from the cache when played in a later visit. (The voices are off.)
+      const asked = await again.waitForFunction(() => performance.getEntriesByType('resource').map(entry => entry.name).find(name => name.includes('/audio/sfx/')), null, {timeout:10000});
+      const line = await asked.jsonValue();
+      assert.match(line, /\/audio\/sfx\/[\w-]+\.mp3\?v=[\w-]{12}$/, 'the recording is fetched at its versioned address');
+      const response = await again.request.get(line);
       assert.equal(response.headers()['cache-control'], 'public, max-age=31536000, immutable', 'and may be cached for a year');
-      console.log('PASS tv: the voice guide fetches ' + new URL(line.url()).pathname + ' with its version, cached for a year');
+      console.log('PASS tv: the first press fetches ' + new URL(line).pathname + ' with its version, cached for a year');
     }
     await context.close();
   }

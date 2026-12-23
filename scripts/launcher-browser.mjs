@@ -20,7 +20,7 @@ const sizes=[
 await mkdir('browser-screenshots',{recursive:true});
 // Big screens open on the game shelf: a 3D carousel whose centred game themes
 // the page. It must fit, respond to a remote's arrow keys, swipes and clicks,
-// keep the voice guide opt-in, then hand over to the tile grid on request.
+// offer no voice or film, then hand over to the tile grid on request.
 async function checkCarousel(page,width,height,posters){
   const cards=page.locator('#game-carousel .carousel-card');
   await cards.first().waitFor({timeout:15000});
@@ -67,14 +67,10 @@ async function checkCarousel(page,width,height,posters){
     const ink=await page.locator('.home-intro h1').evaluate(el=>getComputedStyle(el).color);
     assert.equal(ink,homeInk,'Home title keeps the home colours behind a paper show');
     await page.screenshot({path:'browser-screenshots/carousel-cards-1920x1080.png'});
-    // Voice guide: nothing downloads until it is switched on.
-    const early=await page.evaluate(()=>performance.getEntriesByType('resource').filter(e=>e.name.includes('/audio/duo/')).length);
-    assert.equal(early,0,'The voice guide is opt-in');
-    const audio=page.waitForRequest(request=>new URL(request.url()).pathname.endsWith('/audio/duo/cards.mp3'),{timeout:8000});
-    await page.locator('[data-action="carousel-voice"]').click();
-    await audio;
-    assert.equal(await page.locator('[data-action="carousel-voice"]').getAttribute('aria-pressed'),'true');
-    await page.locator('[data-action="carousel-voice"]').click();
+    // No voice and no film (owner, 23 December 2026): nothing offers one, and nothing is fetched for one.
+    assert.equal(await page.locator('[data-action="carousel-voice"], [data-action="narrator-toggle"], [data-action="preview-film"], video').count(),0,'The shelf offers no voice or film');
+    const spoken=await page.evaluate(()=>performance.getEntriesByType('resource').map(e=>new URL(e.name).pathname).filter(path=>path.endsWith('.mp4') || path.startsWith('/audio/') && !/^\/audio\/(sfx|music)\//.test(path)));
+    assert.deepEqual(spoken,[],'The shelf fetches no voice or film');
     const raceAt=modes.findIndex(([id])=>id==='quizrace');
     for(let i=cardsAt;i<raceAt;i++) await page.keyboard.press('ArrowRight');
     assert.equal(await centre(),'quizrace');
@@ -129,59 +125,6 @@ async function checkSmallPhoneDetails() {
     assert.equal(reviewed.size,modes.filter(([id]) => id !== 'marble').length);
     console.log('PASS: touch and return focus in all ' + reviewed.size + ' game previews at 320×568');
   } finally { await page.close(); }
-}
-
-async function checkQueuedVoiceCancellation() {
-  const page = await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'});
-  // The hosts' words are only on screen with subtitles on; these checks read them there.
-  await page.addInitScript(()=>localStorage.setItem('jambaloop-subtitles','1'));
-  const requests = [];
-  page.on('request', request => {
-    const path = new URL(request.url()).pathname;
-    if (path.startsWith('/audio/duo/')) requests.push(path);
-  });
-  // Control only time: controls, narration, media and their native play events
-  // remain real. Pausing lets each cancellation happen inside the 700ms window.
-  await page.clock.install({time:new Date('2026-01-01T12:00:00Z')});
-  await page.goto(base,{waitUntil:'networkidle'});
-  await page.locator('.carousel-card').first().waitFor();
-  await page.clock.pauseAt(new Date('2026-01-01T12:01:00Z'));
-  await page.locator('[data-action="carousel-voice"]').click();
-  // The narrator adds this caption from the real audio's playing/timeupdate
-  // events; seeing it proves that playback works before testing cancellation.
-  await page.locator('.duo-caption').waitFor();
-  assert.ok(requests.includes('/audio/duo/classic.mp3'));
-  await page.keyboard.press('ArrowRight');
-  assert.equal(await page.locator('.carousel-card[aria-current="true"]').getAttribute('data-mode'),'wheel');
-  await page.clock.runFor(200);
-  await page.locator('[data-action="carousel-voice"]').click();
-  assert.equal(await page.locator('[data-action="carousel-voice"]').getAttribute('aria-pressed'),'false');
-  await page.clock.runFor(1000);
-  await page.waitForLoadState('networkidle');
-  assert.ok(!requests.includes('/audio/duo/wheel.mp3'),'Voice off cancels the pending introduction before it even downloads');
-  assert.equal(await page.locator('.duo-caption').count(),0,'Voice off stays silent after the pending deadline');
-
-  await page.locator('[data-action="carousel-voice"]').click();
-  await page.locator('.duo-caption').waitFor();
-  assert.ok(requests.includes('/audio/duo/wheel.mp3'));
-  await page.keyboard.press('ArrowRight');
-  assert.equal(await page.locator('.carousel-card[aria-current="true"]').getAttribute('data-mode'),'board');
-  await page.clock.runFor(200);
-  await page.locator('.home-tabs [data-action="home-tab"][data-tab="topics"]').click();
-  assert.ok(await page.locator('[data-home-panel="topics"]').isVisible());
-  await page.clock.runFor(1000);
-  await page.waitForLoadState('networkidle');
-  assert.ok(!requests.includes('/audio/duo/board.mp3'),'Topics cancels the pending shelf introduction');
-  assert.equal(await page.locator('.duo-caption').count(),0,'The hidden games panel cannot restart speech');
-
-  await page.locator('.home-tabs [data-action="home-tab"][data-tab="games"]').click();
-  await page.keyboard.press('ArrowLeft');
-  await page.clock.runFor(701);
-  await page.locator('.duo-caption').waitFor();
-  assert.ok(await page.locator('.carousel-info').isVisible(),'Returning to the visible shelf still allows opted-in speech');
-  await page.locator('[data-action="carousel-voice"]').click();
-  await page.close();
-  console.log('PASS: Voice off and Topics cancel queued shelf speech; returning to the shelf preserves explicit voice choice.');
 }
 
 try {
@@ -306,18 +249,15 @@ try {
     const previewFit=await page.evaluate(() => {
       const shell=document.querySelector('#game-preview');
       const actions=shell?.querySelector('.preview-actions');
-      const intro=shell?.querySelector('[data-action="narrator-toggle"]');
       const r=actions?.getBoundingClientRect(), p=shell?.getBoundingClientRect();
-      const a=intro?.getBoundingClientRect();
       return {previewBottom:p?.bottom,actionsBottom:r?.bottom,actionsWidth:r?.width,
-        introBottom:a?.bottom,viewportHeight:innerHeight};
+        viewportHeight:innerHeight};
     });
     assert.ok(previewFit.actionsWidth>60 && previewFit.actionsBottom<=height+2 &&
-      previewFit.actionsBottom<=previewFit.previewBottom+2 &&
-      previewFit.introBottom<=previewFit.previewBottom+2,
+      previewFit.actionsBottom<=previewFit.previewBottom+2,
       'Expanded preview buttons clipped at '+width+'×'+height+': '+JSON.stringify(previewFit));
     await page.screenshot({path:`browser-screenshots/intro-${width}x${height}.png`,fullPage:false});
-    console.log('PASS: narrator, instructions and Setup buttons fit the '+width+'×'+height+' preview');
+    console.log('PASS: instructions and Setup buttons fit the '+width+'×'+height+' preview');
     if([1366,390].includes(width)) {
       await page.locator('#game-preview [data-action="close-preview"]').click();
       await page.locator('.home-actions [data-action="join"]').click();
@@ -339,7 +279,6 @@ try {
     await page.close();
   }
   await checkSmallPhoneDetails();
-  await checkQueuedVoiceCancellation();
   const audioPage=await browser.newPage();
   for(const id of ['classic','board','quizrace']) {
     const response=await audioPage.request.get(base+'/audio/narrator/'+id+'.mp3');

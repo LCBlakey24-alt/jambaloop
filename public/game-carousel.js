@@ -1,12 +1,9 @@
 // The home carousel for the big screen: games sit on a curved 3D shelf, the
-// centred one in front. The page behind takes on that game's identity, an
-// optional voice guide reads its introduction, and a TV remote (arrow keys),
-// swipe, scroll or click moves the shelf. Phones keep the tile grid.
+// centred one in front, with its three short steps underneath. A TV remote
+// (arrow keys), swipe, scroll or click moves the shelf. Phones keep the tile grid.
 import { launcherCopy, launcherRoute, launcherTheme, launcherVariables, tileArt } from './home-launcher.js';
 import { isComingSoon, marbleRaceCapacity, playerRange } from './game-config.js';
-import { narratorAsset } from './narration-scripts.js';
-import { playableTake } from './outdated-recordings.js';
-import { castNames, duoIntros } from './duo-intros.js';
+import { carouselVoiceButton, carouselVoiceNote } from './voices.js';
 
 export const CAROUSEL_REACH = 3;
 // One transparent card just outside each edge lets the arriving poster glide
@@ -114,10 +111,9 @@ export function carouselInfo([id, name, description], voiceOn) {
     <div class="carousel-actions">
       <button type="button" class="button primary" data-action="party" data-mode="${id}">Host a party <span aria-hidden="true">→</span></button>
       <button type="button" class="button outline" data-action="preview-mode" data-mode="${id}">Full details</button>
-      <button type="button" class="button outline carousel-voice" data-action="carousel-voice" aria-pressed="${voiceOn}">
-        <span aria-hidden="true">${voiceOn ? '🔊' : '🔈'}</span> Voice guide ${voiceOn ? 'on' : 'off'}</button>
+      ${carouselVoiceButton(voiceOn)}
     </div>
-    <small class="carousel-voice-note">${playableTake(id) ? 'Hosted by ' + castNames(duoIntros[id]) : narratorAsset(id) ? 'Recorded announcer' : 'Read aloud by this device'} · ← → or swipe to browse · Enter to play</small>
+    <small class="carousel-voice-note">${carouselVoiceNote(id)}← → or swipe to browse · Enter to play</small>
   </div>`;
 }
 

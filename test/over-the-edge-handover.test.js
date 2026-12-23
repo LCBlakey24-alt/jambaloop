@@ -261,3 +261,17 @@ test('mid-pot-question handover (Pot mode): the pot, the play-along guess and th
   }, 'the verdict hold did not move the game on', 10000);
   assert.ok(['edge-drop', 'finished'].includes(moved.phase), moved.phase);
 });
+
+test('the end of a game reaches the phones and the TV, and the server carries on', async t => {
+  const server = await startServer(t);
+  const game = await edgeRoom(t, server, 2);
+  for (const key of game.keys) openLive(t, server, game.code, key);
+  for (let i = 0; i < 40 && (await game.state()).phase !== 'finished'; i++) await game.advance();
+  const tv = await game.state();
+  assert.equal(tv.phase, 'finished');
+  assert.ok(tv.ceremony.steps.length >= 3, 'the TV counts the places down like every other game');
+  for (const key of game.keys) {
+    const { finale } = await game.state(key);
+    assert.ok(finale.place > 0 && finale.place <= tv.ceremony.steps.at(-1), 'each phone knows when its own place comes up');
+  }
+});

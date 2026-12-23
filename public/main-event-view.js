@@ -14,6 +14,7 @@ import {portraitPath, portraitSvg} from './slam-deck-art.js';
 import {replayButtons} from './game-night.js';
 import {loadHouse, nextStep, saveMatch} from './main-event-house.js';
 import TT from './main-event-show.js';
+import {voicesOn} from './voices.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 const wrestler = id => showstopperById.get(id);
@@ -984,10 +985,11 @@ function updatePlates(S, T, view) {
 let audioOn = false;
 function sound(S, T, from) {
   const view = lastState?.mainEvent;
-  if (!view || (!view.announcer && !view.bell)) return;
+  const announcer = voicesOn && view?.announcer;
+  if (!view || (!announcer && !view.bell)) return;
   if (!audioOn) { audioOn = true; try { TT.audio.setEnabled(true); } catch { /* no audio on this device */ } }
   for (const b of S.bell) if (view.bell && b.t > from && b.t <= T) TT.audio.ring?.(b.rings);
-  for (const a of S.announce) if (view.announcer && a.t0 > from && a.t0 <= T) TT.audio.say?.(a.text);
+  for (const a of S.announce) if (announcer && a.t0 > from && a.t0 <= T) TT.audio.say?.(a.text);
 }
 
 function paint(T) {
@@ -1107,7 +1109,7 @@ export function disposeMainEvent() {
   ring.el?.remove();
   Object.assign(ring, {el:null, renderer:null, mode:null, texturesFor:'', platesFor:'', overlay:null, plates:null, plateRows:new Map(), queue:[], current:null,
     gameId:null, seenTurn:null, snapshot:null, info:null, pendingStage:null, mounting:false});
-  if (globalThis.speechSynthesis) try { speechSynthesis.cancel(); } catch { /* nothing to stop */ }
+  if (voicesOn && globalThis.speechSynthesis) try { speechSynthesis.cancel(); } catch { /* nothing to stop */ }
 }
 
 let resultsTimerFor = null;

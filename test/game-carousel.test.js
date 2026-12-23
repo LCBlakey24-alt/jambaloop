@@ -19,7 +19,7 @@ test('the shelf is circular: every card takes its shortest signed distance from 
   assert.equal(wrapIndex(19, 19), 0);
 });
 
-test('only nearby cards are reachable; the centre one is current and speaks its show', () => {
+test('only nearby cards are reachable; the centre one is current and shows its own look', () => {
   const html = carouselView(modes, 0, false);
   assert.equal(html.match(/class="carousel-card"/g).length, modes.length);
   assert.equal(html.match(/aria-current="true"/g).length, 1);
@@ -28,8 +28,7 @@ test('only nearby cards are reachable; the centre one is current and speaks its 
   assert.match(info, /--id-display:'Show Cards'/);
   // The landing page only starts parties; this one opens on Fill the Blank.
   assert.match(info, /data-action="party" data-mode="cards"/);
-  assert.match(info, /aria-pressed="false"/, 'voice guide starts off');
-  assert.match(carouselInfo(modes[0], true), /aria-pressed="true"/);
+  assert.doesNotMatch((info + carouselInfo(modes[0], true)).replaceAll('class="carousel-voice-note"', ''), /voice|aloud|hosted by|recorded/i, 'no voice guide is offered');
   assert.match(carouselInfo(['x', '<b>', '<i>'], false), /&#60;b&#62;/, 'escaped copy');
 });
 
@@ -44,7 +43,7 @@ test('the TV and the captain change the game one way: Change game, then its sett
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   // Choosing a game in the lobby opens its settings page; only the page's own button configures the room.
   assert.match(app, /if \(action === 'picker-play' && [^\n]*\n(?:[^\n]*\n){1,5}    return openDialog\('configure', openingCategory\(centredPick\(\)\), centredPick\(\)\);/);
-  // Voice is opt-in and waits for the shelf to settle.
+  // If the voices come back (voices.js), the guide is opt-in and waits for the shelf to settle.
   assert.match(app, /if \(carouselVoice\) carouselTimer = setTimeout/);
 });
 

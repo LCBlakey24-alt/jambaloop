@@ -63,9 +63,11 @@ const podiums = '.answers > .answer, .catch-options > li, .moreless-option, .spo
 export function fitStage(panel) {
   if (!panel) return;
   panel.classList.add('fit-measuring');
-  shrink(panel, '--fit-q', [...panel.querySelectorAll(plates)], .4);
-  shrink(panel, '--fit-a', [...panel.querySelectorAll(podiums)], .36);
+  const fits = [['--fit-q', [...panel.querySelectorAll(plates)], .4], ['--fit-a', [...panel.querySelectorAll(podiums)], .36]];
+  const sizes = fits.map(([name, boxes, floor]) => shrink(panel, name, boxes, floor));
   panel.classList.remove('fit-measuring');
+  // Lines can balance differently once words may break again: one more step if that made a text a line taller.
+  fits.forEach(([name, boxes, floor], i) => { if (sizes[i] > floor && boxes.some(spills)) panel.style.setProperty(name, Math.max(floor, sizes[i] - .06).toFixed(2)); });
 }
 
 export function fitHostQuestion(root) {

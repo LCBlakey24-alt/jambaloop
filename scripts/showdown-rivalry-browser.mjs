@@ -97,11 +97,11 @@ try {
   await advance();
   await phase(tv, 'reveal');
   await phase(phone, 'reveal');
-  await panels.getByText('No correct answers · no round point').waitFor();
+  await tv.locator('.question-panel > h2').getByText('No correct answers · no round point').waitFor();
   await phone.getByText('No correct answers · no round point', {exact:true}).first().waitFor();
-  await tv.locator('.duo-caption[data-host="poppy"]').filter({hasText:'That question caught every team.'}).waitFor();
-  await tv.locator('.duo-caption[data-host="max"]').filter({hasText:'Nobody takes the point.'}).waitFor();
-  assert.ok(sources.get(tv).includes('/audio/duo/react-rivalry-empty-1.mp3'));
+  // The hosts' recorded lines are switched off (owner, 23 December 2026): no caption and no voice.
+  assert.equal(await tv.locator('.duo-caption').count(), 0);
+  assert.deepEqual(sources.get(tv).filter(source => /\/audio\/(duo|narration|commentary)/.test(source)), []);
   assert.deepEqual(sources.get(phone), []);
   await tv.screenshot({path:out+'/tv-round-result.png'});
   for (let step = 0; step < 10 && (await state(host)).phase !== 'finished'; step++) await advance();
@@ -124,5 +124,5 @@ try {
   assert.equal(clipped, false, 'final team rows stay inside the results panel at 720p');
   await tv.screenshot({path:out+'/tv-final.png'});
   assert.deepEqual(errors, []);
-  console.log('PASS: four captains, private questions, phone reconnect, three TV sizes, recorded captions and silent controllers');
+  console.log('PASS: four captains, private questions, phone reconnect, three TV sizes, no voices and silent controllers');
 } finally { streams.abort(); await browser.close(); }

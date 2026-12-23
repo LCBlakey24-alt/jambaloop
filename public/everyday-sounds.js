@@ -159,6 +159,7 @@ export function momentsOf(before, next, { staged = false, ceremony = false, stil
   if (before.phase === 'lobby') return []; // the title sting has the start of the game to itself
   if (before.game !== next.game || before.mode !== next.mode) return [];
   if (Boolean(before.pausedAt) !== Boolean(next.pausedAt)) return [[next.pausedAt ? 'pause' : 'resume', 0]];
+  if (next.mode === 'strike' && next.phase !== 'finished') return bowlingMoments(before.strike, next.strike);
   const [round] = roundOf(next), [oldRound] = roundOf(before);
   if (before.phase === next.phase && before.index === next.index && round === oldRound) return stepMoments(before, next);
   const caught = before.phase === 'party-potato' && next.phase !== 'party-potato' && !next.party?.practice;
@@ -208,6 +209,21 @@ function watchMoments(replay) {
   const lands = Math.max(1.2, ((replay.lead ?? 0) + (replay.run ?? 1800)) / 1000);
   if (replay.lighthouse) return [['points', lands], ['twist', lands + .3]];
   return replay.points > 0 ? [['points', lands]] : replay.gutters > 0 ? [['loss', lands]] : [];
+}
+
+/** Pinfall Party: the next bowler or volley, and each ball locked in for a volley. The roll sounds itself (strike-view.js). */
+function bowlingMoments(was, now) {
+  if (!was || !now || now.phase !== 'aim') return [];
+  const { active, volley, last } = now;
+  if (volley) {
+    const locked = rows => (rows ?? []).filter(row => row.locked).length;
+    if (was.phase === 'aim') return locked(volley.bowlers) > locked(was.volley?.bowlers) ? [['lock-in', 0]] : [];
+    return [[now.mode === 'storm' && volley.throwNo === now.target ? 'final-round' : 'next-round', 0]];
+  }
+  if (!active || was.phase === 'aim' && was.active?.id === active.id) return [];
+  if (now.frames > 1 && active.frame === now.frames && (last?.frame ?? 0) < now.frames) return [['final-round', 0]];
+  // A second ball at the pins left standing is the same turn.
+  return last?.id === active.id && last.frame === active.frame && was.phase !== 'aim' && active.ball > 1 ? [] : [['turn', 0]];
 }
 
 /** Every sound owed for the move from one TV state to the next, as [name, volume, delay in seconds]. */

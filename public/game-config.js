@@ -402,15 +402,16 @@ export const diceRollDuration = 4600;
 // Owner, 22 December 2026 (evening): only the question games are open. Games built on written prompts wait until the
 // owner has gone through the prompts; 3D games wait because they slow the TV down; card, bluffing and drawing games
 // wait too ("only have the ones that are question based"). To open a game again, add it here. Nothing was removed.
-// Symbol Dash came back first, on 23 December 2026: it is flat now, and it needs no prompts.
+// Symbol Dash came back first, on 23 December 2026: it is flat now, and it needs no prompts. Pinfall Party is next, and
+// is the one 3D view on the public site ("let's keep the 3D bowler"); a TV that cannot keep up gets its flat lane.
 export const openGameIds = Object.freeze(['classic', 'wheel', 'board', 'dice', 'knockout', 'potato', 'showdown', 'spotlight',
-  'brain', 'rare', 'soclose', 'wayoff', 'catchup', 'moreless', 'gridgambit', 'edge', 'quizrace']);
+  'brain', 'rare', 'soclose', 'wayoff', 'catchup', 'moreless', 'gridgambit', 'edge', 'quizrace', 'strike']);
 export const isOpenGame = mode => openGameIds.includes(mode);
 // The server marks the public page. Previews (the operator's switch, and the tests) open every game and the 3D views,
 // so the waiting games keep being checked. Without the marker (standalone Node fixtures) every mode works.
 const publicRelease = () => Boolean(globalThis.document?.querySelector('meta[name="jambaloop-coming-soon"][content="on"]'));
 export const isComingSoon = mode => Boolean(mode) && !isOpenGame(mode) && publicRelease();
-/** Three-dimensional views are off in the public release: each game shows its flat version. */
+/** Three-dimensional views are off in the public release: each game shows its flat version. Pinfall Party's lane is the exception. */
 export const flatViewsOnly = publicRelease;
 /** Symbol Dash in two dimensions: always in the public release, and with ?flat while the 3D track can still be previewed. */
 const askedFlat = new URLSearchParams(globalThis.location?.search ?? '').has('flat'); // read once: the address is tidied after loading

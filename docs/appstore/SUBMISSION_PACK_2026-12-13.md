@@ -118,7 +118,7 @@ Each row was read on Amazon's own developer documentation on 13 December 2026. "
 
 ## 4. Listing text
 
-**Rewritten 23 December 2026** for the update that opens the 16 question games and marks the rest Coming Soon. Change the store page when that update goes live, not before: until then the live site still offers every game. **17 games from here on:** Symbol Dash opens in a later update (23 December 2026). Use the 17-game words only once it is live; the store pack already in the owner's Drive says 16.
+**Rewritten 23 December 2026** for the update that opens the 16 question games and marks the rest Coming Soon. Change the store page when that update goes live, not before: until then the live site still offers every game. **18 games from here on:** Symbol Dash and then Pinfall Party open in later updates (from 23 December 2026). Use the 18-game words only once both are live; the store pack already in the owner's Drive says 16.
 
 Use the plain-text fields below after section 14 passes. The category depends on the choices in the console. Look under Games for party, trivia or board and card games.
 
@@ -127,13 +127,13 @@ Use the plain-text fields below after section 14 passes. The category depends on
 **Short description**
 
 ```
-Turn your Fire TV into a quiz show with 17 games. Scan the QR code to join with your phone. No account or phone app needed. Requires internet and a browser on each player's device.
+Turn your Fire TV into a quiz show with 18 games. Scan the QR code to join with your phone. No account or phone app needed. Requires internet and a browser on each player's device.
 ```
 
 **Long description**
 
 ```
-Who can guess closest, keep their hearts or get rid of the potato before it blows? Bring everyone round the TV for 17 games from Jambaloop.
+Who can guess closest, keep their hearts or get rid of the potato before it blows? Bring everyone round the TV for 18 games from Jambaloop.
 
 HOW TO PLAY
 Choose Start a party with your Fire TV remote. Each player scans the QR code or types the six-digit room code at the address on screen. Pick a nickname and a mascot, then join.
@@ -148,6 +148,7 @@ PICK YOUR GAME
 - Pass the Hot Potato before the clock runs out.
 - Race the other side in Catch Up, or go team against team in Team Showdown.
 - Tap the matching symbol to drive your kart to the flag in Symbol Dash.
+- Stop the arrow, stop the power bar and go for a strike in Pinfall Party.
 - Roll round the board in Board Race, or push your luck in Dice Rally and Tumble Tray.
 
 PICK YOUR CROWD
@@ -164,7 +165,7 @@ A Fire TV with a remote, an internet connection on every device and a phone, tab
 ```
 Play on one TV with a phone as each player's controller
 Join by QR code or six-digit room code without an account
-Choose from 17 games: quizzes, question games and a kart race
+Choose from 18 games: quizzes, question games, a kart race and bowling
 Easy, medium and hard questions across lots of topics
 Queue a Game Night and see the group's results together
 ```

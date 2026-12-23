@@ -58,6 +58,11 @@ const lines = {
   gridgambit: () => ['On your turn, pick a topic and a square from 1 to 6.', ['Harder squares score more. A miss scores nothing.', 'think'], ['When the grid is empty, the highest score wins!', 'happy']],
   quizrace: state => ['Your phone names a symbol. Tap the match as fast as you can.', ['A match speeds your car up. A wrong tap slows you down.', 'think'],
     state.raceLeague ? ['Three races. Points for every place, and the most points wins!', 'happy'] : ['First over the line wins!', 'happy']],
+  strike: state => ({
+    storm: ['Everyone bowls at once, at a wall of a hundred pins.', ['Good timing gets you there first, and the pins are yours.', 'think'], ['Three throws each. Most pins wins!', 'happy']],
+    lastpin: ['One pin, and everyone bowls at once.', ['The first ball to touch it wins the round.', 'wow'], ['Good timing rolls the fastest ball!', 'think']],
+    finalpin: ['One big rack. Take turns knocking it down.', ['Whoever fells the last pin wins the rack!', 'happy'], ['Three balls that hit nothing, and you’re out of that rack.', 'wow']],
+  })[state.strikeMode] ?? ['Stop the arrow to aim, then stop the power bar in the yellow.', ['Good timing keeps your ball straight.', 'think'], ['Strikes and spares score extra. Most points wins!', 'happy']],
   edge: () => ['Everyone answers at once. Get it right to win a counter.', ['Drop it down a chute, and the shelf pushes the pile.', 'wow'], ['Whatever falls off the front is yours!', 'happy']],
 };
 const potatoEnd = state => state.potatoSeconds === 0 ? [['This is practice, so there’s no timer.', 'happy']] : [['Don’t be holding it when the timer runs out!', 'wow']];

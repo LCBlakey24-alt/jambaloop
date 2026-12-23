@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import test from 'node:test';
 import { bowlingBeat, bowlingClip, callClip, playBowling } from '../public/bowling-sound.js';
+import { momentsOf } from '../public/everyday-sounds.js';
 import { gameSfx } from '../public/moment-calls.js';
 
 test('early throws rumble; joining mid-throw is quiet and starts from visible pins', () => {
@@ -56,4 +57,21 @@ test('a strike is cheered, a spare is good news and a miss is not', () => {
 test('no playback work while sound is disabled or the AudioContext is suspended', () => {
   assert.doesNotThrow(() => playBowling(null, ['bowl-roll', .5], {rolls:true}));
   assert.doesNotThrow(() => playBowling({state:'suspended'}, ['bowl-pins', .5]));
+});
+
+test('the TV sounds each new bowler, each ball locked in, and the last frame or throw once', () => {
+  const at = strike => ({code:'1', game:1, mode:'strike', phase:'strike-' + strike.phase, index:0, strike});
+  const moves = (was, now) => momentsOf(at(was), at(now)).map(([moment]) => moment);
+  const roll = {phase:'roll', frames:3}, aim = (id, frame, ball, last) => ({phase:'aim', frames:3, active:{id, frame, ball}, last});
+  assert.deepEqual(moves(roll, aim('b', 1, 1, {id:'a', frame:1})), ['turn']);
+  assert.deepEqual(moves(roll, aim('a', 1, 2, {id:'a', frame:1})), [], 'a second ball is the same turn');
+  assert.deepEqual(moves(roll, aim('a', 3, 1, {id:'b', frame:2})), ['final-round']);
+  assert.deepEqual(moves(roll, aim('b', 3, 1, {id:'a', frame:3})), ['turn'], 'the last frame is announced once');
+  assert.deepEqual(moves(aim('a', 1, 1), aim('a', 1, 1)), []);
+  assert.deepEqual(moves(aim('a', 1, 1), roll), [], 'the ball is heard rolling instead');
+  const volley = (throwNo, ...locked) => ({phase:'aim', mode:'storm', target:3, volley:{throwNo, bowlers:locked.map(value => ({locked:value}))}});
+  assert.deepEqual(moves(volley(1, false, false), volley(1, true, false)), ['lock-in']);
+  assert.deepEqual(moves(volley(1, true, false), volley(1, true, false)), []);
+  assert.deepEqual(moves({phase:'roll', mode:'storm'}, volley(2, false)), ['next-round']);
+  assert.deepEqual(moves({phase:'roll', mode:'storm'}, volley(3, false)), ['final-round']);
 });

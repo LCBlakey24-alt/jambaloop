@@ -80,6 +80,10 @@ export const own = Object.freeze({
   gridgambit: { question: [['@question', 1, .3]], 'next-round': [['card-place-2', .8, 0], ['@turn', 1, .15]] },
   edge: { 'next-round': [['@buoy', 1, 0]], turn: [['card-slide', .9, 0], ['@turn', .9, .15]], place: [['card-place-1', .9, 0], ['@lock', 1, .05]],
     points: [['bank-coins', .55, 0], ['@points', .9, .15]], twist: [['@buoy', 1, 0], ['@power', 1, .5]] },
+  // The balls and pins sound themselves, in time with the picture (bowling-sound.js). The game opens with a strike; for
+  // each new bowler the pins are set down.
+  strike: { start: [['bowl-strike', .7, 0], ['@start', 1, .8]], turn: [['bowl-pin-2', .3, 0], ['bowl-pin', .25, .13], ['@turn', .9, .3]],
+    'next-round': [['bowl-pin-2', .3, 0], ['bowl-pin', .25, .13], ['@turn', 1, .3]], 'final-round': [['bowl-pins', .4, 0], ['@final', 1, .4]] },
   tracks: { 'next-round': [['@horn', 1, 0]], question: [['card-slide', 1, 0], ['@question', 1, .16]], place: [['card-place-1', 1, 0], ['@lock', 1, .05]],
     turn: [['@danger', .8, 0]], rise: [['@lever', 1, 0], ['@stomp', .8, .3], ['@horn', .8, .55]], reveal: [['reveal', .5, .45]], points: [['@points', 1, .5], ['cheer', .3, .5]] },
 });
@@ -95,6 +99,8 @@ export const elsewhere = Object.freeze({
   knockout: { points: 'playChiptune' },
   // Its end is a secret: the music speeds up over a quickening heartbeat, the same however long is left.
   potato: { 'build-up': 'playHeartbeat', 'clock-10': 'playHeartbeat', 'clock-5': 'playHeartbeat' },
+  // The roll, the crash, and the room's cheer or groan (strike-view.js).
+  strike: { 'build-up': 'playBowling', reveal: 'playBowling', right: 'playBowling', wrong: 'playBowling', out: 'playBowling' },
 });
 
 const scoresEachTime = 'The scores are on every result, so there is no score break.';
@@ -118,12 +124,15 @@ export const without = Object.freeze({
   moreless: { ...noAwards, 'score-break': scoresEachTime },
   gridgambit: { ...noAwards, 'score-break': scoresEachTime, out: nobodyOut, twist: noTwist },
   edge: { ...noAwards, 'score-break': scoresEachTime, out: nobodyOut },
+  strike: { ...noAwards, lead: 'It has balls to bowl, not a question to answer.', 'answers-in': 'It has balls to bowl, not a question to answer.', question: 'It has no questions.',
+    'all-in': 'The balls roll at once, and are heard rolling.', 'time-up': 'Nobody is out of time: the balls that are in roll.', points: 'The pins are the points, and are heard falling.', 'score-break': 'The scores are always on show.', twist: noTwist,
+    'clock-10': 'Most throws have no clock.', 'clock-5': 'Most throws have no clock.' },
   tracks: { ...together, lead: 'It has cards to play, not a question to answer.', 'answers-in': 'It has cards to play, not a question to answer.', 'score-break': scoresEachTime, out: 'The trolley hits cards, not players.', right: 'The driver picks a track; there is no right answer.', wrong: 'The driver picks a track; there is no wrong answer.', twist: noTwist },
 });
 
 /** What a moment sounds like in a game: a list of [name, volume, delay]. */
 export function soundsFor(mode, moment) {
-  if (moment === 'start') { const sting = titleStingFor(mode); return sting ? [[sting, .55, 0]] : house.start; }
+  if (moment === 'start') { const sting = titleStingFor(mode); return sting ? [[sting, .55, 0]] : own[mode]?.start ?? house.start; }
   if (moment === 'turn' && !own[mode]?.turn) return soundsFor(mode, 'next-round');
   if (moment === 'build-up' && answersAtOnce.has(mode)) return soundsFor(mode, 'rise');
   return own[mode]?.[moment] ?? house[moment] ?? [];

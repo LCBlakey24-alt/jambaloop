@@ -60,6 +60,7 @@ random aim and power each:
 - `public/bowl-lane.js` draws a flat lane where 3D cannot run: no WebGL, reduced motion, or a TV stick that manages
   fewer than about nine pictures a second through most of a throw.
 
-## Before opening it
+## Opening it
 
-`strike` joins `openGameIds`, with lines for Loop, the game counts in the tests and the store words.
+`strike` is in `openGameIds` on this branch, with lines for Loop, the game counts and the store words, so merging it
+opens the game. **Do not merge until the owner has said so.**

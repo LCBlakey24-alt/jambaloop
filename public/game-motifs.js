@@ -55,7 +55,9 @@ export const motifs = Object.freeze({
 });
 
 // More or Less borrows Classic Quiz's look and Fork in the Tracks shares Tumble Tray's notes, so these two have their own.
-const voices = { moreless: { notes: [349, 466, 587], wave: 'triangle' }, tracks: { notes: [233, 294, 392], wave: 'triangle' } };
+// Pinfall Party has no notes in the styles, and would sound like Tumble Tray.
+const voices = { moreless: { notes: [349, 466, 587], wave: 'triangle' }, tracks: { notes: [233, 294, 392], wave: 'triangle' },
+  strike: { notes: [262, 330, 440], wave: 'triangle' } };
 /** A game's three notes and the wave that plays them. */
 export const voiceOf = mode => voices[mode] ?? modeStyle(mode);
 

@@ -55,7 +55,9 @@ import { advanceQuizRace, createQuizRace, publicRaceState, useRacePower, raceDif
 import { networkInterfaces } from 'node:os';
 import { inviteOriginOptions, qrJoinUrl } from './room-invite.js';
 import { createStaticAssets } from './static-assets.js';
-import { isRoomMember, positiveSetting, readAvatar, requestBudget } from './room-http.js';
+import { isRoomMember, positiveSetting, requestBudget } from './room-http.js';
+import { giveMascots, seatMascot, takenMascots } from './mascot-room.js';
+import { mascotOf } from './public/mascots.js';
 import { armWheel, finishTurn, publicWheelTurn, readyWheel, shiftWheel, startWheel, stopWheel, takeFlick, wheelSpin } from './wheel-room.js';
 import { FEEDBACK_BODY_LIMIT, FEEDBACK_PATH, FEEDBACK_PER_WINDOW, FEEDBACK_SHARED_PER_WINDOW, createFeedbackHandler, feedbackBudget } from './tester-feedback.js';
 import { fileURLToPath } from 'node:url';
@@ -84,7 +86,8 @@ if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY);
 // No reply names the server software, and a browser never guesses a file's type (code sweep, 1 December 2026).
 app.disable('x-powered-by');
 app.use((_req, res, next) => { res.set('X-Content-Type-Options', 'nosniff'); next(); });
-// A room brought back after a restart carries its players' selfies, so it may be larger than any game move.
+// A room brought back after a restart may be larger than any game move (a custom quiz, a long Game Night), and a TV
+// left open since before photos were removed still sends its old picture copy, which is ignored.
 const restorePath = '/api/rooms/restore';
 const gameJSON = express.json({ limit: '128kb' });
 // A tester's problem report is a few short answers, so it has its own much smaller limit (tester-feedback.js).
@@ -424,7 +427,7 @@ app.post(restorePath, express.json({ limit: '4mb' }), async (req, res) => {
   const retry = createBudget.retryIn(req.ip);
   if (retry) return res.set('Retry-After', String(retry)).status(429).json({ error: 'Too many room requests. Wait a moment and try again.' });
   let kept;
-  try { kept = openKept(sealKey, req.body?.room, req.body?.faces); }
+  try { kept = openKept(sealKey, req.body?.room); }
   catch (error) { return res.status(error.status ?? 400).json({ error: error.message }); }
   if (req.get('x-game-key') !== kept.host) return res.status(403).json({ error: 'Only the TV that ran this room can bring it back.' });
   const existing = rooms.get(kept.code);
@@ -512,28 +515,6 @@ app.post('/api/rooms/:code/content-report', (req, res) => {
   res.status(result.status).json({reportId: result.reportId});
 });
 
-function removePlayerPhoto(room, playerId) {
-  const player = [...room.players.values(), ...room.waiting.values()].find(entry => entry.id === playerId);
-  if (!player || !room.avatars?.has(playerId)) return false;
-  const url = `/api/rooms/${room.code}/avatar/${playerId}`;
-  room.avatars.delete(playerId);
-  // Historical score rows and phase snapshots can also hold this avatar URL.
-  // Remove those references so a client does not reuse its cached old image.
-  const seen = new Set();
-  const scrub = value => {
-    if (!value || typeof value !== 'object' || seen.has(value) || Buffer.isBuffer(value)) return;
-    seen.add(value);
-    if (value instanceof Map || value instanceof Set) { for (const item of value.values()) scrub(item); return; }
-    if (!Array.isArray(value) && ![Object.prototype, null].includes(Object.getPrototypeOf(value))) return;
-    if (value.avatar === url) delete value.avatar;
-    for (const item of Object.values(value)) scrub(item);
-  };
-  scrub(room);
-  delete room.kept;
-  delete room.keptFaces;
-  return true;
-}
-
 // A safety reset intentionally discards scores, the queue and its recap too.
 // Reconstruct from a small allowlist so a new game cannot retain an old custom
 // quiz, answer, drawing or hidden phase-specific copy of the reported content.
@@ -546,14 +527,13 @@ function clearReportedGame(room, removePlayerId) {
   const removedKey = [...players].find(([, player]) => player.id === removePlayerId)?.[0];
   if (removedKey) {
     players.delete(removedKey);
-    room.avatars?.delete(removePlayerId);
     room.lastSeen.delete(removedKey);
     room.liveConnections.delete(removedKey);
     for (const [client, clientKey] of room.clients) {
       if (clientKey === removedKey) { room.clients.delete(client); client.end(); }
     }
   }
-  const kept = Object.fromEntries(['code', 'host', 'clients', 'liveConnections', 'lastSeen', 'joinOptions', 'joinUrl', 'qr', 'guides', 'avatars', 'contentSafetyState', 'keepRevision']
+  const kept = Object.fromEntries(['code', 'host', 'clients', 'liveConnections', 'lastSeen', 'joinOptions', 'joinUrl', 'qr', 'guides', 'contentSafetyState', 'keepRevision']
     .filter(name => room[name] !== undefined).map(name => [name, room[name]]));
   const game = room.game + 1;
   const revision = room.revision;
@@ -577,7 +557,6 @@ function clearReportedGame(room, removePlayerId) {
 app.post('/api/rooms/:code/content-resolve', (req, res) => {
   const {room, key} = res.locals;
   const result = resolveContentReport(room, key, req.body, report => {
-    if (report.action === 'remove-photo') return removePlayerPhoto(room, report.playerId);
     if (report.action === 'clear-game') return clearReportedGame(room);
     if (report.action === 'remove-player') return clearReportedGame(room, report.playerId);
     return false;
@@ -869,7 +848,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     raceReplay: room.mode === 'quizrace' && room.replayShow && ['finished', 'race-standings'].includes(room.phase) ? { ...room.replayShow, playing: Date.now() < room.replayShow.until } : undefined,
     raceStyle: room.mode === 'quizrace' ? room.raceStyle : undefined, league: room.mode === 'quizrace' ? publicLeague(room) : undefined, phoneView: room.phoneView, isCaptain: key === room.captain, tvAway: key === room.captain && tvAway(room) || undefined, captainId: captain?.id, captainName: captain?.name,
     quizTitle: room.customQuiz?.title, quizTypes: room.quizTypes,
-    // Names and selfies of everyone playing, so each screen can show a face beside a name.
+    // Names and mascots of everyone playing, so each screen can show a face beside a name.
     // Already visible to the room in the lobby; left out of very large rooms to keep updates small.
     roster: !waiting && players.size <= 60 ? [...players.values()].map(entry => ({ id: entry.id, name: entry.name, avatar: entry.avatar, ...(entry.computer && { computer: { level: entry.computer.level } }) })) : undefined,
     // The TV and the captain, in the lobby: the computer players control (only for games that support them).
@@ -1220,7 +1199,7 @@ app.post('/api/rooms/:code/join', (req, res) => {
   const seated = attempt === undefined ? undefined : room.joinAttempts?.get(attempt);
   if (seated !== undefined && (room.players.get(seated) ?? room.waiting.get(seated))?.name === name) {
     touchPlayer(room, seated);
-    return res.status(201).json({ key: seated });
+    return res.status(201).json({ key: seated, mascot: mascotOf((room.players.get(seated) ?? room.waiting.get(seated)).avatar) });
   }
   if (adultConfirmationNeeded(res, room, req.body, !cupActive(room) && (room.afterDark || room.afterHoursNight), 'player')) return;
   // Joining counts queued players too; Board Race keeps room for a Teams switch. A person always comes before a
@@ -1236,26 +1215,19 @@ app.post('/api/rooms/:code/join', (req, res) => {
     return res.status(409).json({ error: 'That nickname is taken.' });
   }
   const key = token();
-  const avatar = readAvatar(req.body?.avatar);
-  if (req.body?.avatar !== undefined && !avatar) {
-    return res.status(400).json({ error: 'Use a smaller selfie or join without a photo.' });
-  }
   const id = token();
   const seenQuestions = deviceHistory(req.body);
   if (!seenQuestions) return res.status(400).json({error: invalidHistoryMessage});
-  // Only bench the computer after all nickname, avatar and history checks have passed.
+  // Only bench the computer after all nickname and history checks have passed.
   if (seats() === joinLimit && !makeRoomForPerson(room, { full: () => seats() >= joinLimit })) {
     return res.status(409).json({ error: 'This room is full.' });
   }
-  const player = { id, name, ready: false, avatar: avatar ? '/api/rooms/' + room.code + '/avatar/' + id : undefined,
+  // A mascot by id, never a picture. An unknown one counts as no choice.
+  const player = { id, name, ready: false, avatar: seatMascot(room, req.body?.mascot),
     // This phone has already seen the welcome or played before.
     returning: req.body?.returning === true };
   // Each player's optional device history influences the next question selection.
   for (const id of seenQuestions) room.seen.add(id);
-  if (avatar) {
-    room.avatars ??= new Map();
-    room.avatars.set(id, avatar);
-  }
   resetPlayer(player);
   if (room.phase === 'lobby' && !cupActive(room)) {
     room.players.set(key, player);
@@ -1267,7 +1239,7 @@ app.post('/api/rooms/:code/join', (req, res) => {
   if (req.body?.adultConfirmed !== true && room.contentSafetyState) room.contentSafetyState.adultConfirmed = false;
   touchPlayer(room, key);
   room.updated = Date.now();
-  res.status(201).json({ key });
+  res.status(201).json({ key, mascot: mascotOf(player.avatar) });
   publish(room, true);
 });
 
@@ -1285,11 +1257,13 @@ app.post('/api/rooms/:code/ready', (req, res) => {
   res.sendStatus(204);
 });
 
-app.get('/api/rooms/:code/avatar/:id', (req, res) => {
-  if (!res.locals.member) return res.status(403).json({ error: 'Join the room to view photos.' });
-  const avatar = res.locals.room.avatars?.get(req.params.id);
-  if (!avatar) return res.sendStatus(404);
-  res.type('jpeg').set({ 'X-Content-Type-Options': 'nosniff', 'Cross-Origin-Resource-Policy': 'same-origin' }).send(avatar);
+// Which mascots are in use, so the join form can mark them. Asked for before joining, so it says only that:
+// ids, never names, and nothing about the game.
+app.get('/api/rooms/:code/mascots', (req, res) => {
+  const { room } = res.locals;
+  const retry = joinBudget.retryIn('mascots/' + room.code + '/' + req.ip);
+  if (retry) return res.set('Retry-After', String(retry)).status(429).json({ error: 'Too many requests. Wait a moment and try again.' });
+  res.json({ taken: takenMascots(room) });
 });
 
 // A host can recover a disconnected holder, but never steal the turn from
@@ -2714,7 +2688,7 @@ app.post('/api/rooms/:code/captain', (req, res) => {
 // Remove from next game (owner, 5 December 2026). In the lobby the TV or the captain can free the seat of a
 // phone that has been disconnected for a while (longAwayMs), never a connected one. The seat then no longer
 // counts towards a game's player limit and is not dealt into a card game. The person can rejoin later as a new
-// player: their old key, join retry id and photo go with the seat. A second press for the same seat is ignored.
+// player: their old key and join retry id go with the seat. A second press for the same seat is ignored.
 const longAwaySeats = room => [...room.players].filter(([key]) => longAway(room, key)).map(([key, player]) => ({ key, id: player.id, name: player.name }));
 
 app.post('/api/rooms/:code/remove-seat', (req, res) => {
@@ -2729,7 +2703,6 @@ app.post('/api/rooms/:code/remove-seat', (req, res) => {
   room.lastSeen.delete(seatKey);
   room.connectedSince?.delete(seatKey);
   room.liveConnections.delete(seatKey);
-  room.avatars?.delete(player.id);
   for (const [attempt, attemptKey] of room.joinAttempts ?? []) if (attemptKey === seatKey) room.joinAttempts.delete(attempt);
   for (const [client, clientKey] of room.clients) if (clientKey === seatKey) { room.clients.delete(client); client.end(); }
   if (Array.isArray(room.bluffQueue)) room.bluffQueue = room.bluffQueue.filter(entry => entry !== seatKey);
@@ -2916,31 +2889,29 @@ function currentKeep(room, final = false) {
     const racedSinceCopy = racing && performance.now() - race.started - cached.raceElapsed >= 4000;
     if (approachingExpiry || racedSinceCopy || cached.racePhase !== race?.phase || (final && racing)) room.revision++;
   }
-  if (room.kept?.stateRevision === room.revision && room.keptFaces) return room.kept;
+  if (room.kept?.stateRevision === room.revision) return room.kept;
   if (race) checkpointMarble(race);
   // Retained inside the seal across restarts. Older copies had only the public
   // room revision, so it is also the lower bound for the first new copy.
   room.keepRevision = Math.max(room.keepRevision ?? 0, room.revision) + 1;
-  const sealed = keepRoom(sealKey, room, { now, previousFaces: room.keptFaces?.digest });
-  if (sealed.faces || !room.keptFaces) room.keptFaces = { digest: sealed.digest, sealed: sealed.faces };
+  const sealed = keepRoom(sealKey, room, { now });
   if (sealed.skipped.length && !room.keepWarned) {
     room.keepWarned = true;
     console.warn('Room copy left out:', sealed.skipped.slice(0, 5).join(', '));
   }
-  room.kept = { revision: room.keepRevision, stateRevision: room.revision, room: sealed.room, digest: sealed.digest, sealedAt:now, raceElapsed:race?.elapsed, racePhase:race?.phase };
+  room.kept = { revision: room.keepRevision, stateRevision: room.revision, room: sealed.room, sealedAt:now, raceElapsed:race?.elapsed, racePhase:race?.phase };
   return room.kept;
 }
 
-const keepBody = (room, kept, haveFaces) => ({ code: room.code, revision: kept.revision, room: kept.room, digest: kept.digest,
-  ...(haveFaces === kept.digest ? {} : { faces: room.keptFaces.sealed }) });
+const keepBody = (room, kept) => ({ code: room.code, revision: kept.revision, room: kept.room });
 
-// The TV asks for its copy every few seconds. ?revision= and ?faces= say what it already holds.
+// The TV asks for its copy every few seconds. ?revision= says what it already holds.
 app.get('/api/rooms/:code/keep', (req, res) => {
   const { room, key } = res.locals;
   if (!sealKey || key !== room.host) return res.status(404).json({ error: 'Nothing is kept for this room.' });
   const kept = currentKeep(room);
-  if (req.query.revision === String(kept.revision) && req.query.faces === kept.digest) return res.sendStatus(204);
-  res.json(keepBody(room, kept, req.query.faces));
+  if (req.query.revision === String(kept.revision)) return res.sendStatus(204);
+  res.json(keepBody(room, kept));
 });
 
 // Put a room brought back after a restart in order: no old connections, the usual reconnect grace for
@@ -2985,6 +2956,8 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
   }
   if (room.race) room.race.lastWall = performance.now();
   if (room.marble) resumeMarble(room.marble);
+  // Players sealed with a photo, before photos were removed, come back with a mascot.
+  giveMascots(room);
   reviveComputers(room, gap);
   shiftSlam(room, gap);
   shiftMainEvent(room, gap);

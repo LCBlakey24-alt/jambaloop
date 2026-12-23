@@ -1,6 +1,7 @@
 // Room-local Game Night awards and a public, bounded record of completed games.
 // Placings come from the existing game rules in server.js. Never copy a game's
 // private state, raw points, role, ballot, answer or player authentication key.
+import { mascotOf } from './public/mascots.js';
 import { nightAward, placementRanks } from './result-ranks.js';
 
 export const nightResultLimit = 24;
@@ -12,21 +13,20 @@ const idOf = value => typeof value === 'string' && value.length > 0 && value.len
 const compareStandings = (a, b) => b.stars - a.stars || b.wins - a.wins;
 const orderStandings = (a, b) => compareStandings(a, b) || a.name.localeCompare(b.name);
 
-function identity(player, room) {
+function identity(player) {
   const id = idOf(player?.id);
   // Computer players never appear in the Game Night ledger, standings or recap.
   if (!id || player.computer) return undefined;
   const row = { id, name: text(player.name, 96) || 'Player' };
-  // These are the existing authenticated avatar URLs, not arbitrary URLs,
-  // image payloads or objects copied out of a game's internal state.
-  if (typeof room.code === 'string' && player.avatar === `/api/rooms/${room.code}/avatar/${id}`) row.avatar = player.avatar;
+  // Only one of our own mascots, never an arbitrary URL, an image payload or an object copied out of a game.
+  if (mascotOf(player.avatar)) row.avatar = player.avatar;
   return row;
 }
 
-function identities(players, room) {
+function identities(players) {
   const rows = new Map();
   for (const player of players ?? []) {
-    const row = identity(player, room);
+    const row = identity(player);
     if (row) rows.set(row.id, row);
   }
   return rows;
@@ -46,7 +46,7 @@ function outcomeView(outcome, { winners = [], legacy = false, practice = false }
   return result;
 }
 
-function resultView(result, room, full) {
+function resultView(result, full) {
   if (!Number.isSafeInteger(result?.game) || result.game < 1 || !result.mode) return undefined;
   const winners = [...new Set((Array.isArray(result.winners) ? result.winners : []).map(idOf).filter(Boolean))];
   const legacy = !Array.isArray(result.participants);
@@ -56,7 +56,7 @@ function resultView(result, room, full) {
     if (full) {
       view.participants = [];
       for (const player of result.participants) {
-        const row = identity(player, room);
+        const row = identity(player);
         if (!row) continue;
         view.participants.push({ ...row, placing: place(player.placing), stars: Math.min(3, count(player.stars)),
           win: player.win === true, podium: player.podium === true });
@@ -115,7 +115,7 @@ export function recordNightResult(room, { ranks = new Map(), caughtId, outcome }
   const participants = [];
   const winners = new Set();
   for (const player of room.players.values()) {
-    const person = identity(player, room);
+    const person = identity(player);
     if (!person) continue;
     const placing = practice ? null : place(ranks.get(player.id));
     const award = nightAward(placing, player.id === caughtId);
@@ -142,7 +142,7 @@ export function recordNightResult(room, { ranks = new Map(), caughtId, outcome }
   // Keep identities separately so old unscored participants are not lost when
   // the recent-result window advances. Current rooms have at most 300 seats.
   night.participants = [...identities([...(night.participants ?? []), ...night.standings,
-    ...room.players.values(), ...(room.waiting?.values() ?? [])], room).values()];
+    ...room.players.values(), ...(room.waiting?.values() ?? [])]).values()];
   night.completed = completion.completed + 1;
   night.completedIsLowerBound = completion.completedIsLowerBound;
   night.lastScoredGame = room.game;
@@ -156,10 +156,10 @@ export function recordNightResult(room, { ranks = new Map(), caughtId, outcome }
  */
 export function publicNightResults(room, { full = false } = {}) {
   const night = room.night ?? {};
-  const results = (Array.isArray(night.results) ? night.results : []).slice(-nightResultLimit).map(result => resultView(result, room, full)).filter(Boolean);
+  const results = (Array.isArray(night.results) ? night.results : []).slice(-nightResultLimit).map(result => resultView(result, full)).filter(Boolean);
   const standings = [];
   for (const entry of night.standings ?? []) {
-    const person = identity(entry, room);
+    const person = identity(entry);
     if (!person) continue;
     standings.push({ ...person, stars: count(entry.stars), wins: count(entry.wins), podiums: count(entry.podiums), games: count(entry.games) });
   }
@@ -167,7 +167,7 @@ export function publicNightResults(room, { full = false } = {}) {
   const ranks = placementRanks(standings, compareStandings);
   for (const entry of standings) entry.rank = ranks.get(entry.id);
   const known = identities([...(night.participants ?? []), ...results.flatMap(result => result.participants ?? []),
-    ...standings, ...(room.players?.values() ?? []), ...(room.waiting?.values() ?? [])], room);
+    ...standings, ...(room.players?.values() ?? []), ...(room.waiting?.values() ?? [])]);
   const completion = completionCount(night);
   const recap = { participantCount: known.size, ...completion,
     historyLimit: nightResultLimit, historyTruncated: completion.completed > results.length };

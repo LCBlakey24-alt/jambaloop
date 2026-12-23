@@ -269,11 +269,11 @@ test('the starting grid survives a sealed handover: away picks keep their grace,
   await old.wall(AWAY_PAST_GRACE);
   await freed.call('', freed.keys[0]);
   assert.deepEqual(pickIds((await freed.call('', freed.host)).body), [6]);
-  const second = (await old.api(freed.path + '/keep?revision=' + first.revision + '&faces=' + first.digest, freed.host));
+  const second = (await old.api(freed.path + '/keep?revision=' + first.revision, freed.host));
   assert.equal(second.status, 200, 'the release earns a fresh copy');
   assert.ok(second.body.revision > first.revision);
   await fresh.wall(AWAY_PAST_GRACE);
-  assert.equal((await fresh.api('/restore', freed.host, { room: second.body.room, faces: first.faces })).status, 201);
+  assert.equal((await fresh.api('/restore', freed.host, { room: second.body.room })).status, 201);
   const restored = (await fresh.api(freed.path + '/marble', freed.host)).body;
   assert.deepEqual(restored.picks, [{ id: 6, player: 'Iris' }]);
   assert.equal(restored.phase, 'lobby');

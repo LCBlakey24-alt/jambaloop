@@ -5,7 +5,7 @@ import { posterData } from '../public/game-night-poster.js';
 import { publicNightResults, recordNightResult } from '../game-night-results.js';
 
 const players = new Map(['Ada', 'Bo', '<Cal&>'].map((name,i) => ['PRIVATE_KEY_' + i, {
-  id: 'PRIVATE_ID_' + i, name, avatar: '/api/rooms/123456/avatar/PRIVATE_ID_' + i,
+  id: 'PRIVATE_ID_' + i, name, avatar: '/mascots/fox.svg',
 }]));
 const seated = () => ({players, phase:'finished', code:'123456', mode:'classic', game:0});
 const result = (room, mode, kind, places) => {
@@ -49,7 +49,7 @@ test('team-only and practice-only nights never fabricate individual rivalries or
   assert.doesNotMatch(gameNightRecapView({night:view(room)}),/night-duel/);
 });
 
-test('poster whitelists public podium and known covers without exporting IDs, photos, hidden fields or raw room text', () => {
+test('poster whitelists public podium and known covers without exporting IDs, mascots, hidden fields or raw room text', () => {
   const room = seated();
   result(room,'classic','shared',[1,1,3]);
   result(room,'bank','shared',[1,1,3]);
@@ -64,7 +64,7 @@ test('poster whitelists public podium and known covers without exporting IDs, ph
   assert.equal(poster.podium[0].detail,'9 stars · 3 wins each');
   assert.match(poster.games[0].cover,/^\/covers\/classic-small\.webp/);
   assert.deepEqual(poster.games[2],{title:'Game'});
-  assert.doesNotMatch(JSON.stringify(poster),/PRIVATE_|123456|avatar|secret/);
+  assert.doesNotMatch(JSON.stringify(poster),/PRIVATE_|123456|avatar|mascots|secret/);
 });
 
 test('a large shared title is counted, the latest three games are labeled and no one is promoted by alphabetical order', () => {

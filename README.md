@@ -153,7 +153,7 @@ The captain or host chooses **Phone display** in game setup. **Show question and
 - **Team Showdown** defaults to **Private questions** when you select the mode. Each phone receives a different question in the same round. The TV shows the shared countdown and submissions, with team scores on the chosen leaderboard schedule. The player can review only their own questions. Turn the option off to play shared questions or use a saved custom quiz.
 - **Spot the Bluff** needs at least three players and supports selectable **3, 5 or 7 rounds**. A rotating player secretly receives no prompt, only a hint at the kind of answer to write ("A place", "A reason or an excuse"); the hint goes to that phone alone. Each person writes privately, then votes for another player who submitted a reply. The reveal has two beats, both timed by the server: first the vote count with the most suspected player marked, then, five seconds later, the bluffer; no name, result or score is sent before the unmasking. Each correct vote earns **100 points**; the bluffer earns **50 for every player fooled** and **100 escape points** if they submitted a reply and were not the sole top-voted player. A tie for the most votes lets the bluff escape. The final screen names the Sharpest Eye and the Best Bluffer. The family bank has 227 prompts. Hosts can switch on table talk so players explain their replies before the vote opens. In that format the TV and bluffer first see the prompt at the unmasking. Scores carry through the match and reveal a final winner. Bluff role assignments cycle before anyone repeats whenever the same players remain connected.
 - **Hot Potato** needs at least two players. Play one, three or five potatoes with a shared clock for each: five minutes, or 1, 1½, 2 or 3 minutes if the host picks a shorter one. Only the holder gets a question. Answer correctly to pass it to a connected player. Skips and wrong answers give the holder a new question. Starting seats and passes favour players who have had fewer turns. The holder at zero earns a catch. Between potatoes the TV shows cumulative catches, and the host or captain starts the next timer. Fewest catches wins, including ties. The default is one five-minute potato. **How to pass** in the settings swaps the questions for **Find the symbol**: the holder's phone names a symbol above a grid of Symbol Dash's symbols (6, then 9, then 12 squares as that potato is passed), the match passes it, and a wrong tap freezes the grid for a second and a half. On the TV with Sound on, the music speeds up and rises in pitch as the time runs out, with a quickening heartbeat for the last 30 seconds.
-- **Selfies** are optional at join. Use the front-camera picker or choose a photo. The app crops and resizes it before sending it to the room. The server keeps avatars in memory for the room’s lifetime.
+- **Mascots** are the players’ faces. Everyone picks one of 24 original drawn mascots when they join, or takes the free one already chosen. If two people want the same mascot the later one gets the next free one, and mascots only repeat once all 24 are in use. The phone remembers the last pick. No photos are taken, sent or stored. The list is `public/mascots.js`; seating is `mascot-room.js`.
 
 ## Family games and the dice tower
 
@@ -204,7 +204,7 @@ Closest-number and put-in-order sessions offer five questions when you choose on
 
 - **Knockout survivor ladder:** a ladder beside each question on the TV shows every player's three pixel hearts.
   - **Losing a heart:** when someone gets one wrong, their heart shatters into pixels with an 8-bit "hit" sound.
-  - **Knocked out:** on their last heart, a big ✕ stamps across their photo with a KO jingle, and they drop into the knocked-out row as everyone below moves up a rung.
+  - **Knocked out:** on their last heart, a big ✕ stamps across their mascot with a KO jingle, and they drop into the knocked-out row as everyone below moves up a rung.
   - **Phones:** each player's phone breaks their own heart with a short buzz.
   - **Sounds:** synthesised in the browser, TV-only and opt-in.
 
@@ -267,7 +267,7 @@ The server pushes live updates and batches lobby and answer counts. The host can
 
 Set base points, a maximum time bonus, and a double-points schedule for Classic Quiz, Spin the Wheel, Dice Rally, Knockout, and Team Showdown. The bonus decreases linearly as the timer runs down. Closest-number questions award equal base points to tied guesses. Double points multiply the base and its bonus. In Dice Rally, the roll multiplier also applies.
 
-Run `npm test` to verify room sizes, reconnect behavior, protected avatars and live streams, playlists and normalized standings, scoring, awards, readiness, pause and replay, newer game-show rules, Board Race difficulty, and dice-tower clearances. The reconnect test waits for the server’s actual grace period. Automated passes are not a substitute for a real multi-phone group playtest; see `docs/RELEASE_READINESS_2026-11-23.md` for the current evidence and blockers.
+Run `npm test` to verify room sizes, reconnect behavior, mascots and live streams, playlists and normalized standings, scoring, awards, readiness, pause and replay, newer game-show rules, Board Race difficulty, and dice-tower clearances. The reconnect test waits for the server’s actual grace period. Automated passes are not a substitute for a real multi-phone group playtest; see `docs/RELEASE_READINESS_2026-11-23.md` for the current evidence and blockers.
 
 ### Jambaloop as an app on your phone (28 November 2026)
 
@@ -315,6 +315,6 @@ After Hours is available for Fork in the Tracks, Punchline Party, Fill the Blank
 
 **After Hours for the whole night (28 November 2026).** On the game carousel, before any game is picked, the TV or the captain can switch on **After Hours 18+** for the night. Every game with grown-up prompts (the six above) then starts in After Hours when it is chosen, from the carousel, the playlist or Play again, and the carousel says so under the centred game. Quizzes, Bloodmoon and every other game play exactly as normal ("No After Hours version · plays as normal"). It is off unless switched on, other phones only see that it is on, and a game's own setup form can still turn it off for that game. Server: `POST /api/rooms/:code/after-hours` and `withAfterHoursNight` in `server.js`; tests: `test/after-hours-night.test.js`, `scripts/after-hours-night-browser.mjs`.
 
-### Selfies as avatars (27 November 2026)
+### Mascots as avatars (23 December 2026)
 
-A player's selfie (or their initial) now appears beside their name in every game, including the nine screens that previously showed names only. Views look a player up in the room's roster through `public/player-face.js`.
+A player's mascot (or their initial, if the picture cannot load) appears beside their name in every game. Views look a player up in the room's roster through `public/player-face.js`. Mascots replaced the optional selfies of 27 November 2026.

@@ -106,7 +106,7 @@ on:
       - 'public/manifest.webmanifest'
       - 'scripts/install-app-browser.mjs'
       - 'public/app-build.js'
-      - 'public/selfie.js'
+      - 'public/mascots.js'
       - 'after-hours.js'
       - 'fork-after-dark.js'
       - 'debate.js'
@@ -119,7 +119,8 @@ on:
       - 'scripts/tv-home-remote-browser.mjs'
       - 'scripts/carousel-info-browser.mjs'
       - 'room-http.js'
-      - 'scripts/selfie-browser.mjs'
+      - 'mascot-room.js'
+      - 'scripts/mascots-browser.mjs'
       - 'public/offline.html'
       - 'public/phone-simple.css'
       - 'public/phone-home.js'
@@ -394,7 +395,7 @@ jobs:
           - group: Living room
             suites: strike-budget house-audio race-scenery-budget race-start collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell
           - group: Controllers
-            suites: lobby-picker settings-page welcome-show host-reactions stale-narration subtitles phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
+            suites: lobby-picker settings-page welcome-show host-reactions stale-narration subtitles phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls mascots after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -178,10 +178,11 @@ body:not(.playing) .mode-card[data-mode="bluff"] { --tint: #f2d4ae; }
 body:not(.playing) .mode-card[data-mode="potato"] { --tint: #f5c1af; }
 @media (min-width:1100px) { body:not(.playing) .mode-list { grid-template-columns: repeat(4,minmax(0,1fr)); } }
 .player-avatar { width: 33px; height: 33px; object-fit: cover; border-radius: 50%; flex: 0 0 33px; background: var(--panel); }
+/* A mascot always sits on cream, never on the dark panel behind an initial. */
+img.player-avatar { background: #fffaf0; }
 .avatar-initial { display: inline-grid; place-items: center; font-weight: 700; }
-.selfie-picker, .party-holder { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.selfie-picker .player-avatar { width: 42px; height: 42px; flex-basis: 42px; }
-.selfie-picker .player-avatar[hidden], .setup-presets[hidden] { display: none; }
+.party-holder { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.setup-presets[hidden] { display: none; }
 .party-panel h1 { margin: 10px 0 14px; }
 .party-panel p { margin-block: 7px; }
 .party-holder .player-avatar { width: 54px; height: 54px; flex-basis: 54px; }
@@ -205,7 +206,6 @@ body:not(.playing) .mode-card[data-mode="potato"] { --tint: #f5c1af; }
   .potato-stage-clock .urgent { animation: potato-pulse .75s ease-in-out infinite alternate; }
 }
 @keyframes potato-pulse { to { box-shadow: 0 0 0 5px #f7687945; } }
-.selfie-picker [hidden] { display: none; }
 .ranking li > span { display: flex; gap: 7px; align-items: center; min-width: 0; }
 .ranking .player-avatar { width: 25px; height: 25px; flex-basis: 25px; }
 body:not(.playing) .mode-card[data-mode="punchline"] { --tint: #f6c9ac; }

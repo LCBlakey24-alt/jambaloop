@@ -192,7 +192,7 @@
 .catch-lineup-list ul { margin-block:.35em .5em; }
 
 /* Phone look, second batch (16 December 2026). The phone's line-ups wear the same shirts as the TV's team cards:
-   each initial is printed on a small jersey in the side's colour (selfies stay as they are). */
+   each initial is printed on a small jersey in the side's colour (mascots stay as they are). */
 @media (forced-colors: none) {
   .game.player-only[data-mode="catchup"] .catch-side .avatar-initial:not([data-room-avatar]) {
     position: relative; isolation: isolate; width: 36px; height: 34px; flex: none; border: 0; border-radius: 0;

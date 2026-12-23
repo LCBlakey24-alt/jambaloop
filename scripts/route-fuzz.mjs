@@ -94,7 +94,7 @@ async function playMode(mode) {
         }
       }
       // GET routes
-      for (const get of ['', '/recap', '/content-safety', '/race-replay', '/keep', '/avatar/x', '/avatar/__proto__', '/marble', '/live?x=1']) {
+      for (const get of ['', '/recap', '/content-safety', '/race-replay', '/keep', '/mascots', '/avatar/x', '/marble', '/live?x=1']) {
         if (get.startsWith('/live')) continue;
         for (const key of [host, keys[0], undefined]) {
           const result = await call(path + get, key, undefined, 'GET');

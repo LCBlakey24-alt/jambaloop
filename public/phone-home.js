@@ -4,6 +4,7 @@
 // Phones only (app.js decides with the same phone test as the rest of the phone layout); TVs and laptops keep the
 // launcher exactly as it was.
 import { assetUrl } from './asset-url.js';
+import { mascotPicker } from './mascots.js';
 
 /**
  * @param {{ rooms?: Array<{code: string, name?: string, mode?: string}>, scan?: boolean }} details
@@ -39,6 +40,7 @@ export function phoneHomeView({ rooms = [], scan = false } = {}, { escape, icons
         <input id="home-player-name" name="name" placeholder="Nickname" autocomplete="nickname" maxlength="24"
           enterkeyhint="go" value="${escape(recent?.name ?? '')}" required>
       </label>
+      ${mascotPicker()}
       <p class="error" role="alert"></p>
       <button class="button primary phone-join-submit" type="submit">Join ${icons('arrow-up-right')}</button>
       ${scan ? `<button type="button" class="button outline phone-join-scan" data-action="join" data-scan="1">${icons('camera')} Scan the QR code instead</button>` : ''}

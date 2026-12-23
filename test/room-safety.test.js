@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {once} from 'node:events';
 import {spawn} from 'node:child_process';
-import {isRoomMember,normaliseNickname,positiveSetting,readAvatar,requestBudget} from '../room-safety.js';
+import {isRoomMember,normaliseNickname,positiveSetting,requestBudget} from '../room-safety.js';
 
 test('Room guard limits are configurable and use monotonic, bounded per-key budgets',()=>{
  const key='JAMBALOOP_TEST_MAXROOMS';
@@ -29,21 +29,13 @@ test('Room guard limits are configurable and use monotonic, bounded per-key budg
  budget.sweep(2011);
  assert.equal(budget.retryIn('c',2012),0);
 });
-test('Room nickname and avatar validators reject malformed inputs and disguise attacks',()=>{
+test('Room nickname validator rejects malformed inputs and disguise attacks',()=>{
  assert.equal(normaliseNickname('  Alice  Alice  '),'Alice Alice');
  assert.equal(normaliseNickname('e\u0301'),'\u00e9');
  assert.equal(normaliseNickname('A\u202eB'),'');
  assert.equal(normaliseNickname('A\nB'),'A B');
  assert.equal(normaliseNickname('X'.repeat(25)),'');
  assert.equal(normaliseNickname({}),'');
- // Minimal marker-compliant JPEG bytes. Full browser decoding is tested separately.
- const jpeg=Buffer.from([0xff,0xd8,0xff,0xe0,0,0,0xff,0xd9]);
- const encoded='data:image/jpeg;base64,'+jpeg.toString('base64');
- assert.deepEqual(readAvatar(encoded),jpeg);
- assert.equal(readAvatar('data:image/png;base64,'+jpeg.toString('base64')),undefined);
- assert.equal(readAvatar('data:image/jpeg;base64,'+Buffer.from('not a jpeg').toString('base64')),undefined);
- assert.equal(readAvatar(encoded+'*'),undefined);
- assert.equal(readAvatar(encoded.replace(/=+$/,'')+'x'),undefined);
  const room={host:'host',players:new Map([['p',{}]]),waiting:new Map([['w',{}]])};
  assert.equal(isRoomMember(room,'host'),true);
  assert.equal(isRoomMember(room,'p'),true);
@@ -95,29 +87,22 @@ test('Anonymous requests cannot keep idle rooms alive and room creation has a bo
    assert.equal(ok.response.status,200);
  });
 });
-test('Room photos require a member key; invalid JPEG bytes are rejected; nickname spoofing blocked',async()=>{
+test('A picture sent by an old page is ignored, and nickname spoofing is blocked',async()=>{
  await withServer({},async({request})=>{
    const created=await request('','POST',settings);
    assert.equal(created.response.status,201);
    const {code,host}=created.payload;
-   const jpeg=Buffer.from([0xff,0xd8,0xff,0xe0,0,0,0xff,0xd9]);
-   const photo='data:image/jpeg;base64,'+jpeg.toString('base64');
-   const invalid=await request('/'+code+'/join','POST',{name:'Fake',avatar:'data:image/jpeg;base64,'+Buffer.from('javascript').toString('base64')});
-   assert.equal(invalid.response.status,400);
+   const photo='data:image/jpeg;base64,'+Buffer.from([0xff,0xd8,0xff,0xe0,0,0,0xff,0xd9]).toString('base64');
    const joined=await request('/'+code+'/join','POST',{name:'  Ålice  ',avatar:photo});
    assert.equal(joined.response.status,201,JSON.stringify(joined.payload));
-   const pkey=joined.payload.key;
    const duplicate=await request('/'+code+'/join','POST',{name:'A\u030alice'});
    assert.equal(duplicate.response.status,409);
    const snapshot=await request('/'+code,'GET',undefined,host);
    assert.equal(snapshot.response.status,200);
-   const avatar=snapshot.payload.players.find(x=>x.avatar)?.avatar;
-   assert.match(avatar,/^\/api\/rooms\/\d{6}\/avatar\/[a-f0-9]{36}$/);
-   const denied=await request('/'+code+'/avatar/'+avatar.split('/').at(-1));
-   assert.equal(denied.response.status,403);
-   const allowed=await request('/'+code+'/avatar/'+avatar.split('/').at(-1),'GET',undefined,pkey);
-   assert.equal(allowed.response.status,200);
-   assert.equal(allowed.response.headers.get('cross-origin-resource-policy'),'same-origin');
+   const [player]=snapshot.payload.players;
+   assert.match(player.avatar,/^\/mascots\/[a-z]+\.svg$/);
+   assert.ok(!JSON.stringify(snapshot.payload).includes('image/jpeg'),'no picture is kept');
+   assert.equal((await request('/'+code+'/avatar/'+player.id,'GET',undefined,host)).response.status,404);
  });
 });
 test('Invalid JSON produces a JSON API error rather than HTML',async()=>{

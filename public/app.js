@@ -23,7 +23,7 @@ import { mobileDeck } from './mobile-deck.js';
 import { phoneHomeView } from './phone-home.js';
 import { installKind, installOfferView, onInstallChange, promptInstall, setUpInstall } from './install-app.js';
 import { buildWatcher, connectionMessage, noteBuild } from './app-build.js';
-import { avatarDataUrl, squareSelfie } from './selfie.js';
+import { chosenMascot, markTakenMascots, mascotName, mascotPicker, mascotUrl, rememberMascot, showChosenMascot } from './mascots.js';
 
 // A redeploy restarts the server with new game files: reload once to fetch them (see app-build.js).
 const watchBuild = buildWatcher();
@@ -162,8 +162,8 @@ const fitSlamReveal = stage => stage && gameViews.module('slam-deck-view')?.fitS
 const slamRoundLabel = s => gameViews.module('slam-deck-view')?.slamRoundLabel(s) ?? 'Turnbuckle Tussle';
 const app = document.querySelector('#app');
 const screenTransitions = createScreenTransitions();
-// The recap dialog sits beside the game surface and uses the same protected photos.
-const switchAvatarSession = bindRoomAvatars(document.body);
+// The recap dialog sits beside the game surface and shows the same mascots.
+const showAvatars = bindRoomAvatars(document.body);
 bindTilt();
 bindImmersiveChrome();
 
@@ -206,7 +206,10 @@ function syncPhoneHome() {
   if (wanted === shell.classList.contains('phone-home-on')) return;
   shell.querySelector(':scope > .phone-home')?.remove();
   shell.classList.toggle('phone-home-on', wanted);
-  if (wanted) shell.insertAdjacentHTML('afterbegin', phoneHomeView({ rooms: recentRooms(), scan: canScan() }, { escape, icons, modeName }));
+  if (wanted) {
+    shell.insertAdjacentHTML('afterbegin', phoneHomeView({ rooms: recentRooms(), scan: canScan() }, { escape, icons, modeName }));
+    showChosenMascot(shell.querySelector('#home-join-form'));
+  }
 }
 const content = document.querySelector('#dialog-content');
 const footer = document.querySelector('footer');
@@ -381,7 +384,6 @@ function syncReplyDraft(s) {
   if (saved.key !== key || typeof saved.text !== 'string') { dropReplyDraft(); return; }
   if (!partyReply) partyReply = saved.text.slice(0, 100);
 }
-let joinAvatar;
 // The running QR scan, if any.
 let stopScan;
 
@@ -1288,7 +1290,6 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
         ${icons('chevron-right', 'recent-arrow')}</button>`).join('')}</div>
       <button class="button outline" data-action="join">Join another room</button>`;
   } else if (mode === 'join') {
-    joinAvatar = undefined;
     const roomCode = parseRoomCode(String(value ?? ''));
     content.innerHTML = `<div class="join-intro">
       <div class="eyebrow">YOUR PHONE IS THE CONTROLLER</div>
@@ -1300,7 +1301,7 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
       <span class="join-card-copy"><small>PLAYER</small><strong data-join-name>Your name here</strong><small data-join-room>${roomCode ? 'Room ' + escape(roomCode) : 'Room ——————'}</small></span>
       <span class="join-card-stamp">${roomCode ? 'TICKET READY' : 'NEW PLAYER'}</span>
     </div>
-    ${canScan() ? `<div class="join-scan"><button type="button" class="button primary join-scan-button" data-action="scan-start">${icons('camera')} Scan the QR code on the TV</button>
+    ${canScan() && !roomCode ? `<div class="join-scan"><button type="button" class="button primary join-scan-button" data-action="scan-start">${icons('camera')} Scan the QR code on the TV</button>
       <div class="qr-scanner" data-scanner hidden><video data-scan-video playsinline muted aria-label="Camera view for scanning the room’s QR code"></video>
         <p role="status" data-scan-status>Point your camera at the QR code on the TV.</p>
         <button type="button" class="button outline small" data-action="scan-stop">Cancel and type the code</button></div>
@@ -1316,17 +1317,10 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
         <input id="join-player-name" name="name" placeholder="What should we call you?" autocomplete="nickname"
           maxlength="24" enterkeyhint="go" required>
       </label>
-      <details class="join-photo-option"${roomCode ? ' open' : ''}>
-        <summary>Add a selfie as your avatar <span>(optional)</span></summary>
-        <div class="selfie-picker"><img id="selfie-preview" class="player-avatar" alt="Your avatar preview" hidden>
-          <label class="button outline small file-button">Take a selfie<input data-selfie type="file" accept="image/*" capture="user" aria-label="Take a selfie"></label>
-          <label class="button outline small file-button">Choose photo<input data-selfie type="file" accept="image/*" aria-label="Choose photo"></label>
-          <button type="button" class="button outline small" data-action="clear-selfie" hidden>Remove photo</button>
-        </div>
-        <small class="photo-privacy">Your photo is optional and only visible to players who have joined the same room. <a href="/privacy">Privacy details</a></small>
-      </details>
+      ${mascotPicker()}
       <p class="error" role="alert"></p>
       <button class="button primary join-room-submit" type="submit">Join the room ${icons('arrow-up-right')}</button>
+      <p class="join-privacy"><a href="/privacy">Privacy details</a></p>
     </form>
     ${recentRooms().length ? '<button class="text-button join-resume-link" data-action="recent-rooms">Resume a recent room</button>' : ''}`;
   } else if (mode === 'bigscreen') {
@@ -1377,6 +1371,11 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
   content.querySelector('h2').id = 'dialog-title';
   const wasOpen = dialog.open;
   if (!wasOpen) dialog.showModal();
+  if (mode === 'join') {
+    const form = content.querySelector('#join-form');
+    showChosenMascot(form);
+    updateJoinCard(form);
+  }
   // The remote starts on the first setting, so going down passes every one on the way to the button at the end.
   // A phone starts at the title: no keyboard, no list and no scrolling.
   if (page) {
@@ -1412,21 +1411,37 @@ async function api(path, body, key = session?.key, adultRetry = false) {
   if (response.status !== 204) return response.json();
 }
 
-/** The join form's player card follows the name, room code and photo as you go. */
+/** The mascot's name, and in the join pop-up the player card, follow the name, room code and mascot as you go. */
 function updateJoinCard(form = document.querySelector('#join-form')) {
-  const card = form?.closest('#dialog-content, dialog')?.querySelector('.join-card');
-  if (!card) return;
+  if (!form) return;
   const name = form.elements.name.value.trim();
   const code = parseRoomCode(form.elements.code.value);
+  const mascot = chosenMascot(form);
+  form.querySelector('[data-mascot-name]').textContent = mascotName(mascot);
+  void checkTakenMascots(form, code);
+  const card = form.closest('#dialog-content, dialog')?.querySelector('.join-card');
+  if (!card) return;
   card.querySelector('[data-join-name]').textContent = name || 'Your name here';
   card.querySelector('[data-join-room]').textContent = code ? 'Room ' + code : 'Room ——————';
   card.querySelector('.join-card-stamp').textContent = code && name ? 'TICKET READY' : code ? 'ADD YOUR NAME' : 'NEW PLAYER';
   card.toggleAttribute('data-ready', Boolean(code && name));
   const avatar = card.querySelector('[data-join-avatar]');
-  avatar.style.backgroundImage = joinAvatar ? `url("${joinAvatar}")` : '';
-  avatar.textContent = joinAvatar ? '' : (Array.from(name)[0] ?? '?').toUpperCase();
+  avatar.style.backgroundImage = mascot ? `url("${assetUrl(mascotUrl(mascot))}")` : '';
+  avatar.textContent = mascot ? '' : (Array.from(name)[0] ?? '?').toUpperCase();
 }
-document.addEventListener('input', event => { if (event.target.closest?.('#join-form')) updateJoinCard(event.target.form); });
+document.addEventListener('input', event => { if (event.target.closest?.('#join-form, #home-join-form')) updateJoinCard(event.target.form); });
+
+// Which mascots the room already has, asked once for each room code typed or scanned into the form.
+async function checkTakenMascots(form, code) {
+  if (!code || form.dataset.mascotRoom === code) return;
+  form.dataset.mascotRoom = code;
+  try {
+    const { taken } = await api('/' + code + '/mascots');
+    if (!form.isConnected || form.dataset.mascotRoom !== code || !Array.isArray(taken)) return;
+    markTakenMascots(form, taken);
+    updateJoinCard(form);
+  } catch { /* The room settles a clash when the player joins. */ }
+}
 
 // What the connecting screen shows while the room answers.
 let pendingJoin;
@@ -1442,7 +1457,6 @@ function startSession(next) {
   reconnecting = false;
   nextConnect = 0;
   session = next;
-  switchAvatarSession(next);
   tvFocus = false;
   state = undefined;
   draftKey = undefined;
@@ -1489,7 +1503,6 @@ function leave() {
   stream?.abort();
   stream = undefined;
   session = undefined;
-  switchAvatarSession();
   tvFocus = false;
   submittingAnswer = undefined;
   raceSending = undefined; raceTrackView?.dispose(); raceTrackView = undefined; disposeRace3d();
@@ -1670,10 +1683,10 @@ document.addEventListener('submit', async event => {
         startSession(known);
         return;
       }
-      // The home screen's Join card has no photo picker: a photo chosen earlier in the join pop-up stays there.
-      const avatar = form.id === 'join-form' ? joinAvatar : undefined;
-      const player = await api('/' + code + '/join', { name, avatar, attempt: joinAttemptId(code, name), seenQuestions: readQuestionHistory(), returning: isReturning() });
-      pendingJoin = { name, avatar };
+      const mascot = chosenMascot(form);
+      const player = await api('/' + code + '/join', { name, mascot, attempt: joinAttemptId(code, name), seenQuestions: readQuestionHistory(), returning: isReturning() });
+      rememberMascot(mascot);
+      pendingJoin = { name, avatar: player.mascot && assetUrl(mascotUrl(player.mascot)) };
       startSession({ code, key: player.key, host: false });
     }
   } catch (error) {
@@ -2296,7 +2309,7 @@ function render(s) {
   if (handScroll && app.querySelector('.ct-hand')) app.querySelector('.ct-hand').scrollTop = handScroll;
   if (tableFocus?.action) [...app.querySelectorAll('.ct-stage button')].find(button =>
     ['action','cardId','targetId','colour'].every(field => button.dataset[field] === tableFocus[field]))?.focus({preventScroll:true});
-  switchAvatarSession.refresh();
+  showAvatars();
   if (backdrop) {
     const nextBackdrop = app.querySelector('.scene-backdrop');
     // Presence updates keep the animation running. A different lobby game
@@ -3389,7 +3402,7 @@ function updateLiveGuesses(root, s) {
     board.dataset.ids = ids;
     board.innerHTML = rows.map(row => `<div class="live-guess" data-live="${escape(row.id)}">${avatarView(row, escape)}<span>${escape(row.name)}</span><b></b></div>`).join('')
       + (count > rows.length ? `<div class="live-guess live-more">+${count - rows.length} more</div>` : '');
-    switchAvatarSession.refresh();
+    showAvatars();
   }
   const unit = s.question?.unit;
   for (const row of rows) {
@@ -3578,32 +3591,6 @@ document.addEventListener('change', async event => {
       if (input.isConnected) input.disabled = false;
     }
     return;
-  }
-  if (!input.matches('[data-selfie]') || !input.files[0]) return;
-  const form = input.closest('form');
-  const submit = form.querySelector('button:not([type="button"])');
-  const message = form.querySelector('.error');
-  submit.disabled = true;
-  try {
-    if (input.files[0].size > 12000000) throw new Error('Choose a photo under 12 MB.');
-    // A photo taken with the camera or chosen from the phone, turned upright as the phone shows it.
-    const bitmap = await createImageBitmap(input.files[0], { imageOrientation: 'from-image' });
-    // A sharp square: the TV shows faces far bigger than a phone does (selfie.js).
-    const canvas = squareSelfie(bitmap);
-    bitmap.close();
-    if (!form.isConnected) return;
-    joinAvatar = avatarDataUrl(canvas);
-    const preview = form.querySelector('#selfie-preview');
-    preview.src = joinAvatar;
-    preview.hidden = false;
-    form.querySelector('[data-action="clear-selfie"]').hidden = false;
-    updateJoinCard(form);
-    message.textContent = '';
-  } catch (error) {
-    message.textContent = error.message || 'Could not open this photo.';
-  } finally {
-    submit.disabled = false;
-    input.value = '';
   }
 });
 
@@ -3970,7 +3957,6 @@ document.addEventListener('click', async event => {
         scanner.hidden = true;
         content.querySelector('.join-scan').classList.add('is-done');
         content.querySelector('.join-scan-or').textContent = 'Room ' + code + ' found. Add your name below.';
-        form.querySelector('.join-photo-option').open = true;
         updateJoinCard(form);
         stopScan = undefined;
         // Straight on to the name (the screen scrolls it into view on a phone).
@@ -3983,15 +3969,6 @@ document.addEventListener('click', async event => {
       content.querySelector('.join-scan-button').hidden = false;
       content.querySelector('.join-scan-or').textContent = error?.name === 'NotAllowedError' ? 'Camera access was not allowed. Type the code instead.' : 'The camera could not start. Type the code instead.';
     }
-    return;
-  }
-  if (action === 'clear-selfie') {
-    joinAvatar = undefined;
-    const preview = content.querySelector('#selfie-preview');
-    preview.removeAttribute('src');
-    preview.hidden = true;
-    button.hidden = true;
-    updateJoinCard();
     return;
   }
   if (action === 'home-tab') {

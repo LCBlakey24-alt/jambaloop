@@ -111,8 +111,8 @@ export function answerWall(state, escape, label = 'in') {
 }
 
 export function avatarView(player, escape) {
-  const photo = player.avatar ? ` data-room-avatar="${escape(player.avatar)}"` : '';
-  return `<span class="player-avatar avatar-initial" aria-hidden="true"${photo}>${escape(Array.from(player.name)[0]?.toUpperCase() ?? '?')}</span>`;
+  const mascot = player.avatar ? ` data-room-avatar="${escape(player.avatar)}"` : '';
+  return `<span class="player-avatar avatar-initial" aria-hidden="true"${mascot}>${escape(Array.from(player.name)[0]?.toUpperCase() ?? '?')}</span>`;
 }
 
 export function partyView(state, { host, canControl, escape, reply, icons, pauseButton = '' }) {

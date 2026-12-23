@@ -1,6 +1,6 @@
 // A phone taps "Scan the QR code on the TV": the camera reads the room's QR
 // code, fills in the room code, switches itself off and turns to the name and
-// selfie page. The camera is simulated with a generated video of a real room
+// mascot page. The camera is simulated with a generated video of a real room
 // QR code. Also checks that a phone-sized screen never shows a QR code itself.
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -46,14 +46,14 @@ try {
   assert.match(await phone.locator('.join-scan-or').innerText(), new RegExp('Room ' + code + ' found'));
   assert.equal(await phone.evaluate(() => Boolean(document.querySelector('[data-scan-video]').srcObject)), false, 'the camera is switched off once the code is read');
   console.log('PASS: the camera reads the room QR code and fills in the room code');
-  // The paged join screen turns to the name and selfie page by itself.
+  // The paged join screen turns to the name and mascot page by itself.
   const name = phone.locator('#join-player-name');
   await name.waitFor({ state: 'visible', timeout: 8000 });
-  assert.equal(await phone.evaluate(() => document.querySelector('.join-photo-option').open), true, 'the selfie option is open');
+  assert.equal(await phone.locator('.mascot-picker input:checked').count(), 1, 'a mascot is already chosen');
   await name.fill('Scanner');
   await phone.locator('.join-room-submit').tap();
   await phone.waitForFunction(expected => JSON.parse(sessionStorage.getItem('quizmas-session') || '{}').code === expected, code, { timeout: 10000 });
-  console.log('PASS: name and selfie page, then into the room');
+  console.log('PASS: name and mascot page, then into the room');
   await phone.waitForTimeout(1500);
   assert.equal(await phone.locator('img.qr:visible').count(), 0, 'a phone never shows a QR code');
   // Hosting on a phone anyway: the room code is shown, the QR code is not.

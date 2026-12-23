@@ -4,6 +4,7 @@
 // docs/COMPUTER_PLAYERS_BUILD_2026-12-13.md.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { mascotOf } from '../public/mascots.js';
 import { openKept, sealingKey } from '../room-handover.js';
 import { reconnectWindow } from '../room-presence.js';
 import { openLive, secret, startServer, until } from './stuck-rooms-helpers.js';
@@ -61,7 +62,7 @@ test('bot keys are refused at the HTTP boundary and bots are seated, labelled an
   const bots = tvState.computers.players;
   assert.deepEqual(bots.map(bot => [bot.name, bot.level]), [['Bolt', 'medium'], ['Widget', 'hard']]);
   assert.equal(tvState.playerCount, 3);
-  assert.ok(tvState.roster.filter(entry => entry.computer).every(entry => entry.avatar === '/computer-player.svg'));
+  assert.ok(tvState.roster.filter(entry => entry.computer).every(entry => mascotOf(entry.avatar)));
   const phoneState = await server.ok(room.path, room.phone);
   assert.equal(phoneState.roster.filter(entry => entry.computer).length, 2, 'every phone sees who is a computer');
   assert.ok(phoneState.computers, 'the captain gets the control');

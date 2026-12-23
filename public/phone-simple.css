@@ -287,9 +287,8 @@ html.mobile-deck .game.player-only .so-close-editor > [data-action="submit-speci
 }
 
 /* 2. Thumb-sized controls in the join pop-up and the captain's Settings (they were 28px to 42px tall). */
-html.mobile-deck #dialog-content #join-form .join-photo-option summary { min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; column-gap: .35em; }
 html.mobile-deck #dialog-content :is(.join-scan-button, .join-room-submit) { min-height: 48px; }
-html.mobile-deck #dialog-content .photo-privacy a { display: inline-flex; align-items: center; min-height: 44px; }
+html.mobile-deck #dialog-content .join-privacy a { display: inline-flex; align-items: center; min-height: 44px; }
 html.mobile-deck #dialog-content #configure-form select { min-height: 44px; }
 /* The field being typed in scrolls clear of the sticky Join the room / Save button, not underneath it
    (at 320x568 and sideways the name field sat behind the button while it had focus). */

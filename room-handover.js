@@ -8,9 +8,6 @@
 // The copy holds everything the room holds, private parts included (player keys, roles, answers), so it
 // is sealed with AES-256-GCM under ROOM_SEAL_KEY, a secret only the server knows. The TV can store it and
 // pass it back but cannot read it or change it. Without ROOM_SEAL_KEY nothing is kept or restored.
-//
-// Players' selfies are large and change rarely, so they travel in a second sealed "faces" copy that the
-// TV is sent only when they change.
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
@@ -22,7 +19,7 @@ export const KEEP_MAX_AGE_MS = 20 * 60 * 1000;
 // Room fields that belong to this server process only: timers, open connections and caches. They are
 // rebuilt after a restore (see resumeRoom in server.js).
 const TRANSIENT = new Set(['clients', 'liveConnections', 'deadline', 'timer', 'autoTimer', 'hostUpdate', 'briefingTimer',
-  'welcomeTimer', 'forkTimer', 'edgeTimer', 'wheelTimer', 'estimateTimers', 'heartsTimer', 'strikeTimer', 'strikeIdle', 'offerTimer', 'slamTimer', 'mainEventTimer', 'qr', 'marbleInvite', 'kept', 'keptFaces', 'keepWarned', 'computerTimer', 'computerTimerDue']);
+  'welcomeTimer', 'forkTimer', 'edgeTimer', 'wheelTimer', 'estimateTimers', 'heartsTimer', 'strikeTimer', 'strikeIdle', 'offerTimer', 'slamTimer', 'mainEventTimer', 'qr', 'marbleInvite', 'kept', 'keepWarned', 'computerTimer', 'computerTimerDue']);
 
 /** The 32-byte key from ROOM_SEAL_KEY, or undefined when rooms are not kept. */
 export function sealingKey(secret = process.env.ROOM_SEAL_KEY) {
@@ -34,37 +31,23 @@ const isPlain = value => {
   const proto = Object.getPrototypeOf(value);
   return proto === Object.prototype || proto === null;
 };
-const isImage = value => typeof value === 'string' && value.startsWith('data:image/') && value.length > 256;
 
 /**
  * Turn a room into plain JSON. Maps, Sets, shared and circular references, undefined and non-finite
  * numbers all come back exactly. Every container is written as [tag, id, ...] so it can be referred to
- * again by id. Selfies are swapped for ['i', n] and returned separately. Anything else that is not plain
- * data (timers, sockets) is left out and listed in `skipped`.
+ * again by id. Anything that is not plain data (timers, sockets) is left out and listed in `skipped`.
  */
 export function encodeRoom(room) {
   const ids = new Map();
-  const images = [];
-  const imageIndex = new Map();
   const skipped = [];
   const encode = (value, path) => {
     if (value === undefined) return ['u'];
     if (value === null || typeof value === 'boolean') return value;
     if (typeof value === 'number') return Number.isFinite(value) ? value : ['n', String(value)];
-    if (typeof value === 'string') {
-      if (!isImage(value)) return value;
-      if (!imageIndex.has(value)) { imageIndex.set(value, images.length); images.push(value); }
-      return ['i', imageIndex.get(value)];
-    }
+    if (typeof value === 'string') return value;
     if (typeof value !== 'object') { skipped.push(path); return ['u']; }
     if (ids.has(value)) return ['r', ids.get(value)];
     if (value instanceof Date) return ['d', value.getTime()];
-    // Selfies are held as JPEG bytes (room.avatars).
-    if (Buffer.isBuffer(value)) {
-      const text = 'bytes:' + value.toString('base64');
-      if (!imageIndex.has(text)) { imageIndex.set(text, images.length); images.push(text); }
-      return ['b', imageIndex.get(text)];
-    }
     const id = ids.size;
     if (Array.isArray(value)) {
       ids.set(value, id);
@@ -89,11 +72,11 @@ export function encodeRoom(room) {
     return ['o', id, out];
   };
   const data = encode(room, 'room');
-  return { data, images, skipped };
+  return { data, skipped };
 }
 
-/** The room encodeRoom wrote, with its selfies put back (a missing selfie becomes undefined). */
-export function decodeRoom(data, images = []) {
+/** The room encodeRoom wrote. */
+export function decodeRoom(data) {
   const ids = new Map();
   const decode = node => {
     if (!Array.isArray(node)) return node;
@@ -102,8 +85,8 @@ export function decodeRoom(data, images = []) {
       case 'u': return undefined;
       case 'n': return Number(id);
       case 'd': return new Date(id);
-      case 'i': return images[id];
-      case 'b': return typeof images[id] === 'string' && images[id].startsWith('bytes:') ? Buffer.from(images[id].slice(6), 'base64') : undefined;
+      // Photos in a room sealed before they were removed (22 December 2026): dropped (mascot-room.js giveMascots).
+      case 'i': case 'b': return undefined;
       case 'r':
         if (!ids.has(id)) throw new Error('Kept room refers to a missing part.');
         return ids.get(id);
@@ -146,38 +129,22 @@ function unseal(key, sealed) {
   return JSON.parse(gunzipSync(body, { maxOutputLength: 16 * 1024 * 1024 }).toString());
 }
 
-const digestOf = images => createHash('sha256').update(images.join('\n')).digest('base64url').slice(0, 22);
-
-/**
- * The sealed copies of a room for its TV. `faces` is only sealed again when the selfies have changed
- * since `previousFaces` (a digest); otherwise it is left out and the TV keeps the one it has.
- */
-export function keepRoom(key, room, { now = Date.now(), previousFaces } = {}) {
-  const { data, images, skipped } = encodeRoom(room);
-  const faces = digestOf(images);
-  const sealedRoom = seal(key, { kind: 'room', code: room.code, host: room.host, sealedAt: now, faces, data });
-  const sealedFaces = faces === previousFaces ? undefined : seal(key, { kind: 'faces', code: room.code, faces, images });
-  return { room: sealedRoom, faces: sealedFaces, digest: faces, skipped };
+/** The sealed copy of a room for its TV. */
+export function keepRoom(key, room, { now = Date.now() } = {}) {
+  const { data, skipped } = encodeRoom(room);
+  return { room: seal(key, { kind: 'room', code: room.code, host: room.host, sealedAt: now, data }), skipped };
 }
 
 /**
  * Open a kept room. Refused when it was not sealed by this server's key, has been altered, belongs to
- * another room, or is older than KEEP_MAX_AGE_MS. A faces copy that does not match is ignored, so the
- * room comes back without selfies rather than not at all.
+ * another room, or is older than KEEP_MAX_AGE_MS.
  */
-export function openKept(key, sealedRoom, sealedFaces, { now = Date.now(), maxAge = KEEP_MAX_AGE_MS } = {}) {
+export function openKept(key, sealedRoom, { now = Date.now(), maxAge = KEEP_MAX_AGE_MS } = {}) {
   let kept;
   try { kept = unseal(key, sealedRoom); } catch { throw Object.assign(new Error('This room copy cannot be used.'), { status: 400 }); }
   if (kept?.kind !== 'room' || typeof kept.code !== 'string' || typeof kept.host !== 'string')
     throw Object.assign(new Error('This room copy cannot be used.'), { status: 400 });
   if (!(now - kept.sealedAt <= maxAge)) throw Object.assign(new Error('This room copy has expired and is too old to bring back.'), { status: 410 });
-  let images = [];
-  if (sealedFaces) {
-    try {
-      const faces = unseal(key, sealedFaces);
-      if (faces?.kind === 'faces' && faces.code === kept.code && faces.faces === kept.faces && Array.isArray(faces.images)) images = faces.images;
-    } catch { /* the room still comes back, without selfies */ }
-  }
-  const room = decodeRoom(kept.data, images);
+  const room = decodeRoom(kept.data);
   return { room, sealedAt: kept.sealedAt, code: kept.code, host: kept.host };
 }

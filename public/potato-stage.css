@@ -98,7 +98,7 @@ body.playing .game.host-screen[data-mode="potato"] .potato-ring .potato-stage-cl
   }
 }
 /* A large audience keeps one marker per person and a single full-size holder.
-   The TV doesn't request dozens of selfies it can't show at a readable size. */
+   The TV doesn't request dozens of faces it can't show at a readable size. */
 .potato-ring[data-seats="crowd"] .potato-seat:not(.is-holder) {
   width:clamp(3px,calc(66cqh / var(--seat-count)),14px); aspect-ratio:1; border-radius:50%;
   background:#ffdeb4; box-shadow:0 0 0 1px #7b442d;

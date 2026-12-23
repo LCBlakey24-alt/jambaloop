@@ -5,7 +5,7 @@ import {textSafetyIssue, customQuizSafetyIssue, ensureContentSafety, publicConte
 import {scoreShowdownRound, publicShowdownRound} from './public/showdown.js';
 import { clockExpired, roomTask, setClockPaused, stopDeadline, watchDeadline, questionLead } from './room-clock.js';
 import { caughtLast, finishRanks as orderedFinishRanks, placementRanks, survivalOrder } from './result-ranks.js';
-import { potatoCaughtId, potatoContenders, potatoOrder, potatoPlacings } from './potato-results.js';
+import { potatoCaughtId, potatoContenders, potatoFinish, potatoOrder, potatoPlacings } from './potato-results.js';
 import { estimateRevealVersion } from './public/so-close-reveal.js';
 import { estimateStage, clearEstimateTimers, scheduleEstimateStages } from './estimate-reveal.js';
 import { answerPicks, armHearts, clearHearts, heartsBoard, openHearts } from './knockout-hearts.js';
@@ -780,7 +780,8 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
   const visible = !waiting && (phase === 'question' || phase === 'reveal');
   const hiddenScores = room.scoreInterval !== 1 && !['lobby', 'finished'].includes(phase);
   const publicPlayer = ({ rounds, fastest, slowest, misses, comebacks, lifeLostAt, outAt, returning, rightTime, rights, freeMissUsed, freeMissAt, quietQuestions, ...entry }) => phase === 'lobby' && isHost
-    ? { ...entry, connected: counts.ids.has(entry.id) } : phase === 'finished' && heartsOnly(room.mode) ? { ...entry, finish: heartsFinish({ ...entry, outAt }) } : entry;
+    ? { ...entry, connected: counts.ids.has(entry.id) } : phase === 'finished' && heartsOnly(room.mode) ? { ...entry, finish: heartsFinish({ ...entry, outAt }) }
+    : phase === 'finished' && room.mode === 'potato' ? { ...entry, finish: potatoFinish(room, entry) } : entry;
   const revealed = phase === 'reveal';
   // Knockout's hearts come before its answers: who lost one is out from the hearts scene on, the answer only after it.
   const heartsOut = room.mode === 'knockout' && !waiting && (phase === 'hearts' || revealed);

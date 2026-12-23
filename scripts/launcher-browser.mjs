@@ -83,7 +83,7 @@ async function checkCarousel(page,width,height,posters){
     assert.doesNotMatch(await page.locator('#game-preview').innerText(),/quiz|question|answer/i,'the race is Symbol Dash everywhere');
     assert.equal(await page.locator('#game-preview [data-action="party"]').getAttribute('data-mode'),'quizrace');
     await page.locator('#game-preview [data-action="close-preview"]').click();
-    console.log('PASS: shelf swipe, remote arrows, paper theme, opt-in voice and details from the centre card');
+    console.log('PASS: shelf swipe, remote arrows, paper theme, no voice or film, and details from the centre card');
   }
   await page.screenshot({path:`browser-screenshots/carousel-${width}x${height}.png`,fullPage:false});
   await page.locator('[data-action="carousel-view"]').click();
@@ -202,24 +202,20 @@ try {
       assert.equal(await page.locator('#mode-list').isVisible(),false,'Grid should hide while preview is expanded');
       assert.match(await page.locator('#game-preview').innerText(),/How to play/i);
       assert.match(await page.locator('#game-preview').innerText(),/Cross|line first|finish/i);
-      assert.equal(await page.locator('#game-preview [data-action="narrator-toggle"]').count(),1);
-      const recordings=() => page.evaluate(() =>
-        performance.getEntriesByType('resource').map(entry=>new URL(entry.name).pathname).filter(path=>/\/audio\/(duo|narrator)\/.+\.mp3$/.test(path)));
-      // Symbol Dash has no recording yet: the earlier ones name the question race, so Listen reads the current words.
-      assert.match(await page.locator('.narrator-script').textContent(),/Welcome to Symbol Dash!/,'Transcript is the current script');
-      assert.match(await page.locator('#game-preview [data-narrator-status]').textContent(),/Device read-aloud/);
-      await page.locator('#game-preview [data-action="narrator-toggle"]').click();
-      await page.waitForTimeout(400);
-      assert.deepEqual(await recordings(),[],'The withdrawn race recordings never play');
+      // The preview's words are the rules themselves: no voice to listen to, no transcript, no film, and none fetched.
+      const quiet=async mode=>{
+        assert.equal(await page.locator('#game-preview :is([data-action="narrator-toggle"], [data-action="preview-film"], .narrator-script, video)').count(),0,mode+' offers no voice or film');
+        assert.doesNotMatch(await page.locator('#game-preview').innerText(),/listen|transcript|watch the/i,mode+' mentions neither');
+        assert.deepEqual(await page.evaluate(()=>performance.getEntriesByType('resource').map(entry=>new URL(entry.name).pathname)
+          .filter(path=>path.startsWith('/videos/') || path.startsWith('/audio/') && !/^\/audio\/(sfx|music)\//.test(path))),[],mode+' fetches neither');
+      };
+      await quiet('Symbol Dash');
       await page.screenshot({path:'browser-screenshots/preview-quizrace.png'});
       await page.locator('[data-action="close-preview"]').click();
       await page.locator('.game-tile[data-mode="cards"]').click();
-      assert.match(await page.locator('.narrator-script').textContent(),/Max:.*Poppy:|Poppy:.*Max:/s,'Transcript shows the two-host exchange');
-      assert.deepEqual(await recordings(),[],'Audio should never download before the user taps Listen');
-      const audioRequest=page.waitForRequest(request=>new URL(request.url()).pathname.endsWith('/audio/duo/cards.mp3'),{timeout:8000});
-      await page.locator('#game-preview [data-action="narrator-toggle"]').click();
-      await audioRequest;
-      console.log('PASS: narrator is opt-in, a recording starts downloading on Listen, and Symbol Dash plays no withdrawn recording');
+      assert.match(await page.locator('#game-preview').innerText(),/How to play/i);
+      await quiet('Fill the Blank');
+      console.log('PASS: previews are written rules, with no voice and no film');
       await page.locator('[data-action="close-preview"]').click();
       assert.equal(await page.locator('.game-tile[data-mode="quizrace"]').isVisible(),true);
       await page.locator('.game-tile[data-mode="quizrace"]').click();

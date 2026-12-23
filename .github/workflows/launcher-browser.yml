@@ -258,6 +258,15 @@ on:
       - 'scripts/knockout-browser.mjs'
       - 'scripts/lobby-picker-browser.mjs'
       - 'scripts/sound-check-browser.mjs'
+      # While the voices and films are off, each of these proves that none is offered or fetched.
+      - 'scripts/voices-off.mjs'
+      - 'scripts/welcome-show-browser.mjs'
+      - 'scripts/host-reactions-browser.mjs'
+      - 'scripts/stale-narration-browser.mjs'
+      - 'scripts/subtitles-browser.mjs'
+      - 'scripts/film-library-browser.mjs'
+      - 'scripts/film-picture-browser.mjs'
+      - 'scripts/trailer-browser.mjs'
       - 'public/voices.js'
       - 'public/everyday-sounds.js'
       - 'public/sound-*.js'
@@ -330,6 +339,10 @@ jobs:
           node scripts/launcher-browser.mjs
           node scripts/show-title-layout-browser.mjs
           node scripts/site-guide-browser.mjs
+          # The films are off: these prove that none is offered or fetched.
+          node scripts/film-library-browser.mjs
+          node scripts/film-picture-browser.mjs
+          node scripts/trailer-browser.mjs
       - name: Check TV browsing readability and the Relic rules guide
         env:
           SITE: http://127.0.0.1:32000
@@ -385,7 +398,7 @@ jobs:
           - group: Quiz
             suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller wheel-turns more-less screen-transitions so-close so-close-ruler so-close-short-phone question-types question-level knockout live-guesses shade dont-look catch-up host-question-fit host-pause-mouse
           - group: Racing
-            suites: quiz-race-error race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
+            suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           # Relic fights alone can take 11 minutes. The combined race and arena job reached 17m48s of 18m.
           - group: Relic Riot
             suites: relic-riot-fights
@@ -399,7 +412,7 @@ jobs:
           - group: Sound
             suites: sound-check house-audio
           - group: Controllers
-            suites: game-tiles lobby-picker settings-page phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls mascots after-hours-night short-phone qr-scan lazy-views host-lobby-fit finale-shell tester-feedback
+            suites: game-tiles lobby-picker settings-page welcome-show host-reactions stale-narration subtitles phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls mascots after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

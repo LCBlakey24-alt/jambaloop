@@ -173,7 +173,7 @@ const checks = {
     await home.locator('.carousel-card').first().waitFor();
     await s.quiet(home, 'the home page');
     assert.doesNotMatch(await home.locator('body').innerText(), /subtitles|captions/i);
-    const r = await s.room({ mode: 'classic', category: 'mixed', format: 'choice', count: 3, seconds: 30 });
+    const r = await s.room({ mode: 'classic', category: 'mixed', format: 'choice', count: 5, seconds: 30 });
     await soundOn(r.tv);
     await s.quiet(r.tv, 'the ready screen');
     await openMore(r.tv);

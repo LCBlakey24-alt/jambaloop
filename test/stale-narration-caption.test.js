@@ -162,5 +162,6 @@ test('the TV wires both rules in: room updates end outlived lines, and captions 
   const workflow = await readFile(new URL('../.github/workflows/launcher-browser.yml', import.meta.url), 'utf8');
   assert.match(workflow, /suites: [^\n]*\bsound-check\b/);
   assert.match(workflow, /- 'scripts\/sound-check-browser\.mjs'/);
-  assert.doesNotMatch(workflow, /\bstale-narration\b/);
+  // While the voices are off, the old suite proves that no introduction can follow the room into the next game.
+  assert.match(workflow, /suites: [^\n]*\bstale-narration\b/);
 });

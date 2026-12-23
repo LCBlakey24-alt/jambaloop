@@ -9,7 +9,7 @@
 // meters and Stop button, and the TV has a board for the mode: live pin counts, round wins, or the pins left and
 // the strike-out marks. The TV's lane is the 3D alley (strike-alley.js; the owner kept it, 23 December 2026); where 3D
 // cannot run, or somebody asked for less motion, it is the same lane drawn flat (bowl-lane.js).
-import { bowlingBeat, playBowlingSound } from './bowling-sound.js';
+import { bowlingBeat, bowlingClip, callClip, hushRoll, playBowling } from './bowling-sound.js';
 import {avatarOf, computerTag, face} from './player-face.js';
 import {mountBowlLane, phoneAimX, phoneLane} from './bowl-lane.js';
 import {looksLikeTvBrowser} from './device.js';
@@ -353,6 +353,27 @@ function wakeAlley() {
   if (tvState && !tvLoop) tvLoop = requestAnimationFrame(tvTick);
 }
 
+let calledThrow;
+/** The rumble, the crash, the gutter and the room's cheer, in time with the picture. */
+function soundTheRoll(play, serverNow, reduced) {
+  const audio = tvState.audio?.(), last = play.last;
+  if (play.stage === 'live' && play.sim) {
+    const {pins, balls} = frameAt(play.sim.frames, play.tick), half = (last.lane ?? CLASSIC).halfWidth;
+    const pulse = bowlingBeat(previousBowlingBeat, {id: last.throwId, tick: play.tick, balls: balls.length,
+      down: pins.filter(pin => pin[2]).length, gutters: play.sim.balls.filter((ball, index) => ball.gutter && Math.abs(balls[index][0]) > half).length});
+    previousBowlingBeat = pulse.next;
+    if (!pulse.cue) return;
+    // One ball falls silent as it lands; in a volley the others are still rolling.
+    if (pulse.cue === 'pins' || balls.length === 1 && pulse.cue === 'gutter') hushRoll();
+    playBowling(audio, bowlingClip(pulse, last.after.filter(pin => pin.down).length), {rolls: pulse.cue === 'roll'});
+  } else if (last && calledThrow !== last.throwId && ['replay', 'rest'].includes(play.stage)) {
+    calledThrow = last.throwId;
+    hushRoll();
+    // Only for a throw the room has just watched, never on joining or coming back to the page.
+    if (previousBowlingBeat?.id === last.throwId || reduced && serverNow - last.rolledAt < 1500) playBowling(audio, callClip(last));
+  }
+}
+
 function tvTick() {
   tvLoop = 0;
   const root = document.querySelector('.strike-stage.strike-tv');
@@ -361,12 +382,7 @@ function tvTick() {
   const reduced = reducedMotion();
   const serverNow = Date.now() + (tvState.offset ?? 0);
   const play = withSim(playbackAt(strike, serverNow, {reduced}));
-  if (play.stage === 'live' && play.sim) {
-    const down = frameAt(play.sim.frames, play.tick).pins.reduce((n, pin) => n + Number(Boolean(pin[2])), 0);
-    const pulse = bowlingBeat(previousBowlingBeat, {id: play.last.throwId, tick: play.tick, down});
-    previousBowlingBeat = pulse.next;
-    if (pulse.cue) playBowlingSound(tvState.audio?.(), pulse.cue, pulse.count);
-  }
+  soundTheRoll(play, serverNow, reduced);
   play.setup = setupScene(strike);
   play.setupKey = play.setup.balls.map(ball => ball.id + ':' + ball.x).join(',') + '/' + play.setup.pins.length;
   const moving = alley?.draw(play, tvState.view);
@@ -523,16 +539,10 @@ function scorecard(strike, {places = new Map()} = {}) {
     const members = card.members ? ` <small class="team-members">${safe(card.members.map(member => member.name).join(', '))}</small>` : '';
     return `<tr class="${places.get(card.id) === 1 ? 'won' : ''}${card.dnf ? ' dnf' : ''}"><th scope="row"><div><b>${places.get(card.id) ?? '–'}</b>${boardWho(strike, card.id)}<span class="name">${safe(card.name)}${members}${card.dnf ? ' <small>did not finish</small>' : ''}</span></div></th>${frames}<td class="total">${card.total}</td></tr>`;
   }).join('');
-  return `<table class="strike-card${count === 10 ? ' ten' : ''}"><caption class="sr-only">Scorecard</caption>
+  // The names keep most of the room; a match of three or five frames has more to give them.
+  return `<table class="strike-card${count === 10 ? ' ten' : ''}${cards.length <= 4 ? ' few' : cards.length > 6 ? ' many' : ''}"><caption class="sr-only">Scorecard</caption>
+    <colgroup><col class="who"><col span="${count}"><col class="sum"></colgroup>
     <thead class="sr-only"><tr><th scope="col">${strike.teams?.length ? 'Team' : 'Bowler'}</th>${Array.from({length: count}, (_, index) => `<th scope="col">${index + 1}</th>`).join('')}<th scope="col">Total</th></tr></thead><tbody>${rows}</tbody></table>`;
-}
-
-/** What a result's number means in each mode. */
-function unitFor(strike, total) {
-  if (strike.mode === 'storm') return pinWord(total);
-  if (strike.mode === 'lastpin') return `${total} ${total === 1 ? 'round' : 'rounds'}`;
-  if (strike.mode === 'finalpin') return strike.format === 'heats' ? (total === 3 ? 'Champion' : total === 2 ? 'Finalist' : 'Heat') : `${total} ${total === 1 ? 'rack' : 'racks'}`;
-  return String(total);
 }
 
 /** The TV's last page, after the shared podium (ceremony.js): who won and what everybody finished on. */
@@ -549,7 +559,7 @@ function results(strike, state, {canControl, icons}) {
   if (strike.mode === 'classic' && strike.cards.length <= CARD_ROWS) return `<div class="game-panel results strike-results"><h1>${safe(headline)}</h1>${scorecard(strike, {places: new Map(rows.map(row => [row.id, row.rank]))})}${replay}</div>`;
   const columns = rows.length > 36 ? 4 : rows.length > 24 ? 3 : rows.length > 12 ? 2 : 1, limit = 47;
   return `<div class="game-panel results dash-results strike-results"${columns > 1 ? ` data-columns style="--columns:${columns};--deep:${Math.ceil(Math.min(rows.length, limit + 1) / columns)}"` : ''}><h1>${safe(headline)}</h1>
-    <ol class="ranking">${rows.slice(0, limit).map(row => `<li><span>${teams ? boardWho(strike, row.id) : face(row)}${row.rank}. ${safe(row.name)}${row.members ? ` <small>${safe(row.members.join(', '))}</small>` : ''}</span><strong>${safe(unitFor(strike, row.total))}</strong></li>`).join('')}${rows.length > limit ? `<li class="dash-more">and ${rows.length - limit} more. Your place is on your phone.</li>` : ''}</ol>${replay}</div>`;
+    <ol class="ranking">${rows.slice(0, limit).map(row => `<li><span>${teams ? boardWho(strike, row.id) : face(row)}${row.rank}. ${safe(row.name)}${row.members ? ` <small>${safe(row.members.join(', '))}</small>` : ''}</span><strong>${safe(row.finish ?? String(row.total))}</strong></li>`).join('')}${rows.length > limit ? `<li class="dash-more">and ${rows.length - limit} more. Your place is on your phone.</li>` : ''}</ol>${replay}</div>`;
 }
 
 function absentControls(strike, {host}) {

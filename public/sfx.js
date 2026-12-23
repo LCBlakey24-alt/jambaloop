@@ -20,7 +20,7 @@ export function preloadSfx(context, names) {
   if (context) names.forEach(name => load(context, name));
 }
 
-/** Play one effect `at` seconds from now. */
+/** Play one effect `at` seconds from now. Resolves to its `fade(seconds)`, for a sound that must end early. */
 export async function playSfx(context, name, { volume = 0.55, at = 0 } = {}) {
   if (context?.state !== 'running') return;
   const buffer = await load(context, name);
@@ -34,6 +34,12 @@ export async function playSfx(context, name, { volume = 0.55, at = 0 } = {}) {
   gain.gain.value = Math.min(1, volume * effectLift);
   source.connect(gain).connect(soundOut(context));
   source.start(start);
+  return {fade(seconds = .1) {
+    const now = context.currentTime;
+    gain.gain.setValueAtTime(gain.gain.value, now);
+    gain.gain.linearRampToValueAtTime(0, now + seconds);
+    source.stop(now + seconds);
+  }};
 }
 
 let music;

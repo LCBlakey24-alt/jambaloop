@@ -408,7 +408,8 @@ export function strikeFinish(room, id) {
   const total = Math.max(0, sideScore(state, side)), some = (one, many) => `${total} ${total === 1 ? one : many}`;
   if (state.mode === 'storm') return some('pin', 'pins');
   if (state.mode === 'lastpin') return some('round', 'rounds');
-  return state.format === 'heats' ? total >= 3 ? 'Champion' : total === 2 ? 'Finalist' : 'Out in the heats' : some('rack', 'racks');
+  if (state.format !== 'heats') return some('rack', 'racks');
+  return side === state.champion ? 'Champion' : state.finalists.includes(side) ? 'Finalist' : 'Out in the heats';
 }
 
 /** Results order for the room's standings: by score, anyone who did not finish last. */
@@ -442,7 +443,7 @@ export function publicStrike(room, key, now = Date.now()) {
     teams, teamOf: state.teamOf ?? {}, bowlers: state.order.map(id => ({id, name: nameOf(id), avatar: avatarOf(id)})),
     last, serverNow: now, viewer: viewerId && state.order.includes(viewerId) ? {id: viewerId, side: sideOf(state, viewerId)} : undefined,
     results: ranks ? state.order.filter(id => ranks.has(id)).map(id => ({id, name: nameOf(id), rank: ranks.get(id),
-      side: sideOf(state, id), sideName: sideName(sideOf(state, id)), total: Math.max(0, sideScore(state, sideOf(state, id)))}))
+      side: sideOf(state, id), sideName: sideName(sideOf(state, id)), total: Math.max(0, sideScore(state, sideOf(state, id))), finish: strikeFinish(room, id)}))
       .sort((a, b) => a.rank - b.rank) : undefined,
   };
   if (isVolleyMode(mode)) return {...common, ...publicVolley(room, key, now)};

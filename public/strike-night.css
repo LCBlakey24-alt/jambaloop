@@ -97,9 +97,12 @@
   #app#app .stage-set.host-screen[data-phase="finished"] .strike-results:has(> .strike-card) { grid-template-columns:minmax(0,calc(88*var(--u))); }
   #app .strike-results > .strike-card { align-self:start; width:100%; border-collapse:separate; border-spacing:0 calc(.5*var(--u)); table-layout:fixed; color:var(--st-ink); font:700 max(16px,calc(1.9*var(--u)))/1.1 'House Sans',sans-serif; }
   .strike-results .strike-card :is(th,td) { height:calc(3.6*var(--u)); padding:calc(.2*var(--u)) calc(.3*var(--u)); border:0; background:var(--st-plate); text-align:center; vertical-align:middle; }
-  .strike-results .strike-card th[scope="row"] { width:calc(27*var(--u)); padding-left:calc(1*var(--u)); border-radius:calc(.8*var(--u)) 0 0 calc(.8*var(--u)); text-align:left; font-weight:700; }
-  .strike-results .strike-card.ten th[scope="row"] { width:calc(19*var(--u)); }
-  .strike-results .strike-card .total { width:calc(8*var(--u)); border-radius:0 calc(.8*var(--u)) calc(.8*var(--u)) 0; color:var(--sn-gold); font:400 calc(2.8*var(--u))/1 var(--st-text); }
+  .strike-results .strike-card col.who { width:calc(36*var(--u)); } .strike-results .strike-card.ten col.who { width:calc(24*var(--u)); } .strike-results .strike-card col.sum { width:calc(9*var(--u)); }
+  .strike-results .strike-card.few { font-size:calc(2.3*var(--u)); } .strike-results .strike-card.few.ten { font-size:max(16px,calc(1.9*var(--u))); } .strike-results .strike-card.few :is(th,td) { height:calc(5.2*var(--u)); }
+  #app .strike-results > .strike-card.many { border-spacing:0 calc(.4*var(--u)); } .strike-results .strike-card.many :is(th,td) { height:calc(3.3*var(--u)); padding-block:0; } .strike-results .strike-card.many .strike-ball-ring { --ring:calc(2.6*var(--u)); }
+  #app#app .strike-results > .ranking > li > strong { white-space:nowrap; }
+  .strike-results .strike-card th[scope="row"] { padding-left:calc(1*var(--u)); border-radius:calc(.8*var(--u)) 0 0 calc(.8*var(--u)); text-align:left; font-weight:700; }
+  .strike-results .strike-card .total { border-radius:0 calc(.8*var(--u)) calc(.8*var(--u)) 0; color:var(--sn-gold); font:400 calc(2.8*var(--u))/1 var(--st-text); }
   .strike-results .strike-card th > div { display:flex; align-items:center; gap:calc(.8*var(--u)); min-width:0; } .strike-results .strike-card th b { min-width:1em; color:var(--st-mute); }
   .strike-results .strike-card .strike-ball-ring { --ring:calc(2.9*var(--u)); } .strike-results .strike-card .ball-dot { width:calc(1.8*var(--u)); height:calc(1.8*var(--u)); }
   .strike-results .strike-card .name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .strike-results .strike-card small { display:block; overflow:hidden; text-overflow:ellipsis; color:var(--st-mute); font-size:max(16px,calc(1.2*var(--u))); font-weight:600; }

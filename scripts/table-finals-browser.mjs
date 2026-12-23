@@ -99,7 +99,7 @@ async function check({players,mode='strike',...settings}) {
             rows:rows.length, cutRows:rows.filter(cut).map(row=>nameOf(row).textContent),
             small:rows.map(row=>parseFloat(getComputedStyle(nameOf(row)).fontSize)).filter(size=>size<15.9*innerHeight/720),
             card:[...document.querySelectorAll('.strike-results .strike-card')].filter(cut).length,
-            spilled:[...document.querySelectorAll('.strike-results td.frame')].filter(cell=>Math.min(...[...cell.querySelectorAll('.boxes > *')].map(box=>box.getBoundingClientRect().left))<cell.getBoundingClientRect().left-1).length,
+            spilled:[...document.querySelectorAll('.strike-results td.frame')].filter(cell=>Math.min(...[...cell.querySelectorAll('.boxes > *')].filter(box=>box.checkVisibility()).map(box=>box.getBoundingClientRect().left))<cell.getBoundingClientRect().left-1).length,
             buttons:[...document.querySelectorAll('.results > .actions button')].filter(button=>button.checkVisibility()).map(button=>({label:button.textContent.trim(),cut:cut(button)})),
           };
         });

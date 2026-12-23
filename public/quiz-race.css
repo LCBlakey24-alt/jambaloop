@@ -437,9 +437,9 @@ html.mobile-deck body.playing #app > .one-screen > .race-phone[data-flat]:has(.r
 .dash-near-run { position:relative; height:100%; margin-right:calc(var(--near) * 1.7); }
 .dash-near-car, .dash-near-flag { position:absolute; inset:0; pointer-events:none; }
 .dash-near-kart { position:absolute; left:0; bottom:6%; width:calc(var(--near) * 1.55); height:90%; }
-.dash-near-kart > .dash-kart-body { position:absolute; left:0; bottom:0; width:100%; height:auto; overflow:visible; }
-.game.player-only .dash-near-kart > .player-avatar { position:absolute; left:24%; top:-2%; width:calc(var(--near) * .6); height:calc(var(--near) * .6); min-width:0; margin:0; border-radius:50%; font-size:10px; }
-.dash-near-kart > .dash-flame { position:absolute; right:96%; bottom:14%; width:60%; height:36%; border-radius:99px 0 0 99px; background:linear-gradient(270deg,#fff 0,#ffd23f 30%,#ff5b2e 65%,transparent); opacity:0; transform:scaleX(.3); transform-origin:100% 50%; transition:opacity .2s,transform .2s; }
+.dash-near-kart > .dash-kart-body { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.game.player-only .dash-near-kart > .player-avatar { position:absolute; z-index:1; left:calc(var(--near) * .33); top:calc(50% - var(--near) * .28); width:calc(var(--near) * .56); height:calc(var(--near) * .56); min-width:0; margin:0; border-radius:50%; font-size:10px; }
+.dash-near-kart > .dash-flame { position:absolute; right:96%; top:34%; width:60%; height:32%; border-radius:99px 0 0 99px; background:linear-gradient(270deg,#fff 0,#ffd23f 30%,#ff5b2e 65%,transparent); opacity:0; transform:scaleX(.3); transform-origin:100% 50%; transition:opacity .2s,transform .2s; }
 .dash-near-row[data-boosting] .dash-flame { opacity:1; transform:none; }
 .dash-near-row[data-slowed] .dash-near-kart { opacity:.6; }
 .dash-near-flag::before { content:""; position:absolute; left:calc(var(--near) * 1.5); top:0; bottom:0; width:8px; background:repeating-conic-gradient(#fff 0 25%,#0b0d1a 0 50%) 0 0/8px 8px; }

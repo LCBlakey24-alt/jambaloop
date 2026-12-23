@@ -12,10 +12,11 @@ export const LEADERS = 11;
 /** The result page names this many; anyone further back reads their own place on their phone. */
 export const RESULT_LIMIT = 47;
 
+// The race car on the game's tile, seen from above and heading for the flag, in the racer's own colour (owner, 23
+// December 2026). The mascot sits in the cockpit.
 const kart = `<svg class="dash-kart-body" viewBox="0 0 64 34" aria-hidden="true" focusable="false">
-  <path d="M1 3h11v4H8l3 9h15l7 4h15l14 6v5H3V16l1-9H1z" fill="var(--racer)"/><path d="M11 16h15l7 4H11z" fill="#fff" opacity=".28"/>
-  <g class="dash-wheel"><circle cx="15" cy="27" r="7" fill="#0b0d16"/><path d="M15 23v8M11 27h8" stroke="#dfe4f5" stroke-width="2"/></g>
-  <g class="dash-wheel"><circle cx="49" cy="27" r="7" fill="#0b0d16"/><path d="M49 23v8M45 27h8" stroke="#dfe4f5" stroke-width="2"/></g></svg>`;
+  <g fill="#e9ecf7"><rect x="9" y="1" width="13" height="8" rx="2.5"/><rect x="9" y="25" width="13" height="8" rx="2.5"/><rect x="42" y="2" width="11" height="7" rx="2.5"/><rect x="42" y="25" width="11" height="7" rx="2.5"/></g>
+  <path fill="var(--racer)" d="M1 5h6v24H1zM57 5h5v24h-5zM5 12h5l6-3h17l8 3 18 2v6l-18 2-8 3H16l-6-3H5z"/><path fill="#fff" opacity=".4" d="M1 5h6v24H1zM57 5h5v24h-5z"/></svg>`;
 
 /** The lanes, in starting order, so a player looks for one line all race long. */
 export function dashLanesMarkup(racers) {

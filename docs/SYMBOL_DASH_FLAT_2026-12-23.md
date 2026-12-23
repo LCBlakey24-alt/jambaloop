@@ -31,7 +31,8 @@ and still Coming Soon** until the owner has seen it. Not yet played by a real gr
   ("41.04 s"), or how much of the track was covered. Teams race on their first member home.
 - **Replay:** no longer plays by itself between the finish and the results. "Watch it again" is on the results page.
 - **Start:** nothing covers the 3, 2, 1.
-- **Tile:** a race car from above, in the game's own colours (owner's request).
+- **Cars:** the race car seen from above is the game's tile, and what every racer drives on the TV and on the phone, in
+  their own colour with their mascot in the cockpit (owner's choice).
 - Not yet played by a real group, or on a real phone or Fire TV Stick.
 
 ## What it saves

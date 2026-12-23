@@ -1,6 +1,7 @@
 import { graded } from './question-grade.js';
 import { mixDepthDecember9 } from './verified-mix-depth-2026-12-09.js';
 import { familyMixRound3December12 } from './verified-round3-2026-12-12.js';
+import { challengeMixDecember23 } from './verified-ladder-mix-2026-12-23.js';
 // Source-checked depth rows (9 December 2026) are appended, so the hand-written rows keep their positions.
 const depth = rows => rows.map(row => graded(row.difficulty, [row.category, row.prompt, row.answer, ...row.distractors]));
 // Each row contains a genre, prompt, correct choice and three distractors.
@@ -71,5 +72,6 @@ export const difficultyQuestions = {
     graded(5, ['general', 'Which number is the first perfect number greater than 6?', '28', '12', '24', '36']),
     graded(6, ['general', 'Which language family includes Finnish, Estonian and Hungarian?', 'Uralic', 'Slavic', 'Turkic', 'Germanic']),
     ...depth(mixDepthDecember9.challenge),
+    ...depth(challengeMixDecember23),
   ],
 };

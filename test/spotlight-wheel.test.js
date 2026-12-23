@@ -46,20 +46,16 @@ function correctOption(question) {
   return index;
 }
 
-test('Spotlight answer lookup handles reviewed wording variants from independent draws',t=>{
+test('Spotlight answer lookup finds the same fact in an independent draw',t=>{
   const random=t.mock.method(Math,'random',()=>0);
   try {
-    const question=makeQuestions('games',Infinity,new Set(),'choice')
-      .find(candidate=>candidate.prompt==='Which chess piece moves in an L shape?');
-    assert.ok(question,'The original chess wording is in the real library');
-    const {correct,...publicQuestion}=question;
+    const drawn=makeQuestions('games',Infinity,new Set(),'choice');
     random.mock.mockImplementation(()=>0.999999);
+    // Second wordings of one fact left the draw on 23 December 2026, so two
+    // draws of a topic now hold the same facts, in another order.
     const otherDraw=makeQuestions('games',Infinity,new Set(),'choice');
-    assert.ok(!otherDraw.some(candidate=>candidate.prompt===question.prompt),
-      'The independent draw must omit the exact wording to reproduce the regression');
-    assert.ok(otherDraw.some(candidate=>triviaFactId(candidate.prompt)===triviaFactId(question.prompt)),
-      'The independent draw contains another wording of the same reviewed fact');
-    assert.equal(correctOption(publicQuestion),correct);
+    assert.deepEqual(new Set(otherDraw.map(({prompt})=>triviaFactId(prompt))),new Set(drawn.map(({prompt})=>triviaFactId(prompt))));
+    for(const {correct,...publicQuestion} of drawn) assert.equal(correctOption(publicQuestion),correct,publicQuestion.prompt);
   } finally { random.mock.restore(); }
 });
 

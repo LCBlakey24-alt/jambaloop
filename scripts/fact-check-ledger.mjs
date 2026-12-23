@@ -24,7 +24,7 @@
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {questionHistoryId} from '../public/question-history.js';
-import {choiceRowsForAudit, formatRowsForAudit} from '../questions.js';
+import {authoredRowsForAudit} from '../questions.js';
 import {boardExpert} from '../board-questions.js';
 import {difficultyQuestions} from '../difficulty-questions.js';
 import {extraChoiceQuestions, extraBooleanQuestions} from '../question-expansion-v2.js';
@@ -108,6 +108,8 @@ import {reviewedScienceFourthFormatsDecember14} from '../verified-science-4-form
 import {reviewedAnimalsDecember16} from '../verified-animals-2026-12-16.js';
 import {reviewedFieldNotes} from '../verified-field-notes-2026-12-20.js';
 import {reviewedNbaDecember16} from '../verified-nba-2026-12-16.js';
+import {reviewedLadderDecember23} from '../verified-ladder-2026-12-23.js';
+import {challengeMixDecember23} from '../verified-ladder-mix-2026-12-23.js';
 import {soCloseBank} from '../so-close-bank.js';
 import {measurementsNovember30} from '../so-close-reviewed-2026-11-30.js';
 import {measurementsDecember09} from '../so-close-depth-2026-12-09.js';
@@ -238,6 +240,8 @@ function structuredRecords() {
   add(flat(reviewedScienceFourthFormatsDecember14), 'verified-science-4-formats-2026-12-14.js');
   add(flat(reviewedAnimalsDecember16), 'verified-animals-2026-12-16.js');
   add(flat(reviewedNbaDecember16), 'verified-nba-2026-12-16.js');
+  add(flat(reviewedLadderDecember23), 'verified-ladder-2026-12-23.js');
+  add(challengeMixDecember23, 'verified-ladder-mix-2026-12-23.js');
   add(flat(reviewedFieldNotes), 'verified-field-notes-2026-12-20.js');
   add(flat(verifiedChoiceQuestions), 'verified-questions.js');
   // Its twelve true/false rows reach the bank through questions.js, not verified-questions.js.
@@ -264,11 +268,11 @@ export function liveFactRows() {
     const known = records.get(row[0]);
     put('trivia', format, category, row[0], answerOf(format, row), known?.file ?? packs.get(`${format}:${row[0]}`) ?? fallback, known?.record);
   };
-  for (const {format, category, row} of formatRowsForAudit()) {
-    trivia(format, category, row, format === 'choice' || format === 'boolean' ? 'questions.js' : 'extra-questions.js');
-  }
-  for (const {from, category, row} of choiceRowsForAudit()) {
-    if (from === 'edition') trivia('choice', category, row, 'difficulty-questions.js');
+  // Questions retired from the draw keep their provenance record, so one can be
+  // brought back without checking it again.
+  for (const {scope, format, category, row} of authoredRowsForAudit()) {
+    trivia(format, category, row, scope !== 'bank' ? 'difficulty-questions.js'
+      : format === 'choice' || format === 'boolean' ? 'questions.js' : 'extra-questions.js');
   }
   for (const [category, formats] of Object.entries(boardExpert)) {
     for (const [format, row] of Object.entries(formats)) trivia(format, category, row, 'board-questions.js');

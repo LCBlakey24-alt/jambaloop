@@ -4,12 +4,15 @@ import {reviewedDepth3December1} from '../verified-depth-3-2026-12-01.js';
 import {makeQuestions, questionLevelAudit, verifiedSourceFor} from '../questions.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {inQuestionBand} from '../public/play-controls.js';
+import {isLevelData, servedRows} from './served-question-helpers.js';
 
 // Categories whose estimate and ordering cells this batch brought to ten per band.
 const finished = ['animals', 'olympics', 'disney', 'superheroes'];
 const bands = {easy: [1, 2], medium: [3, 4], hard: [5, 6]};
 const bandOf = level => Object.entries(bands).find(([, [low, high]]) => level >= low && level <= high)[0];
 const rows = Object.entries(reviewedDepth3December1).flatMap(([category, entries]) => entries.map(row => ({...row, category})));
+// The rows still in the draw, at their level on the shared scale.
+const served = rows.flatMap(row => servedRows(row.category, [row]));
 const deal = (category, type, band) => makeQuestions(category, Infinity, new Set(), type, false, 'standard', band);
 const selectedAnswer = row => row.type === 'estimate' ? row.correct : row.correct.map(index => row.options[index]);
 const words = text => new Set(String(text).toLocaleLowerCase('en-GB').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(word => word.length > 3));
@@ -85,7 +88,7 @@ test('estimates have a unit and a sensible range; orders have four distinct item
 });
 
 test('each new record is reachable through the real selector with its authored answer, grade and source', () => {
-  for (const row of rows) {
+  for (const row of served) {
     const pool = deal(row.category, row.type, bandOf(row.difficulty));
     const actual = pool.find(question => question.prompt === row.prompt);
     assert.ok(actual, row.id);
@@ -104,7 +107,7 @@ test('each new record is reachable through the real selector with its authored a
 test('no new prompt repeats the wording of any other bank file or another new prompt', async () => {
   const {readdirSync, readFileSync} = await import('node:fs');
   const root = new URL('../', import.meta.url);
-  const files = readdirSync(root).filter(name => name.endsWith('.js') && name !== 'verified-depth-3-2026-12-01.js');
+  const files = readdirSync(root).filter(name => name.endsWith('.js') && name !== 'verified-depth-3-2026-12-01.js' && !isLevelData(name));
   const corpus = files.map(name => readFileSync(new URL(name, root), 'utf8')).join('\n');
   for (const row of rows) assert.ok(!corpus.includes(row.prompt), row.id);
   // Within the batch, no two prompts may share almost all of their words.

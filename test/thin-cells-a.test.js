@@ -4,6 +4,7 @@ import {reviewedThinCellsA} from '../verified-thin-a-2026-11-30.js';
 import {makeQuestions, questionLevelAudit, verifiedSourceFor} from '../questions.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {inQuestionBand} from '../public/play-controls.js';
+import {servedRows} from './served-question-helpers.js';
 
 // Thin-cell batch A (30 November 2026): estimate and ordering supply for nine
 // everyday topics, checked through the real selectors rather than raw arrays.
@@ -55,8 +56,10 @@ test('every new record is sourced, scoped, uniquely identified and graded inside
   assert.deepEqual(questionLevelAudit(), []);
 });
 
-test('each addition is reachable with its authored answer, grade, band and source', () => {
-  for (const row of rows) {
+test('each addition still drawn is reachable with its authored answer, current grade, band and source', () => {
+  const served = rows.flatMap(row => servedRows(row.category, [row]));
+  assert.ok(served.length >= rows.length * 0.7, `${served.length} of ${rows.length} still drawn`);
+  for (const row of served) {
     const pool = deal(row.category, row.type, bandOf(row.difficulty));
     const actual = pool.find(question => question.prompt === row.prompt);
     assert.ok(actual, row.id);

@@ -4,6 +4,7 @@ import {reviewedDepthOne} from '../verified-depth-1-2026-12-01.js';
 import {makeQuestions, questionLevelAudit, verifiedSourceFor} from '../questions.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {inQuestionBand} from '../public/play-controls.js';
+import {servedRows} from './served-question-helpers.js';
 
 // Depth batch 1 (1 December 2026): estimate and ordering cells deepened from
 // five to ten questions per band, checked through the real selectors.
@@ -12,6 +13,8 @@ const bands = ['easy', 'medium', 'hard'];
 const formats = ['estimate', 'order'];
 const bandOf = level => level <= 2 ? 'easy' : level <= 4 ? 'medium' : 'hard';
 const rows = Object.entries(reviewedDepthOne).flatMap(([category, entries]) => entries.map(row => ({...row, category})));
+// The rows still in the draw, at their level on the shared scale.
+const served = rows.flatMap(row => servedRows(row.category, [row]));
 const deal = (topic, format, band) => makeQuestions(topic, Infinity, new Set(), format, topic === 'christmas', 'standard', band);
 const selectedAnswer = row => row.type === 'estimate' ? row.correct : row.correct.map(index => row.options[index]);
 
@@ -61,7 +64,7 @@ test('no new prompt shares its wording with another question in any bank', () =>
   for (let draw = 0; draw < 12; draw++) {
     for (const format of formats) {
       const mixed = new Map(makeQuestions('mixed', Infinity, new Set(), format, true, 'standard', 'mixed').map(question => [question.prompt, question]));
-      for (const row of rows.filter(item => item.type === format)) {
+      for (const row of served.filter(item => item.type === format)) {
         const own = deal(row.category, row.type, bandOf(row.difficulty)).find(question => question.prompt === row.prompt);
         assert.deepEqual(own && selectedAnswer(own), row.answer, row.id);
         const inMixed = mixed.get(row.prompt);
@@ -72,7 +75,7 @@ test('no new prompt shares its wording with another question in any bank', () =>
 });
 
 test('each addition is reachable with its authored answer, grade, band and source', () => {
-  for (const row of rows) {
+  for (const row of served) {
     const pool = deal(row.category, row.type, bandOf(row.difficulty));
     const actual = pool.find(question => question.prompt === row.prompt);
     assert.ok(actual, row.id);

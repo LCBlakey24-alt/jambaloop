@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { reviewedRound3December12, familyMixRound3December12 } from '../verified-round3-2026-12-12.js';
 import { choiceRowsForAudit, formatRowsForAudit, makeQuestions, verifiedSourceFor } from '../questions.js';
 import { inQuestionBand } from '../public/play-controls.js';
+import { servedRows } from './served-question-helpers.js';
 import { triviaFactId } from '../related-trivia-facts.js';
 import { factsCheckedOn } from '../public/content-date.js';
 
@@ -47,7 +48,7 @@ test('every ported or new row is checked, cited and honestly labelled', () => {
 });
 
 test('shared rows are served in their own topic, format and difficulty band, with their citation', () => {
-  for (const row of shared) {
+  for (const row of shared.flatMap(item => servedRows(item.topic, [item]))) {
     const pool = makeQuestions(row.topic, 100000, new Set(), row.type, row.topic === 'christmas', 'standard', bandOf(row.difficulty));
     const served = pool.find(q => q.prompt === row.prompt);
     assert.ok(served, row.id);

@@ -1,20 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { reviewedEasyReplay } from '../verified-easy-replay-2026-11-29.js';
+import { boardExpert } from '../board-questions.js';
 import { boardQuestion, makeQuestions, makeSoCloseQuestions, questionCategories, verifiedSourceFor } from '../questions.js';
 import { questionHistoryId } from '../public/question-history.js';
 import { triviaFactId } from '../related-trivia-facts.js';
+import { inQuestionBand } from '../public/play-controls.js';
+import { servedRows } from './served-question-helpers.js';
 
 const entries = Object.values(reviewedEasyReplay).flat();
 const newPrompts = new Set(entries.map(row => row.prompt));
 const live = (topic, type, seen = new Set(), count = 10000, band = 'easy') =>
   makeQuestions(topic, count, seen, type, false, 'standard', band);
 const selectedPools = [
-  ['general', 'estimate', 5, 5], ['animals', 'estimate', 2, 8], ['space', 'estimate', 2, 8],
-  ['music', 'estimate', 2, 8], ['games', 'estimate', 2, 8],
-  ['general', 'order', 2, 8], ['food', 'order', 2, 8], ['science', 'order', 2, 8],
-  ['sports', 'order', 2, 8], ['games', 'order', 3, 11],
+  ['general', 'estimate'], ['animals', 'estimate'], ['space', 'estimate'], ['music', 'estimate'], ['games', 'estimate'],
+  ['general', 'order'], ['food', 'order'], ['science', 'order'], ['sports', 'order'], ['games', 'order'],
 ];
+// Rows still in the draw, at their level on the scale of 23 December 2026. Some
+// moved up to Medium or Hard and the most childish left the draw.
+const servedReplay = Object.entries(reviewedEasyReplay).flatMap(([topic, rows]) => servedRows(topic, rows).map(row => ({topic, row})));
+const bandOf = level => ['easy', 'medium', 'hard'].find(band => inQuestionBand(level, band));
 const answerOf = q => q.type === 'order' ? q.correct.map(index => q.options[index]) : q.correct;
 
 test('Easy replay edition has 80 distinct reviewed rows with short copy, bounded estimates and unambiguous four-card keys', () => {
@@ -48,14 +53,10 @@ test('Easy replay edition has 80 distinct reviewed rows with short copy, bounded
 });
 
 test('every selected Easy topic and format now supports two fresh five-question games without difficulty escalation', () => {
-  for (const [topic, type, before, added] of selectedPools) {
+  assert.ok(servedReplay.length >= 60, `${servedReplay.length} of 80 still drawn`);
+  for (const [topic, type] of selectedPools) {
     const pool = live(topic, type);
-    // Later approved packs can extend this pool; retain the exact November
-    // additions and the minimum pre-existing supply, not a permanent cap.
-    assert.ok(pool.length >= before + added, topic + '/' + type);
-    assert.ok(pool.filter(q => !newPrompts.has(q.prompt)).length >= before);
-    assert.equal(pool.filter(q => newPrompts.has(q.prompt)).length, added);
-    assert.ok(pool.length >= 10);
+    assert.ok(pool.length >= 10, topic + '/' + type);
     for (const historyKey of [prompt => prompt, questionHistoryId]) {
       const first = live(topic, type, new Set(), 5);
       const seen = new Set(first.map(q => historyKey(q.prompt)));
@@ -71,43 +72,44 @@ test('every selected Easy topic and format now supports two fresh five-question 
   }
 });
 
-test('each new row can be selected as the sole unseen quiz and exact-grade Board Race fact, preserving the source key', () => {
-  for (const [topic, rows] of Object.entries(reviewedEasyReplay)) {
-    for (const row of rows) {
-      const pool = live(topic, row.type);
-      const seen = new Set(pool.filter(q => q.prompt !== row.prompt).map(q => questionHistoryId(q.prompt)));
-      for (const q of [live(topic, row.type, seen, 1)[0], boardQuestion(topic, row.type, row.difficulty, seen)]) {
-        assert.equal(q.prompt, row.prompt, row.id);
-        assert.equal(q.difficulty, row.difficulty);
-        assert.deepEqual(answerOf(q), row.answer);
-        if (row.type === 'estimate') assert.deepEqual([q.min, q.max, q.unit], [row.min, row.max, row.unit]);
-      }
-      for (const band of ['medium', 'hard']) {
-        assert.ok(!live(topic, row.type, new Set(), 10000, band).some(q => q.prompt === row.prompt), row.id);
-      }
+test('each row still drawn can be the sole unseen quiz and exact-grade Board Race fact, preserving the source key', () => {
+  for (const { topic, row } of servedReplay) {
+    const band = bandOf(row.difficulty);
+    const seen = new Set([...live(topic, row.type, new Set(), 10000, 'mixed').map(q => q.prompt), boardExpert[topic][row.type][0]]
+      .filter(prompt => prompt !== row.prompt).map(questionHistoryId));
+    for (const q of [live(topic, row.type, seen, 1, band)[0], boardQuestion(topic, row.type, row.difficulty, seen)]) {
+      assert.equal(q.prompt, row.prompt, row.id);
+      assert.equal(q.difficulty, row.difficulty);
+      assert.deepEqual(answerOf(q), row.answer);
+      if (row.type === 'estimate') assert.deepEqual([q.min, q.max, q.unit], [row.min, row.max, row.unit]);
+    }
+    for (const other of ['easy', 'medium', 'hard'].filter(name => name !== band)) {
+      assert.ok(!live(topic, row.type, new Set(), 10000, other).some(q => q.prompt === row.prompt), row.id);
     }
   }
 });
 
-test('So Close Easy gains all 37 estimates and prioritises each unseen addition before any repeat', () => {
-  const pool = makeSoCloseQuestions('mixed', 10000, new Set(), false, 'easy');
-  assert.ok(pool.length >= 77, 'later reviewed packs may extend the Easy pool');
-  assert.ok(pool.filter(q => !newPrompts.has(q.prompt)).length >= 40, 'the pre-existing supply remains available');
-  assert.equal(pool.filter(q => newPrompts.has(q.prompt)).length, 37);
-  for (const row of entries.filter(row => row.type === 'estimate')) {
-    for (const historyKey of [prompt => prompt, questionHistoryId]) {
-      const seen = new Set(pool.filter(q => q.prompt !== row.prompt).map(q => historyKey(q.prompt)));
-      const [q] = makeSoCloseQuestions('mixed', 1, seen, false, 'easy');
-      assert.equal(q.prompt, row.prompt, row.id);
-      assert.equal(q.correct, row.answer);
-      assert.ok(q.difficulty <= 2);
+test('So Close carries every estimate still drawn in its own band and prioritises each unseen one before any repeat', () => {
+  const estimates = servedReplay.filter(({ row }) => row.type === 'estimate');
+  assert.ok(estimates.length >= 30, `${estimates.length} of 37 estimates still drawn`);
+  assert.ok(makeSoCloseQuestions('mixed', 10000, new Set(), false, 'easy').length >= 180, 'Easy keeps a deep pool');
+  for (const band of ['easy', 'medium', 'hard']) {
+    const pool = makeSoCloseQuestions('mixed', 10000, new Set(), false, band);
+    for (const { row } of estimates.filter(item => bandOf(item.row.difficulty) === band)) {
+      for (const historyKey of [prompt => prompt, questionHistoryId]) {
+        const seen = new Set(pool.filter(q => q.prompt !== row.prompt).map(q => historyKey(q.prompt)));
+        const [q] = makeSoCloseQuestions('mixed', 1, seen, false, band);
+        assert.equal(q.prompt, row.prompt, row.id);
+        assert.equal(q.correct, row.answer);
+        assert.equal(q.difficulty, row.difficulty);
+      }
     }
+    const seen = new Set(pool.map(q => questionHistoryId(q.prompt)));
+    const replay = makeSoCloseQuestions('mixed', 10000, seen, false, band);
+    assert.equal(replay.length, pool.length);
+    assert.deepEqual(new Set(replay.map(q => q.prompt)), new Set(pool.map(q => q.prompt)));
+    assert.ok(replay.every(q => inQuestionBand(q.difficulty, band)));
   }
-  const seen = new Set(pool.map(q => questionHistoryId(q.prompt)));
-  const replay = makeSoCloseQuestions('mixed', 10000, seen, false, 'easy');
-  assert.equal(replay.length, pool.length);
-  assert.deepEqual(new Set(replay.map(q => q.prompt)), new Set(pool.map(q => q.prompt)));
-  assert.ok(replay.every(q => q.difficulty <= 2));
 });
 
 // Subject AND property: sharing an instrument or game is legitimate; asking the
@@ -160,6 +162,7 @@ test('new numeric facts are not rewordings of another selectable trivia count', 
   const normalise = prompt => prompt.toLowerCase().replace(/[’']/g, '').replace(/[–-]/g, ' ');
   for (const row of entries.filter(row => row.type === 'estimate')) {
     const matches = [...prompts].filter(prompt => signatures[row.id].every(pattern => pattern.test(normalise(prompt))));
-    assert.deepEqual(matches, [row.prompt], row.id);
+    // A fact that has left the draw must not come back in other words either.
+    assert.deepEqual(matches, servedReplay.some(item => item.row.id === row.id) ? [row.prompt] : [], row.id);
   }
 });

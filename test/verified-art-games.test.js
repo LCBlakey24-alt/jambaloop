@@ -6,6 +6,7 @@ import { boardQuestion, makeQuestions, questionCategories, verifiedSourceFor } f
 import { boardExpert } from '../board-questions.js';
 import { difficultyQuestions } from '../difficulty-questions.js';
 import { questionHistoryId } from '../public/question-history.js';
+import {servedRows} from './served-question-helpers.js';
 
 const formats = ['choice', 'boolean', 'estimate', 'order'];
 const entries = Object.values(reviewedArtGames).flat();
@@ -38,7 +39,7 @@ test('every new fact is selectable as the only unseen quiz or matching board que
       const existing = live(topic, type);
       const boardOnly = [boardExpert[topic][type][0]];
       if (type === 'choice') boardOnly.push(...difficultyQuestions.challenge.filter(([cat]) => cat === topic).map(([, prompt]) => prompt));
-      for (const entry of rows.filter(row => row.type === type)) {
+      for (const entry of servedRows(topic, rows).filter(row => row.type === type)) {
         const prompts = [...existing.map(q => q.prompt), ...boardOnly].filter(prompt => prompt !== entry.prompt);
         const seen = new Set(prompts.map(questionHistoryId));
         for (const question of [makeQuestions(topic, 1, seen, type)[0], boardQuestion(topic, type, entry.difficulty, seen)]) {
@@ -98,7 +99,10 @@ test('subject-and-property checks detect rewording across the playable trivia ba
   assert.ok(!matches('hokusai-fuji-title-number', 'Was the artist who made The Great Wave Chinese?'));
   const allPrompts = new Set(questionCategories.flatMap(topic => formats.flatMap(type => live(topic, type).map(q => q.prompt))));
   assert.equal(Object.keys(factSignatures).length, entries.length);
-  for (const { id, prompt } of entries) {
-    assert.deepEqual([...allPrompts].filter(other => matches(id, other)), [prompt], id);
+  // A fact that has left the draw must not come back in other words either.
+  for (const [topic, rows] of Object.entries(reviewedArtGames)) for (const row of rows) {
+    const { id } = row;
+    const live = servedRows(topic, [row]).map(({prompt}) => prompt);
+    assert.deepEqual([...allPrompts].filter(other => matches(id, other)), live, id);
   }
 });

@@ -4,6 +4,7 @@ import {reviewedThinCNovember30} from '../verified-thin-c-2026-11-30.js';
 import {makeQuestions, questionLevelAudit, verifiedSourceFor} from '../questions.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {inQuestionBand} from '../public/play-controls.js';
+import {servedRows} from './served-question-helpers.js';
 
 const categories = ['sports', 'football', 'nba', 'nfl', 'nhl', 'f1', 'olympics', 'disney', 'superheroes'];
 const bands = {easy: [1, 2], medium: [3, 4], hard: [5, 6]};
@@ -68,8 +69,10 @@ test('estimates have a unit and a sensible range; orders have four distinct item
   }
 });
 
-test('each new record is reachable through the real selector with its authored answer, grade and source', () => {
-  for (const row of rows) {
+test('each new record still drawn is reachable through the real selector with its authored answer, current grade and source', () => {
+  const served = rows.flatMap(row => servedRows(row.category, [row]));
+  assert.ok(served.length >= rows.length * 0.7, `${served.length} of ${rows.length} still drawn`);
+  for (const row of served) {
     const pool = deal(row.category, row.type, bandOf(row.difficulty));
     const actual = pool.find(question => question.prompt === row.prompt);
     assert.ok(actual, row.id);

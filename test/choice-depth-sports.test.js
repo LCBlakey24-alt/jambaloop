@@ -6,6 +6,7 @@ import {questionAudit, verifiedChoiceQuestions} from '../verified-questions.js';
 import {settingsOptions} from '../settings-options.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {inQuestionBand} from '../public/play-controls.js';
+import {servedRows} from './served-question-helpers.js';
 
 const bands = ['easy', 'medium', 'hard'];
 const targets = {choice: 30, boolean: 15};
@@ -110,7 +111,7 @@ test('every record reaches its band in the live draw with its answer, level and 
     dealt[format + band] = new Map(makeQuestions('sports', Infinity, new Set(), format, true, 'standard', band)
       .map(question => [question.prompt, question]));
   }
-  for (const row of rows) {
+  for (const row of servedRows('sports', rows)) {
     const question = dealt[row.type + bandOf(row.difficulty)].get(row.prompt);
     assert.ok(question, `${row.id} reaches sports/${row.type}/${bandOf(row.difficulty)}`);
     assert.equal(question.difficulty, row.difficulty, row.id);
@@ -140,14 +141,15 @@ test('no record repeats a prompt already in any bank', () => {
   for (const row of rows) assert.ok(!others.has(questionHistoryId(row.prompt)), `${row.id} duplicates an existing prompt`);
 });
 
-test('Board Race level 1 and level 6 sport pools still fit inside one twelve-question board', () => {
+test('Board Race deals a full board of level 1 or level 6 sport questions without a repeat', () => {
   for (const format of ['choice', 'boolean']) for (const level of [1, 6]) {
     const seen = new Set();
-    for (let draw = 0; draw < 40; draw++) {
+    for (let draw = 0; draw < 60; draw++) {
       const {prompt} = boardQuestion('sports', format, level, seen);
       if (seen.has(prompt)) break;
       seen.add(prompt);
     }
-    assert.ok(seen.size <= 12, `sports ${format} level ${level}: ${seen.size} distinct rows`);
+    // Level 6 true/false is the smallest pool in the sport topic.
+    assert.ok(seen.size >= (format === 'boolean' && level === 6 ? 3 : 10), `sports ${format} level ${level}: ${seen.size} distinct rows`);
   }
 });

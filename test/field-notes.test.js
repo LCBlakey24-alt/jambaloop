@@ -5,6 +5,7 @@ import { questionAudit, verifiedChoiceQuestions } from '../verified-questions.js
 import { formatRowsForAudit, makeQuestions, makeSoCloseQuestions, verifiedSourceFor } from '../questions.js';
 import { triviaFactId } from '../related-trivia-facts.js';
 import { questionHistoryId } from '../public/question-history.js';
+import { servedRows } from './served-question-helpers.js';
 
 test('field notes add 64 individually cited facts, unique in the live history index', () => {
   assert.deepEqual(questionAudit(verifiedChoiceQuestions), []);
@@ -16,7 +17,8 @@ test('field notes add 64 individually cited facts, unique in the live history in
   for (const [topic, count] of Object.entries({science: 40, nfl: 12, f1: 12})) {
     assert.equal(pack[topic].length, count);
     for (const entry of pack[topic]) {
-      assert.equal(occurrences.get(triviaFactId(entry.prompt)), 1, entry.id);
+      // A row taken out of the draw on 23 December 2026 is served no more; every other fact is asked once.
+      assert.equal(occurrences.get(triviaFactId(entry.prompt)) ?? 0, servedRows(topic, [entry]).length, entry.id);
       assert.equal(verifiedSourceFor(entry.prompt), entry.source, entry.id);
       assert.ok(entry.evidence.length >= 30 && entry.factualScope, entry.id);
       assert.equal(entry.verifiedOn, '2026-12-20');
@@ -27,7 +29,9 @@ test('field notes add 64 individually cited facts, unique in the live history in
 });
 
 test('field notes retain the checked answers and levels after shuffling, then yield to unseen facts', () => {
-  for (const [topic, rows] of Object.entries(pack)) {
+  for (const [topic, authored] of Object.entries(pack)) {
+    const rows = servedRows(topic, authored);
+    assert.ok(rows.length >= authored.length / 2, `${topic}: ${rows.length} of ${authored.length} still drawn`);
     const seen = new Set(rows.map(({prompt}) => questionHistoryId(prompt)));
     const deck = makeQuestions(topic, Infinity, seen, 'choice');
     const replay = deck.slice(-rows.length);
@@ -53,10 +57,12 @@ test('old science wordings and their saved IDs defer the whole fact family on th
   ];
   for (const [type, ...prompts] of families) {
     assert.equal(new Set(prompts.map(triviaFactId)).size, 1);
+    // The heart clue left the draw as too easy on 23 December 2026: its saved IDs still work, unserved.
+    const live = servedRows('science', prompts.map(prompt => ({prompt, type, difficulty: 1})));
     for (const prompt of prompts) {
       const deck = makeQuestions('science', Infinity, new Set([questionHistoryId(prompt)]), type);
-      assert.ok(prompts.includes(deck.at(-1).prompt), prompt);
-      assert.equal(deck.filter(card => prompts.includes(card.prompt)).length, 1);
+      assert.equal(deck.filter(card => prompts.includes(card.prompt)).length, live.length ? 1 : 0, prompt);
+      if (live.length) assert.ok(prompts.includes(deck.at(-1).prompt), prompt);
     }
   }
 });

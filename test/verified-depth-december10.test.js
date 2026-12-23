@@ -6,6 +6,7 @@ import {boardQuestion, makeQuestions, verifiedSourceFor} from '../questions.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {boardExpert} from '../board-questions.js';
 import {difficultyQuestions} from '../difficulty-questions.js';
+import {servedRows} from './served-question-helpers.js';
 
 const rows = Object.values(reviewedDepthDecember10).flat();
 const formats = ['choice', 'estimate', 'order'];
@@ -34,7 +35,7 @@ test('every added question reaches normal quiz and dice-level board draws with t
       const pool = makeQuestions(category, 10000, new Set(), type);
       const extra = [boardExpert[category][type][0]];
       if (type === 'choice') extra.push(...difficultyQuestions.challenge.filter(([topic]) => topic === category).map(([,prompt]) => prompt));
-      for (const entry of entries.filter(row => row.type === type)) {
+      for (const entry of servedRows(category, entries).filter(row => row.type === type)) {
         const seen = new Set([...pool.map(q => q.prompt), ...extra]
           .filter(prompt => prompt !== entry.prompt).map(questionHistoryId));
         for (const q of [makeQuestions(category, 1, seen, type)[0], boardQuestion(category, type, entry.difficulty, seen)]) {

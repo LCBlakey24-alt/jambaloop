@@ -164,6 +164,9 @@ export const levelMovesSpecialist = {
       '3 to 1': [
         'In what year did England win the men’s World Cup?',
       ],
+      '3 to 2': [
+        'From how many yards is a football penalty taken?',
+      ],
       '3 to 4': [
         'Under the Laws of the Game, a match may not start if either team has fewer than how many players?',
         'Including 2026, how many men’s FIFA World Cups has Mexico hosted or co-hosted?',

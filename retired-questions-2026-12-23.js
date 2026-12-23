@@ -1275,9 +1275,6 @@ export const retiredQuestions = {
         'Half of 50 is 20.',
         'There are 14 days in two weeks.',
       ],
-      repeat: [
-        'Zero is an even number.',
-      ],
     },
     estimate: {
       repeat: [
@@ -1413,9 +1410,6 @@ export const retiredQuestions = {
       specialist: [
         'How many identical Premier League trophies are there?',
       ],
-      repeat: [
-        'From how many yards is a football penalty taken?',
-      ],
     },
     order: {
       tooEasy: [
@@ -1462,9 +1456,6 @@ export const retiredQuestions = {
       specialist: [
         'How many mandatory timeouts are there in each NBA period?',
         'How many seconds does an NBA team have to replace a disqualified player?',
-      ],
-      repeat: [
-        'How many players from each team are on the court at once in an NBA game?',
       ],
     },
     order: {
@@ -1642,9 +1633,6 @@ export const retiredQuestions = {
     estimate: {
       tooEasy: [
         'How many tyres are fitted to one modern Formula 1 car?',
-      ],
-      repeat: [
-        'How many race drivers stand on a Formula 1 Grand Prix winners’ podium?',
       ],
     },
     order: {

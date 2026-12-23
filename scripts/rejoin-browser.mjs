@@ -470,7 +470,7 @@ async function newCaptain() {
   await keepTestSeatsOnline(site, room.code, [robin], seats.signal);
   await call('/' + room.code + '/browse', { open: true, skipIntro: true, game: 1 }, room.host);
   // The captain has a game's settings open, and their phone goes.
-  await one.locator('.carousel-card[aria-current="true"]').waitFor();
+  await one.locator('.picker-tile[aria-current="true"]').waitFor();
   await one.locator('[data-action="picker-play"]').click();
   await one.locator('.settings-page[open]').waitFor();
   const left = Date.now();

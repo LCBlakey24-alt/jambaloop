@@ -156,7 +156,7 @@ export const featureExports = Object.freeze({
   'room-safety': ['openRoomSafety', 'closeRoomSafety', 'confirmAdultAccess'],
   'relic-field-guide': ['relicFieldGuideView', 'bindRelicFieldGuide'],
   'tester-feedback': ['openTesterFeedback'],
-  'everyday-sounds': ['clockTick', 'everydaySounds', 'pressSound'],
+  'everyday-sounds': ['clockTick', 'dipFor', 'momentsOf', 'playMotif', 'pressMoment', 'recordingsFor', 'soundsFor', 'verdictMoments'],
   'settings-page': ['dressSettingsPage'],
 });
 

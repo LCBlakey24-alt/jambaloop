@@ -369,3 +369,19 @@ The 21 December drafts add `game-strike.mp3` (bowling-alley lounge), `game-offer
 ### Player mascots, 23 December 2026
 
 The 24 mascots in `public/mascots/` replace player photos. They are original vector artwork drawn by hand in code for Jambaloop: no image generator, stock art, font, photograph or third-party source was used, and none is based on an existing character or brand. Each is a flat SVG under 1.5 KB with a transparent background, a thick ink outline and no text or gradients. They are drawn to sit on a cream circle. The set is Fox, Frog, Octopus, Lion, Robot, Cat, Toast, Shark, Cactus, Rabbit, Alien, Bear, Penguin, Dragon, Unicorn, Parrot, Pineapple, Elephant, Hedgehog, Cloud, Owl, Moose, Panda and Yeti. Names and order are in `public/mascots.js`.
+
+### Short tunes made in code, 23 December 2026
+
+The owner asked for sound effects on every game and no voice-overs. The new sounds are not files: `public/game-motifs.js` plays them with the browser's own oscillators and a little noise, written by hand for Jambaloop. There was no sound generator, sample, download, licence or paid service. Each tune is a few notes counted up and down the game's own three notes and voice in `public/mode-style.js`, so the same moment sounds different in every game.
+
+| Tune | Where it is heard |
+| --- | --- |
+| `picked`, `allready`, `start` | A game is picked; everybody is ready; the title card of a game with no recorded sting (Tumble Tray, The Night Broker, Pinfall Party, Turnbuckle Tussle) |
+| `question`, `turn`, `final`, `lock`, `allin`, `timeup` | A question; the next round or turn; the last round; an answer in; everybody in; out of time |
+| `riser`, `right`, `wrong`, `points`, `loss`, `scores`, `out` | The build-up, the verdict, points up or down, the score break, somebody out |
+| `twist`, `danger`, `power` | Wheel twists, doubled questions, Danger, Board Race and Dice Rally powers |
+| `podium`, `winner`, `award` | The results as they are read out, with the recorded fanfare and cheer |
+| `open`, `close`, `leave`, `pause`, `resume` | Settings pages, somebody leaving, the clock paused and running again |
+| `spotlight` (Spotlight), `horn` and `lever` (Fork in the Tracks), `chase` (Catch Up), `ladder` (Brain Ladder, Knockout), `buoy` (Tumble Tray), `stomp` (Team Showdown, Catch Up, Way Off, Fork in the Tracks) | One game's own colour |
+
+`public/sound-plan.js` says which of these, and which of the recordings listed above, each moment of each game uses. All of them pass through one limiter (`public/sound-out.js`), and only a few of the same sound may overlap. The recorded voices, the films and their captions, scripts and recording lists are kept but are not played or downloaded (`voicesOn` in `public/voices.js`).

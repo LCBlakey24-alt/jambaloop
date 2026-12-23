@@ -15,7 +15,7 @@
 // The window deadline uses the room's existing strikeTimer slot (already process-only in room-handover.js and
 // re-armed from the stored deadline by armStrike, which resumeTimers calls), so no new timer field is added.
 import {simulate, TICKS_PER_SECOND} from './public/strike-sim.js';
-import {isStrikeStyle, launchFor, pickAims, powerWord, round3, zoneFor} from './public/strike-meters.js';
+import {isStrikeStyle, launchFor, pickAims, powerWord, round3, VOLLEY_RUSH, zoneFor} from './public/strike-meters.js';
 import {aimSpreadFor, lastPinFor, lastPinLane, rotatingSpot, seededZone, spreadSpots, STORM_THROWS, stormLane, stormRack} from './public/strike-modes.js';
 import {controls, finish, here, mayDecideAbsent, pushAction, pushReceipt, replayScale, sideOf, sidesOf, sideRanks, TOKEN, validNumber, nameFor, avatarFor, membersOf} from './strike-common.js';
 
@@ -32,7 +32,7 @@ export const isVolleyMode = mode => mode === 'storm' || mode === 'lastpin';
 
 /** The pins for the current volley: the giant rack (Pin Storm) or the single, slightly moved pin. */
 function volleyPins(state, volleyNo) {
-  return state.mode === 'storm' ? stormRack() : lastPinFor(state.seed, volleyNo);
+  return state.mode === 'storm' ? stormRack(state.lane) : lastPinFor(state.seed, volleyNo);
 }
 
 export function startVolley(state, now) {
@@ -104,7 +104,7 @@ export function rollVolley(room, now) {
     const entry = volley.entries[id];
     const spot = spotOf(state, id, volley.n);
     const zone = zoneFor(volley.zoneCentre, entry.style);
-    const launch = launchFor({spot, aim: entry.aim, power: entry.power, zone, spread, distance});
+    const launch = launchFor({spot, aim: entry.aim, power: entry.power, zone, spread, distance, rush: VOLLEY_RUSH});
     return {id, side: sideOf(state, id), spot, aim: entry.aim, power: entry.power, style: entry.style, zone, launch, word: powerWord(launch)};
   // Left to right, so the order the simulation visits the balls follows the (rotating) start spots, not the seats.
   }).sort((a, b) => a.spot - b.spot || (a.id < b.id ? -1 : 1));

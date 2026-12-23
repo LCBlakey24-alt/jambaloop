@@ -319,7 +319,7 @@ function setupScene(strike) {
     return strike.active ? {pins: strike.active.pins, balls: [{id: strike.active.id, x: strike.active.spot}]} : {pins: [], balls: []};
   }
   if (strike.volley) {
-    return {pins: strike.volley.pins ?? stormRack(), balls: strike.volley.bowlers.map(row => ({id: row.id, x: row.spot}))};
+    return {pins: strike.volley.pins ?? stormRack(strike.lane), balls: strike.volley.bowlers.map(row => ({id: row.id, x: row.spot}))};
   }
   return {pins: strike.pins ?? [], balls: strike.active ? [{id: strike.active.id, x: strike.active.spot}] : []};
 }
@@ -369,7 +369,7 @@ function tvTick() {
   }
   play.setup = setupScene(strike);
   play.setupKey = play.setup.balls.map(ball => ball.id + ':' + ball.x).join(',') + '/' + play.setup.pins.length;
-  const moving = alley?.draw(play, {...tvState.view, board: boardLines(strike, play)});
+  const moving = alley?.draw(play, tvState.view);
   const dropping = root.querySelector('[data-strike3d="ready"]') ? false
     : flatLane?.draw(play, {lane: (strike.phase === 'roll' ? strike.last?.lane : undefined) ?? strike.lane ?? CLASSIC, lookOf, reduced});
   if (play.stage === 'live' && moving !== undefined) alleyPace();
@@ -412,22 +412,6 @@ function alleyPace() {
   tooSlow = true;
   alley?.dispose();
   alley = undefined;
-}
-
-/** The overhead scoreboard's two lines in the 3D alley. */
-function boardLines(strike, play) {
-  const last = play.last;
-  if (!isWide(strike)) {
-    const view = tvState.view;
-    const card = view.cards?.find(row => row.id === (strike.active?.card ?? strike.active?.id));
-    if (play.stage === 'aim' || !last) return [`FRAME ${view.frame} OF ${view.frames}`, `${(view.title || 'BOWLING').toUpperCase().slice(0, 16)}${card ? '  ' + card.total : ''}`];
-    return [`${(last.name ?? '').toUpperCase().slice(0, 14)} · FRAME ${last.frame}`, play.stage === 'live' ? 'ROLLING…' : last.call === 'strike' ? 'STRIKE!' : last.call === 'spare' ? 'SPARE!' : `${last.knocked} ${last.knocked === 1 ? 'PIN' : 'PINS'}`];
-  }
-  const name = strike.modeName.toUpperCase();
-  if (play.stage === 'live') return [name, 'ROLLING…'];
-  if (strike.mode === 'storm') return [name, strike.phase === 'roll' && last ? `${last.knocked} PINS DOWN` : `THROW ${strike.volley?.throwNo ?? ''} OF ${STORM_THROWS}`];
-  if (strike.mode === 'lastpin') return [name, strike.phase === 'roll' && last ? (last.touch ? 'FIRST TOUCH!' : 'NO TOUCH') : `ROUND ${strike.volley?.round ?? ''}`];
-  return [name, `${strike.phase === 'roll' && last ? last.left : strike.pins?.length ?? 0} PINS LEFT`];
 }
 
 /** Called by app.js after every render: mounts or re-attaches the 3D alley and keeps the animation going. */
@@ -529,20 +513,18 @@ function phoneFrames(strike, card) {
   }).join('')}</ol>`;
 }
 
-function scorecard(strike, {compact = false, highlight} = {}) {
-  const count = strike.frames;
-  const head = Array.from({length: count}, (_, index) => `<th scope="col">${index + 1}</th>`).join('');
-  const rows = strike.cards.map(card => {
-    const frames = Array.from({length: count}, (_, index) => {
-      const frame = card.frames[index];
-      return `<td class="frame${index === count - 1 ? ' last' : ''}"${frame?.bowler ? ` title="${safe(frame.bowler)}"` : ''}><span class="boxes">${frameBoxes(frame, index === count - 1)}</span>${frameScore(frame)}${frame?.icon ? `<span class="style-icon" title="${safe(STYLE_NAMES[Object.keys(strikeStyles).find(id => strikeStyles[id].icon === frame.icon)] ?? '')}">${safe(frame.icon)}</span>` : ''}</td>`;
-    }).join('');
-    const now = card.id === highlight;
+const CARD_ROWS = 8;
+/** Classic's full card. `places` puts the best first, with their place in front. */
+function scorecard(strike, {places = new Map()} = {}) {
+  const count = strike.frames, last = places.size + 1;
+  const cards = [...strike.cards].sort((a, b) => (places.get(a.id) ?? last) - (places.get(b.id) ?? last));
+  const rows = cards.map(card => {
+    const frames = Array.from({length: count}, (_, index) => `<td class="frame${index === count - 1 ? ' last' : ''}"><span class="boxes">${frameBoxes(card.frames[index], index === count - 1)}</span>${frameScore(card.frames[index])}</td>`).join('');
     const members = card.members ? ` <small class="team-members">${safe(card.members.map(member => member.name).join(', '))}</small>` : '';
-    return `<tr class="${now ? 'bowling' : ''}${card.dnf ? ' dnf' : ''}"><th scope="row"><span class="ball-dot" style="background:${colourFor(strike)(card.id)}"></span>${safe(card.name)}${members}${card.dnf ? ' <small>did not finish</small>' : ''}</th>${frames}<td class="total">${card.total}</td></tr>`;
+    return `<tr class="${places.get(card.id) === 1 ? 'won' : ''}${card.dnf ? ' dnf' : ''}"><th scope="row"><div><b>${places.get(card.id) ?? '–'}</b>${boardWho(strike, card.id)}<span class="name">${safe(card.name)}${members}${card.dnf ? ' <small>did not finish</small>' : ''}</span></div></th>${frames}<td class="total">${card.total}</td></tr>`;
   }).join('');
-  return `<table class="strike-card${compact ? ' compact' : ''}${count === 10 ? ' ten' : ''}${strike.teams?.length ? ' teams' : ''}"><caption class="sr-only">Scorecard</caption>
-    <thead><tr><th scope="col">${strike.teams?.length ? 'Team' : 'Bowler'}</th>${head}<th scope="col">Total</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `<table class="strike-card${count === 10 ? ' ten' : ''}"><caption class="sr-only">Scorecard</caption>
+    <thead class="sr-only"><tr><th scope="col">${strike.teams?.length ? 'Team' : 'Bowler'}</th>${Array.from({length: count}, (_, index) => `<th scope="col">${index + 1}</th>`).join('')}<th scope="col">Total</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 /** What a result's number means in each mode. */
@@ -553,25 +535,21 @@ function unitFor(strike, total) {
   return String(total);
 }
 
-function results(strike, state, {host, canControl, icons}) {
-  const all = strike.results ?? [];
-  const teams = Boolean(strike.teams?.length);
+/** The TV's last page, after the shared podium (ceremony.js): who won and what everybody finished on. */
+function results(strike, state, {canControl, icons}) {
+  const all = strike.results ?? [], teams = Boolean(strike.teams?.length);
   // With Teams, one row per team (its members share the place).
   const rows = teams ? [...new Map(all.map(row => [row.side, {...row, id: row.side, name: row.sideName,
     members: all.filter(other => other.side === row.side).map(other => other.name)}])).values()] : all;
   const winners = rows.filter(row => row.rank === 1);
-  const mine = all.find(row => row.id === state.player?.id);
-  const ownWin = mine?.rank === 1;
-  const headline = !winners.length ? 'Match over' : winners.length > 1 ? 'A tie at the top!' : !host && ownWin ? (teams ? 'Your team wins!' : 'You win!') : `${winners[0].name} ${teams ? 'win' : 'wins'}!`;
-  const eyebrow = strike.mode === 'classic' ? `Final scores · ${strike.frames} frames` : `${strike.modeName} · Result`;
-  return `<div class="strike-finale">
-    <p class="strike-eyebrow">${safe(eyebrow)}</p>
-    <h1>${safe(headline)}</h1>
-    ${winners.length ? `<p class="strike-final-score">${winners.map(row => safe(row.name)).join(' & ')} · ${safe(unitFor(strike, winners[0].total))}</p>` : ''}
-    ${host && strike.mode === 'classic' ? '<div class="strike-final-body">' : ''}<ol class="strike-standings"${rows.length > 12 ? ' data-crowd' : ''}>${rows.map(row => `<li${row.id === state.player?.id || (teams && row.id === mine?.side) ? ' class="you"' : ''}><span class="place">${row.rank}</span>${teams ? `<span class="ball-dot" style="background:${colourFor(strike)(row.id)}"></span>` : face(row)}<span class="name">${safe(row.name)}${teams ? '' : computerTag(row)}${row.members ? `<small>${safe(row.members.join(', '))}</small>` : ''}</span><strong>${safe(unitFor(strike, row.total))}</strong></li>`).join('')}</ol>
-    ${host && strike.mode === 'classic' ? scorecard(strike, {compact: true}) + '</div>' : !host && mine ? `<p class="strike-own-total">${teams ? `${safe(mine.sideName)}: ` : 'You: '}${safe(unitFor(strike, mine.total))}.</p>` : ''}
-    ${canControl ? `<div class="actions strike-replay">${replayButtons(state, icons)}</div>` : '<p class="strike-wait-note">Stay here for the next game.</p>'}
-  </div>`;
+  const headline = !winners.length ? 'Match over' : winners.length > 2 ? 'A tie at the top!' : winners.length > 1 ? `${winners[0].name} and ${winners[1].name} tie!`
+    : `${winners[0].name} ${teams ? 'win' : 'wins'}!`;
+  const replay = `<div class="actions">${canControl ? replayButtons(state, icons) : '<button class="button outline" data-action="leave">Back to home</button>'}</div>`;
+  // Bowling keeps its scorecard: up to eight cards are the results, best first. More than that is the plain list.
+  if (strike.mode === 'classic' && strike.cards.length <= CARD_ROWS) return `<div class="game-panel results strike-results"><h1>${safe(headline)}</h1>${scorecard(strike, {places: new Map(rows.map(row => [row.id, row.rank]))})}${replay}</div>`;
+  const columns = rows.length > 36 ? 4 : rows.length > 24 ? 3 : rows.length > 12 ? 2 : 1, limit = 47;
+  return `<div class="game-panel results dash-results strike-results"${columns > 1 ? ` data-columns style="--columns:${columns};--deep:${Math.ceil(Math.min(rows.length, limit + 1) / columns)}"` : ''}><h1>${safe(headline)}</h1>
+    <ol class="ranking">${rows.slice(0, limit).map(row => `<li><span>${teams ? boardWho(strike, row.id) : face(row)}${row.rank}. ${safe(row.name)}${row.members ? ` <small>${safe(row.members.join(', '))}</small>` : ''}</span><strong>${safe(unitFor(strike, row.total))}</strong></li>`).join('')}${rows.length > limit ? `<li class="dash-more">and ${rows.length - limit} more. Your place is on your phone.</li>` : ''}</ol>${replay}</div>`;
 }
 
 function absentControls(strike, {host}) {
@@ -642,7 +620,7 @@ const memberNames = row => safe(row.members.map(member => member.name).join(', '
 function classicBoard(strike, now) {
   const from = Math.max(0, Math.min(strike.frames, Math.max(strike.round ?? 1, 5)) - 5);
   return `<ol class="strike-board-list classic">${strike.cards.map(card => `<li class="${card.id === now ? 'now' : ''}${card.dnf ? ' out' : ''}">${boardWho(strike, card.id)}
-    ${boardName({...strike, bowlers: strike.cards}, card.id)}<strong>${card.total}</strong>
+    ${boardName({...strike, bowlers: strike.cards}, card.id)}<strong>${card.soFar}</strong>
     <span class="strike-marks-line">${Array.from({length: Math.min(5, strike.frames)}, (_, index) => {
       const marks = (card.frames[from + index]?.marks ?? []).filter(mark => mark !== '');
       return `<span class="frame${from + index + 1 === strike.round ? ' now' : ''}">${marks.map(mark => `<i class="${mark === 'X' ? 'strike' : mark === '/' ? 'spare' : ''}">${safe(mark)}</i>`).join('')}</span>`;
@@ -662,7 +640,7 @@ function wideBoard(strike) {
   if (!rack) return '';
   const rolling = strike.phase === 'roll' && strike.last;
   const left = rolling ? strike.last.before.length : strike.pins.length;
-  const stage = rack.stage === 'heat' ? `Heat ${rack.heat + 1} of ${strike.heats.length}` : rack.stage === 'final' ? 'The final' : `First to ${strike.target}`;
+  const stage = `First to ${strike.target}`; // heats have the bracket instead
   const activeSide = strike.active?.side ?? strike.last?.side;
   // Heats and a final (6+ bowlers): a simple bracket under the rack.
   const bracket = strike.format !== 'heats' ? '' : `<ol class="strike-bracket">${strike.heats.map((sides, index) => {
@@ -671,9 +649,9 @@ function wideBoard(strike) {
     return `<li class="${now ? 'now' : ''}"><span>Heat ${index + 1}</span> ${done ? `<b>${safe(sideLabel(strike, done.winner))}</b>` : now ? 'playing now' : `${sides.length} bowlers`}</li>`;
   }).join('')}<li class="${rack.stage === 'final' ? 'now' : ''}"><span>Final</span> ${strike.finalists.length ? safe(listNames(strike.finalists.map(side => sideLabel(strike, side)))) : 'the heat winners'}</li></ol>`;
   return `<p class="strike-pins-left"><strong data-pins-left>${left}</strong> <span>${left === 1 ? 'pin' : 'pins'} left</span></p>
-    <p class="strike-board-head">${stage}</p>
+    ${bracket ? '' : `<p class="strike-board-head">${stage}</p>`}
     <ol class="strike-board-list order">${rack.order.map(row => `<li class="${row.side === activeSide ? 'now' : ''}${row.in ? '' : ' out'}">${boardWho(strike, row.side)}${boardName(strike, row.side,
-      strike.teams.length ? row.members.map(member => `${safe(member.name)} ${marksPips(member.marks, member.out)}`).join(' ') : '')}${strike.teams.length ? '' : marksPips(row.members[0].marks, row.members[0].out)}${rack.stage === 'race' ? `<b class="wins">${strike.wins[row.side] ?? 0}</b>` : ''}</li>`).join('')}</ol>${bracket}`;
+      strike.teams.length ? row.members.map(member => `${safe(member.name)} ${marksPips(member.marks, member.out)}`).join(' ') : '')}${strike.teams.length ? '' : marksPips(row.members[0].marks, row.members[0].out)}${rack.stage === 'race' && strike.wins[row.side] ? `<b class="wins" aria-label="${strike.wins[row.side]} won">★${strike.wins[row.side]}</b>` : ''}</li>`).join('')}</ol>${bracket}`;
 }
 
 /** The headline call once the balls have settled (shown on the TV and the phones). */
@@ -699,7 +677,7 @@ function wideCall(strike) {
 function wideTitle(strike) {
   const v = strike.volley;
   if (strike.mode === 'storm') return {eyebrow: `Throw ${v?.throwNo ?? strike.last?.throwNo ?? 1} of ${STORM_THROWS}`, title: strike.phase === 'roll' ? 'Here they go!' : 'Everyone, throw!'};
-  if (strike.mode === 'lastpin') return {eyebrow: `Round ${v?.round ?? strike.last?.round ?? 1}${v?.replayOf ? ' again' : ''}`, title: strike.phase === 'roll' ? 'Who touches first?' : 'Everyone, throw!'};
+  if (strike.mode === 'lastpin') return {eyebrow: `Round ${v?.round ?? strike.last?.round ?? 1}${v?.replayOf ? ' again' : ''}`, title: strike.phase === 'roll' ? 'Who’s first?' : 'Everyone, throw!'};
   const rack = strike.rack;
   const bowler = strike.active ?? (strike.last ? {id: strike.last.id, name: strike.last.name, side: strike.last.side} : null);
   const team = strike.teams.length && bowler ? ` (${sideLabel(strike, bowler.side)})` : '';
@@ -723,7 +701,7 @@ function tvPage(strike, {who, eyebrow, title, call, shown, board, extra = ''}) {
   return `<section class="strike-stage strike-tv" data-strike-game="${safe(strike.gameId)}" data-strike-mode="${safe(strike.mode ?? 'classic')}" data-strike-phase="${safe(strike.phase)}" data-strike-revision="${strike.revision}">
     <div class="strike-alley" data-strike-alley></div>
     <header class="strike-hud">${who ? `<span class="strike-ball-ring" style="--ball:${colourFor(strike)(who.id)}">${face(who)}</span>` : ''}<div><h1>${safe(title)}</h1><p class="strike-eyebrow">${safe(eyebrow)}</p>${who ? computerTag(who) : ''}</div></header>
-    <div class="strike-callout" data-strike-call ${shown ? '' : 'hidden'} role="status">${call ? `<strong class="${call.cls}">${safe(call.big)}</strong>${call.small ? `<span>${safe(call.small)}</span>` : ''}` : ''}</div>
+    <div class="strike-callout" data-strike-call ${shown ? '' : 'hidden'} role="status">${call ? `<strong class="${call.cls}" style="--letters:${call.big.length}">${safe(call.big)}</strong>${call.small ? `<span>${safe(call.small)}</span>` : ''}` : ''}</div>
     <aside class="strike-board">${board}</aside>
     ${extra}
     ${strike.canSkip ? '<button type="button" class="button outline small strike-skip" data-action="advance">Skip replay</button>' : ''}
@@ -736,11 +714,13 @@ function wideTv(strike, state, {serverNow}) {
   const {eyebrow, title, face: who} = wideTitle(strike);
   const rolling = strike.phase === 'roll' && strike.last;
   const v = strike.volley;
-  // Everyone's mascot along the foul line: bright with a tick once they have locked in.
+  // Everyone's mascot, beside the lane so the balls and the pins stay clear: bright with a tick once they have locked in.
   const lockins = v ? `<div class="strike-lockins" role="status"><ul>${v.bowlers.map(row => `<li class="${row.locked ? 'locked' : ''}${row.here ? '' : ' away'}">${`<span class="strike-ball-ring" style="--ball:${colourFor(strike)(row.id)}">${face(row)}</span>`}<span class="sr-only">${safe(row.name)}: ${row.locked ? 'locked in' : row.here ? 'aiming' : 'away'}</span></li>`).join('')}</ul>${windowBar(v, serverNow)}</div>` : '';
-  const first = strike.phase === 'aim' && (v ? (v.throwNo ?? v.round) === 1 : strike.rack?.no === 1 && strike.rack.balls === 0);
+  // The rule in one line, before the first ball only.
+  const rule = {storm: 'Everyone throws at once. Most of the hundred pins wins!', lastpin: 'First ball to touch the pin wins the round!', finalpin: 'Knock down the last pin to win!'}[strike.mode];
+  const first = strike.phase === 'aim' && (v ? (v.throwNo ?? v.round) === 1 && !v.replayOf : strike.rack?.no === 1 && strike.rack.balls === 0);
   return tvPage(strike, {who, eyebrow, title, call: rolling ? wideCall(strike) : null, shown: rolling && callShown(strike, serverNow, reducedMotion()), board: wideBoard(strike),
-    extra: `${first ? `<p class="strike-mode-line">${safe(strikeModeOf(strike.mode).tv)}</p>` : ''}${rackNews(strike)}${lockins}${strike.mode === 'finalpin' ? nudge(strike) : ''}${absentControls(strike, {host: true})}
+    extra: `${first ? `<p class="strike-mode-line">${rule}</p>` : ''}${rackNews(strike)}${lockins}${strike.mode === 'finalpin' ? nudge(strike) : ''}${absentControls(strike, {host: true})}
       ${v && strike.canRollNow ? '<button type="button" class="button outline small strike-rollnow" data-action="strike-rollnow">Roll now</button>' : ''}`});
 }
 
@@ -754,7 +734,7 @@ function widePhone(strike, state, {serverNow, canControl}) {
   if (mine) {
     // This phone's throw: the same meters as Classic, on a picture of the wide lane.
     const active = strike.active?.id === me ? strike.active : {zoneCentre: v.zoneCentre, spot: v.spot};
-    const pins = strike.mode === 'storm' ? stormRack() : strike.mode === 'lastpin' ? v.pins : strike.pins;
+    const pins = strike.mode === 'storm' ? stormRack(strike.lane) : strike.mode === 'lastpin' ? v.pins : strike.pins;
     const eyebrow = strike.mode === 'storm' ? `Your throw · ${v.throwNo} of ${STORM_THROWS}` : strike.mode === 'lastpin' ? `Round ${v.round} · First to ${strike.target}` : `Your ball · Rack ${strike.rack.no}`;
     const title = strike.mode === 'storm' ? 'Knock down all you can' : strike.mode === 'lastpin' ? 'Be first to the pin' : `${pinWord(strike.pins.length)} left`;
     const marks = strike.mode === 'finalpin' ? `Misses ${marksPips(strike.active.marks ?? 0, false)}` : '';
@@ -770,6 +750,9 @@ function widePhone(strike, state, {serverNow, canControl}) {
   }
   if (run && turnFor(strike, state)?.throwId !== run.throwId) run = undefined;
   const playing = Boolean(strike.viewer);
+  // Whose ball it is; when everyone throws at once, your own.
+  const watchedId = strike.mode === 'finalpin' ? (strike.active ?? strike.last)?.id : playing ? me : undefined;
+  const watched = strike.bowlers.find(row => row.id === watchedId);
   let eyebrow = mode.name;
   let title = 'Watch the TV';
   let detail = safe(mode.phone);
@@ -784,8 +767,8 @@ function widePhone(strike, state, {serverNow, canControl}) {
     const myRow = strike.rack?.order.flatMap(row => row.members).find(member => member.id === me);
     title = strike.playing === false ? 'Not in this rack' : myRow?.out ? 'Out of this rack' : `${strike.active?.name ?? 'Someone'} is bowling`;
     detail = strike.playing === false ? 'You’re in a later heat or the final. Watch the TV.'
-      : myRow?.out ? 'Three strike-out marks. You’re back in for the next rack.'
-      : `${place === 0 ? 'You’re up next.' : place > 0 ? `You’re ${place + 1}${['st', 'nd', 'rd'][place] ?? 'th'} in line.` : 'Watch the TV.'} Marks ${marksPips(myRow?.marks ?? 0, false)}`;
+      : myRow?.out ? 'Three misses. You’re back in for the next rack.'
+      : `${place === 0 ? 'You’re up next.' : place > 0 ? `You’re ${place + 1}${['st', 'nd', 'rd'][place] ?? 'th'} in line.` : 'Watch the TV.'} Misses ${marksPips(myRow?.marks ?? 0, false)}`;
   } else if (strike.phase === 'roll' && strike.last) {
     const shown = callShown(strike, serverNow);
     const last = strike.last;
@@ -795,10 +778,13 @@ function widePhone(strike, state, {serverNow, canControl}) {
     else if (last.mode === 'lastpin') detail = safe(wideCall(strike).small);
     else detail = last.id === me ? safe(wideCall(strike).small) : safe(`${last.name}: ${wideCall(strike).small}`);
   }
-  const own = playing ? (strike.mode === 'storm' ? strike.standings.find(row => row.side === strike.viewer.side)?.score
+  // Once the call is up, this throw counts on the phone too (the server adds it when the next one opens).
+  const landed = strike.phase === 'roll' && callShown(strike, serverNow) ? strike.last : undefined;
+  const own = playing ? (strike.mode === 'storm' ? (strike.standings.find(row => row.side === strike.viewer.side)?.score ?? 0) + (landed?.sideCredits?.[strike.viewer.side] ?? 0)
     : strike.mode === 'lastpin' ? strike.standings.find(row => row.side === strike.viewer.side)?.score : strike.wins?.[strike.viewer.side] ?? 0) : undefined;
   const ownLabel = strike.mode === 'storm' ? (strike.teams.length ? 'Team pins' : 'Your pins') : strike.mode === 'lastpin' ? (strike.teams.length ? 'Team rounds' : 'Rounds won') : (strike.teams.length ? 'Team racks' : 'Racks won');
   return `<section class="strike-stage strike-phone" data-strike-game="${safe(strike.gameId)}" data-strike-mode="${safe(strike.mode)}" data-strike-phase="${safe(strike.phase)}" data-strike-watching>
+    ${watched ? `<span class="strike-ball-ring strike-big" style="--ball:${colourFor(strike)(watched.id)}" aria-hidden="true">${face(watched)}</span>` : ''}
     ${head(eyebrow, title, detail)}
     ${own !== undefined ? `<div class="strike-own"><span>${ownLabel}</span><strong>${own}</strong>${strike.teams.length ? `<span class="strike-queue">${safe(sideLabel(strike, strike.viewer.side))}</span>` : ''}</div>` : ''}
     ${strike.canRollNow ? '<button type="button" class="button outline" data-action="strike-rollnow">Roll now</button>' : ''}
@@ -819,9 +805,10 @@ export function strikeView(state, ctx) {
   context = {...ctx, strike, game: state.game};
   const serverNow = ctx.now ?? Date.now();
   const finished = strike.phase === 'finished';
-  if (finished) {
-    return `<section class="strike-stage ${host ? 'strike-tv' : 'strike-phone'}" data-strike-game="${safe(strike.gameId)}" data-strike-mode="${safe(strike.mode ?? 'classic')}" data-strike-phase="finished">${results(strike, state, {host, canControl, icons})}</section>`;
-  }
+  // The podium, the results page and what each phone is told are the same as every other game's (app.js).
+  if (finished) return host ? results(strike, state, {canControl, icons}) : `<section class="strike-stage strike-phone" data-strike-game="${safe(strike.gameId)}" data-strike-phase="finished" data-strike-watching>
+      <div class="strike-phone-head"><h1>${strike.results?.some(row => row.id === state.player?.id) ? 'Match over' : 'That’s the match!'}</h1><p>The results are on the TV.</p></div>
+      ${canControl ? `<div class="actions">${replayButtons(state, icons)}</div>` : ''}</section>`;
   if (isWide(strike)) return host ? wideTv(strike, state, {serverNow}) : widePhone(strike, state, {serverNow, canControl});
   const last = strike.last;
   const rolling = strike.phase === 'roll' && last;
@@ -844,10 +831,10 @@ export function strikeView(state, ctx) {
     const detail = justMine ? (shownCall ? pinSummary(last) + (last.launch.perfect ? ' Perfect power!' : ' ' + last.word + '.') : 'Watch the TV.') : 'Watch the TV.';
     const place = strike.upNext?.findIndex(row => row.id === state.player?.id) ?? -1;
     return `<section class="strike-stage strike-phone" data-strike-game="${safe(strike.gameId)}" data-strike-mode="classic" data-strike-phase="${safe(strike.phase)}" data-strike-watching>
-      <div class="strike-watch-art" aria-hidden="true"></div>
+      ${bowler ? `<span class="strike-ball-ring strike-big" style="--ball:${colourFor(strike)(bowler.card ?? bowler.id)}" aria-hidden="true">${face(bowler)}</span>` : ''}
       <div class="strike-phone-head"><p class="strike-eyebrow">${justMine ? 'Your ball' : `Frame ${strike.round} of ${strike.frames}`}</p>
         <h1 class="${justMine && shownCall ? 'call-' + safe(last.call) : ''}">${safe(title)}</h1><p>${safe(detail)}</p></div>
-      ${own ? `<div class="strike-own"><span>${own.team ? safe(own.name) : 'Your score'}</span><strong>${own.total}</strong>${place >= 0 ? `<span class="strike-queue">${place === 0 ? 'You’re up next' : `${place + 1} balls away`}</span>` : ''}</div>${phoneFrames(strike, own)}` : '<p class="strike-wait-note">You’re watching this match. You’ll join the next game.</p>'}
+      ${own ? `<div class="strike-own"><span>${own.team ? safe(own.name) : 'Your score'}</span><strong>${own.soFar}</strong>${place >= 0 ? `<span class="strike-queue">${place === 0 ? 'You’re up next' : `${place + 1} balls away`}</span>` : ''}</div>${phoneFrames(strike, own)}` : '<p class="strike-wait-note">You’re watching this match. You’ll join the next game.</p>'}
       ${absentControls(strike, {host})}
       ${strike.canSkip && canControl ? '<button type="button" class="button outline small strike-skip" data-action="advance">Skip replay</button>' : ''}
     </section>`;

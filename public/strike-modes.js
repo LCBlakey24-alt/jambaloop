@@ -27,10 +27,23 @@ const round3 = value => Math.round(value * 1000) / 1000;
 // Lanes and racks. A ball is 0.217 m across; start spots are at least SPOT_GAP apart so no two balls start touching.
 const SPOT_GAP = 0.34;
 const RACK_ROWS = 14; // 105 pins: "about a hundred"
+const WALL_ROW_GAP = 0.38;
 
 /** Pin Storm's extra-wide lane, wide enough for `balls` start spots side by side. */
 export const stormLane = balls => laneFor(RACK_ROWS, {minHalfWidth: round3(Math.max(0, balls - 1) * SPOT_GAP / 2 + 0.4)});
-export const stormRack = () => rackPins({rows: RACK_ROWS});
+/**
+ * Pin Storm's rack: a wall of about a hundred pins right across the lane, every other row half a pin along.
+ * It was one giant triangle until 23 December 2026: only its tip could be reached first, so the ball that touched it
+ * took the whole chain and at 16 players eleven bowlers scored nothing (simulated). Every start spot faces the wall.
+ */
+export function stormRack(lane) {
+  const across = Math.floor((lane.halfWidth * 2 - 0.3) / LANE.spacing) + 1, rows = Math.max(2, Math.round(100 / (across - 0.5))), pins = [];
+  for (let row = 0; row < rows; row++) {
+    const inRow = across - row % 2;
+    for (let i = 0; i < inRow; i++) pins.push({n: pins.length + 1, x: round3((i - (inRow - 1) / 2) * LANE.spacing), y: round3(lane.headY + row * WALL_ROW_GAP)});
+  }
+  return pins;
+}
 /** Final Pin's lane and rack: the same giant triangle, no bumpers, pins never reset within a rack. */
 export const finalLane = () => laneFor(RACK_ROWS);
 export const finalRack = () => rackPins({rows: RACK_ROWS});

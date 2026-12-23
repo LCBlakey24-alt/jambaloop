@@ -31,6 +31,7 @@
 #app .stage-set[data-mode="moreless"] { --st-curtain:#8a4fb8; --st-text:var(--id-display),'House Sans',sans-serif; --qs:.92; --ds:.92; }
 #app .stage-set[data-mode="gridgambit"] { --st-curtain:#a85a1c; --st-text:var(--id-display),'House Sans',serif; --qs:.94; }
 #app .stage-set[data-mode="quizrace"] { --st-curtain:#7a1fd1; --st-text:var(--id-display),'House Sans',sans-serif; --qs:.9; --ds:.9; }
+#app .stage-set[data-mode="strike"] { --st-curtain:#3f4bd0; --st-text:var(--id-display),'House Sans',sans-serif; --ds:.9; }
 #app .stage-set[data-mode="edge"] { --st-curtain:#b5522f; --st-text:var(--id-display),'House Sans',serif; --qs:.86; --ds:.88; }
 
 /* --------------------------------------------------------- the backdrop -- */

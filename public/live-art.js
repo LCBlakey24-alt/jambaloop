@@ -20,7 +20,8 @@ const families = {
 export const stageModes = Object.freeze(['classic', 'wheel', 'board', 'dice', 'knockout', 'potato', 'showdown', 'spotlight',
   'brain', 'rare', 'soclose', 'wayoff', 'catchup', 'moreless', 'gridgambit', 'edge', 'tracks']);
 // Symbol Dash joins them in its flat version; its 3D preview keeps the painted pit lane.
-export const onStage = mode => stageModes.includes(mode) || (mode === 'quizrace' && flatRace());
+// Pinfall Party stands on the same stage; its lane is the one 3D picture the owner kept (23 December 2026).
+export const onStage = mode => stageModes.includes(mode) || mode === 'strike' || (mode === 'quizrace' && flatRace());
 const byMode = new Map(Object.entries(families).flatMap(([family, modes]) =>
   modes.map(mode => [mode, family])));
 

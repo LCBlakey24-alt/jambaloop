@@ -400,6 +400,17 @@ export function strikeRanks(room) {
   return sideRanks(state, sides, side => scoreCard(state.cards[side].rolls, state.frames).total);
 }
 
+/** What a bowler finished on, in words, where a bare number would not say (a Classic total does): undefined then. */
+export function strikeFinish(room, id) {
+  const state = room.strike, side = state.order.includes(id) ? sideOf(state, id) : undefined;
+  if (side === undefined) return 'Watching';
+  if (state.mode === 'classic') return state.cards[side]?.dnf ? 'Did not finish' : undefined;
+  const total = Math.max(0, sideScore(state, side)), some = (one, many) => `${total} ${total === 1 ? one : many}`;
+  if (state.mode === 'storm') return some('pin', 'pins');
+  if (state.mode === 'lastpin') return some('round', 'rounds');
+  return state.format === 'heats' ? total >= 3 ? 'Champion' : total === 2 ? 'Finalist' : 'Out in the heats' : some('rack', 'racks');
+}
+
 /** Results order for the room's standings: by score, anyone who did not finish last. */
 export function strikeOrder(room) {
   const state = room.strike;
@@ -442,7 +453,7 @@ export function publicStrike(room, key, now = Date.now()) {
   const cards = sidesOf(state).map(side => {
     const card = state.cards[side];
     const sc = visibleCard(state, side);
-    return {id: side, name: sideName(side), avatar: state.teams.length ? undefined : avatarOf(side), dnf: card.dnf, total: sc.total, complete: sc.complete,
+    return {id: side, name: sideName(side), avatar: state.teams.length ? undefined : avatarOf(side), dnf: card.dnf, total: sc.total, soFar: sc.soFar, complete: sc.complete,
       team: state.teams.length ? true : undefined,
       members: state.teams.length ? membersOf(state, side).map(id => ({id, name: nameOf(id)})) : undefined,
       frames: sc.frames.map((frame, index) => ({marks: frame.marks, score: frame.score, pending: frame.pending,

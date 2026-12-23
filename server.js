@@ -32,7 +32,7 @@ import { armForkReveal } from './fork-game.js';
 import { armRare, rareShowing } from './rare-find.js';
 import { KEEP_MAX_AGE_MS, keepRoom, openKept, sealingKey } from './room-handover.js';
 import {startBank, submitBank, advanceBank, passBank, publicBank} from './bank-room.js';
-import {startStrike, submitStrike, advanceStrike, strikeAbsent, publicStrike, armStrike, clearStrikeTimers, strikeRanks, strikeOrder, strikeStartIssue, shiftStrikeClocks} from './strike-room.js';
+import {startStrike, submitStrike, advanceStrike, strikeAbsent, publicStrike, armStrike, clearStrikeTimers, strikeFinish, strikeRanks, strikeOrder, strikeStartIssue, shiftStrikeClocks} from './strike-room.js';
 import {defaultStrikeMode, defaultStrikeTarget, isStrikeMode, strikeTargetOptions, strikeTeamOptions} from './public/strike-modes.js';
 import {strikeFrameOptions, defaultStrikeFrames} from './public/strike-score.js';
 import {armEdge, edgeAdvanceRefusal, edgeEntrants} from './edge-room.js';
@@ -784,7 +784,8 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     ? { ...entry, connected: counts.ids.has(entry.id) } : phase === 'finished' && heartsOnly(room.mode) ? { ...entry, finish: heartsFinish({ ...entry, outAt }) }
     : phase === 'finished' && room.mode === 'potato' ? { ...entry, finish: potatoFinish(room, entry) }
     // One race is won on time; a league on points, which are its score.
-    : phase === 'finished' && room.mode === 'quizrace' && room.race && !room.league ? { ...entry, finish: raceFinish(room.race, entry.id) } : entry;
+    : phase === 'finished' && room.mode === 'quizrace' && room.race && !room.league ? { ...entry, finish: raceFinish(room.race, entry.id) }
+    : phase === 'finished' && room.mode === 'strike' && room.strike ? { ...entry, finish: strikeFinish(room, entry.id) } : entry;
   const revealed = phase === 'reveal';
   // Knockout's hearts come before its answers: who lost one is out from the hearts scene on, the answer only after it.
   const heartsOut = room.mode === 'knockout' && !waiting && (phase === 'hearts' || revealed);

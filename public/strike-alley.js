@@ -93,19 +93,6 @@ function ballTexture(colour) {
   });
 }
 
-function boardTexture(lines) {
-  return canvasTexture(1024, 256, (ctx, w, h) => {
-    const gradient = ctx.createLinearGradient(0, 0, 0, h);
-    gradient.addColorStop(0, '#2f1a4c'); gradient.addColorStop(1, '#140a24');
-    ctx.fillStyle = gradient; ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#ff8a4c'; ctx.lineWidth = 10; ctx.strokeRect(8, 8, w - 16, h - 16);
-    ctx.fillStyle = '#5fe0ff'; ctx.font = '700 44px system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(lines[0], w / 2, 82);
-    ctx.fillStyle = '#fff4ea'; ctx.font = '900 92px system-ui, sans-serif';
-    ctx.fillText(lines[1], w / 2, 190);
-  });
-}
-
 // One panoramic mural. The perspective lines point back towards the
 // pin deck, keeping the centre quiet for the score and the moving balls.
 function wallTexture() {
@@ -151,6 +138,8 @@ function maskTexture() {
   });
 }
 
+const FOV = 38, AIM_FOV = 29; // degrees
+
 /**
  * @param {{key:string, lane?:object, wake?:Function}} options
  * @returns {{key:string, attach(container:HTMLElement):void, draw(play:object, view:object):boolean, dispose():void}}
@@ -168,7 +157,7 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
   canvas.setAttribute('aria-hidden', 'true');
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog('#140a24', 26, 44);
-  const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.05, 80);
+  const camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.05, 80);
 
   // Light: a warm room, cool neon, and bright lamps over the pins.
   scene.add(new THREE.HemisphereLight('#ffe6cc', '#2a1440', 1.1));
@@ -238,7 +227,7 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
   addLane(0, true);
   for (const side of [-1, 1]) for (const step of [0, 1]) addLane(side * (sideStart + step * LANE_GAP), false);
 
-  // Back of the room: floor, ball return, benches and the overhead scoreboard.
+  // Back of the room: floor, ball return and benches.
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(14 + MAIN_HALF * 4, 10), new THREE.MeshStandardMaterial({color: '#2a1644', roughness: 0.95}));
   floor.rotation.x = -Math.PI / 2; floor.position.set(0, -0.01, 9.4); scene.add(floor);
   const wall = wallTexture();
@@ -255,11 +244,6 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
     const rest = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.08), seat);
     rest.position.set(x, 0.6, 7.45); scene.add(rest);
   }
-  let boardLines = ['', ''];
-  const boardMaterial = new THREE.MeshBasicMaterial({map: boardTexture(['STARLIGHT LANES', 'READY'])});
-  const board = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), boardMaterial);
-  board.position.set(0, wide ? 3.95 : 2.2, -3.2); board.rotation.x = 0.18; scene.add(board);
-
   // Pins (one instanced mesh) and the balls.
   const pinGeo = pinGeometry(compact);
   const pinMaterial = new THREE.MeshStandardMaterial({map: pinTexture(), roughness: 0.25, metalness: 0.02});
@@ -313,6 +297,7 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
   const wantPosition = new THREE.Vector3();
   const wantTarget = new THREE.Vector3();
   let cameraReady = false;
+  let wantFov = FOV;
   let lastThrow;
   let container;
   let observer;
@@ -340,21 +325,13 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
     wake();
   }
 
-  function scoreboard(lines) {
-    if (!lines || (lines[0] === boardLines[0] && lines[1] === boardLines[1])) return;
-    boardLines = [...lines];
-    boardMaterial.map.dispose();
-    boardMaterial.map = boardTexture(boardLines);
-    boardMaterial.needsUpdate = true;
-  }
-
   function showBalls(count) { for (let i = 0; i < balls.length; i++) balls[i].visible = i < count; }
 
   // Camera targets for the regulation lane (Classic) and for the wide lanes (everything else).
   function aimCamera(spot) {
-    if (!wide) { wantPosition.set(spot * 0.5, 0.92, 2.95); wantTarget.set(spot * 0.15, 0.2, -14); return; }
-    wantPosition.set(0, 2.2 + MAIN_HALF * 0.7, 3.6 + MAIN_HALF * 0.6);
-    wantTarget.set(0, 0, -15);
+    // A longer lens from a step further back: the ball and its lane still fit, and the pins stand a third taller.
+    if (!wide) { wantFov = AIM_FOV; wantPosition.set(spot * 0.5, 0.95, 3.7); wantTarget.set(spot * 0.15, 0.2, -14); return; }
+    wantFov = AIM_FOV; wantPosition.set(0, 2 + MAIN_HALF * 0.75, 7 + MAIN_HALF * 1.2); wantTarget.set(0, 0, -15);
   }
 
   function draw(play, view) {
@@ -363,10 +340,10 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
     const time = performance.now();
     const dt = Math.min(0.1, (time - (lastTime || time)) / 1000);
     lastTime = time;
-    scoreboard(view.board);
     const throwId = play.last?.throwId;
     if (throwId !== lastThrow) { lastThrow = throwId; drawnKey = ''; for (const mesh of balls) mesh.userData.lastY = 0; }
     shown.clear();
+    wantFov = FOV;
     if (play.stage === 'aim' || play.stage === 'idle') {
       const setup = play.setup ?? {pins: [], balls: []};
       for (const pin of setup.pins) placePin(pin.n, pin.x, pin.y, false, 0, 0, 0);
@@ -430,16 +407,20 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
     // The buffer can hold a hundred-pin volley, but most games use just ten.
     pinSet.count = Math.min(MAX_PINS, pinSlots.size);
     pinSet.instanceMatrix.needsUpdate = true;
-    if (!cameraReady) { cameraPosition.copy(wantPosition); cameraTarget.copy(wantTarget); cameraReady = true; }
+    if (!cameraReady) { cameraPosition.copy(wantPosition); cameraTarget.copy(wantTarget); camera.fov = wantFov; camera.updateProjectionMatrix(); cameraReady = true; }
     // A still scene (waiting to bowl, or the pins at rest) is not redrawn once the camera has arrived.
     const still = play.stage === 'aim' || play.stage === 'rest' || play.stage === 'idle';
-    const stillKey = still ? [play.stage, throwId, play.setupKey, boardLines.join('|'), renderer.domElement.width, renderer.domElement.height].join('/') : '';
-    const moving = () => cameraPosition.distanceToSquared(wantPosition) >= 1e-6 || cameraTarget.distanceToSquared(wantTarget) >= 1e-6;
+    const stillKey = still ? [play.stage, throwId, play.setupKey, renderer.domElement.width, renderer.domElement.height].join('/') : '';
+    const moving = () => cameraPosition.distanceToSquared(wantPosition) >= 1e-6 || cameraTarget.distanceToSquared(wantTarget) >= 1e-6 || camera.fov !== wantFov;
     if (still && stillKey === drawnKey && !moving()) return false;
     drawnKey = stillKey;
     const ease = 1 - Math.exp(-dt * (play.stage === 'live' ? 7 : 3.5));
     cameraPosition.lerp(wantPosition, ease);
     cameraTarget.lerp(wantTarget, ease);
+    if (camera.fov !== wantFov) {
+      camera.fov = Math.abs(camera.fov - wantFov) < 0.02 ? wantFov : camera.fov + (wantFov - camera.fov) * ease;
+      camera.updateProjectionMatrix();
+    }
     camera.position.copy(cameraPosition);
     camera.lookAt(cameraTarget);
     renderer.render(scene, camera);

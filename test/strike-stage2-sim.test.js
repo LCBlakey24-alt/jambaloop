@@ -1,8 +1,8 @@
 // Pinfall Party stage 2: ball-to-ball collisions, bumpers, first touch, giant racks and the shared mode geometry.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {BALL_RADIUS, MAX_TICKS, simulate} from '../public/strike-sim.js';
-import {launchFor, zoneFor} from '../public/strike-meters.js';
+import {BALL_RADIUS, LANE, MAX_TICKS, simulate} from '../public/strike-sim.js';
+import {launchFor, VOLLEY_RUSH, zoneFor} from '../public/strike-meters.js';
 import {aimSpreadFor, dealTeams, finalRack, finalSpot, heatsFor, lastPinFor, lastPinLane, rotatingSpot, spreadSpots,
   strikeStartProblem, stormLane, stormRack, strikeSetupSummary} from '../public/strike-modes.js';
 
@@ -84,10 +84,9 @@ test('Pin Storm: up to sixteen balls into about a hundred pins settle inside the
   for (const count of [2, 5, 8, 16]) {
     const lane = stormLane(count);
     const spread = aimSpreadFor(lane);
-    const rack = stormRack();
-    assert.equal(rack.length, 105);
+    const rack = stormRack(lane);
     const balls = spreadSpots(lane, count).map((spot, index) => ({id: 'b' + index, ...launchFor({spot,
-      aim: clamp(-spot / spread * 0.7 + (index % 2 ? 0.05 : -0.05)), power: 0.6 + (index % 4) * 0.08, zone, spread})}));
+      aim: clamp(-spot / spread * 0.7 + (index % 2 ? 0.05 : -0.05)), power: 0.6 + (index % 4) * 0.08, zone, spread, rush: VOLLEY_RUSH})}));
     const started = performance.now();
     const result = simulate({balls, pins: rack, lane});
     const ms = performance.now() - started;
@@ -101,18 +100,41 @@ test('Pin Storm: up to sixteen balls into about a hundred pins settle inside the
   }
 });
 
+test('Pin Storm: the wall reaches right across every lane, and only good timing gets there first', () => {
+  for (let count = 1; count <= 30; count++) {
+    const lane = stormLane(count), rack = stormRack(lane), row = rack.filter(pin => pin.y === lane.headY);
+    assert.ok(rack.length >= 85 && rack.length <= 120, `${count} balls: ${rack.length} pins is about a hundred`);
+    assert.ok(rack.every(pin => Math.abs(pin.x) < lane.halfWidth && pin.y < lane.deckEnd), 'every pin stands on the lane');
+    // No start spot faces an empty space: the nearest pin in the front row is within half a gap or so.
+    for (const spot of spreadSpots(lane, count)) assert.ok(row.some(pin => Math.abs(pin.x - spot) <= LANE.spacing), `${count} balls: ${spot} faces a pin`);
+  }
+  // Too hard used to be faster, so it reached the pins first and took the chain. Now nothing beats the glowing zone.
+  const shot = power => launchFor({spot: 0, aim: 0, power, zone, rush: VOLLEY_RUSH}).speed;
+  const best = shot((zone.lo + zone.hi) / 2);
+  for (let power = 0; power <= 1; power += 0.05) assert.ok(shot(power) <= best + 1e-9);
+  assert.ok(shot(1) < best && shot(0) < best);
+  // Thrown on the same line at the same pins, the well-timed ball never does worse over a spread of start spots.
+  const lane = stormLane(8), spread = aimSpreadFor(lane), total = {good: 0, hard: 0};
+  spreadSpots(lane, 8).slice(0, -1).forEach((spot, index) => {
+    const ball = (id, from, power) => ({id, ...launchFor({spot: from, aim: 0, power, zone, spread, rush: VOLLEY_RUSH})});
+    const good = index % 2 ? 0 : 0.35;
+    const pins = simulate({balls: [ball('good', spot + good, (zone.lo + zone.hi) / 2), ball('hard', spot + 0.35 - good, 1)], pins: stormRack(lane), lane}).pins;
+    for (const pin of pins) if (pin.down) for (const id of pin.by) total[id]++;
+  });
+  assert.ok(total.good > total.hard, `well-timed ${total.good}, too hard ${total.hard}`);
+});
+
 test('Pin Storm chain reactions: a ball is credited with pins it never touched; same-step hits are shared', () => {
   const lane = stormLane(1);
   const one = {id: 'solo', ...launchFor({spot: 0, aim: 0, power: 0.7, zone, spread: aimSpreadFor(lane)})};
-  const result = simulate({balls: [one], pins: stormRack(), lane, touches: true});
+  const result = simulate({balls: [one], pins: stormRack(lane), lane, touches: true});
   const credited = result.pins.filter(pin => pin.by.includes('solo')).length;
   const touched = result.pins.filter(pin => pin.touchBy.includes('solo')).length;
   assert.ok(credited > touched, `credited ${credited} pins from ${touched} touched by the ball itself`);
-  // Mirror-image balls strike the head pin in the same step: it, and the chain from it, are shared.
-  const spread = aimSpreadFor(lane);
-  const a = {id: 'A', ...launchFor({spot: -0.13, aim: 0, power: 0.7, zone, spread})};
-  const b = {id: 'B', ...launchFor({spot: 0.13, aim: 0, power: 0.7, zone, spread})};
-  const shared = simulate({balls: [a, b], pins: stormRack(), lane}).pins.find(pin => pin.n === 1);
+  // Balls the same distance either side of a front pin strike it in the same step: it, and its chain, are shared.
+  const spread = aimSpreadFor(lane), rack = stormRack(lane), middle = rack.find(pin => pin.y === lane.headY && pin.x > 0);
+  const beside = (id, off) => ({id, ...launchFor({spot: middle.x + off, aim: 0, power: 0.7, zone, spread})});
+  const shared = simulate({balls: [beside('A', -0.13), beside('B', 0.13)], pins: rack, lane}).pins.find(pin => pin.n === middle.n);
   assert.deepEqual([...shared.by].sort(), ['A', 'B']);
 });
 

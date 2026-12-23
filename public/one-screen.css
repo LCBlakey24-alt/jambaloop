@@ -13,6 +13,8 @@ html.mobile-deck body.playing #app > .game.one-screen {
 html.mobile-deck body.playing #app > .game.one-screen[data-fit="scroll"] { overflow-y:auto; overscroll-behavior:contain; }
 /* A page drawn smaller still keeps its number box, step sizes and Pass button a thumb's height. */
 html.mobile-deck #app > .game.player-only.one-screen :is(.so-close-editor > label > input,.estimate-precision > button,.danger-pass-button) { min-height:calc(45px / var(--fit,1)); }
+/* A short phone cannot hold the answers and "End the game?" together: the answers wait, so both buttons stay thumb-sized. */
+@media (max-height:640px) { html.mobile-deck #app > .one-screen:has(> .captain-end-game .end-game-confirm) .question-panel .answers { display:none; } }
 html.mobile-deck body.playing #app > .one-screen > * { flex:0 0 auto; }
 html.mobile-deck body.playing #app > .one-screen > .scene-backdrop { flex:none; }
 html.mobile-deck body.playing #app > .one-screen > .game-top { position:static; margin-bottom:0; }

@@ -11,3 +11,8 @@ test('no stylesheet hides New settings on the TV after a game', async () => {
     assert.doesNotMatch(css, /data-action="again"\][^{}]*\{[^}]*display:\s*none/, `${name} hides New settings`);
   }
 });
+
+test('on a short phone the answers wait while the captain is asked about ending the game, so both buttons stay thumb-sized', async () => {
+  const css = await readFile(new URL('../public/one-screen.css', import.meta.url), 'utf8');
+  assert.match(css, /@media \(max-height:640px\) \{ html\.mobile-deck #app > \.one-screen:has\(> \.captain-end-game \.end-game-confirm\) \.question-panel \.answers \{ display:none; \} \}/);
+});

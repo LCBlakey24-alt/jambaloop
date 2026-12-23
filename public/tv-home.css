@@ -80,8 +80,14 @@
   .is-picking-tv .picker-kind { display:none; }
   body.playing .is-picking-tv .picker-name { margin:0; color:#fff; font:var(--id-weight,800) calc(2.9*var(--u))/1 var(--id-display),'House Sans',sans-serif !important; text-transform:var(--id-case,none); }
   body.playing .is-picking-tv .picker-description { margin:0; max-width:none; color:#dfe4f8; font-size:max(18px,calc(1.7*var(--u))) !important; line-height:1.25 !important; }
+  .is-picking-tv .picker-issue { margin:0; color:#ffc93c; font-size:max(16px,calc(1.5*var(--u))); font-weight:700; }
+  .is-picking-tv :is(.picker-night-note,.picker-night-on) { margin:0; color:#cdd3e6; font-size:max(16px,calc(1.3*var(--u))); }
+  .is-picking-tv ul.face-wall.is-strip { height:calc(6.4*var(--u)); }
+  body.playing .is-picking-tv ul.face-wall.is-strip > li > span:not(.player-avatar) { font-size:max(16px,calc(1.25*var(--u))); padding:.1em .15em; }
   .is-picking-tv .picker-act { display:grid; justify-items:center; gap:calc(.5*var(--u)); }
   body.playing .is-picking-tv .picker-act .button { min-height:0; height:calc(4*var(--u)); margin:0 !important; padding:0 calc(1.8*var(--u)) !important; border:0; border-radius:calc(.9*var(--u)); font:800 max(18px,calc(1.7*var(--u)))/1 'House Sans',system-ui,sans-serif !important; }
+  body.playing .is-picking-tv .picker-act .picker-night { display:flex; align-items:center; gap:.6em; height:calc(3*var(--u)); font-size:max(16px,calc(1.3*var(--u))) !important; background:#ffffff14; color:#fff; }
+  body.playing .is-picking-tv .picker-act .picker-night > * { font-size:inherit; }
   body.playing .is-picking-tv .picker-act [data-action="picker-play"] { background:#ffc93c; color:#14110a; }
   body.playing .is-picking-tv .picker-act .picker-hint { margin:0; color:#cdd3e6; font-size:max(16px,calc(1.3*var(--u))) !important; text-align:center; }
   body.playing .is-picking-tv .picker-room { width:calc(22*var(--u)); overflow:visible; }
@@ -97,6 +103,9 @@
   }
   body.playing .is-gathering-tv .gather-join { gap:calc(1.3*var(--u)); padding:0; border:0; border-radius:0; background:none; box-shadow:none; }
   .is-gathering-tv .gather-join .eyebrow { display:none; }
+  body.playing .is-gathering-tv .picker-hint { color:#cdd3e6; font-size:max(16px,calc(1.5*var(--u))); }
+  body.playing .is-gathering-tv ul.gather-players.face-wall > li { font-size:max(16px,calc(1.7*var(--u))); }
+  body.playing .is-gathering-tv .gather-empty { font-size:max(18px,calc(1.8*var(--u))); }
   body.playing .is-gathering-tv .gather-join .qr { width:calc(21*var(--u)); height:auto; max-width:none; margin:0; padding:calc(.9*var(--u)); box-sizing:border-box; border-radius:calc(1.2*var(--u)); box-shadow:none; }
   html.tv-screen body.playing .is-gathering-tv .gather-join .gather-how, body.playing .is-gathering-tv .gather-join .gather-how { color:#dfe4f8; font-size:max(18px,calc(1.8*var(--u))) !important; line-height:1.3; }
   body.playing .is-gathering-tv .gather-join .gather-how strong { font-size:1.15em; }

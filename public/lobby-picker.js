@@ -31,6 +31,8 @@ export function groupLabel(mode, count) {
   return capacityLabel(mode, count);
 }
 
+/** Why this group cannot play it as it stands ("Needs 3 players", "Coming Soon"), or nothing. */
+const groupIssue = (mode, count) => mode === 'marble' ? '' : queuedGameIssue(mode, count) || '';
 const tooMany = (mode, count) => mode !== 'marble' && count > maximumPlayers(mode);
 const isUnselectable = (mode, count) => isComingSoon(mode) || tooMany(mode, count);
 const chooseLabel = mode => isComingSoon(mode) ? 'Coming Soon' : 'Choose this game';
@@ -74,7 +76,8 @@ function centreInfo(id, escape, count, night) {
   const [, name, description] = info(id);
   return `<div class="picker-info" style="${launcherVariables(id)}">
     <p class="picker-kind">${launcherCopy(id).kind} · ${groupLabel(id, count)} · ${escape(launcherTheme(id).title)}</p>
-    <h2 class="picker-name">${escape(name)}</h2><p class="picker-description">${escape(description)}</p>${nightNote(id, night)}</div>`;
+    <h2 class="picker-name">${escape(name)}</h2><p class="picker-description">${escape(description)}</p>
+    ${groupIssue(id, count) ? `<p class="picker-issue">${escape(groupIssue(id, count))}</p>` : ''}${nightNote(id, night)}</div>`;
 }
 
 /** The 3D shelf of game tiles, centred on `mode` (the TV and phones share it). */
@@ -119,9 +122,9 @@ export function pickerTv(state, { escape, canDrive }) {
   const count = playlistGroupSize(state), chosen = state.picker.mode;
   const cols = playable.length > 18 ? 9 : 6, spare = (cols - playable.length % cols) % cols;
   return `<section class="lobby-picker" data-picker-tv data-night="${state.afterHoursNight ? 'on' : 'off'}">
-    <div class="picker-wall" data-centre="${chosen}" data-players="${count}" style="--cols:${cols};--rows:${Math.ceil(playable.length / cols)}" role="group" aria-label="Choose a game">
+    <div class="picker-wall" data-centre="${chosen}" data-players="${count}" data-cols="${cols}" style="--cols:${cols};--rows:${Math.ceil(playable.length / cols)}" role="group" aria-label="Choose a game">
       ${playable.map(id => `<button type="button" class="picker-tile" data-action="picker-tile" data-mode="${id}" style="${launcherVariables(id)}"
-        aria-current="${id === chosen}" aria-label="${escape(tileLabel(id, count))}"${isUnselectable(id, count) ? ' data-short' : ''}${canDrive ? '' : ' disabled'}>${tileArt(id)}</button>`).join('')}
+        aria-current="${id === chosen}" aria-label="${escape(tileLabel(id, count))}"${groupIssue(id, count) ? ' data-short' : ''}${canDrive ? '' : ' disabled'}>${tileArt(id)}</button>`).join('')}
       ${waiting && spare ? `<p class="picker-soon" style="grid-column:span ${spare}"><strong>${waiting}</strong> more games coming soon</p>` : ''}
     </div>
     <div class="picker-footer">
@@ -188,7 +191,7 @@ export function movePicker(root, mode, escape, count) {
     for (const tile of wall.querySelectorAll('.picker-tile')) {
       const shown = tile.dataset.mode === mode;
       tile.setAttribute('aria-current', String(shown));
-      tile.toggleAttribute('data-short', isUnselectable(tile.dataset.mode, count));
+      tile.toggleAttribute('data-short', Boolean(groupIssue(tile.dataset.mode, count)));
       if (shown && held && tile !== document.activeElement) tile.focus({ preventScroll: true });
     }
   } else positionShelf(track.querySelectorAll('.carousel-card'), indexOf(mode));

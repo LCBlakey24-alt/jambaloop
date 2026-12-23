@@ -3332,7 +3332,15 @@ const centredPick = () => app.querySelector('.picker-carousel .carousel-card[ari
 let lastLocalPick = 0;
 
 /** One step along the shelf: move here at once, then tell the room. */
-const stepPicker = direction => showPick(stepMode(centredPick(), direction));
+function stepPicker(direction, rows = false) {
+  const wall = app.querySelector('.picker-wall');
+  if (!wall) return showPick(stepMode(centredPick(), direction));
+  // On the TV's wall: along the tiles that can be played, or up and down a row.
+  const games = [...wall.querySelectorAll('.picker-tile')].map(tile => tile.dataset.mode), at = games.indexOf(centredPick());
+  if (at < 0) return showPick(games.at(direction > 0 ? 0 : -1));
+  const next = at + direction * (rows ? Number(wall.dataset.cols) : 1);
+  if (rows ? games[next] : true) showPick(games[wrapIndex(next, games.length)]);
+}
 /** Show one game on this screen and every other. */
 function showPick(next) {
   if (!state?.picker || next === centredPick()) return;
@@ -4818,11 +4826,12 @@ document.addEventListener('keydown', event => {
 // The room’s game carousel turns with a laptop’s arrow keys too, like the shelf on the home screen. A TV remote’s
 // arrows move the highlight instead (tv-remote.js), and the keys stay with a dialog or a text field while one is up.
 document.addEventListener('keydown', event => {
-  if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+  const rows = ['ArrowUp', 'ArrowDown'].includes(event.key) && Boolean(app.querySelector('.picker-wall'));
+  if (!rows && !['ArrowLeft', 'ArrowRight'].includes(event.key) || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
   if (isTvScreen() || !session || !state?.picker || document.querySelector('dialog[open]')) return;
-  if (!app.querySelector('[data-action="picker-step"]') || event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+  if (!app.querySelector('[data-action="picker-step"], .picker-tile:not([disabled])') || event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
   event.preventDefault();
-  stepPicker(event.key === 'ArrowLeft' ? -1 : 1);
+  stepPicker(['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 1, rows);
 });
 // Moving the remote (or Tab) onto a tile shows that game to the room; OK chooses it.
 document.addEventListener('focusin', event => {

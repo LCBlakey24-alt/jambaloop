@@ -11,8 +11,8 @@ const handler = app.slice(start, start + 1100);
 
 test('the arrow keys turn the room carousel for whoever may drive it', () => {
   assert.ok(start > 0, 'the handler is there');
-  assert.match(handler, /stepPicker\(event\.key === 'ArrowLeft' \? -1 : 1\);/);
-  assert.match(handler, /app\.querySelector\('\[data-action="picker-step"\]'\)/, 'only where this screen shows the arrows: the host, or the captain');
+  assert.match(handler, /stepPicker\(\['ArrowLeft', 'ArrowUp'\]\.includes\(event\.key\) \? -1 : 1, rows\);/);
+  assert.match(handler, /app\.querySelector\('\[data-action="picker-step"\], \.picker-tile:not\(\[disabled\]\)'\)/, 'only where this screen may choose: the host, or the captain');
 });
 
 test('a TV remote, a dialog and a text field keep their own arrow keys', () => {

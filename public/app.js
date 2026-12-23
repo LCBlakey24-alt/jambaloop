@@ -2968,7 +2968,7 @@ function receive(next, current) {
     // Follow the room, except just after this screen moved it itself.
     // The TV ticks softly as the captain browses the games (sound on only).
     if (current.host && browsed && Date.now() - lastTap > 500) playMoment(picker.mode, 'move');
-    if (Date.now() - lastLocalPick > 700) movePicker(app, picker.mode, escape, playlistGroupSize(next));
+    followPick();
   }
   const responseProgress = document.querySelector('#response-progress');
   if (responseProgress) {
@@ -3315,7 +3315,15 @@ function showGameError(error) {
 
 // The game in front of the shelf on this screen (it can be a step ahead of the room).
 const centredPick = () => app.querySelector('.picker-carousel .carousel-card[aria-current]')?.dataset.mode ?? state?.picker?.mode;
-let lastLocalPick = 0;
+let lastLocalPick = 0, pickTimer;
+/** Show the room's game, unless this screen has just moved it itself: then look again once that has settled, so a
+    pick made elsewhere in the same moment is never lost. */
+function followPick() {
+  clearTimeout(pickTimer);
+  const wait = lastLocalPick + 700 - Date.now();
+  if (wait >= 0) { pickTimer = setTimeout(followPick, wait + 20); return; }
+  if (session && state?.picker) movePicker(app, state.picker.mode, escape, playlistGroupSize(state));
+}
 
 /** One step along the shelf: move here at once, then tell the room. */
 function stepPicker(direction) {

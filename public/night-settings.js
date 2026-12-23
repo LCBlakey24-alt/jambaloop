@@ -44,7 +44,7 @@ export function queuedSettings(mode, theme, players = 0) {
     mode, theme, category, format, count: counts.includes(preferred) ? preferred : counts[0],
     questionDifficulty: estimate ? 'easy' : 'mixed',
     seconds: defaultCommonAnswerSeconds(mode), autoReveal: ![...cardTableModes, 'bank', 'offer', 'gridgambit', 'strike', 'slamdeck'].includes(mode),
-    playStyle: mode === 'edge' && players > edgeIndividualLimit ? 'teams' : defaultPlayStyle(mode), teamCount: defaultTeamCount(mode),
+    playStyle: mode === 'edge' && players > edgeIndividualLimit ? 'teams' : defaultPlayStyle(mode, players), teamCount: defaultTeamCount(mode, players),
     ...(mode === 'rare' ? {rareScoring: 'panel'} : {}),
     ...(mode === 'moreless' ? {moreLessDifficulty: defaultMoreLessDifficulty} : {}),
     ...(mode === 'gridgambit' ? {phoneView: 'full'} : {}),

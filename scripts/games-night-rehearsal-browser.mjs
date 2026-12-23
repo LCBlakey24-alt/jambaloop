@@ -6,6 +6,7 @@ import {chromium} from 'playwright';
 import {setTimeout as pause} from 'node:timers/promises';
 import {mkdir} from 'node:fs/promises';
 import {isDeepStrictEqual} from 'node:util';
+import {openAllResults,putAwayAwards} from './settings-helpers.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const origin=new URL(site);
@@ -99,47 +100,57 @@ async function finaleLayout(room,size,teamCount){
   await room.tv.page.keyboard.press('Tab');
   await room.tv.page.waitForFunction(()=>document.body.classList.contains('tv-chrome-visible'));
   await room.tv.page.evaluate(()=>document.fonts.ready);
-  await room.tv.page.waitForTimeout(100);
+  await room.tv.page.waitForTimeout(500);
   const layout=await room.tv.page.evaluate(()=>{
    const rect=node=>{const r=node.getBoundingClientRect();return{top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height};};
    const teams=document.querySelector('.results > .team-scoreboard');
-   const review=document.querySelector('.results > .review-details');
-   const panel=document.querySelector('.results');
-   return{teams:rect(teams),review:rect(review),panel:rect(panel),points:[...teams.querySelectorAll('.team-points')].map(rect),width:document.scrollingElement.scrollWidth,height:document.scrollingElement.scrollHeight};
+   // Everything else on the last page: the awards, the evening's standings and the buttons on the stage floor.
+   const others=[...document.querySelectorAll('.awards-panel li, .awards-panel article, .night-panel .night-standings, .game.host-screen :is(.results,.night-panel) > .actions > .button')].map(node=>({name:node.className||node.tagName,...rect(node)})).filter(box=>box.height);
+   return{teams:rect(teams),cards:[...teams.children].map(rect),others,panel:rect(document.querySelector('.results')),
+    points:[...teams.children].map(card=>({card:rect(card),points:rect(card.querySelector('.team-points'))})),width:document.scrollingElement.scrollWidth,height:document.scrollingElement.scrollHeight};
   });
   await room.tv.page.screenshot({path:`${out}/night-${size}p-${teamCount}t-tv-results-${viewport.width}.png`});
-  assert.ok(layout.teams.bottom<=layout.review.top+1,`Team totals overlap the question review at ${viewport.width}: ${JSON.stringify(layout)}`);
-  for(const points of layout.points)assert.ok(points.top>=layout.teams.top-1&&points.bottom<=layout.teams.bottom+1,'Each full team total fits in its own card');
-  assert.ok(layout.review.bottom<=layout.panel.bottom+1,`The review remains inside the results panel at ${viewport.width}: ${JSON.stringify(layout)}`);
-  assert.ok(layout.review.height>=66,'The collapsed question review remains fully visible');
+  assert.equal(layout.cards.length,teamCount,'Every team has its total');
+  for(const card of layout.cards)for(const other of layout.others)
+   assert.ok(card.right<=other.left+1||other.right<=card.left+1||card.bottom<=other.top+1||other.bottom<=card.top+1,`Team totals overlap ${other.name} at ${viewport.width}: ${JSON.stringify(layout)}`);
+  for(const {card,points} of layout.points)assert.ok(points.top>=card.top-1&&points.bottom<=card.bottom+1&&points.right<=card.right+1,'Each full team total fits in its own card');
+  assert.ok(layout.others.some(box=>/button/.test(box.name)),'The room can carry on from here');
+  for(const box of [...layout.cards,...layout.others])assert.ok(box.top>=-1&&box.left>=-1&&box.right<=viewport.width+1&&box.bottom<=viewport.height+1,`Nothing on the finished TV is off its screen at ${viewport.width}: ${JSON.stringify(box)}`);
   assert.ok(layout.width<=viewport.width+1&&layout.height<=viewport.height+1,'The finished TV fits its viewport');
-  const review=room.tv.page.locator('.results > .review-details');
-  await review.locator('summary').focus();
-  await room.tv.page.keyboard.press('Enter');
-  assert.ok(await review.evaluate(node=>node.open),'Question review opens from the keyboard');
-  const answer=review.locator('.review-list li:last-child p');
-  await answer.scrollIntoViewIfNeeded();
-  assert.ok(await answer.evaluate(node=>{
-   const r=node.getBoundingClientRect(),parent=node.closest('.review-details').getBoundingClientRect();
-   return r.top>=parent.top-1&&r.bottom<=parent.bottom+1&&r.bottom<=innerHeight
-    &&node.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
-  }),'The last reviewed answer is readable inside its scroll region');
-  await review.evaluate(node=>{node.scrollTop=0;});
-  await review.locator('summary').click();
-  const finalRank=room.tv.page.locator('.results > .ranking > li').last();
-  await finalRank.scrollIntoViewIfNeeded();
-  assert.ok(await finalRank.evaluate(node=>{
-   const r=node.getBoundingClientRect(),list=node.parentElement.getBoundingClientRect();
-   return r.top>=list.top-1&&r.bottom<=list.bottom+1&&r.bottom<=innerHeight;
-  }),'The individual ranking remains independently scrollable');
  }
  await room.tv.page.setViewportSize({width:1280,height:720});
+ await phoneReview(room);
+}
+
+// The question review and the players' own places are on the phones, under "All results" (22 December 2026).
+async function phoneReview(room){
+ const page=room.ordinary.page;
+ const box=await openAllResults(page);
+ const review=box.locator('.review-details:not(.full-standings)');
+ await review.locator('summary').focus();
+ await page.keyboard.press('Enter');
+ assert.ok(await review.evaluate(node=>node.open),'Question review opens from the keyboard');
+ const readable=async(target,message)=>{
+  await target.scrollIntoViewIfNeeded();
+  assert.ok(await target.evaluate(node=>{
+   const r=node.getBoundingClientRect(),frame=document.querySelector('#dialog').getBoundingClientRect();
+   return r.height>0&&r.top>=frame.top-1&&r.bottom<=frame.bottom+1&&r.bottom<=innerHeight+1&&r.left>=-1&&r.right<=innerWidth+1
+    &&node.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+  }),message);
+ };
+ await readable(review.locator('.review-list li:last-child p'),'The last reviewed answer is readable inside the results box');
+ await readable(box.locator('.ranking > li').last(),'The last individual place is reachable in the results box');
+ await page.keyboard.press('Escape');
+ await page.locator('#dialog[open]').waitFor({state:'detached'});
 }
 
 async function recapScreens(room,size,teamCount){
  for(const view of [room.tv,room.ordinary]){
-  const opener=view.page.locator('[data-action="night-recap"]').first();
-  await opener.click();
+  // On a phone the recap is inside "All results", so that is where closing it goes back to.
+  const phone=view===room.ordinary;
+  if(phone){await putAwayAwards(view.page);await view.page.locator('[data-action="phone-results"]').focus();await view.page.keyboard.press('Enter');await view.page.locator('#dialog[open]').waitFor();}
+  const opener=view.page.locator(phone?'[data-action="phone-results"]':'[data-action="night-recap"]').first();
+  await view.page.locator((phone?'#dialog ':'')+'[data-action="night-recap"]').first().click();
   const dialog=view.page.locator('#dialog.night-recap-dialog');
   await dialog.waitFor();
   const rows=dialog.locator('.night-recap-person');

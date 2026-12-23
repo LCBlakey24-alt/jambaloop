@@ -11,6 +11,8 @@
 .room-sign[data-short] .room-sign-short{display:inline}
 /* Buttons right across the floor: the curtain at the top is always clear. */
 .room-sign[data-place="top"]{bottom:auto;top:0;height:5%}
+/* The host's bar slides down over that curtain, with the room's code on a button of its own. */
+body:is(.tv-chrome-visible,:has(.immersive>.game-top:focus-within)):not(:has(.game.tv-focus)) .room-sign[data-place="top"]{visibility:hidden}
 .captain-news{top:1.2vh;z-index:61;padding:.6em 1.1em;border-radius:99px;font-size:calc(1.7*min(1vw,1.7778vh));font-weight:700;
   background:#101426;border:2px solid var(--sign-trim,#ffcf4a);max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 .captain-news[data-lobby]{top:auto;bottom:1.2vh}

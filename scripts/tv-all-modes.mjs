@@ -4,7 +4,13 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {modes,minimumPlayers,isEstimateShow,questionCounts} from '../public/game-config.js';
-import {liveArtFamily} from '../public/live-art.js';
+import {liveArtFamily,onStage} from '../public/live-art.js';
+
+// The question games are drawn on one stage in their own colours, with no pictures (live-art/stage.css, 23 December
+// 2026). The other games keep their painted sets.
+const artOf=mode=>onStage(mode)?'stage':liveArtFamily(mode);
+// Hot Potato's flying spud is the thing being passed, not scenery.
+const gamePieces=['/live-art/spud-in-flight.webp'];
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({
@@ -33,11 +39,15 @@ async function checkPhone(code,key,mode) {
       if (response.ok() && path.startsWith('/live-art/phone/')) plates.add(path);
     });
     await page.goto(site,{waitUntil:'domcontentloaded'});
-    await page.waitForFunction(mode=>{
+    const staged=onStage(mode);
+    await page.waitForFunction(({mode,staged})=>{
       const game=document.querySelector('.game.player-only');
-      return game?.dataset.mode===mode && getComputedStyle(game).getPropertyValue('--live-set').includes('url(') &&
-        Boolean(getComputedStyle(game).getPropertyValue('--hand-mark').trim());
-    },mode,{timeout:15000});
+      if(game?.dataset.mode!==mode)return false;
+      const style=getComputedStyle(game);
+      if(staged)return document.querySelector('link[data-live-art]')?.dataset.liveArt==='stage' && Boolean(style.getPropertyValue('--st-trim').trim()) &&
+        getComputedStyle(game.querySelector(':scope > .scene-backdrop')).backgroundImage.includes('conic-gradient');
+      return style.getPropertyValue('--live-set').includes('url(') && Boolean(style.getPropertyValue('--hand-mark').trim());
+    },{mode,staged},{timeout:15000});
     if (phonesOnly && (mode === 'soclose' || mode === 'wayoff')) {
       const ten = page.locator('[data-precision="10"]');
       await ten.tap();
@@ -65,13 +75,18 @@ async function checkPhone(code,key,mode) {
     }
     const metrics=await page.evaluate(()=>{
       const game=document.querySelector('.game.player-only');
-      const url=getComputedStyle(game).getPropertyValue('--live-set').match(/url\(["']?([^'")]+)["']?\)/)[1];
-      return {mainSet:new URL(url,location.href).href, width:document.scrollingElement.scrollWidth};
+      const url=getComputedStyle(game).getPropertyValue('--live-set').match(/url\(["']?([^'")]+)["']?\)/)?.[1];
+      return {mainSet:url && new URL(url,location.href).href, width:document.scrollingElement.scrollWidth};
     });
     await page.screenshot({path:`browser-screenshots/phone-${mode}-390x844.png`});
     assert.deepEqual(errors,[],mode+' phone JavaScript errors');
-    assert.deepEqual([...plates],['/live-art/phone/'+mode+'.webp'],mode+' should load just its own compact scene');
-    assert.equal(resources.has(metrics.mainSet),false,mode+' fetched the full TV background on a phone');
+    if(staged){
+      assert.deepEqual([...resources].filter(url=>/\/live-art\/.*\.(?:webp|png|jpe?g|avif)/.test(url)&&!gamePieces.includes(new URL(url).pathname)),[],mode+' is drawn, so its phone fetches no scenery');
+      assert.equal(await page.locator('link[data-controller-art]').count(),0,mode+' leaves the painted phone sheet alone');
+    }else{
+      assert.deepEqual([...plates],['/live-art/phone/'+mode+'.webp'],mode+' should load just its own compact scene');
+      assert.equal(resources.has(metrics.mainSet),false,mode+' fetched the full TV background on a phone');
+    }
     assert.ok(metrics.width<=391,mode+' phone has horizontal document overflow');
     if (phonesOnly) {
       for (const [width, height] of [[320,568], [844,390]]) {
@@ -142,13 +157,14 @@ async function stageFor(mode,width,height) {
     });
     // The card tables paint the set on their physical table. Other stages
     // use the outer TV backdrop; the lobby should have loaded neither.
+    const staged=onStage(mode);
     const tableSet=['relicriot','colourcircuit'].includes(mode) ? '/live-art/'+mode+'-set.webp' : null;
-    await page.waitForFunction(({family,tableSet})=>{
+    await page.waitForFunction(({family,tableSet,staged})=>{
       const host=document.querySelector('.game.host-screen.immersive');
       const layer=host?.querySelector(tableSet ? '.ct-stage.ct-tv' : ':scope > .scene-backdrop');
       return layer && document.querySelector('link[data-live-art]')?.dataset.liveArt === family &&
-        getComputedStyle(layer).backgroundImage.includes(tableSet ?? '/live-art/');
-    },{family:liveArtFamily(mode),tableSet},{timeout:15000});
+        getComputedStyle(layer).backgroundImage.includes(tableSet ?? (staged ? 'conic-gradient' : '/live-art/'));
+    },{family:artOf(mode),tableSet,staged},{timeout:15000});
     if(tableSet){
       const margin=page.locator('.game.host-screen.immersive > .scene-backdrop');
       assert.equal(await margin.evaluate(el=>getComputedStyle(el).backgroundImage),'none',
@@ -197,7 +213,8 @@ async function stageFor(mode,width,height) {
     if(javascriptErrors.length)warning.push('JavaScript errors: '+javascriptErrors.join('; '));
     const file=`browser-screenshots/tv-${mode}-${width}x${height}.png`;
     await page.screenshot({path:file,fullPage:false});
-    assert.ok(liveImages.size>0,mode+' needs a successful live-stage artwork request');
+    if(staged)assert.deepEqual([...liveImages].filter(path=>!gamePieces.includes(path)),[],mode+' plays on the drawn stage and fetches no painted set');
+    else assert.ok(liveImages.size>0,mode+' needs a successful live-stage artwork request');
     if(tableSet)assert.ok(liveImages.has(tableSet),mode+' must fetch the set painted on its table');
     assert.deepEqual(javascriptErrors,[],mode+' host JavaScript errors');
     report.push({mode,width,height,...metrics,warning,file});

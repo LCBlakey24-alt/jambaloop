@@ -47,3 +47,23 @@ export async function fullResults(tv) {
   await tv.locator('#post-ceremony .results').waitFor({ timeout: 10_000 });
   return tv.locator('.results > .ranking > li');
 }
+
+/** Put away this player's own awards, which open over their results one at a time. */
+export async function putAwayAwards(phone, wait = 2500) {
+  const award = phone.locator('#award-moment[open] [data-award-close]');
+  await award.waitFor({ timeout: wait }).catch(() => {});
+  for (let left = 8; left && await award.isVisible(); left--) {
+    await award.click({ timeout: 5000 }).catch(() => {});
+    await phone.waitForTimeout(150);
+  }
+}
+
+/** A phone's results are one screen; every score, the answers and the Game Night are in the "All results" box. */
+export async function openAllResults(phone) {
+  await phone.locator('[data-action="phone-results"]').first().waitFor({ timeout: 15_000 });
+  await putAwayAwards(phone);
+  await phone.locator('[data-action="phone-results"]').first().click();
+  const box = phone.locator('#dialog[open] #dialog-content');
+  await box.waitFor({ timeout: 5000 });
+  return box;
+}

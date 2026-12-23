@@ -11,9 +11,6 @@ body:not(.playing) {
   overflow: hidden;
   min-height: 100dvh;
 }
-body:not(.playing)[data-theme="arcade"] { --home-accent:#b79aff; }
-body:not(.playing)[data-theme="christmas"] { --home-accent:#ffae9f; }
-body:not(.playing)[data-theme="lodge"] { --home-accent:#f7cf87; }
 body:not(.playing)::before {
   content:''; position:fixed; inset:0; z-index:-2; pointer-events:none;
   background:

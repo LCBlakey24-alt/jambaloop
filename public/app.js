@@ -68,7 +68,7 @@ import { demoView, explainer, practicePlan, practiceView, samples } from './lear
 import {rememberSound, soundWanted, wakeSound, hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPageLoad, rememberScreen, screenReport, setSubtitles, subtitlesButton, subtitlesOn } from './device.js';
 import { markAppReady } from './launch-signal.js';
 import { enableRemote } from './tv-remote.js';
-import { isComingSoon, isOpenGame, openFirst, flatViewsOnly, flatRace, cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
+import { isComingSoon, isOpenGame, openFirst, flatViewsOnly, flatRace, cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
 import { boardView, diceView, lobbySteps, lobbyView, pawnMarks, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard } from './game-views.js';
 import { assetUrl } from './asset-url.js';
 
@@ -343,7 +343,6 @@ let practice;
 // Browser storage is a convenience only. With cookies and site data blocked, reading it throws.
 const stored = key => { try { return localStorage.getItem(key); } catch { return null; } };
 const store = (key, value) => { try { localStorage.setItem(key, value); } catch { /* private mode */ } };
-let previewTheme = stored('quiz-club-theme') ?? defaultTheme;
 let boardDisplay;
 let boardModule;
 let renderedPhase;
@@ -417,16 +416,6 @@ let ceremonyFrames = [];
 const ceremonySounds = {intro:[['drumroll',.7]], list:[['card-slide',.9]], podium:[['drumroll',.4]], winner:[['drumroll',.8]], award:[['whoosh',.5]]};
 // The screens already announced: a redraw part-way through a screen never plays its sound again.
 let ceremonyOpened = '', ceremonyLanded = '';
-
-function setTheme(id) {
-  document.body.dataset.theme = themes.some(([theme]) => theme === id) ? id : defaultTheme;
-}
-
-function previewStyle(id) {
-  previewTheme = id;
-  store('quiz-club-theme', id);
-  setTheme(id);
-}
 
 function renderGraphics(s, previous, animateRoll) {
   const current = app.querySelector('#board-stage, .wheel-frame');
@@ -564,7 +553,6 @@ function renderHome() {
   boardDisplay = undefined;
   raceTrackView?.dispose(); raceTrackView = undefined; disposeRace3d();
   cancelAnimationFrame(raceAnimationFrame); raceAnimationFrame = 0;
-  setTheme(previewTheme);
   app.innerHTML = home;
   renderedPhase = undefined;
   renderedBank = undefined;
@@ -987,7 +975,6 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
       <small>Estimates use dice odds, question time and time between turns.</small>
     </fieldset>
     <label id="phone-view-field" class="advanced-setting">Phone display<select name="phoneView">${selected([['full', 'Question and answers'], ['answers', 'Answer buttons only · read the question on the TV']], configured ? setupState.phoneView : 'full')}</select></label>
-    <label id="theme-field" class="advanced-setting">Visual style<select name="theme">${selected(themes, configured ? setupState.theme : previewTheme)}</select></label>
     <label class="switch-row advanced-setting"><input type="checkbox" name="autoReveal" ${configured && setupState.autoReveal ? 'checked' : ''}><span><strong>Auto-reveal answers</strong><small>Reveal when every eligible player has answered.</small></span></label>
     <label class="switch-row" id="christmas-field"><input type="checkbox" name="includeChristmas" ${configured && setupState.includeChristmas ? 'checked' : ''}><span>Include Christmas questions</span></label>
     ${queued ? `<label class="after-dark-row" id="after-dark-field" hidden><input type="checkbox" name="afterDark" hidden>
@@ -1306,10 +1293,6 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
     if (!value && plan?.demo) showDemo(state.mode, 0);
     else if (plan?.types.length) showPractice(plan.types.includes(value) ? value : plan.types[0], plan.types);
     else content.innerHTML = '<div class="eyebrow">PRACTICE</div><h2>Nothing to practise</h2><p>This game has no practice round. Watch the TV: it shows how to play.</p>';
-  } else if (mode === 'themes') {
-    content.innerHTML = `<div class="eyebrow">VISUAL STYLE</div><h2>Set the mood</h2><div class="theme-options">
-      ${themes.map(([id, name, color, panel]) => `<button class="button outline" data-action="theme" data-theme="${id}" aria-pressed="${previewTheme === id}">
-      <span style="--swatch:${color};--swatch-bg:${panel}"></span>${name}</button>`).join('')}</div>`;
   } else if (mode === 'recent-rooms') {
     const rooms = recentRooms().slice(0, 6);
     if (!rooms.length) return openDialog('join');
@@ -2042,7 +2025,6 @@ function renderHolding(s) {
   const failed = gameViews.status(s.mode) === 'failed';
   const hadFocus = app.contains(document.activeElement) || document.activeElement === document.body;
   holdingShown = true;
-  setTheme(s.theme);
   const mode = modes.find(([id]) => id === s.mode);
   app.innerHTML = `<section class="game view-holding" data-holding-for="${host ? 'tv' : 'phone'}" data-phase="loading" data-mode="${escape(s.mode)}" aria-busy="${!failed}" style="${modeVariables(s.mode)}">
     <div class="game-top"><div class="screen-identity"><span class="screen-mode-icon" aria-hidden="true">${icons(mode?.[3] ?? 'play')}</span>
@@ -2126,7 +2108,6 @@ function render(s) {
   // A phone shows "Pause" beside the captain's main button; the TV keeps "Pause timer".
   const pauseButton = canPause ? `<button class="button outline small" data-action="clock">
     ${icons('pause')} <span>Pause<span class="pause-timer-word"> timer</span></span></button>` : '';
-  setTheme(s.theme);
   const board = s.mode === 'board';
   const showdown = Boolean(s.teams[0]?.captain);
   const rally = s.mode === 'dice';
@@ -4454,15 +4435,11 @@ document.addEventListener('click', async event => {
     return;
   }
   if (action === 'question-history') return openDialog('question-history');
-  if (['host', 'join', 'themes', 'practice', 'library', 'recent-rooms', 'device'].includes(action)) return openDialog(action, button.dataset.category, button.dataset.mode);
+  if (['host', 'join', 'practice', 'library', 'recent-rooms', 'device'].includes(action)) return openDialog(action, button.dataset.category, button.dataset.mode);
   if (action === 'screen-choice') {
     rememberScreen(button.dataset.screen === 'auto' ? undefined : button.dataset.screen);
     location.replace(location.pathname);
     return;
-  }
-  if (action === 'theme') {
-    previewStyle(button.dataset.theme);
-    return openDialog('themes');
   }
   if (action === 'close') {
     dialog.close();
@@ -4549,13 +4526,13 @@ document.addEventListener('click', async event => {
     // Hosting from a game's own tile chooses that game, so its settings page comes first. Host a party on its own
     // opens the room straight away: the captain picks a game there, and gets the page then.
     if (modes.some(([id]) => id === button.dataset.mode))
-      return openDialog('host', button.dataset.category ?? partySettings(button.dataset.mode, previewTheme).category, button.dataset.mode, undefined, { launch: true });
+      return openDialog('host', button.dataset.category ?? partySettings(button.dataset.mode, defaultTheme).category, button.dataset.mode, undefined, { launch: true });
     button.disabled = true;
     // On the phone home the launcher (and its message line) is hidden, so a hosting error shows under the hosting line.
     const message = document.querySelector(':is(.phone-home-on, .tv-home-on) [data-host-error]') ?? document.querySelector('#home-error');
     try {
       // Lobby first: everyone joins, then the captain picks the game on the carousel.
-      const settings = { mode: 'classic', category: 'mixed', count: 10, seconds: STANDARD_QUESTION_SECONDS, format: 'mixed', theme: previewTheme, scoreInterval: defaultScoreInterval };
+      const settings = { mode: 'classic', category: 'mixed', count: 10, seconds: STANDARD_QUESTION_SECONDS, format: 'mixed', theme: defaultTheme, scoreInterval: defaultScoreInterval };
       const room = await api('', { ...settings, picker: true, seenQuestions: readQuestionHistory() });
       startSession({ code: room.code, key: room.host, host: true });
     } catch (error) {

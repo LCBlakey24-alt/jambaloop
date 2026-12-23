@@ -20,7 +20,7 @@ const lastFields = ['#after-dark-field'];
 // "No timer" is one of the times, so the timer's own On/Off list is not shown as well.
 const timerPairs = [['timerEnabled', 'seconds'], ['potatoTimerEnabled', 'potatoSeconds']];
 const moreFields = ['#difficulty-field', '#quiz-source', '#format-field', '#christmas-field', '#score-interval-field', '.setup-presets', '#quiz-scoring',
-  '#phone-view-field', '#theme-field', '.advanced-setting', '#scoring-note'];
+  '#phone-view-field', '.advanced-setting', '#scoring-note'];
 
 /** Up to about six choices are buttons; a longer list of very short ones (12, 18, 24…) still is. */
 export function buttonsFit(labels) {

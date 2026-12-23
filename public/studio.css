@@ -12,32 +12,12 @@ body:not(.playing) {
   color: var(--home-ink);
   background: var(--paper);
 }
-body[data-theme="christmas"]:not(.playing) { --home-accent: #a8292d; }
-body[data-theme="arcade"]:not(.playing) {
-  color-scheme: dark;
-  --paper: #19162b;
-  --sheet: #231e38;
-  --paper-line: #443957;
-  --home-ink: #fff4ff;
-  --home-muted: #cbbbd6;
-  --home-accent: #c6b0ff;
-  --home-on-accent: #211830;
-}
-body[data-theme="lodge"]:not(.playing) {
-  --paper: #e9e9db;
-  --sheet: #f5f4e9;
-  --paper-line: #cdd2be;
-  --home-ink: #263126;
-  --home-muted: #4e5a4e;
-  --home-accent: #38523b;
-}
 body:not(.playing) .wrap { width: min(1216px,calc(100% - 104px)); }
 body:not(.playing) .header { color: var(--home-ink); background: var(--paper); border-color: var(--paper-line); }
 body:not(.playing) .nav { height: 72px; }
 body:not(.playing) .brand { letter-spacing: -.085em; }
 body:not(.playing) .brand-icon { border-radius: 50%; background: var(--home-accent); height: 31px; width: 31px; }
 body:not(.playing) .brand-icon img { filter: brightness(0) invert(1); width: 17px; height: 17px; }
-body[data-theme="arcade"]:not(.playing) .brand-icon img { filter: none; }
 body:not(.playing) .brand-dot, body:not(.playing) .eyebrow { color: var(--home-accent); }
 body:not(.playing) .text-button { color: var(--home-muted); font-size: 14px; }
 body:not(.playing) .text-button:hover { color: var(--home-accent); }
@@ -45,17 +25,14 @@ body:not(.playing) :is(button,a):focus-visible { outline-color: var(--home-accen
 body:not(.playing) .outline { color: var(--home-ink); border-color: var(--paper-line); background: transparent; }
 body:not(.playing) .outline:hover { border-color: var(--home-accent); }
 body:not(.playing) .outline img { filter: none; }
-body[data-theme="arcade"]:not(.playing) .outline img { filter: invert(1); }
 body:not(.playing) .primary { color: var(--home-on-accent); background: var(--home-accent); }
 body:not(.playing) .primary:hover { background: color-mix(in srgb,var(--home-accent) 86%,var(--home-ink)); }
 body:not(.playing) .primary img { filter: brightness(0) invert(1); }
-body[data-theme="arcade"]:not(.playing) .primary img { filter: none; }
 body:not(.playing) .hero { background: var(--paper); border: 0; }
 body:not(.playing) .hero-inner { min-height: 0; display: grid; grid-template-columns: 1fr 1.1fr; gap: 26px; padding: 36px 0 30px; }
 body:not(.playing) .hero-copy { width: auto; padding: 26px 0; }
 body:not(.playing) .hero .eyebrow { border: 1px solid var(--paper-line); background: var(--sheet); font-size: 10px; padding: 7px 10px; }
 body:not(.playing) .hero .eyebrow img { filter: none; opacity: .8; }
-body[data-theme="arcade"]:not(.playing) .hero .eyebrow img { filter: invert(1); }
 body:not(.playing) .hero h1 { font: 400 clamp(55px,7.15vw,106px)/.89 var(--home-title); letter-spacing: -.058em; margin: 16px 0 20px; }
 body:not(.playing) .hero h1 em { color: var(--home-accent); font-style: italic; }
 body:not(.playing) .hero p { color: var(--home-muted); font-size: 17px; max-width: 390px; }
@@ -69,12 +46,6 @@ body:not(.playing) .hero-art {
   border-radius: 21px;
   box-shadow: 0 5px 16px #36120e1d;
 }
-body[data-theme="christmas"]:not(.playing) .hero-art {
-  background-color: #a3212d;
-  background-image: url('/studio.webp'), url('/hero.webp');
-}
-body[data-theme="arcade"]:not(.playing) .hero-art { filter: hue-rotate(-28deg) saturate(.85); }
-body[data-theme="lodge"]:not(.playing) .hero-art { filter: saturate(.71) sepia(.21); }
 body:not(.playing) .quick-facts {
   display: grid;
   grid-template-columns: repeat(3,1fr);
@@ -86,7 +57,6 @@ body:not(.playing) .quick-facts {
 }
 .quick-facts > div { display: flex; align-items: center; justify-content: center; gap: 11px; background: var(--sheet); padding: 13px 7px; }
 .quick-facts img { width: 24px; opacity: .68; }
-body[data-theme="arcade"] .quick-facts img { filter: invert(1); }
 .quick-facts strong, .quick-facts small { display: block; }
 .quick-facts strong { font: 700 17px/1.15 var(--head); }
 .quick-facts small { color: var(--home-muted); font-size: 12px; margin-top: 2px; }
@@ -128,7 +98,6 @@ body:not(.playing) .card:hover { border-color: var(--home-accent); }
 body:not(.playing) .card p, body:not(.playing) .footer { color: var(--home-muted); }
 body:not(.playing) .category-icon { color: #38272e; background: color-mix(in srgb,var(--accent) 72%,#fffaf2); }
 body:not(.playing) .card .arrow { filter: none; }
-body[data-theme="arcade"]:not(.playing) .card .arrow { filter: invert(1); }
 body:not(.playing) .footer { border-color: var(--paper-line); }
 body:not(.playing) .footer .brand { color: var(--home-ink); }
 
@@ -139,9 +108,7 @@ body:not(.playing) dialog h2 { font: 400 clamp(32px,5vw,49px)/1 var(--home-title
 body:not(.playing) dialog :is(input,select,.mode-options label > span) { background: var(--paper); color: var(--home-ink); border-color: var(--paper-line); }
 body:not(.playing) .mode-options label:has(:checked) > span { border-color: var(--home-accent); background: color-mix(in srgb,var(--home-accent) 9%,var(--sheet)); }
 body:not(.playing) dialog .error { color: #a32a2e !important; }
-body[data-theme="arcade"]:not(.playing) dialog .error { color: #ffc5d5 !important; }
 body:not(.playing) dialog :is(.mode-options,.icon-button) img { filter: none; }
-body[data-theme="arcade"]:not(.playing) dialog :is(.mode-options,.icon-button) img { filter: invert(1); }
 .setup-dialog { width: min(705px,calc(100% - 28px)); }
 .setup-dialog .form-row { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .switch-row { display: flex; align-items: center; gap: 10px; cursor: pointer; }
@@ -152,8 +119,6 @@ body[data-theme="arcade"]:not(.playing) dialog :is(.mode-options,.icon-button) i
 /* TV host and phone controllers */
 body.playing[data-theme="club"] { --bg: #181b2e; --panel: #222740; --edge: #424d75; --pink: #b9c7ff; }
 body.playing[data-theme="club"] .header { background: #20243a; border-color: var(--edge); }
-body.playing[data-theme="christmas"] { --bg: #1e1719; --panel: #2c2023; --edge: #543b40; --pink: #ffb5a4; }
-body.playing[data-theme="christmas"] .header { background: #23191b; border-color: var(--edge); }
 body.playing .game-panel { box-shadow: 0 12px 35px #10090b33; }
 body.playing .question-panel { border-top: 3px solid var(--pink); }
 body.playing .host-screen .game-panel .eyebrow { font-size: clamp(11px,1.15vw,16px); }

@@ -110,8 +110,6 @@
 }
 .recent-room-icon img, .recent-room img.recent-arrow { width: 16px; height: 16px; }
 body:not(.playing) .recent-room img.recent-arrow { filter: none; }
-body[data-theme="arcade"] .recent-room img.recent-arrow { filter: invert(1); }
-body[data-theme="arcade"] .recent-room-icon img { filter: none; }
 .resume-room-link { margin-top: 8px; }
 .resume-room-link[hidden] { display: none !important; }
 .mobile-deck .game .round-break { min-height: 0; padding-block: 13px; }

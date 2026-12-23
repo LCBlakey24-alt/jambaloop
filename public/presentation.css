@@ -25,7 +25,6 @@
 .topic-filter[aria-pressed="true"] { color: var(--home-on-accent); background: var(--home-accent); }
 .topic-search { display: flex; align-items: center; gap: 6px; }
 .topic-search img { width: 16px; opacity: .7; }
-body[data-theme="arcade"] .topic-search img { filter: invert(1); }
 .topic-search input {
   width: min(100%,220px);
   color: var(--home-ink);

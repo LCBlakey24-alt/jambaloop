@@ -20,13 +20,6 @@ body:not(.playing) .mode-card .mode-icon { border-color: color-mix(in srgb,var(-
   position: relative;
   isolation: isolate;
 }
-body.playing:not([data-theme="club"]) .game[data-mode] {
-  --panel: color-mix(in srgb,var(--mode-panel) 74%,var(--room-theme));
-  --bg: color-mix(in srgb,var(--mode-backdrop) 78%,var(--room-theme));
-}
-body.playing[data-theme="christmas"] { --room-theme: #54242b; }
-body.playing[data-theme="arcade"] { --room-theme: #4b2a83; }
-body.playing[data-theme="lodge"] { --room-theme: #3f5838; }
 body.playing .game h1, body.playing .game h2, .game .screen-mode-title {
   font-weight: var(--mode-weight);
   overflow-wrap: anywhere;

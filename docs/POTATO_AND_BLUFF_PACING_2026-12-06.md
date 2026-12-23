@@ -32,12 +32,14 @@ playthrough script (`scripts/potato-bluff-pacing-browser.mjs`) is in the Hot Pot
 
 | #40 bullet | Before | Evidence | Now |
 | --- | --- | --- | --- |
-| 1/3/5-potato presets with a 60/120/180-second clock | **Done** (also 90 seconds and untimed practice) | `server.js` settings check; lobby form in `public/app.js`; `test/legacy-party-recovery.test.js` "settings … accept only supported match lengths and clocks"; `scripts/potato-match-browser.mjs` | Unchanged |
+| 1/3/5-potato presets with a 60/120/180-second clock (five minutes is the standard since 22 December 2026) | **Done** (also 90 seconds and untimed practice) | `server.js` settings check; lobby form in `public/app.js`; `test/legacy-party-recovery.test.js` "settings … accept only supported match lengths and clocks"; `scripts/potato-match-browser.mjs` | Unchanged |
 | Cumulative catches | **Done** | `expireParty` adds one catch to the holder; `test/potato-match.test.js` "five potatoes …" | Unchanged |
 | Least-caught winner or tie, never a lone loser as the result | **Done** | `rankings`/`finishRanks` in `server.js` (`byCatches`, shared places); browser run shows "Shared victory!", "You share first place!" and shared stars | Unchanged; final screen now also says who was caught last |
 | Fair holder rotation | **Partly** | Starts and passes go to the least-used connected seat (`nextHolder`). Playthrough: the player caught at the end of a potato could be handed the next one straight away | **Built:** the caught player is passed over for the next start when anyone else is equally due |
 | Reconnect-safe timer and rescue; no duplicate expiry or points | **Done** | Deadline re-armed by `resumeTimers` (`test/reliability-party-handover.test.js` "Hot Potato, mid-potato"); rescue only after the 18 s grace, TV or covering captain (`test/stuck-rooms-cover.test.js`, `scripts/legacy-party-browser.mjs`); break hold (`test/reliability-party.test.js`); phase-guarded expiry | Unchanged; new tests pin a sleeping holder being caught once and a rescued potato counting against its new holder |
 | Clear countdown, next potato, catches and standings on phone and TV | **Partly** | Countdown clear on both. TV standings only at the break; during play the circle showed no catches. Phones showed only "You have N catches". The break never said what came next. With 8 players the tied names were folded into a `<details>` the TV cannot open | **Built:** see section 3 |
+
+Added 22 December 2026 (creator's request): **How to pass** can be **Find the symbol** instead of questions, and the TV music speeds up and climbs as each potato's time runs out. The server deals the grid, checks the tap against the holder and step, enforces the 1.5-second freeze after a wrong tap, and never sends which square is right (`party-games.js`; `test/potato-symbols.test.js`, `test/potato-symbols-http.test.js`, `test/music-pace.test.js`, `scripts/potato-symbols-browser.mjs`). Not yet played by a real group.
 
 ### Spot the Bluff
 

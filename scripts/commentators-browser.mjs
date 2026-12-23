@@ -1,6 +1,11 @@
+// The voices are off since 23 December 2026 (owner: no voice-overs). Until they come back this check proves that none is
+// offered, fetched or waited for (voices-off.mjs); everything below runs again once voicesOn in public/voices.js is true.
 // Guest commentators: Baz and Clive call Knockout; Vince calls Symbol Dash.
+import {whileVoicesAreOff} from './voices-off.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {soundOn} from './sound-on.mjs';
+await whileVoicesAreOff('commentators');
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
 const errors=[];
@@ -15,7 +20,7 @@ try{
     // The hosts' words are only on screen with subtitles on; these checks read them there.
     await ctx.addInitScript(()=>localStorage.setItem('jambaloop-subtitles','1'));
     const tv=await ctx.newPage();tv.on('pageerror',e=>errors.push(e.message));
-    await tv.goto(site,{waitUntil:'domcontentloaded'});await tv.locator('[data-action="sound"]').waitFor({timeout:15000});await tv.locator('[data-action="sound"]').click();
+    await tv.goto(site,{waitUntil:'domcontentloaded'});await soundOn(tv);
     return {code,host,players,snap,advance,tv};};
   const speaker=tv=>tv.locator('.duo-caption').getAttribute('data-host');
 

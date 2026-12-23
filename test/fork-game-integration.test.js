@@ -44,7 +44,11 @@ async function liveServer(action) {
         const now=await state(key);
         return request(path+'/party',key,{game:now.game,index:now.index,action,...more},status);
       };
-      return {...setup,path,keys,state,advance,party};
+      // The two new prompts are shown one at a time: Track A's, then Track B's.
+      const readBoth=async()=>{await advance();await advance();};
+      // The game opens on the teams, with time to move seats.
+      const begin=async()=>{await advance();assert.equal((await state()).phase,'party-teams');await advance();};
+      return {...setup,path,keys,state,advance,readBoth,begin,party};
     };
     await action({request,makeRoom});
   }finally {child.kill();}
@@ -56,7 +60,7 @@ test('four players rotate the driver, choose one of three cards, and place coher
     const room=await makeRoom(4,5);
     const lobby=await room.state();
     assert.deepEqual(lobby.teamPreview.map(group=>group.size),[2,2]);
-    await room.advance();
+    await room.begin();
     let host=await room.state();
     assert.equal(host.total,4,'Exactly one trolley round per player');
     assert.equal(host.phase,'party-build');
@@ -76,7 +80,7 @@ test('four players rotate the driver, choose one of three cards, and place coher
     assert.equal(host.phase,'party-placed','each placement is revealed before play moves on');
     assert.equal(host.party.placed,0);
     assert.equal((await room.state(room.keys[(driverIndex+1)%room.keys.length])).party.hand,undefined,'no new hand during the reveal');
-    await room.advance();
+    await room.readBoth();
     host=await room.state();
     assert.equal(host.party.step,1);
     assert.equal(host.party.placements[0][0],firstCards.get(0));
@@ -89,7 +93,7 @@ test('four players rotate the driver, choose one of three cards, and place coher
     assert.equal(host.phase,'party-placed','each placement is revealed before play moves on');
     assert.equal(host.party.placed,1);
     assert.equal((await room.state(room.keys[(driverIndex+1)%room.keys.length])).party.hand,undefined,'no new hand during the reveal');
-    await room.advance();
+    await room.readBoth();
     host=await room.state();
     assert.equal(host.party.step,2);
     assert.equal(host.party.placements[0][1],badCards.get(1));
@@ -102,7 +106,7 @@ test('four players rotate the driver, choose one of three cards, and place coher
     assert.equal(host.phase,'party-placed','each placement is revealed before play moves on');
     assert.equal(host.party.placed,2);
     assert.equal((await room.state(room.keys[(driverIndex+1)%room.keys.length])).party.hand,undefined,'no new hand during the reveal');
-    await room.advance();
+    await room.readBoth();
     host=await room.state();
     assert.equal(host.phase,'party-judge');
     assert.equal(host.party.placements[0][2],finalCards.get(0));
@@ -131,6 +135,8 @@ test('every player drives once, and the last Driver can win Games Night on earli
     await room.advance();
     const driven=new Set();
     for(let round=0;round<3;round++){
+      assert.equal((await room.state()).phase,'party-teams');
+      await room.advance();
       let states=await Promise.all(room.keys.map(key=>room.state(key)));
       assert.equal(states[0].total,3);
       const driver=states.findIndex(x=>x.party.driverTurn);
@@ -142,7 +148,7 @@ test('every player drives once, and the last Driver can win Games Night on earli
         for(let i=0;i<room.keys.length;i++) if(i!==driver)
           await room.party(room.keys[i],'card',{step:stage,option:0});
         assert.equal((await room.state()).phase,'party-placed');
-        await room.advance();
+        await room.readBoth();
       }
       assert.equal((await room.state()).phase,'party-judge');
       // Spare the final Driver while they are still playing for a track.
@@ -165,7 +171,7 @@ test('every player drives once, and the last Driver can win Games Night on earli
   });
 });
 
-test('invalid configuration, too few players, duplicate choices and premature judging are rejected',async()=>{
+test('invalid configuration, too few players, stale choices and premature judging are rejected',async()=>{
   await liveServer(async({request,makeRoom})=>{
     const base={mode:'tracks',category:'mixed',format:'mixed',seconds:0,count:5};
     await request('',undefined,{...base,playStyle:'individual',teamCount:2},400);
@@ -173,11 +179,17 @@ test('invalid configuration, too few players, duplicate choices and premature ju
     await request('',undefined,{...base,playStyle:'teams',teamCount:2,count:10},400);
     const room=await makeRoom(3,3);
     await room.advance();
+    const waiting=await room.party(room.keys[0],'card',{step:0,option:1},409);
+    assert.match(waiting.error,/not available/,'nobody chooses while the teams are finding their seats');
+    await room.advance();
     const state=await Promise.all(room.keys.map(key=>room.state(key)));
     const voters=room.keys.filter((_,i)=>!state[i].party.driverTurn);
     await room.party(voters[0],'card',{step:0,option:1});
-    const dupe=await room.party(voters[0],'card',{step:0,option:2},409);
-    assert.match(dupe.error,/already chosen/);
+    // A vote can be changed until both teams have chosen (owner's Fork rework, 23 December 2026).
+    await room.party(voters[0],'card',{step:0,option:2});
+    const changed=await room.state(voters[0]);
+    assert.deepEqual([changed.party.pick,changed.party.tally,changed.party.submissions],[2,[0,0,1],1]);
+    await room.party(voters[0],'card',{step:0,option:9},400);
     const stale=await room.party(voters[1],'card',{step:2,option:0},409);
     assert.match(stale.error,/already ended/);
     const early=await room.party(voters[1],'judge',{track:0},409);
@@ -188,7 +200,7 @@ test('invalid configuration, too few players, duplicate choices and premature ju
     assert.match(denied.error,/TV host/);
     await room.party(voters[1],'card',{step:0,option:0});
     assert.equal((await room.state()).phase,'party-placed');
-    await room.advance();
+    await room.readBoth();
     assert.equal((await room.state()).party.step,1);
   });
 });
@@ -231,7 +243,7 @@ test('After Dark is an adults-only deck for the trolley game: off by default, ne
     // Family by default.
     const plain=await makeRoom(4,5);
     assert.equal((await plain.state()).afterDark,undefined);
-    await plain.advance();
+    await plain.begin();
     const hands=[];
     for(const key of plain.keys){const view=await plain.state(key);assert.equal(view.party.afterDark,false);if(view.party.hand)hands.push(...view.party.hand);}
     assert.ok(hands.length>0&&hands.every(card=>familyGood.has(card)&&!adult.has(card)),
@@ -242,8 +254,10 @@ test('After Dark is an adults-only deck for the trolley game: off by default, ne
     for(let i=0;i<4;i++)keys.push((await request(path+'/join',undefined,{name:'Adult '+i,adultConfirmed:true},201)).key);
     let now=await request(path,setup.host);
     assert.equal(now.afterDark,true,'the lobby says so');
-    await request(path+'/advance',setup.host,{game:now.game,index:now.index,phase:now.phase},204);
-    now=await request(path,setup.host);
+    for(let i=0;i<2;i++) {
+      await request(path+'/advance',setup.host,{game:now.game,index:now.index,phase:now.phase},204);
+      now=await request(path,setup.host);
+    }
     assert.equal(now.party.afterDark,true);
     assert.ok(afterDarkScenes.includes(now.party.scene));
     const dealt=[];

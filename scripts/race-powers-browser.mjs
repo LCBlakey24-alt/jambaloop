@@ -1,19 +1,29 @@
 // Symbol Dash power-ups on a phone: a boost armed for the next symbol, and shoves that
-// only land when a rival is alongside. The TV's commentator calls the hit.
+// only land when a rival is alongside. The TV sounds the hit (and its commentator calls it, once the voices are back).
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {soundOn} from './sound-on.mjs';
+import {voicesOn} from '../public/voices.js';
 const site=process.env.SITE||'http://127.0.0.1:32000';
 // This suite exercises the real-time controls and commentary on the fallback circuit.
 // The separate Symbol Dash and driver-camera suites check both WebGL renderers.
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--disable-webgl','--autoplay-policy=no-user-gesture-required']});
 const errors=[];
+// Which sound effects the TV really plays: each recording is known by the file it was read from.
+function hearHits(){
+  window.hits=[];
+  const names=new WeakMap(),read=Response.prototype.arrayBuffer,decode=BaseAudioContext.prototype.decodeAudioData,start=AudioBufferSourceNode.prototype.start;
+  Response.prototype.arrayBuffer=async function(){const data=await read.call(this);names.set(data,new URL(this.url).pathname);return data;};
+  BaseAudioContext.prototype.decodeAudioData=async function(data,...rest){const name=names.get(data),buffer=await decode.call(this,data,...rest);names.set(buffer,name);return buffer;};
+  AudioBufferSourceNode.prototype.start=function(...rest){window.hits.push(names.get(this.buffer));return start.apply(this,rest);};
+}
 const presence=new AbortController();
 try{
   const api=await browser.newContext();
   const {code,host}=await (await api.request.post(site+'/api/rooms',{data:{mode:'quizrace',category:'mixed',count:5,seconds:0,format:'choice',raceLength:'long',raceQuestionSeconds:0}})).json();
   const players=[];for(const name of ['Ada','Bo'])players.push(await (await api.request.post(site+'/api/rooms/'+code+'/join',{data:{name}})).json());
   const snap=async key=>(await api.request.get(site+'/api/rooms/'+code,{headers:{'x-game-key':key}})).json();
-  const open=async(key,isHost,options)=>{const ctx=await browser.newContext(options);await ctx.addInitScript(({code,key,isHost})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:isHost})),{code,key,isHost});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(site,{waitUntil:'domcontentloaded'});return p;};
+  const open=async(key,isHost,options)=>{const ctx=await browser.newContext(options);await ctx.addInitScript(({code,key,isHost})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:isHost})),{code,key,isHost});if(isHost)await ctx.addInitScript(hearHits);const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(site,{waitUntil:'domcontentloaded'});return p;};
   // Keep the second kart in this room while the graphical clients load.
   const boLive=await fetch(site+'/api/rooms/'+code+'/live',{headers:{'x-game-key':players[1].key},signal:presence.signal});
   assert.equal(boLive.status,200);
@@ -32,7 +42,7 @@ try{
       if([...document.querySelectorAll('.race-rank-status')].some(node=>node.textContent.includes('🛡')))window.racePowerCalls.shield=true;
     }).observe(document.body,{subtree:true,childList:true,characterData:true});
   });
-  await tv.locator('[data-action="sound"]').waitFor({timeout:15000});await tv.locator('[data-action="sound"]').click();
+  await soundOn(tv);
   const phone=await open(players[0].key,false,{viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
   const s=await snap(host);
   await api.request.post(site+'/api/rooms/'+code+'/advance',{headers:{'x-game-key':host},data:{game:s.game,phase:s.phase,index:s.index,lobbyVersion:s.lobbyVersion}});
@@ -43,14 +53,17 @@ try{
   await phone.screenshot({path:'browser-screenshots/race-powers-phone.png'});
   // Race commentary intentionally leaves five seconds after a call before a hit
   // can be announced. The opening line must also have left the narration channel.
-  await tv.waitForFunction(()=>window.racePowerCalls.start>0 &&
+  if(voicesOn)await tv.waitForFunction(()=>window.racePowerCalls.start>0 &&
     performance.now()-window.racePowerCalls.start>=5000 && !document.querySelector('.duo-caption'),null,{timeout:30000});
+  const before=await tv.evaluate(()=>window.hits.length);
   await ram.click();
   await phone.waitForFunction(()=>/2 left/.test(document.querySelector('.race-power.is-ram')?.innerText??''),null,{timeout:8000});
   assert.equal((await snap(players[0].key)).race.own.rams,2);
   assert.equal((await snap(players[1].key)).race.own.rammedBy,'Ada','Bo is told who shoved them');
-  await tv.waitForFunction(()=>window.racePowerCalls.ram,null,{timeout:12000});
-  console.log('PASS: Ada shoves Bo from her phone; Bo is slowed and told; Vince is on commentary');
+  await tv.waitForFunction(from=>window.hits.slice(from).some(name=>/\/audio\/sfx\/wrong\.mp3$/.test(name)),before,{timeout:12000});
+  if(voicesOn)await tv.waitForFunction(()=>window.racePowerCalls.ram,null,{timeout:12000});
+  else assert.deepEqual([await tv.locator('.duo-caption').count(),await tv.evaluate(()=>window.racePowerCalls.start)],[0,0],'and nobody comments while the voices are off');
+  console.log('PASS: Ada shoves Bo from her phone; Bo is slowed and told; the TV sounds the hit'+(voicesOn?' and Vince calls it':''));
   // Every tap redraws the phone. The notes under the powers must be there in every frame, not only after the next update.
   await phone.evaluate(()=>{
     window.blankNotes=0;window.noteFrames=0;

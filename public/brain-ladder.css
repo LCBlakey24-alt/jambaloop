@@ -148,14 +148,9 @@ body.playing .game[data-mode="brain"] .brain-readout h1 {
   color:#c8f7ec;border:1px solid #397f8a;border-inline-start:3px solid #b6ea62;border-radius:3px;
   background:#082338;
 }
-.brain-game .brain-rail-title::before,.game.player-only[data-mode="brain"] .brain-head::before {
-  content:"";pointer-events:none;position:absolute;z-index:-1;inset:0 0 0 auto;width:var(--brain-portrait);
-  background:linear-gradient(90deg,#082338,transparent 27%),url('/live-art/brain-engineer.webp') 65% 37% / cover;
-}
 .brain-game .brain-rail-title {
-  --brain-portrait:clamp(85px,9vw,155px);
   min-height:clamp(66px,11dvh,125px);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;
-  padding:6px calc(var(--brain-portrait) + 3px) 6px 10px;
+  padding:6px 10px;
 }
 .brain-game .brain-rail-title > span {font:var(--id-weight) clamp(12px,1.2vw,20px)/1.2 var(--id-display),sans-serif;letter-spacing:.025em}
 .brain-game .brain-rail-title > strong {color:#b8deeb;font-size:clamp(10px,1.05vw,16px)}
@@ -199,9 +194,9 @@ body .game.player-only[data-mode="brain"][data-phase="brain-reveal"] .brain-answ
   .game.host-screen[data-mode="brain"] .brain-explanation span {font-size:clamp(18px,1.7vw,25px)}
 }
 .game.player-only[data-mode="brain"] .brain-head {
-  --brain-portrait:clamp(78px,26vw,112px);min-height:clamp(53px,8.5dvh,75px);
+  min-height:clamp(53px,8.5dvh,75px);
   display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;gap:3px 8px;
-  padding:5px calc(var(--brain-portrait) + 3px) 5px 9px;
+  padding:5px 9px;
 }
 .game.player-only[data-mode="brain"] .brain-brand {grid-column:1/-1;font-size:clamp(15px,4.8vw,21px)}
 .game.player-only[data-mode="brain"] .brain-round,.game.player-only[data-mode="brain"] .brain-live {
@@ -237,7 +232,7 @@ body.playing .game.player-only[data-mode="brain"] .brain-readout h1 {font-size:c
   .game.player-only[data-mode="brain"][data-phase="brain-reveal"] .brain-answer small {white-space:normal;font-size:10px}
 }
 @media(max-height:480px) and (min-aspect-ratio:1/1) {
-  .game.player-only[data-mode="brain"] .brain-head {--brain-portrait:68px;min-height:32px;display:flex;gap:10px}
+  .game.player-only[data-mode="brain"] .brain-head {min-height:32px;display:flex;gap:10px}
   .game.player-only[data-mode="brain"] .brain-head .brain-brand {font-size:15px}
   .game.player-only[data-mode="brain"] .brain-readout {padding:7px 10px}
   .game.player-only[data-mode="brain"] .brain-readout .brain-micro {margin-bottom:4px}
@@ -253,9 +248,8 @@ body.playing .game.player-only[data-mode="brain"] .brain-readout h1 {font-size:c
   html body.playing .game.player-only[data-mode="brain"] .brain-game .brain-answer * {overflow-wrap:break-word;word-break:normal;hyphens:auto}
 }
 
-/* The engineer's instrument shows the current rung even with the phone muted.
+/* The strip of rungs shows the current rung even with the phone muted.
    The text directly above it remains the accessible indication of progress. */
-.game.player-only[data-mode="brain"] .brain-head::before {background-position:65% 52%}
 .brain-phone-steps {display:flex;grid-column:1/-1;gap:4px;height:6px;margin-top:3px;transform:skewX(-12deg)}
 .brain-phone-steps i {flex:1;background:#224659;border:1px solid #457786}
 .brain-phone-steps .past {background:#57cdd6;border-color:#87eff7}
@@ -274,7 +268,7 @@ body.playing .game.player-only[data-mode="brain"] .brain-readout h1 {font-size:c
 }
 @media (orientation:portrait) and (max-height:680px) {
   .game.player-only[data-mode="brain"][data-phase="brain-question"] .brain-head {
-    --brain-portrait:70px; min-height:64px;
+    min-height:64px;
   }
 }
 @media (orientation:landscape) and (max-height:365px) {
@@ -290,7 +284,6 @@ body.playing .game.player-only[data-mode="brain"] .brain-readout h1 {font-size:c
   html.mobile-deck body.playing .game.player-only[data-mode="brain"] > .brain-game[data-brain-phase] {padding-block:4px}
   .game.player-only .brain-game[data-brain-phase="brain-question"] .brain-head {min-height:30px}
   .game.player-only .brain-game[data-brain-phase="brain-question"] .brain-head .brain-phone-steps {display:none}
-  .game.player-only .brain-game[data-brain-phase="brain-question"] .brain-head::before {background-size:cover,auto 52px;background-repeat:no-repeat}
   .game.player-only .brain-game[data-brain-phase="brain-question"] .brain-readout {padding-block:4px}
   .game.player-only[data-mode="brain"][data-phase="brain-reveal"] .brain-head {display:none}
   .game.player-only[data-mode="brain"][data-phase="brain-reveal"] .brain-verdict {margin:0;line-height:1.1}
@@ -305,7 +298,7 @@ body.playing .game.player-only[data-mode="brain"] .brain-readout h1 {font-size:c
     gap:4px; padding-block:5px;
   }
   .game.player-only[data-mode="brain"] .brain-game[data-brain-phase="brain-question"]:has(.brain-next) .brain-head {
-    --brain-portrait:48px; min-height:42px;
+    min-height:42px;
   }
   .game.player-only[data-mode="brain"] .brain-game[data-brain-phase="brain-question"]:has(.brain-next) .brain-puzzle {gap:5px}
   body.playing .game.player-only[data-mode="brain"] .brain-game[data-brain-phase="brain-question"]:has(.brain-next) .brain-readout h1 {font-size:17px}

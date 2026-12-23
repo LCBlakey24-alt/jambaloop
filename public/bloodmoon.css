@@ -185,7 +185,7 @@ button.blood-seat:focus-visible { border-color: var(--moon); outline: none; }
 /* The village fills the space between the introduction and the host's next action.
    Reserve the complete action row even when the introduction wraps on a 720p TV. */
 .blood-stage { height: clamp(16rem, 55dvh, 44rem); flex: none; }
-@media (min-width: 761px) and (min-height: 560px) {
+@media (min-width: 761px) and (min-height:520px) {
   .game.host-screen[data-mode="bloodmoon"] .blood-game:has(> .blood-stage) {
     grid-template-rows: auto minmax(0, 1fr) auto;
   }
@@ -412,7 +412,7 @@ button.blood-seat:focus-visible { outline: 3px solid var(--moon); outline-offset
    bottom name stuck out of the frame and side names touched its edge; with six players the top name sat behind
    the fire's count. The ring now sits a little in from every edge, and while the fire only shows a count it
    is one compact line, so no name hides behind it. Dawn news and talking points keep their own layout. */
-@media (min-width: 761px) and (min-height: 560px) {
+@media (min-width: 761px) and (min-height:520px) {
   .game.host-screen[data-mode="bloodmoon"] .blood-village:not([data-size="large"]) ul { inset: clamp(.8rem, 2.8dvh, 2rem) clamp(1rem, 2vw, 2.5rem); }
   .game.host-screen[data-mode="bloodmoon"] .blood-village[data-size="medium"] ul { inset: clamp(.5rem, 1.6dvh, 1.2rem) clamp(1rem, 2vw, 2.5rem); }
   .game.host-screen[data-mode="bloodmoon"] .blood-village[data-size="large"]:not([data-long-names]) ul { inset: 0 clamp(.8rem, 1.6vw, 2rem); }

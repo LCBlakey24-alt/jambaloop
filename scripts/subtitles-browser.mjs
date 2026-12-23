@@ -1,9 +1,15 @@
+// The voices are off since 23 December 2026 (owner: no voice-overs). Until they come back this check proves that none is
+// offered, fetched or waited for (voices-off.mjs); everything below runs again once voicesOn in public/voices.js is true.
 // Subtitles are off by default with an accessibility toggle (22 December 2026): the hosts speak without words on
 // the TV, one press shows them at once, and the choice is kept for every later line, film and visit on that screen.
+import {whileVoicesAreOff} from './voices-off.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
+import {soundOn} from './sound-on.mjs';
+import {chooseGame} from './settings-helpers.mjs';
+await whileVoicesAreOff('subtitles');
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
@@ -35,7 +41,7 @@ try{
   await tv.locator('[data-picker-tv]').waitFor({timeout:15000});
   await post('/browse',{mode:'bluff',game:(await snap()).game});
   await tv.locator('[data-picker-tv] .carousel-card[aria-current="true"][data-mode="bluff"]').waitFor({timeout:5000});
-  await tv.locator('[data-action="picker-play"]').click();
+  await chooseGame(tv);
   await tv.locator('.host-screen[data-mode="bluff"][data-phase="lobby"]').waitFor({timeout:5000});
 
   // 1. The recorded introduction is really playing, and no words are on screen.
@@ -56,7 +62,7 @@ try{
   console.log('PASS: a recorded host line plays without words until Subtitles is pressed');
 
   // 2. The lobby toolbar has room for it: one row, clear of the title, with Sound on (its fullest).
-  await tv.locator('[data-action="sound"]').click();
+  await soundOn(tv);
   await tv.locator('[data-action="read-aloud"]').waitFor();
   for(const [width,height] of [[1024,600],[1280,720],[1920,1080]]){
     await tv.setViewportSize({width,height});

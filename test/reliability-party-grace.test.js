@@ -56,6 +56,7 @@ async function game(settings, players) {
   const party = async (key, data) => { const at = await state(key); return send(key, { game: at.game, index: at.index, ...data }); };
   const lobby = await state();
   assert.equal((await call(path + '/advance', host, { game: lobby.game, phase: lobby.phase, index: lobby.index, lobbyVersion: lobby.lobbyVersion })).status, 204, settings.mode + ' starts');
+  if (settings.mode === 'tracks') assert.equal((await press()).status, 204, 'tracks: everyone is with their team');
   const who = async wanted => { for (const key of keys) if (wanted(await state(key))) return key; assert.fail(settings.mode + ': nobody has that role'); };
   // Everyone but the leavers (and the TV) keeps a stream open. The leavers ask nothing from here on.
   const leave = async (...leavers) => { await Promise.all([host, ...keys.filter(key => !leavers.includes(key))].map(key => stay(path, key))); };
@@ -145,7 +146,9 @@ const scenes = {
     return async () => {
       const tv = await g.state();
       assert.deepEqual([tv.phase, tv.party.placed], ['party-placed', 0], 'the vote closed on the team-mates who are here');
-      assert.ok(tv.party.placements.every(track => track[0]), 'both teams\' cards are down');
+      // One prompt at a time: Track B's follows Track A's by itself, or on the TV's Next.
+      if (tv.party.showing === 0) assert.equal((await g.press()).status, 204);
+      assert.ok((await g.state()).party.placements.every(track => track[0]), 'both teams\' cards are down');
     };
   },
   async 'Fork in the Tracks: the Trolley Driver leaves before the verdict'() {
@@ -155,7 +158,7 @@ const scenes = {
     for (let step = 0; step < 3; step++) {
       for (const key of members) await g.ok(key, { action: 'card', step, option: 0 }, 'a card vote');
       assert.equal((await g.state()).phase, 'party-placed');
-      assert.equal((await g.press()).status, 204);
+      for (const track of ['A', 'B']) assert.equal((await g.press()).status, 204, 'Track ' + track + ' has been read');
     }
     const judging = await g.state();
     assert.equal(judging.phase, 'party-judge');

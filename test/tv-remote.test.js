@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { nextInDirection } from '../public/tv-remote.js';
+import { nextInDirection, nextRow } from '../public/tv-remote.js';
 import { looksLikeTvBrowser } from '../public/device.js';
 
 const box = (left, top, width = 100, height = 40) => ({ left, top, width, height });
@@ -24,6 +24,20 @@ test('the remote moves to the nearest button in the direction pressed, preferrin
   // A grid: right from the top-left goes to top-middle, not to bottom-middle.
   const grid = [box(150, 0), box(150, 150), box(300, 0)];
   assert.equal(nextInDirection(box(0, 0), 'right', grid), 0);
+});
+
+test('in a list of rows, up and down go to the very next row and then the nearest button in it', () => {
+  // The settings page: a row of four, a row of three and one wide button, so nothing lines up exactly.
+  const four = [0, 110, 220, 330].map(left => box(left, 0));
+  const three = [0, 150, 300].map(left => box(left, 60, 140));
+  const wide = box(0, 120, 440);
+  const boxes = [...four, ...three, wide];
+  assert.equal(nextRow(four[3], 'down', boxes), 6, 'the nearest in the next row');
+  assert.equal(nextRow(four[0], 'down', boxes), 4);
+  assert.equal(nextRow(three[1], 'down', boxes), 7, 'never past a row');
+  assert.equal(nextRow(wide, 'up', boxes), 5);
+  assert.equal(nextRow(four[1], 'up', boxes), -1, 'the top of the list');
+  assert.equal(nextRow(wide, 'down', boxes), -1);
 });
 
 test('the Fire TV app is recognised as the TV, and the site listens to the remote only on a TV', () => {
@@ -97,57 +111,6 @@ test('native Back gives the latest web dialog a cancellable close before falling
   assert.deepEqual(scenario({ handledByPage: true }), { result: true, closed: [], events: [] });
   assert.match(activity, /page\.postDelayed\(fallback, 750\)/, 'a stalled renderer cannot indefinitely swallow Back');
   assert.doesNotMatch(activity, /addJavascriptInterface/);
-});
-
-test('native Back reaches the actual illustrated-guide listener and leaves a modal above it in control', () => {
-  const {script} = nativeBackSource();
-  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  // Extract and execute the complete registration statement, including its
-  // event target. A document/window mismatch must fail through behaviour.
-  const listener = app.match(/(?:window|document)\.addEventListener\('jambaloop-native-back'[\s\S]*?^\}\);/m)?.[0];
-  assert.ok(listener, 'the app installs its illustrated-guide Back handler');
-  function scenario({visible = true, disabled = false, modal = false} = {}) {
-    let guideOpen = true, clicked = 0, closed = 0;
-    function eventSurface() {
-      const target = new EventTarget();
-      return {
-        addEventListener:target.addEventListener.bind(target),
-        dispatchEvent:event => target.dispatchEvent(new Event(event.type, {bubbles:event.bubbles,cancelable:event.cancelable})),
-      };
-    }
-    const skip = {disabled,getClientRects:() => visible ? [{}] : [],click() { clicked++; guideOpen = false; }};
-    const dialog = {dispatchEvent:() => true,close() { closed++; modal = false; }};
-    // Window and document deliberately have separate EventTargets: events
-    // dispatched at window do not propagate down to document in a browser.
-    const window = eventSurface();
-    const document = {...eventSurface(),
-      createEvent:() => ({initEvent(type, bubbles, cancelable) { Object.assign(this, {type,bubbles,cancelable}); }}),
-      querySelector(selector) {
-        if (selector === 'dialog[open]') return modal ? dialog : null;
-        if (selector === '.guide-show:not(dialog) .guide-skip') return guideOpen ? skip : null;
-        assert.fail('Unexpected selector: ' + selector);
-      },
-      querySelectorAll(selector) { assert.equal(selector, 'dialog[open]'); return modal ? [dialog] : []; },
-    };
-    runInNewContext(listener, {window,document});
-    return {back:() => runInNewContext(script, {window,document}),get clicked() {return clicked;},get closed() {return closed;}};
-  }
-  const guide = scenario();
-  assert.equal(guide.back(), true, 'the page consumes native Back while an illustrated guide is visible');
-  assert.equal(guide.clicked, 1, 'Back uses the real guide skip control');
-  assert.equal(guide.back(), false, 'after the guide closes, native history may handle the next Back');
-  assert.equal(guide.clicked, 1);
-  const modal = scenario({modal:true});
-  assert.equal(modal.back(), true);
-  assert.equal(modal.closed, 1, 'the modal closes first');
-  assert.equal(modal.clicked, 0, 'Back cannot skip a guide behind a modal');
-  assert.equal(modal.back(), true);
-  assert.equal(modal.clicked, 1, 'the next Back can now skip the guide');
-  for (const options of [{visible:false},{disabled:true}]) {
-    const unavailable = scenario(options);
-    assert.equal(unavailable.back(), false);
-    assert.equal(unavailable.clicked, 0);
-  }
 });
 
 test('the Fire TV app shows the logo from the moment it opens, until the page paints its own splash (1.5)', () => {

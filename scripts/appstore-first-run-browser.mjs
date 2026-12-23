@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
+import {chooseGame} from './settings-helpers.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const origin = new URL(site);
@@ -87,7 +88,7 @@ try {
   assert.equal((await state()).playerCount,30);
   await fit(tv,tvSizes,'room-tv','.gather-join .qr, .gather-join .room-code, .gather-players li, .gather-actions button');
   await fit(phone,phoneSizes,'room-phone','[data-gather-phone] button[data-action^=party-]');
-  await phone.locator('[data-action=party-skip]').tap();
+  await phone.locator('[data-action=party-start]').tap();
   await tv.locator('[data-picker-tv]').waitFor();
   const select = async mode => {
     const r = await tv.request.post(url+'/browse',{headers,data:{game:room.game,mode}});
@@ -96,11 +97,11 @@ try {
   };
   await select('bank');
   for (const p of [tv,phone]) assert.match(await p.locator('[data-picker-players],.picker-kind').textContent(),/30 players · 6 crews/);
-  await fit(tv,tvSizes,'shelf-tv','.picker-join .qr, .picker-join .room-code, .picker-room button');
-  await fit(phone,phoneSizes,'shelf-phone','[data-picker-phone] button, [data-picker-name]');
+  await fit(tv,tvSizes,'shelf-tv','.picker-join .qr, .picker-join .room-code, .picker-room button:not([hidden])');
+  await fit(phone,phoneSizes,'shelf-phone','[data-picker-phone] button:not([hidden]), [data-picker-name]');
   await select('strike');
   assert.match(await phone.locator('[data-picker-players]').textContent(),/Pin Storm/);
-  await phone.locator('[data-action=picker-play]').tap();
+  await chooseGame(phone);
   await tv.locator('.game[data-mode="strike"] [data-action=advance]').first().waitFor();
   assert.equal((await state()).strikeMode,'storm');
   assert.deepEqual(errors,[]);

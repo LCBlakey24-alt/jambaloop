@@ -55,12 +55,12 @@ export const stakeFor = (choice, motion) => choice === 'ride' && Number.isIntege
 
 /** One TV sentence for each game, used by the lobby, guides and setup. */
 export const twistSentence = Object.freeze({
-  wheel: 'Every spin lands on a topic and a twist: Double points, Steal from the leader, Danger where a wrong answer costs points, or a Straight question.',
+  wheel: 'Everyone gets a turn to spin. Each spin lands on a topic and a twist: Double points, Steal from the leader, Danger where a wrong answer costs points, or a Straight question.',
   dice: 'Before each roll, privately bank a safe ×1 or ride the dice: 7–10 doubles your points, 11–12 trebles them, 6 or under scores nothing.',
 });
 /** How to play with the classic rules switched on (the lobby's steps follow the room's rules). */
 export const classicSteps = Object.freeze({
-  wheel: Object.freeze(['Spin the wheel for the next category.', 'Answer the question on your phone.', 'Score points across the rounds.']),
+  wheel: Object.freeze(['Take turns to flick the wheel on your phone for the next category.', 'Answer the question on your phone.', 'Score points across the rounds.']),
   dice: Object.freeze(['Roll two dice to set everyone’s points multiplier.', 'Totals of 2–6 score ×1, 7–10 ×2 and 11–12 ×3.', 'Answer on your phone to cash it in.']),
 });
 export const classicSentence = Object.freeze({

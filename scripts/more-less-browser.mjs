@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {fullResults} from './settings-helpers.mjs';
 import {comparisons} from '../more-less-bank.js';
 
 const site=process.env.SITE||'http://127.0.0.1:32776';
@@ -86,10 +87,17 @@ try {
     if(i===0 && style==='points' && seatIndex===0)await seat.page.screenshot({path:`browser-screenshots/more-less-${tier}-phone.png`});
     await buttons.nth(style==='elimination'&&seatIndex>0?1-choice:choice).click();
    }
-   await tv.getByText('CORRECT',{exact:true}).waitFor();
+   // On the TV the right answer's podium rises and the other sinks and greys (23 December 2026); phones say CORRECT.
+   await tv.locator('.moreless-option.is-correct').waitFor();
+   assert.equal(await tv.locator('.moreless-option.is-correct > strong').textContent(),s.party.options[choice]);
+   await tv.waitForFunction(()=>{
+    const [right,wrong]=['.is-correct',':not(.is-correct)'].map(which=>document.querySelector('.moreless-option'+which));
+    return right.getBoundingClientRect().height>wrong.getBoundingClientRect().height*1.3&&getComputedStyle(right).backgroundColor!==getComputedStyle(wrong).backgroundColor;
+   },null,{timeout:8000});
+   await seats[0].page.getByText('CORRECT',{exact:true}).waitFor();
    await tv.getByRole('button',{name:i===rounds-1?'Final results':'Next question'}).click();
   }
-  await tv.getByRole('heading',{name:'Final results'}).waitFor();
+  assert.equal(await (await fullResults(tv)).count(),seats.length,'everyone is on the TV’s last page');
   s=await api(path,host);
   assert.equal(s.phase,'finished');
   assert.equal(s.players[0].score,rounds*100);

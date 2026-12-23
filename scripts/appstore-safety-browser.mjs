@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {keepTestSeatsOnline} from './keep-test-seats.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32006';
 const browser = await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN || '/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
 const errors = [];
+const seats = new AbortController();
 await mkdir('browser-screenshots',{recursive:true});
-const jpeg = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAACAAIDAREAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAAB//EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAVAQEBAAAAAAAAAAAAAAAAAAAGCP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AFAwQU//2Q==';
 const base = {mode:'classic',category:'mixed',format:'choice',count:5,seconds:0};
 
 async function call(path, key, data, status = data === undefined ? 200 : 204) {
@@ -39,13 +40,16 @@ try {
   const path = '/' + created.code;
   const state = () => call(path,created.host);
   const people = [];
-  for (const name of ['Alex','Blair','Casey']) people.push(await call(path+'/join',undefined,{name,...(name==='Blair' ? {avatar:'data:image/jpeg;base64,'+jpeg} : {})},201));
+  for (const name of ['Alex','Blair','Casey']) people.push(await call(path+'/join',undefined,{name},201));
+  // Alex and Blair's phones stay on. A room with a phone that has gone quiet asks everyone joining whether that seat is
+  // theirs, before anything else: on a slow runner this check met that question instead of the adult declaration.
+  await keepTestSeatsOnline(site, created.code, people.slice(0,2), seats.signal);
   const tv = await member({code:created.code,key:created.host,host:true},{width:1280,height:720,tv:true});
   const phone = await member({code:created.code,key:people[2].key,host:false},{width:320,height:568});
   await tv.locator('[data-action="room-safety"]').waitFor();
   await phone.locator('[data-action="room-safety"]').waitFor();
   const blair = (await state()).players.find(player => player.name==='Blair');
-  await tv.waitForFunction(()=>Boolean(document.querySelector('#app img.player-avatar[src^="blob:"]')));
+  await tv.waitForFunction(()=>document.querySelectorAll('#app img.player-avatar').length>=3);
   await tv.locator('[data-action="room-safety"]').focus();
   await tv.keyboard.press('Enter');
   await tv.locator('.safety-review').waitFor();
@@ -53,28 +57,24 @@ try {
   await phone.locator('[data-action="room-safety"]').click();
   await phone.locator('.safety-report-form').waitFor();
   await phone.locator('.safety-report-form [name=target]').selectOption('player:'+blair.id);
-  await phone.locator('.safety-report-form [name=reason]').selectOption('image');
+  await phone.locator('.safety-report-form [name=reason]').selectOption('language');
   await phone.locator('.safety-report-form button[type=submit]').click();
   await phone.waitForFunction(()=>document.querySelector('.safety-message')?.textContent.includes('Reported to'));
   assert.equal(await phone.locator('.safety-review').count(),0,'Ordinary reporters cannot see controller reports');
   await dialogFits(phone,'.room-safety-panel');
   await phone.screenshot({path:'browser-screenshots/appstore-report-phone-320.png'});
 
-  assert.equal(await tv.locator('[data-safety-action="remove-photo"]').count(),0,'The open panel can refresh a report that arrives later');
+  assert.equal(await tv.locator('[data-report-id]').count(),0,'The open panel can refresh a report that arrives later');
   await tv.locator('[data-safety-refresh]').focus();
   await tv.keyboard.press('Enter');
-  await tv.locator('[data-safety-action="remove-photo"]').waitFor();
+  await tv.locator('[data-report-id]').waitFor();
   await tv.waitForFunction(()=>document.activeElement?.matches('[data-safety-refresh]:enabled'));
   assert.match(await tv.locator('[data-report-context]').textContent(),/Game 1 · round 1/);
   await dialogFits(tv,'.room-safety-panel');
   await tv.screenshot({path:'browser-screenshots/appstore-room-safety-tv.png'});
-  await tv.locator('[data-safety-action="remove-photo"]').click();
-  await tv.waitForFunction(()=>document.querySelector('.safety-message')?.textContent.includes('photo was removed'));
-  await tv.waitForFunction(()=>!document.querySelector('#app img.player-avatar[src^="blob:"]'));
-  const image = await fetch(site+blair.avatar,{headers:{'x-game-key':people[2].key}});
-  assert.equal(image.status,404,'Removed photo cannot be retrieved');
-  assert.equal((await state()).players.find(player=>player.id===blair.id).avatar,undefined);
-  console.log('PASS: a phone reports privately while the TV panel is open; Refresh preserves remote focus and the TV removes the actual image and already-rendered face');
+  await tv.locator('[data-safety-action="dismiss"]').click();
+  await tv.waitForFunction(()=>!document.querySelector('[data-report-id]'));
+  console.log('PASS: a phone reports privately while the TV panel is open; Refresh preserves remote focus and the TV can dismiss the report');
 
   await tv.locator('.safety-report-form [name=target]').selectOption('room');
   await tv.locator('.safety-report-form button[type=submit]').click();
@@ -156,4 +156,4 @@ try {
   assert.equal((await call('/'+race.code,race.host)).phase,'lobby');
   console.log('PASS: reporting/removal also works during Marble Race and returns to the main family lobby');
   assert.deepEqual(errors,[],'No uncaught browser errors');
-} finally { await browser.close(); }
+} finally { seats.abort(); await browser.close(); }

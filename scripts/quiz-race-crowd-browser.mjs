@@ -113,6 +113,8 @@ try {
       const names = rows.map(r=>r.querySelector('.race-rank-name'));
       return {rows:rows.length, more:document.querySelector('.race-rank-more')?.textContent ?? '', bottom:Math.max(...rows.map(r=>box(r).bottom)), height:innerHeight, width:innerWidth,
         offscreen:rows.filter(r=>box(r).bottom>innerHeight+1||box(r).right>innerWidth+1).length,
+        // The rows lie over the 3D circuit. Without a dark backing a pale building behind them washes the names out.
+        backing:Math.min(...rows.map(r=>{ const colour = getComputedStyle(r).backgroundColor.match(/[\d.]+/g).map(Number); return colour[3] ?? 1; })),
         minFont:Math.min(...names.map(n=>parseFloat(getComputedStyle(n).fontSize))),
         canvasHeight:document.querySelector('.race-3d-canvas')?.getBoundingClientRect().height ?? 0,
         overflowX:document.documentElement.scrollWidth>innerWidth+1};
@@ -138,6 +140,7 @@ try {
       if (size > 12) assert.match(shot.more,new RegExp('\\+'+(size-8)+' more racing'));
       assert.equal(shot.offscreen,0,'no standings row falls off the TV');
       assert.ok(shot.minFont >= Math.max(16, .022*shot.height) - .5,'standings names meet the TV legibility floor');
+      assert.ok(shot.backing >= .85,`the standings have a dark backing over the circuit (${shot.backing})`);
       assert.equal(shot.overflowX,false);
       assert.ok(shot.canvasHeight >= shot.height*.33,'the circuit keeps at least a third of the screen');
     }

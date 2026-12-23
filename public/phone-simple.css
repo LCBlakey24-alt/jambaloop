@@ -88,7 +88,7 @@ html.mobile-deck :is(button, a, summary, select, input, textarea) { touch-action
   display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; align-items: center; padding: 7px 8px 7px 11px;
 }
 .mobile-deck .game.player-only[data-phase="party-vote"] .party-vote-card > :is(small:first-child, header) { grid-column: 1; margin: 0; font-size: 12px; }
-.mobile-deck .game.player-only[data-phase="party-vote"] .party-vote-card > header .face { width: 1.6em; height: 1.6em; }
+.mobile-deck .game.player-only[data-phase="party-vote"] .party-vote-card > header .player-avatar { width: 2em; height: 2em; flex-basis: 2em; }
 .mobile-deck .game.player-only[data-phase="party-vote"] .party-vote-card > p { grid-column: 1; margin: 0; font-size: 15px; line-height: 1.28; }
 .mobile-deck .game.player-only[data-phase="party-vote"] .party-vote-card > :is(.party-vote-button, small:not(:first-child)) {
   grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: 0;
@@ -221,7 +221,7 @@ html.mobile-deck .game.player-only .so-close-editor > [data-action="submit-speci
     border-top-width:3px;
     border-radius:var(--id-radius);
     background:linear-gradient(110deg,var(--id-surface) 25%,color-mix(in srgb,var(--id-surface) 94%,transparent) 64%,color-mix(in srgb,var(--id-surface) 82%,transparent)),
-      var(--id-cover-small) right bottom / min(100%,360px) auto no-repeat,var(--id-surface);
+      var(--id-cover) right bottom / min(100%,360px) auto no-repeat,var(--id-surface);
     box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--id-accent) 8%,transparent);
   }
   html.mobile-deck .phone-lobby .player-game-guide {
@@ -287,9 +287,8 @@ html.mobile-deck .game.player-only .so-close-editor > [data-action="submit-speci
 }
 
 /* 2. Thumb-sized controls in the join pop-up and the captain's Settings (they were 28px to 42px tall). */
-html.mobile-deck #dialog-content #join-form .join-photo-option summary { min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; column-gap: .35em; }
 html.mobile-deck #dialog-content :is(.join-scan-button, .join-room-submit) { min-height: 48px; }
-html.mobile-deck #dialog-content .photo-privacy a { display: inline-flex; align-items: center; min-height: 44px; }
+html.mobile-deck #dialog-content .join-privacy a { display: inline-flex; align-items: center; min-height: 44px; }
 html.mobile-deck #dialog-content #configure-form select { min-height: 44px; }
 /* The field being typed in scrolls clear of the sticky Join the room / Save button, not underneath it
    (at 320x568 and sideways the name field sat behind the button while it had focus). */
@@ -529,6 +528,18 @@ html.mobile-deck .phone-home .phone-home-links > .phone-home-link { justify-cont
 @media (max-width:385px) {
   .player-only .handset-roll .button { padding-inline:7px; font-size:15px; }
   .player-only .handset-arm { padding-inline:8px; }
+}
+
+/* The captain's own button in the bar at the top (hand the role on, 22 December 2026): a star on narrow phones. */
+@media (max-width:540px) {
+  html.mobile-deck .game.player-only .game-top .captain-pass-open { width:44px; height:44px; min-width:44px; min-height:44px; padding:0; flex:0 0 44px; justify-content:center; font-size:1.05rem; }
+  html.mobile-deck .game.player-only .game-top .captain-pass-open > span:not([aria-hidden]) { display:none; }
+}
+/* On a captain's phone the star, the clock and two buttons leave no room for the game's name while a question is
+   running: it was cut to "Cla…" or wrapped to three lines, which pushed Next off the bottom. */
+@media (max-width:440px) {
+  html.mobile-deck .game.player-only .game-top:has(.captain-pass-open):has(.player-timer) .screen-identity { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  html.mobile-deck .game.player-only .game-top:has(.captain-pass-open):has(.player-timer) { justify-content:flex-end; }
 }
 
 /* ===== Phone home and less chrome in the room (fix/phone-home, 28 November 2026) =====

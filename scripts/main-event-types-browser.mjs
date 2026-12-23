@@ -432,6 +432,14 @@ async function checkMatchSettings(tv) {
   await form.waitFor({state:'hidden'});
 }
 
+/** After the last hold the places are counted down; Skip goes straight to the results. A calm TV has no countdown. */
+async function toResults(tv) {
+  await tv.locator('[data-action="ceremony-skip"], .me-results').filter({visible:true}).first().waitFor({timeout:40000});
+  const skip = tv.locator('[data-action="ceremony-skip"]');
+  if (await skip.isVisible()) await skip.click({timeout:5000}).catch(() => {});
+  await tv.waitForSelector('.me-results', {timeout:10000});
+}
+
 try {
   // ---------------- 1. Battle Royal: eight seats on the Fire TV, three real phones ----------------
   if (!process.env.ME_ONLY || process.env.ME_ONLY === 'royal') {
@@ -440,7 +448,7 @@ try {
     const phones = [await screen({phone:true}), await screen({landscape:true}), await screen({reduced:true})];
     await mount(tv, royal);
     for (const [index, page] of phones.entries()) await mount(page, royal, royal.seats[index]);
-    await tv.waitForSelector('.lobby-tile, .lobby', {timeout:15000});
+    await tv.waitForSelector('.ready-tv, .hand-lobby', {timeout:15000});
     const lobbyText = await tv.evaluate(() => document.body.innerText);
     assert.match(lobbyText, /Battle Royal/, 'the TV lobby names the match type');
     await checkMatchSettings(tv);
@@ -492,7 +500,7 @@ try {
     }});
     assert.ok(taps['lock-in'] >= 3, 'the phones locked in moves');
     assert.ok(buttonsKept, 'the phone kept its buttons while other wrestlers locked in');
-    await tv.waitForSelector('.me-results', {timeout:40000});
+    await toResults(tv);
     await tvFitsBoth(tv, 'Battle Royal results');
     await placesVisible(tv, 'Battle Royal results 1280×720');
     await shot(tv, 'types-tv-battle-royal-results');
@@ -517,7 +525,7 @@ try {
     const phones = [await screen({phone:true}), await screen({landscape:true})];
     await mount(tv, gauntlet);
     for (const [index, page] of phones.entries()) await mount(page, gauntlet, gauntlet.seats[index]);
-    await tv.waitForSelector('.lobby-tile, .lobby', {timeout:15000});
+    await tv.waitForSelector('.ready-tv, .hand-lobby', {timeout:15000});
     await startMatch(gauntlet);
     let stripShot = false, waitShot = false, entranceSeen = false;
     const taps = await playOut(gauntlet, [...phones, null, null], {onPass:async tv1 => {
@@ -550,7 +558,7 @@ try {
         }
       }
     }});
-    await tv.waitForSelector('.me-results', {timeout:40000});
+    await toResults(tv);
     await tvFitsBoth(tv, 'Gauntlet results');
     await shot(tv, 'types-tv-gauntlet-results');
     const done = await api(gauntlet.path, gauntlet.host);
@@ -572,7 +580,7 @@ try {
     const phones = [await screen({phone:true}), await screen({landscape:true})];
     await mount(tv, cup);
     for (const [index, page] of phones.entries()) await mount(page, cup, cup.seats[index]);
-    await tv.waitForSelector('.lobby-tile, .lobby', {timeout:15000});
+    await tv.waitForSelector('.ready-tv, .hand-lobby', {timeout:15000});
     await startMatch(cup);
     let bracketShot = false;
     const taps = await playOut(cup, [...phones, null, null, null], {onPass:async tv1 => {
@@ -587,7 +595,7 @@ try {
     }});
     assert.ok(taps.call >= 1 && shots.call, 'a phone made a ringside call');
     assert.ok(bracketShot, 'the TV showed the bracket during a later bout');
-    await tv.waitForSelector('.me-results', {timeout:40000});
+    await toResults(tv);
     await tvFitsBoth(tv, 'Tournament results');
     await shot(tv, 'types-tv-tournament-results');
     assert.equal(await tv.evaluate(async () => (await import('/main-event-view.js')).mainEventStats().renderer), 'flat', 'the no-WebGL TV drew the flat ring');
@@ -610,7 +618,7 @@ try {
     const phones = [await screen({phone:true}), await screen({landscape:true}), await screen({reduced:true})];
     await mount(tv, big);
     for (const [index, page] of phones.entries()) await mount(page, big, big.seats[index]);
-    await tv.waitForSelector('.lobby-tile, .lobby', {timeout:15000});
+    await tv.waitForSelector('.ready-tv, .hand-lobby', {timeout:15000});
     await startMatch(big);
     await tv.waitForSelector('.me-pick-screen .me-stables', {timeout:15000});
     await tv.waitForFunction(() => !document.querySelector('.show-sting'), null, {timeout:15000});
@@ -641,7 +649,7 @@ try {
         ringShot = true;
       }
     }});
-    await tv.waitForSelector('.me-results', {timeout:40000});
+    await toResults(tv);
     await tvFitsBoth(tv, 'Big group results');
     await placesVisible(tv, 'Big group results 1280×720');
     await shot(tv, 'types-tv-big-results');

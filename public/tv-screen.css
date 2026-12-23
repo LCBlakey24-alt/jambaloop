@@ -14,37 +14,6 @@ html.tv-screen .small-host-note { display: none !important; }
 .screen-report dt { font-weight: 800; color: var(--muted, #a8b8d1); }
 .screen-report dd { margin: 0; overflow-wrap: anywhere; }
 
-/*
- * Home tiles: the game type and the player count sit on their own solid strip under the artwork,
- * instead of on top of it where some tiles' art and colours made them unreadable.
- */
-.game-tile { display: grid !important; grid-template-rows: minmax(0, 1fr) auto; }
-.game-tile > .tile-art { height: auto !important; min-height: 0; }
-html body .game-tile .tile-info {
-  position: static !important; inset: auto !important; z-index: 3;
-  display: flex; justify-content: space-between; align-items: center; gap: 6px; min-width: 0;
-  padding: clamp(4px, 3.2cqw, 9px) clamp(6px, 5cqw, 12px) !important;
-  background: #0b1020 !important; border-top: 1px solid #ffffff22; text-shadow: none !important;
-}
-html body .game-tile .tile-info :is(.tile-kind, .tile-minimum) {
-  font: 800 clamp(9px, 6.4cqw, 15px)/1.15 'House Sans', system-ui, sans-serif !important;
-  letter-spacing: .04em; color: #f4f7ff !important; opacity: 1 !important;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
-}
-html body .game-tile .tile-info .tile-minimum { font-weight: 700 !important; color: #c9d6ee !important; flex: none; }
-/* The game's own colour stays, as a dot beside its type. */
-html body .game-tile .tile-info .tile-kind::before {
-  content: ""; display: inline-block; width: .6em; height: .6em; margin-right: .4em; border-radius: 50%;
-  background: var(--game-accent, var(--id-accent, #1dd9be)); vertical-align: .05em;
-}
-/* On all but the largest tiles the type comes first: "1+ players" shortens to "1+" rather than cutting the type off. */
-html body .game-tile .tile-info .tile-kind { flex: 1 1 auto; }
-@container (max-width: 250px) {
-  html body .game-tile .tile-info { gap: 4px; padding-inline: clamp(5px, 4cqw, 9px) !important; }
-  html body .game-tile .tile-info .tile-players-word { display: none; }
-  html body .game-tile .tile-info .tile-kind { letter-spacing: .01em; }
-}
-
 /* On the TV the button the remote is on is unmistakable from the sofa. */
 html.tv-screen :focus-visible { outline: 4px solid #ffd34d !important; outline-offset: 4px !important; box-shadow: 0 0 0 8px #ffd34d40 !important; }
 /* The screen check link in the home page's note line. */
@@ -90,4 +59,24 @@ html.tv-screen :focus-visible { outline: 4px solid #ffd34d !important; outline-o
     --tile-edge:min(calc((100dvh - 270px - 3 * var(--tile-gap, 10px))/4),calc((min(1400px, 100vw - 40px) - 8 * var(--tile-gap, 10px) - 8px)/9),192px) !important;
     grid-template-columns:repeat(9,minmax(0,var(--tile-edge))) !important;
   }
+}
+
+/* Above 790px tall the welcome line shows, and on a narrower laptop it takes two lines: without this the last row's
+ * names were cut off. */
+@media (min-width:1100px) and (max-width:1439px) and (min-height:791px) {
+  html body .home-shell .mode-list:has(.game-tile:nth-child(33)) {
+    --tile-edge:min(calc((100dvh - 298px - 3 * var(--tile-gap, 10px))/4),calc((min(1400px, 100vw - 40px) - 8 * var(--tile-gap, 10px) - 8px)/9),192px) !important;
+  }
+}
+
+/* A TV pages its tiles, twelve at a time (app.js homePageSize): all of them at once left names of 11 pixels at 720p. */
+@media (min-width:901px) and (min-height:501px) {
+  html.tv-screen body .home-shell .mode-list {
+    --tile-gap:clamp(8px,1.1vh,14px);
+    --tile-edge:min(calc((100dvh - var(--tv-tiles-above) - var(--tile-gap))/2),calc((min(1760px,100vw - 4 * var(--tv-floor)) - 5 * var(--tile-gap) - 8px)/6),300px) !important;
+    grid-template-columns:repeat(6,minmax(0,var(--tile-edge))) !important;
+    grid-template-rows:none !important; grid-auto-rows:var(--tile-edge); gap:var(--tile-gap) !important;
+  }
+  html.tv-screen body .home-shell:not([data-home-view="carousel"]) .modes.home-panel:not(:has(.game-preview)) { grid-template-rows:auto minmax(0,1fr) auto !important; }
+  html.tv-screen body .home-shell .mode-pagination:not([hidden]) { display:flex !important; }
 }

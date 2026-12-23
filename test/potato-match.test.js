@@ -5,6 +5,10 @@ import { stopDeadline } from '../room-clock.js';
 import { momentCalls } from '../public/duo-scripts.js';
 import { duoRecordings } from '../public/duo-recordings.js';
 import { encodeRoom, decodeRoom } from '../room-handover.js';
+import { clockWords, defaultPotatoSeconds, potatoDurations } from '../public/play-controls.js';
+import { nightSettingsSummary } from '../public/night-settings.js';
+import { potatoFinish } from '../potato-results.js';
+import { playerFinish } from '../public/result-highlights.js';
 
 const quiet = () => {};
 function potatoRoom(t, count, duration) {
@@ -16,6 +20,17 @@ function potatoRoom(t, count, duration) {
   startParty(room,quiet);
   return room;
 }
+// Owner, 22 December 2026: "Hot potato needs 5 minutes."
+test('a potato lasts five minutes unless the host picks another time', t => {
+  assert.equal(defaultPotatoSeconds, 300);
+  const room = potatoRoom(t, 1, undefined);
+  assert.equal(room.ends - room.opened, 300000);
+  assert.deepEqual(potatoDurations.map(clockWords), ['1 minute', '90 seconds', '2 minutes', '3 minutes', '5 minutes']);
+  const summary = potatoSeconds => nightSettingsSummary({ mode: 'potato', settings: { potatoSeconds } });
+  assert.match(summary(undefined), /1 potato.*5 minutes each/);
+  assert.match(summary(90), /90 seconds each/);
+  assert.match(summary(0), /Untimed practice/);
+});
 const expire = room => { room.ends = Date.now()-1; expireParty(room,quiet); };
 
 test('five potatoes draw starts fairly, count a single catch at each deadline and preserve ties', t=>{
@@ -87,4 +102,23 @@ test('all recorded Hot Potato start and minute calls fit the one-, two- and thre
       assert.doesNotMatch(line, /\b(halfway|half.way|two minutes|two-minute|120 seconds)\b/i, key);
     }
   }
+});
+
+test('results say how often each player was caught, never a score of nothing', t => {
+  const words = room => [...room.players.values()].map(player => potatoFinish(room, player));
+  const match = potatoRoom(t, 3, 60);
+  match.party.catches = new Map([['id-a', 2], ['id-b', 1]]);
+  assert.deepEqual(words(match), ['2 catches', '1 catch', '0 catches']);
+  match.party.entrants.delete('id-c');
+  assert.equal(words(match)[2], 'Watched');
+  const single = potatoRoom(t, 1, 60);
+  single.party.holder = 'b';
+  assert.deepEqual(words(single), ['Safe', 'Caught', 'Safe']);
+  assert.deepEqual(words(potatoRoom(t, 1, 0)), [undefined, undefined, undefined], 'practice has no result');
+
+  const card = finish => playerFinish({ rank: 1, playerCount: 3, player: { score: 0, finish } }).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.match(card('0 catches'), /YOU WERE CAUGHT 0 times/);
+  assert.match(card('1 catch'), /YOU WERE CAUGHT 1 time /);
+  assert.match(card('Safe'), /YOUR POTATO Safe this time/);
+  for (const finish of ['0 catches', 'Safe']) assert.doesNotMatch(card(finish), /points|SCORE/);
 });

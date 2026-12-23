@@ -8,6 +8,7 @@ import {computerLevel, computerTag} from './player-face.js';
 import {replayButtons} from './game-night.js';
 import {traySvg} from './over-the-edge/flat.js';
 import {createEdgeStage} from './over-the-edge/stage.js';
+import {flatViewsOnly} from './game-config.js';
 
 const letters = ['A', 'B', 'C', 'D'];
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -59,12 +60,18 @@ function orderStrip(party, escape) {
     ${row.isTeam ? `<i class="edge-team-dot" aria-hidden="true"></i><b>Team ${escape(row.name)}</b>${row.dropperName ? `<small>${escape(row.dropperName)}</small>` : ''}` : `${avatarView(row, escape)}<b>${escape(row.name)}</b>`}<span>×${row.counters}</span>${row.deferred ? '<small>later</small>' : ''}</li>`).join('')}</ol>`;
 }
 
+/** How much there is to read on the TV: over-the-edge.css gives a wordy question more room on a small screen. */
+export function questionWords(q) {
+  const length = q.prompt.length + q.options.join('').length;
+  return length > 190 ? 'most' : length > 120 ? 'many' : 'few';
+}
+
 function questionStrip(party, escape, {host, reveal}) {
   const q = party.question;
   if (!q) return '';
   const earn = earnLine(party, q.counters);
-  return `<header class="edge-strip${reveal ? ' is-reveal' : ''}">
-    <div class="edge-strip-top"><span class="edge-kicker">QUESTION ${party.round + 1} OF ${party.rounds}</span> ${questionLevelBadge(q.difficulty)}<span class="edge-earn">${earn}</span></div>
+  return `<header class="edge-strip${reveal ? ' is-reveal' : ''}" data-words="${questionWords(q)}">
+    <div class="edge-strip-top"><span class="edge-kicker">QUESTION ${party.round + 1} OF ${party.rounds}</span>${host && !party.teamPlay && q.counters < 2 ? '' : `<span class="edge-earn">${earn}</span>`}</div>
     <h2 class="edge-question">${escape(q.prompt)}</h2>
     <ol class="edge-options">${q.options.map((option, index) => `<li data-option="${index}"${reveal ? ` data-correct="${index === party.correct}"` : ''}><i>${letters[index]}</i><span>${escape(option)}</span></li>`).join('')}</ol>
     ${host && !reveal ? `<p class="edge-count" role="status">${party.answered} of ${party.responseTarget} answered</p>` : ''}</header>`;
@@ -263,7 +270,7 @@ function potTv(state, party, {canControl, escape, icons}) {
       <div class="edge-drops-row">${potPanel(party, escape)}${banner}</div></header>`;
   } else if (phase === 'pot') {
     const q = party.question;
-    head = `<header class="edge-strip is-pot"><div class="edge-strip-top"><span class="edge-kicker">${potKicker(party)} · FOR THE POT</span> ${questionLevelBadge(q.difficulty)}${potClock(party)}</div>
+    head = `<header class="edge-strip is-pot" data-words="${questionWords(q)}"><div class="edge-strip-top"><span class="edge-kicker">${potKicker(party)} · FOR THE POT</span>${potClock(party)}</div>
       ${potPanel(party, escape, {big: true})}
       <h2 class="edge-question">${escape(q.prompt)}</h2>${potOptions(party, escape, {reveal: false})}
       <p class="edge-count" role="status">Only ${escape(party.pot.player.name)} answers.${party.playingAlong ? ` ${plural(party.playingAlong, 'player')} playing along.` : ''}</p></header>`;
@@ -271,7 +278,7 @@ function potTv(state, party, {canControl, escape, icons}) {
   } else if (phase === 'verdict') {
     const verdict = party.verdict;
     const q = party.question;
-    head = `<header class="edge-strip is-verdict${verdict.right ? ' is-banked' : ''}"><div class="edge-strip-top"><span class="edge-kicker">${potKicker(party)} · ${verdict.empty ? 'EMPTY POT' : verdict.right ? 'BANKED' : 'BACK ON THE TRAY'}</span></div>
+    head = `<header class="edge-strip is-verdict${verdict.right ? ' is-banked' : ''}"${q && !verdict.empty ? ` data-words="${questionWords(q)}"` : ''}><div class="edge-strip-top"><span class="edge-kicker">${potKicker(party)} · ${verdict.empty ? 'EMPTY POT' : verdict.right ? 'BANKED' : 'BACK ON THE TRAY'}</span></div>
       ${q && !verdict.empty ? `<h2 class="edge-question is-small">${escape(q.prompt)}</h2>${potOptions(party, escape, {reveal: true})}` : ''}
       <p class="edge-verdict-line" data-right="${Boolean(verdict.right)}" role="status">${verdictLine(verdict, escape)}</p>
       ${verdict.guessers ? `<p class="edge-count">Playing along: ${verdict.guessedRight} of ${verdict.guessers} got it.</p>` : ''}</header>`;
@@ -357,7 +364,7 @@ export function syncEdgeStage(app, state, {host, reducedMotion = false} = {}) {
   const key = state ? state.code + '/' + state.game + '/' + reducedMotion : '';
   if (!container) { if (stage && (!state || state.mode !== 'edge' || state.phase === 'lobby')) { stage.dispose(); stage = null; stageKey = ''; } else stage?.detach(); return; }
   if (stage && stageKey !== key) { stage.dispose(); stage = null; }
-  if (!stage) { stage = createEdgeStage({reducedMotion, forceFlat: new URLSearchParams(location.search).has('flat')}); stageKey = key; }
+  if (!stage) { stage = createEdgeStage({reducedMotion, forceFlat: flatViewsOnly() || new URLSearchParams(location.search).has('flat')}); stageKey = key; }
   stage.attach(container);
   stage.update(state.party);
 }

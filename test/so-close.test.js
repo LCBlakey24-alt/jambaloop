@@ -31,7 +31,7 @@ test('So Close picker handles bounds and hides actual number while guessing',()=
   assert.doesNotMatch(phone,/917/);
   const tv=soCloseView({unit:'metres',correct:917},{host:true},String);
   assert.doesNotMatch(tv,/917|1,000|RANGE</);
-  assert.match(tv,/NO RANGE · NO CLUES/);
+  assert.match(tv,/Answer in metres/);
   const locked=soCloseView(question,{selection:500},String);
   assert.match(locked,/GUESS LOCKED/);
   assert.doesNotMatch(locked,/submit-special/);
@@ -290,7 +290,7 @@ test('So Close results name each phone’s place and show every scorer on the TV
 
 test('the lobby states how So Close and Way Off are decided, not a flat points value',()=>{
   const lobby=mode=>lobbyView({mode,phase:'lobby',joinUrl:'http://127.0.0.1/?join=123456',code:'123456',players:[],teams:[],playerCount:3,seconds:20,total:5,types:['estimate'],format:'estimate',category:'mixed',
-    scoring:{base:100,bonus:0,doubles:'none'},scoreInterval:1,phoneView:'answers',playStyle:'individual'},{host:true,escape:String,icons:()=>'',modeName:String});
+    scoring:{base:100,bonus:0,doubles:'none'},scoreInterval:1,phoneView:'answers',playStyle:'individual'},{host:true,page:'more',escape:String,icons:()=>'',modeName:String});
   assert.match(lobby('soclose'),/Closest four: 100, 75, 50, 25 · exact: 200/);
   assert.match(lobby('wayoff'),/avoiding the furthest guess/);
   for(const mode of ['soclose','wayoff']) assert.doesNotMatch(lobby(mode),/100 base pts/);

@@ -3,6 +3,7 @@
 // Bloodmoon and the rest play as normal. Other phones see that it is on but cannot switch it.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {chooseGame,startParty} from './settings-helpers.mjs';
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
 const errors=[];
@@ -12,13 +13,13 @@ try{
   await tv.goto(site,{waitUntil:'domcontentloaded'});
   await tv.locator('[data-action="party"]').first().click();
   await tv.locator('[data-gather-tv]').waitFor({timeout:15000});
-  await tv.locator('[data-action="party-skip"]').click();
-  await tv.locator('[data-picker-tv]').waitFor({timeout:15000});
   const {code,key:host}=JSON.parse(await tv.evaluate(()=>sessionStorage.getItem('quizmas-session')));
   const api=await browser.newContext();
   const snap=async key=>(await api.request.get(site+'/api/rooms/'+code,{headers:{'x-game-key':key}})).json();
   const join=async name=>(await api.request.post(site+'/api/rooms/'+code+'/join',{data:{name}})).json();
   const players=[];for(const name of ['Ada','Bo','Cy','Di'])players.push(await join(name));
+  await startParty(tv);
+  await tv.locator('[data-picker-tv]').waitFor({timeout:15000});
   const open=async key=>{const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     await ctx.addInitScript(({code,key})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:false})),{code,key});
     const p=await ctx.newPage();watch(p);await p.goto(site,{waitUntil:'domcontentloaded'});await p.locator('[data-picker-phone]').waitFor({timeout:15000});return p;};
@@ -57,7 +58,7 @@ try{
   assert.match(await captain.locator('.picker-phone-info').innerText(),/Plays with After Hours 18\+ prompts/);
   await tv.screenshot({path:'browser-screenshots/after-hours-night-tv.png'});
   await captain.screenshot({path:'browser-screenshots/after-hours-night-captain.png'});
-  await captain.locator('[data-action="picker-play"]').tap();
+  await chooseGame(captain,async form=>assert.equal(await form.locator('[name="afterDark"]').isChecked(),true,'the settings page shows After Hours on'));
   await tv.locator('.lobby-after-dark').first().waitFor({timeout:10000});
   assert.equal((await snap(host)).afterDark,true,'Punchline Party starts in After Hours');
   console.log('PASS: a party game with grown-up prompts starts in After Hours');
@@ -68,7 +69,7 @@ try{
     await tv.locator('[data-picker-tv]').waitFor({timeout:5000});
     await browse(mode);
     assert.match(await tv.locator('.picker-centre').innerText(),/No After Hours version · plays as normal/,mode);
-    await captain.locator('[data-action="picker-play"]').tap();
+    await chooseGame(captain);
     await tv.waitForFunction(m=>!document.querySelector('[data-picker-tv]')&&document.querySelector('.game')?.dataset.mode===m,mode,{timeout:10000});
     const s=await snap(host);
     assert.equal(s.afterDark,undefined,`${mode} is never After Hours`);
@@ -83,7 +84,7 @@ try{
   await tv.locator('[data-action="after-hours-night"][aria-pressed="false"]').waitFor({timeout:5000});
   await browse('samepage');
   assert.doesNotMatch(await tv.locator('.picker-centre').innerText(),/After Hours/);
-  await captain.locator('[data-action="picker-play"]').tap();
+  await chooseGame(captain);
   await tv.waitForFunction(()=>!document.querySelector('[data-picker-tv]'),null,{timeout:10000});
   assert.equal((await snap(host)).afterDark,undefined,'family prompts once it is switched off');
   assert.deepEqual(errors,[],'no page errors');

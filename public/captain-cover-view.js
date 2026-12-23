@@ -56,7 +56,7 @@ export function endGameView(state, { escape, confirming = false, marble = false 
 export function captainEndGameView(state, { escape, confirming = false } = {}) {
   if (!state?.tvGone || !inPlay(state)) return '';
   return `<section class="captain-cover captain-end-game" role="region" aria-label="End the game early">
-    ${state.captainCover ? '' : '<p class="captain-cover-lead"><strong>The TV is away.</strong> You can end this game for the room.</p>'}
+    ${state.captainCover ? '' : '<p class="captain-cover-lead"><strong>The TV is away.</strong> <span>You can end this game for the room.</span></p>'}
     ${endGameView(state, { escape, confirming })}</section>`;
 }
 
@@ -79,11 +79,28 @@ export function awaySeatsView(state, { escape }) {
 export function captainNoticeView(state, { escape }) {
   const notice = state?.captainNotice;
   if (!notice) return '';
-  const why = notice.reason === 'away' ? 'The last captain’s phone has been away for a while, so the role has passed to you.'
+  const why = notice.reason === 'away' ? 'The last captain’s phone has gone.'
+    : notice.reason === 'captain' ? `${notice.by ? escape(notice.by) : 'The last captain'} has made you the captain.`
     : 'The TV has made you the captain.';
   return `<section class="captain-notice" role="status" data-captain-notice="${escape(String(notice.version))}">
     <p><strong>You are the captain now.</strong> ${why} You start games and move them on from this phone.</p>
     <button type="button" class="button outline small" data-action="captain-notice-ok">OK</button></section>`;
+}
+
+/** The captain's phone: the button that hands the role to somebody else. Nothing to show with nobody to pass it to. */
+export function captainPassButton(state, { small = false } = {}) {
+  if (!state?.isCaptain || !state.captainChoices?.length) return '';
+  return `<button type="button" class="button outline small captain-pass-open" data-action="captain-pass"${small ? ' aria-label="You are the captain. Make someone else captain"' : ''}>${small ? '<span aria-hidden="true">★</span> <span>Captain</span>' : 'Make someone else captain'}</button>`;
+}
+
+/** The list the button opens: one tap on a name hands the role over. Phones that are here come first. */
+export function captainPassView(state, { escape }) {
+  const people = [...state?.captainChoices ?? []].sort((a, b) => Number(b.here) - Number(a.here));
+  if (!state?.isCaptain || !people.length) return `<h2 id="dialog-title">Captain</h2><p>${state?.isCaptain ? 'There is nobody else to pass it to yet.' : 'Somebody else is the captain now.'}</p>`;
+  return `<div class="eyebrow">CAPTAIN</div><h2 id="dialog-title">Who takes over?</h2>
+    <p>They will choose the games and move them on. You stay in the game as a player.</p>
+    <div class="captain-pass-list">${people.map(person => `<button type="button" class="button outline" data-action="captain-pass-to" data-player="${escape(person.id)}"><strong>${escape(person.name)}</strong>${person.here ? '' : '<small>Phone away</small>'}</button>`).join('')}</div>
+    <p class="error" role="alert"></p>`;
 }
 
 /** The TV's room tools during a game: move the captain's role at any time, and end the game early. */

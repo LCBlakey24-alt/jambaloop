@@ -54,25 +54,13 @@ try{
     await page.locator('#home-room-code').fill(room.code);
     await page.locator('#home-player-name').fill('Ada');
     await page.locator('#home-join-form [type="submit"]').tap();
-    await page.locator('.phone-lobby').waitFor({timeout:15000});
+    await page.locator('.hand-lobby').waitFor({timeout:15000});
     assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('quizmas-session')).code),room.code);
-    assert.match(await page.locator('.phone-lobby').innerText(),/Ada/);
+    assert.match(await page.locator('.hand-lobby').innerText(),/Ada/);
     const lobby=await page.evaluate(()=>{const home=document.querySelector('.game-top [data-action="leave"]').getBoundingClientRect();
       return {header:getComputedStyle(document.querySelector('body > .header')).display,home:[home.width>=44,home.height>=44],top:Math.round(document.querySelector('.game-top').getBoundingClientRect().top)};});
     assert.deepEqual({header:lobby.header,home:lobby.home},{header:'none',home:[true,true]},'one bar at the top of the lobby, with a 44px Home: '+JSON.stringify(lobby));
     assert.ok(lobby.top<=12,'the game bar is at the top of the phone: '+lobby.top);
-    if (size.width >= 360 && size.height > size.width) {
-      const shown = await page.locator('.phone-welcome').evaluate(async heading => {
-        const style = getComputedStyle(heading, '::after');
-        const url = style.backgroundImage.match(/^url\("(.*)"\)$/)?.[1];
-        if (!url || parseFloat(style.width) <= 0) return '';
-        const image = new Image();
-        image.src = url;
-        await image.decode();
-        return new URL(image.src).pathname;
-      });
-      assert.equal(shown, '/live-art/phone/classic.webp', 'the lobby paints the selected game’s handset illustration');
-    }
     await page.screenshot({path:`browser-screenshots/phone-home-lobby-${tag}.png`});
     // 3. Home, then Resume: the same player is back in the same room, not a second copy.
     await page.locator('.game-top [data-action="leave"]').tap();
@@ -83,12 +71,12 @@ try{
     assert.equal(await cover.evaluate(async img => {
       await img.decode();
       return new URL(img.currentSrc).pathname;
-    }), '/covers/classic-small.webp', 'Resume shows the illustration for the joined game');
+    }), '/covers/classic.svg', 'Resume shows the tile symbol for the joined game');
     const withResume=await measure(page);
     assert.deepEqual([withResume.overflow,withResume.offscreen,withResume.small],[0,[],[]],'the home with Resume still fits at '+tag);
     await page.screenshot({path:`browser-screenshots/phone-home-resume-${tag}.png`});
     await page.locator('.phone-resume').tap();
-    await page.locator('.phone-lobby').waitFor({timeout:15000});
+    await page.locator('.hand-lobby').waitFor({timeout:15000});
     const players=(await call('/'+room.code,room.host)).players.length;
     assert.equal(players,1,'Resume reuses the same seat');
     if (size.width === 390) {
@@ -100,7 +88,7 @@ try{
           game:lobby.game, lobbyVersion:lobby.lobbyVersion,
         });
         const game = page.locator('.game[data-mode="' + mode + '"]');
-        await game.locator('.phone-lobby').waitFor();
+        await game.locator('.hand-lobby').waitFor();
         assert.equal(await game.locator('.scene-backdrop').getAttribute('data-motif'), motif);
       }
     }
@@ -111,7 +99,7 @@ try{
     assert.equal(await guest.locator('#join-room-code').inputValue(),room.code);
     await guest.locator('#join-player-name').fill('Bo');
     await guest.locator('.join-room-submit').tap();
-    await guest.locator('.phone-lobby').waitFor({timeout:15000});
+    await guest.locator('.hand-lobby').waitFor({timeout:15000});
     assert.equal(await guest.evaluate(()=>getComputedStyle(document.querySelector('body > .header')).display),'none');
     // 5. "See the games" still shows the launcher; the hosting line explains the TV and keeps "This screen is our TV".
     const browse=watch(await (await browser.newContext(phoneAt(size))).newPage(),'browse '+tag);
@@ -160,12 +148,12 @@ try{
     return page;
   };
   const captainPage=await finish(captain);
-  assert.equal(await captainPage.locator('text=Stay here if the captain or host starts a rematch').count(),0,'the captain is not told to wait for a rematch');
+  assert.equal(await captainPage.locator('text=/choosing what’s next/').count(),0,'the captain is not told to wait');
   assert.ok(await captainPage.locator('[data-action="quick-replay"]').isVisible());
   assert.equal(await captainPage.evaluate(()=>getComputedStyle(document.querySelector('body > .header')).display),'none');
   await captainPage.screenshot({path:'browser-screenshots/phone-home-captain-finish.png'});
   const otherPage=await finish(other);
-  assert.ok(await otherPage.locator('text=Stay here if the captain or host starts a rematch').isVisible(),'other players still see it');
-  console.log('PASS: the captain\'s finish has the next-game buttons and no rematch line; other players keep the line');
+  assert.ok(await otherPage.locator('text=/is choosing what’s next/').isVisible(),'other players are told who is choosing');
+  console.log('PASS: the captain\'s finish has the next-game buttons; other players are told who is choosing');
   assert.deepEqual(errors,[],'no page errors');
 }finally{await browser.close();}

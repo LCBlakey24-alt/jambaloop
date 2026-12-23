@@ -48,6 +48,8 @@ export const viewImporters = Object.freeze({
   'sketch-canvas': () => import('./sketch-canvas.js'),
   'potato-stage': () => import('./potato-stage.js'),
   'knockout-ladder': () => import('./knockout-ladder.js'),
+  'wheel-turn-view': () => import('./wheel-turn-view.js'),
+  'wheel-spin': () => import('./wheel-spin.js'),
 });
 
 /**
@@ -84,8 +86,10 @@ export const viewExports = Object.freeze({
   'so-close-reveal': ['presentationFrame'],
   'so-close-ruler': ['createRulerMotion'],
   'sketch-canvas': ['connectSketchPainter', 'paintSketchBoard', 'clearSketch'],
-  'potato-stage': ['potatoCircleView', 'potatoStanding', 'standingLine', 'animatePotato', 'potatoHeat'],
-  'knockout-ladder': ['knockoutLadder', 'phoneHearts', 'playKnockout', 'rememberLadder', 'shatterPhoneHeart'],
+  'potato-stage': ['potatoCircleView', 'potatoStanding', 'standingLine', 'animatePotato', 'potatoHeat', 'potatoSymbolsView', 'thawPotato'],
+  'wheel-turn-view': ['wheelTurnView'],
+  'wheel-spin': ['bindWheelFlick', 'driveWheel', 'letGo', 'quietWheel'],
+  'knockout-ladder': ['heartsPhone', 'heartsShow', 'phoneHearts', 'playHearts'],
 });
 
 /** The modules each game mode draws with. A mode not listed here draws only with code already on the page. */
@@ -118,6 +122,7 @@ export const modeViews = Object.freeze({
   wayoff: ['so-close-view', 'so-close-reveal', 'so-close-ruler'],
   potato: ['potato-stage'],
   knockout: ['knockout-ladder'],
+  wheel: ['wheel-turn-view', 'wheel-spin'],
 });
 
 /**
@@ -125,42 +130,50 @@ export const modeViews = Object.freeze({
  * needs. They load through a second loader (`onDemand`, below) by feature, with the same retry and export checks:
  *  - 'host-calls': Max and Poppy's in-game reactions and commentary pools (the TV, once Sound is on);
  *  - 'read-aloud': the question reader and its recorded clips (the TV, once Sound and Read questions are on);
- *  - 'guide': the illustrated how-to-play guide and its script (the TV, from the lobby);
  *  - 'quiz-library': the quiz editor (when the library is opened);
  *  - 'room-safety': the room safety panel and the After Hours age confirmation (when either is opened);
  *  - 'relic-guide': Relic Riot's Moonmoss field guide (when a phone or the TV opens it during Relic Riot);
- *  - 'tester-feedback': the testers' Report a problem form (when it is opened).
+ *  - 'tester-feedback': the testers' Report a problem form (when it is opened);
+ *  - 'everyday-sounds': what every press, join, answer and result sounds like (the TV, once Sound is on);
+ *  - 'settings-page': the full-screen layout of a game's settings (once a game can be chosen);
+ *  - 'rejoin': "Were you already playing?" (a phone that enters the code of a room somebody has dropped out of).
  */
 export const featureImporters = Object.freeze({
   'duo-scripts': () => import('./duo-scripts.js'),
   'public-prompt': () => import('./public-prompt.js'),
-  'guide-show': () => import('./guide-show.js'),
   'quiz-editor': () => import('./quiz-editor.js'),
   'room-safety': () => import('./room-safety.js'),
   'relic-field-guide': () => import('./relic-field-guide.js'),
   'tester-feedback': () => import('./tester-feedback.js'),
+  'everyday-sounds': () => import('./everyday-sounds.js'),
+  'settings-page': () => import('./settings-page.js'),
+  'rejoin': () => import('./rejoin.js'),
 });
 
 /** What the screen calls in each of those modules (as `viewExports`). */
 export const featureExports = Object.freeze({
   'duo-scripts': ['hostPoolFor', 'stagedPool'],
   'public-prompt': ['publicPrompt'],
-  'guide-show': ['openGuide'],
   'quiz-editor': ['openLibrary'],
   'room-safety': ['openRoomSafety', 'closeRoomSafety', 'confirmAdultAccess'],
   'relic-field-guide': ['relicFieldGuideView', 'bindRelicFieldGuide'],
   'tester-feedback': ['openTesterFeedback'],
+  'everyday-sounds': ['clockTick', 'dipFor', 'leadBeat', 'momentsOf', 'playMotif', 'pressMoment', 'recordingsFor', 'soundsFor', 'verdictMoments'],
+  'settings-page': ['dressSettingsPage'],
+  'rejoin': ['rejoinView'],
 });
 
 /** The modules each feature needs. */
 export const featureModules = Object.freeze({
   'host-calls': ['duo-scripts'],
   'read-aloud': ['public-prompt'],
-  guide: ['guide-show'],
   'quiz-library': ['quiz-editor'],
   'room-safety': ['room-safety'],
   'relic-guide': ['relic-field-guide'],
   'tester-feedback': ['tester-feedback'],
+  'everyday-sounds': ['everyday-sounds'],
+  'settings-page': ['settings-page'],
+  rejoin: ['rejoin'],
 });
 
 /**

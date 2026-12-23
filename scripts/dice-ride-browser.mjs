@@ -46,7 +46,7 @@ try {
   const bo = await screen(code, keys[1], false, { width: 390, height: 844 }, 'reduce');
   const cy = await screen(code, keys[2], false, { width: 844, height: 390 });
   let state = await call('/' + code, host);
-  assert.match(await tv.locator('.lobby').innerText(), /Bank or ride/);
+  assert.match(await tv.locator('.ready-how').innerText(), /Bank a safe ×1 or ride two dice/i);
   await call('/' + code + '/advance', host, { game: state.game, phase: state.phase, index: state.index, lobbyVersion: state.lobbyVersion });
   for (let round = 0; ; round++) {
     await Promise.all([tv, ada, bo, cy].map(page => phase(page, 'ready')));

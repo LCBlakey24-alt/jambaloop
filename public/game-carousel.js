@@ -1,12 +1,9 @@
 // The home carousel for the big screen: games sit on a curved 3D shelf, the
-// centred one in front. The page behind takes on that game's identity, an
-// optional voice guide reads its introduction, and a TV remote (arrow keys),
-// swipe, scroll or click moves the shelf. Phones keep the tile grid.
+// centred one in front, with its three short steps underneath. A TV remote
+// (arrow keys), swipe, scroll or click moves the shelf. Phones keep the tile grid.
 import { launcherCopy, launcherRoute, launcherTheme, launcherVariables, tileArt } from './home-launcher.js';
 import { isComingSoon, marbleRaceCapacity, playerRange } from './game-config.js';
-import { narratorAsset } from './narration-scripts.js';
-import { playableTake } from './outdated-recordings.js';
-import { castNames, duoIntros } from './duo-intros.js';
+import { carouselVoiceButton, carouselVoiceNote } from './voices.js';
 
 export const CAROUSEL_REACH = 3;
 // One transparent card just outside each edge lets the arriving poster glide
@@ -58,20 +55,20 @@ export const shelfSteps = {
   offer: ['Keep one sealed locker. Open the rest.', 'Take the Broker’s offer or play on.', 'Tipsters know a locker: help or bluff.'],
   bank: ['Keep your starter or replace it once.', 'Call Higher or Lower, then bank or continue.', 'A Joker wipes your bank. Reach the target first.'],
   classic: ['Pick a topic and how many questions.', 'Answer on your phone.', 'Fast right answers score the most.'],
-  wheel: ['Spin for a topic and a twist.', 'Double, Steal, Danger or Straight.', 'Answer on your phone.'],
+  wheel: ['Flick the wheel when it’s your turn.', 'It picks a topic and a twist.', 'Answer on your phone.'],
   board: ['Choose individual pieces or teams.', 'Roll, then answer the square you land on.', 'The furthest piece wins. Points break ties.'],
   marble: ['Pick your marble.', 'Then watch gravity do the rest: no buttons.', 'First across the line wins.'],
   dice: ['Bank ×1 or ride the dice.', 'Riders: 7+ doubles, 11+ trebles, 6 or under busts.', 'Answer on your phone.'],
-  knockout: ['Everyone starts with three lives.', 'A wrong answer costs a life.', 'Last one standing wins.'],
+  knockout: ['Everyone starts with three hearts.', 'A wrong answer breaks one.', 'Last one standing wins.'],
   moreless: ['Read the comparison.', 'Choose your answer on your phone.', 'Play for points, or one miss and you are out.'],
   soclose: ['Read the question and its unit.', 'Scroll to your best guess.', 'The four closest score. Spot on earns 200.'],
   wayoff: ['Everyone guesses the same number.', 'The furthest guess is out.', 'Last one left wins.'],
   punchline: ['Read a ridiculous prompt.', 'Write your funniest reply.', 'Vote for the best one.'],
   cards: ['Get a private hand of phrase cards.', 'Pick the funniest way to finish the prompt.', 'Vote for the best one.'],
-  tracks: ['One player drives; the rest form two teams.', 'Play cards to defend or sabotage a track.', 'Argue your case. The Driver pulls the lever.'],
+  tracks: ['One player drives; the rest form two teams.', 'Pick or write prompts that save you or ruin them.', 'Argue your case. The Driver pulls the lever.'],
   bluff: ['One player never sees the secret prompt.', 'Everyone answers privately.', 'Vote to catch the bluffer.'],
   bloodmoon: ['Peek at your secret role on your phone.', 'By night, the vampires bite.', 'By day, talk and vote to banish someone.'],
-  potato: ['Someone starts with the hot potato.', 'Answer right to pass it on.', 'Do not be holding it at the end.'],
+  potato: ['Someone starts with the hot potato.', 'Answer right, or find the symbol, to pass it on.', 'Do not be holding it at the end.'],
   quizrace: ['Everyone races at once.', 'Tap the matching symbol to speed up.', 'First across the line wins.'],
   showdown: ['Split into two to four teams.', 'Answer on phones for your captain.', 'Best average wins a point. Ties earn none.'],
   samepage: ['Everyone answers the same prompt privately.', 'Answers are grouped on the TV.', 'Score for every answer matching yours.'],
@@ -100,12 +97,12 @@ export function carouselInfo([id, name, description], voiceOn) {
       <a class="button outline" data-launcher-practice href="/marble-preview/">Solo practice</a></div>
     <small class="carousel-voice-note">TV follows the leaders · Phones ride with their own marble</small>
   </div>`;
-  const players = playerRange(id);
   if (isComingSoon(id)) return `<div class="carousel-info" data-mode="${id}" style="${launcherVariables(id)}" aria-live="polite">
     <p class="carousel-kind">COMING SOON</p><h2 class="carousel-name">${escapeHtml(name)}</h2>
     <p class="carousel-description">${escapeHtml(description)}</p>
-    <div class="carousel-actions"><button type="button" class="button outline" data-action="preview-mode" data-mode="${id}">Full details</button></div>
+    ${id === 'marble' ? '' : `<div class="carousel-actions"><button type="button" class="button outline" data-action="preview-mode" data-mode="${id}">Full details</button></div>`}
     <small class="carousel-voice-note">Not playable yet · ← → or swipe to browse</small></div>`;
+  const players = playerRange(id);
   return `<div class="carousel-info" data-mode="${id}" style="${launcherVariables(id)}" aria-live="polite">
     <p class="carousel-kind">${kind} · ${players} players · ${escapeHtml(launcherTheme(id).title)}</p>
     <h2 class="carousel-name">${escapeHtml(name)}</h2>
@@ -114,10 +111,9 @@ export function carouselInfo([id, name, description], voiceOn) {
     <div class="carousel-actions">
       <button type="button" class="button primary" data-action="party" data-mode="${id}">Host a party <span aria-hidden="true">→</span></button>
       <button type="button" class="button outline" data-action="preview-mode" data-mode="${id}">Full details</button>
-      <button type="button" class="button outline carousel-voice" data-action="carousel-voice" aria-pressed="${voiceOn}">
-        <span aria-hidden="true">${voiceOn ? '🔊' : '🔈'}</span> Voice guide ${voiceOn ? 'on' : 'off'}</button>
+      ${carouselVoiceButton(voiceOn)}
     </div>
-    <small class="carousel-voice-note">${playableTake(id) ? 'Hosted by ' + castNames(duoIntros[id]) : narratorAsset(id) ? 'Recorded announcer' : 'Read aloud by this device'} · ← → or swipe to browse · Enter to play</small>
+    <small class="carousel-voice-note">${carouselVoiceNote(id)}← → or swipe to browse · Enter to play</small>
   </div>`;
 }
 

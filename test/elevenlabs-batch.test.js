@@ -193,7 +193,7 @@ test('game-specific effects exist, are mastered, licensed and follow public even
   assert.deepEqual(names(state('bloodmoon', 'blood-day'), state('bloodmoon', 'blood-night')), ['blood-night']);
   assert.deepEqual(names(state('bank', 'bank-turn', { bank: { gameId: 'b', revision: 2 } }), state('bank', 'bank-turn', { bank: { gameId: 'b', revision: 2, latestEvent: { type: 'joker' } } })), [], 'no replay on a repeated snapshot');
   const app = source('app.js');
-  assert.match(app, /for \(const \[name, volume, at\] of gameSfxFor\(before, next\)\) playSfx\(sound, name, \{ volume, at \}\);/);
+  assert.match(app, /const own = gameSfxFor\(before, next\);\s+for \(const \[name, volume, at\] of own\) playSfx\(sound, name, \{ volume, at \}\);/);
   assert.match(app, /if \(soundEnabled && current\.host && state\) \{/, 'effects and calls play on the TV only, with sound switched on');
 });
 

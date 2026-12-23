@@ -6,6 +6,7 @@ import { once } from 'node:events';
 import { mkdir } from 'node:fs/promises';
 import { questionHistoryId } from '../public/question-history.js';
 import { chromium } from 'playwright';
+import { putAwayAwards } from './settings-helpers.mjs';
 
 const clock = `const now = Date.now.bind(Date); let offset = 0;
 Date.now = () => now() + offset;
@@ -87,8 +88,11 @@ try {
     await ticking;
     const end = await state(host);
     assert.equal(end.phase, heat<2 ? 'potato-break' : 'finished');
+    // The match so far, and after the last potato the final standings: past the podium countdown on the TV, and the
+    // phones' own one-screen results.
+    if (heat === 2) await tv.locator('[data-action="ceremony-skip"]').click({timeout:5000}).catch(()=>{});
     await tv.locator('.potato-match-result').waitFor();
-    await phone.locator('.potato-match-result').waitFor();
+    await phone.locator(heat === 2 ? '.phone-results' : '.potato-match-result').waitFor();
     assert.equal((await state(keys[0])).party.question, undefined);
     assert.equal((await state(host)).party.seats.reduce((n,s)=>n+s.catches,0), heat+1);
     if (heat < 2) {
@@ -109,16 +113,18 @@ try {
   }
   assert.equal(starters.size, 3);
   await tv.getByRole('heading',{name:'Shared victory!'}).waitFor();
-  await phone.getByRole('heading',{name:'You share first place!'}).waitFor();
+  await putAwayAwards(phone);
+  await phone.locator('.phone-results > h1',{hasText:'You won!'}).waitFor();
+  assert.match(await phone.locator('.phone-results').innerText(),/#1/);
   for (const s of await Promise.all(keys.map(state))) {
     assert.equal(s.rank,1);
     assert.equal(s.night.standings.find(row=>row.id===s.player.id).stars,3);
   }
-  for (const p of [tv,phone]) {
-    const fits = await p.locator('.potato-match-result .actions').evaluate(el=>{
+  for (const [p, results] of [[tv,'.potato-match-result'],[phone,'.phone-results']]) {
+    const fits = await p.locator(results+' button:visible').evaluateAll(buttons=>buttons.length>=3&&buttons.every(el=>{
       const box = el.getBoundingClientRect();
       return box.y >= 0 && box.bottom <= window.innerHeight+2 && document.documentElement.scrollWidth <= innerWidth+2;
-    });
+    }));
     assert.ok(fits, 'Results controls fit the screen');
   }
   await tv.screenshot({path:'browser-screenshots/potato-match-final-tv-1920x1080.png'});
@@ -135,8 +141,8 @@ try {
   assert.equal(await form.locator('[name="potatoRounds"]').inputValue(),'3');
   assert.equal(await form.locator('[name="potatoSeconds"]').inputValue(),'60');
   assert.equal(await form.getByLabel('Potato timer').inputValue(),'on');
-  await form.getByLabel('Potatoes per game').selectOption('5');
-  await form.getByLabel('Time per potato').selectOption('180');
+  await form.locator('[name="potatoRounds"]').selectOption('5');
+  await form.locator('[name="potatoSeconds"]').selectOption('180');
   const applied = tv.waitForResponse(r => r.url().endsWith('/configure') && r.request().method()==='POST');
   await form.locator('[type="submit"]').click();
   assert.ok((await applied).ok());

@@ -11,7 +11,7 @@ const phone = (inner, extra = '') => `<span class="welcome-phone ${extra}">${inn
 // Match the letter and colour a player will actually see on their controller.
 const pads = (answers = []) => ['A', 'B', 'C', 'D'].map((letter, i) =>
   `<i style="--c:var(--answer-${letter.toLowerCase()});--ink:var(--answer-${letter.toLowerCase()}-ink)"><b>${letter}</b>${answers[i] ?? ''}</i>`).join('');
-const showcase = ['classic', 'quizrace', 'sketch', 'bluff', 'potato'];
+const showcase = ['classic', 'wheel', 'knockout', 'soclose', 'potato'];
 
 const scenes = {
   hello: () => `<div class="welcome-logo"><img src="${assetUrl('/branding/jambaloop-logo-white.webp')}" alt="Jambaloop" width="900" height="161"><small>Welcome to game night</small></div>
@@ -21,7 +21,7 @@ const scenes = {
     <span class="welcome-phones">${phone(`<span class="welcome-pads">${pads()}</span>`)}${phone(`<span class="welcome-pads">${pads()}</span>`, 'is-tilted')}</span></div>`,
   join: (room) => `<div class="welcome-join"><span class="welcome-code-label">ROOM CODE</span><span class="welcome-code">${room.code}</span>
     ${room.qr ? `<img class="welcome-qr" src="${room.qr}" alt="">` : ''}${phone('<span class="welcome-scan"></span>', 'is-scanning')}</div>`,
-  captain: () => `<div class="welcome-captain">${phone(`<span class="welcome-strip">${['wheel', 'knockout', 'potato', 'sketch'].map(tile).join('')}</span>`, 'is-captain')}
+  captain: () => `<div class="welcome-captain">${phone(`<span class="welcome-strip">${['wheel', 'knockout', 'potato', 'dice'].map(tile).join('')}</span>`, 'is-captain')}
     <span class="welcome-crown" aria-hidden="true">👑</span></div>`,
   play: () => `<div class="welcome-play"><span class="welcome-question">What's the capital of Australia?</span>
     ${phone(`<span class="welcome-pads is-live">${pads(['Sydney', 'Canberra', 'Melbourne', 'Perth'])}</span>`)}</div>`,

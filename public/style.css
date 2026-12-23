@@ -139,11 +139,9 @@
 .wheel-disk::after { content: ''; position: absolute; inset: 4%; border: 1px solid #251a2f37; border-radius: 50%; }
 /* Radial labels, like a real prize wheel: each reads along its own segment, so
    neighbours never collide; the left half is turned to stay readable. */
-.wheel-label { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 31%; height: 8%; white-space: nowrap; transform: translate(-50%,-50%) rotate(var(--angle)) translateY(-30cqw) rotate(calc(var(--flip, 0deg) - 90deg)); font: 700 clamp(11px,3.1cqw,16px)/1 var(--head); color: #221931; }
+.wheel-label { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 31%; height: 8%; white-space: nowrap; transform: translate(-50%,-50%) rotate(var(--angle)) translateY(-30cqw) rotate(calc(var(--flip, 0deg) - 90deg)); font: 700 clamp(11px,3.1cqw,16px)/1 var(--head); color: var(--wheel-letter, #221931); }
 .wheel-pointer { position: absolute; z-index: 2; left: 50%; top: -12px; transform: translateX(-50%); width: 37px; height: 39px; background: #fcf0de; clip-path: polygon(7% 0,93% 0,50% 100%); }
 .wheel-hub { position: absolute; display: grid; place-items: center; width: 17%; aspect-ratio: 1; left: 50%; top: 50%; transform: translate(-50%,-50%); background: #281c32; border: 3px solid #fce9d3; border-radius: 50%; color: #fce9d3; font: 700 8cqw/1 var(--head); }
-.wheel-disk.spinning { animation: spin-wheel 2.05s cubic-bezier(.14,.78,.2,1) both; }
-@keyframes spin-wheel { to { transform: rotate(var(--wheel-turn)); } }
 body[data-theme="arcade"] { --bg:#101023; --panel:#1c1934; --edge:#403965; --ink:#f5f0ff; --muted:#c1b9db; --pink:#b8afff; }
 body[data-theme="arcade"] .hero { background:#16132d; border-color:#403965; }
 body[data-theme="arcade"] .hero-art { background-image:linear-gradient(90deg,#16132d 0%,#29215b35 64%),url('/hero.webp'); }
@@ -166,9 +164,6 @@ body[data-theme="lodge"] .header, body[data-theme="lodge"] .outline { background
   .wheel-disk { border-width: 6px; }
   body[data-theme="arcade"] .hero-art { background-image:linear-gradient(#16132d,#29215b35 43%),url('/hero.webp'); }
   body[data-theme="lodge"] .hero-art { background-image:linear-gradient(#20271f,#37422d45 43%),url('/hero.webp'); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .wheel-disk.spinning { animation: none; transform: rotate(var(--wheel-turn)); }
 }
 
 .dice-stage { height: clamp(250px,48vh,480px); }

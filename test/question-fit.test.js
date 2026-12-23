@@ -71,8 +71,14 @@ test('a pill that no step can clear does not make the question smaller for nothi
 test('only the host’s question card is fitted, and a screen without one is ignored', () => {
   const asked = [];
   const panel = card(760, 690);
-  assert.equal(fitHostQuestion({ querySelector: selector => { asked.push(selector); return panel; } }), 2);
-  assert.deepEqual(asked, ['.host-screen.immersive .tv-round > .question-panel']);
+  // The Studio Stage page and the games with a stage of their own are looked for first (fitStage sizes those), then
+  // the earlier card. All three are the TV's own; a phone's question is never touched.
+  const earlier = '.host-screen.immersive .tv-round > .question-panel';
+  assert.equal(fitHostQuestion({ querySelector: selector => { asked.push(selector); return selector === earlier ? panel : null; } }), 2);
+  assert.equal(asked.length, 3);
+  assert.equal(asked[0], '.stage-set.host-screen .tv-round > .question-panel');
+  assert.ok(asked.every(selector => /\.host-screen/.test(selector)), 'only the host’s screen');
+  assert.equal(asked.at(-1), earlier);
   assert.equal(fitHostQuestion({ querySelector: () => null }), 0);
   assert.equal(fitHostQuestion(undefined), 0);
 });

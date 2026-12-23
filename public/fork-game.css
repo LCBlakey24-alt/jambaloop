@@ -1,391 +1,157 @@
-/* Fork in the Tracks: compact game-show board, large TV sentence cards and thumb-friendly phone choices. */
-body.playing .fork-game { display:grid; grid-template-rows:auto auto minmax(0,1fr) auto auto;
-  gap:clamp(6px,1.1dvh,13px); padding:clamp(10px,1.6dvh,20px); min-height:0; overflow:hidden;
-  background:radial-gradient(ellipse at 55% 8%,#229b8c13,transparent 60%),var(--panel); }
-.fork-intro {display:flex;justify-content:space-between;align-items:start;gap:12px;min-height:0;}
-.fork-intro > div {min-width:0;}
-.fork-intro .eyebrow {font-size:clamp(10px,1.4dvh,13px);color:var(--pink);letter-spacing:.07em;}
-.fork-game .fork-intro h1 {margin:3px 0;font:800 clamp(20px,3.4dvh,39px)/1.05 'Club Classic','House Sans',sans-serif;}
-.fork-intro p {margin:3px 0;color:var(--muted);font-size:clamp(11px,1.6dvh,15px);}
-.fork-judge-label {padding:5px 8px;border:1px solid var(--edge);border-radius:8px;color:var(--muted);
- font:750 clamp(9px,1.3dvh,12px)/1.2 'House Sans',sans-serif;white-space:nowrap;}
-.fork-your-role {display:block;font-size:11px;color:var(--pink);margin-top:4px;}
-.fork-score-strip {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-height:0;}
-.fork-score-strip > div {display:flex;align-items:center;justify-content:space-between;gap:6px;
-  padding:clamp(6px,1dvh,10px) clamp(8px,1vw,12px);border:1px solid var(--fork-team);
-  border-left:5px solid var(--fork-team);border-radius:10px;background:color-mix(in srgb,var(--fork-team) 14%,var(--panel));min-width:0;}
-.fork-score-strip span {font:850 clamp(10px,1.5dvh,15px)/1.1 'House Sans',sans-serif;}
-.fork-score-strip strong {font:850 clamp(12px,1.7dvh,18px)/1.1 'House Sans',sans-serif;white-space:nowrap;}
-.fork-tracks {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(7px,1vw,14px);min-height:0;align-items:stretch;overflow:hidden;}
-.fork-track {border:1px solid color-mix(in srgb,var(--fork-team) 70%,var(--edge));border-radius:15px;
-  background:linear-gradient(152deg,color-mix(in srgb,var(--fork-team) 13%,#122238),#132038 80%);
-  padding:clamp(8px,1.35dvh,15px);min-height:0;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:7px;overflow:hidden;}
-.fork-track header {display:flex;align-items:center;gap:9px;border-bottom:1px solid #ffffff19;padding-bottom:6px;min-height:0;}
-.fork-track header strong {font:900 clamp(15px,2.7dvh,28px)/1 'Club Classic',sans-serif;color:var(--fork-team);}
-.fork-track header span:last-child {margin-left:auto;font-size:clamp(10px,1.5dvh,13px);font-weight:800;color:#d6e5fa;}
-.fork-rail-icon {font-size:clamp(19px,3dvh,30px);color:var(--fork-team);font-weight:800;}
-.fork-track-sentence {align-self:center;margin:0;color:#e2eaf5;font:600 clamp(12px,1.75dvh,19px)/1.53 'House Sans',sans-serif;min-width:0;overflow:auto;scrollbar-width:thin;}
-.fork-sentence-part { display:inline; }
-.fork-sentence-part-0 { color:#9ce7d1; }
-.fork-sentence-part-1 { color:#ffbd9f; }
-.fork-sentence-part-2 { color:#b9c7ff; }
+/*
+ * Fork in the Tracks (owner, 23 December 2026: "simpler and more minimalist"). Two lanes, large words, one instruction.
+ * It sits on the question games' plain stage (live-art/stage.css, which gives --u and the --st-* colours), with a strip
+ * of hazard tape instead of a curtain. Colours and lettering are its own: Junction Box in game-identities.js.
+ */
+.fork-trolley { display:block; color:var(--id-accent,#ffb300); }
+.fork-rail { display:block; background:
+  linear-gradient(var(--rail,#8d9399),var(--rail,#8d9399)) 0 22%/100% 12% no-repeat,
+  linear-gradient(var(--rail,#8d9399),var(--rail,#8d9399)) 0 78%/100% 12% no-repeat,
+  repeating-linear-gradient(90deg,transparent 0 14px,#5a4a3a 14px 22px); }
+.fork-after-dark { padding:.25em .6em; border-radius:4px; background:#ff4d4d; color:#1a0505; font:800 .8em/1.1 'House Sans',sans-serif; }
+#app .fork-game .player-avatar { flex:none; display:inline-grid; place-items:center; box-sizing:border-box; border-radius:50%; background-color:#fffaf0; margin:0; }
 
-.fork-tile {display:inline;color:#f3f7ff;vertical-align:baseline;white-space:normal;}
-.fork-tile small {display:none;}
-.fork-tile strong {color:#8fe6d0;font-weight:850;overflow-wrap:anywhere;}
-.fork-tile.sabotage strong {color:#ffad86;}
-.fork-tile.empty strong {color:#8594b2;font-style:italic;font-weight:550;}
-.fork-track footer {display:flex;align-items:center;flex-wrap:wrap;gap:7px;justify-content:space-between;color:#aec0d7;font:750 10px/1.2 'House Sans',sans-serif;}
-.fork-hit {color:#ffb69d;}
-.fork-saved {color:#9df1bc;}
-.fork-vote-status {text-align:center;color:var(--muted);font-size:clamp(11px,1.4dvh,14px);}
-.fork-controls,.fork-outcome,.fork-locked {display:flex;align-items:center;justify-content:center;gap:12px;min-height:0;}
-.fork-controls small {font-size:11px;color:var(--muted);}
-.fork-controls .button {min-height:38px;}
-.fork-judge-controls {flex-wrap:wrap;gap:6px 15px;}
-.fork-judge-controls h2,.fork-outcome h2 {font:800 clamp(15px,2.2dvh,22px)/1.15 'Club Classic',sans-serif;margin:0;}
-.fork-judge-controls p,.fork-outcome p {font-size:clamp(11px,1.4dvh,14px);margin:0;color:var(--muted);}
-.fork-choice-buttons {display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
-.fork-judge-choice {cursor:pointer;display:grid;gap:3px;min-width:160px;border-radius:9px;padding:8px 12px;
- border:2px solid var(--fork-team);background:color-mix(in srgb,var(--fork-team) 14%,#142338);color:#f5f9ff;text-align:center;}
-.fork-judge-choice:hover,.fork-judge-choice:focus-visible {outline:2px solid #fff;outline-offset:2px;}
-.fork-judge-choice b {font-size:clamp(12px,1.7dvh,16px);color:var(--fork-team);}
-.fork-judge-choice small {font-size:10px;}
-.fork-outcome {flex-wrap:wrap;text-align:center;}
-.fork-outcome h2 {color:#ffd389;}
-.fork-final {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;text-align:center;}
-.fork-final h2 {margin:0;font:900 clamp(16px,3dvh,30px)/1.1 'Club Classic',sans-serif;}
-.fork-final p {margin:0;font-size:12px;}
-.fork-final .actions {display:flex;gap:8px;}
+/* ================================================================== TV == */
+@media (min-width:761px) {
+  #app .stage-set.host-screen[data-mode="tracks"] { --u:min(1vw,1.7778vh); --gap:calc(1.6*var(--u)); }
+  #app .stage-set.host-screen[data-mode="tracks"] > .scene-backdrop::before { height:calc(1.1*var(--u)); background:repeating-linear-gradient(135deg,var(--st-trim) 0 calc(1.6*var(--u)),#101113 0 calc(3.2*var(--u))); }
+  #app .stage-set.host-screen[data-mode="tracks"] > .fork-game {
+    position:absolute; inset:0; z-index:1; display:flex; flex-direction:column; gap:var(--gap); margin:0; overflow:hidden; box-sizing:border-box; width:auto; max-width:none; height:auto; min-height:0;
+    padding:calc(2.6*var(--u)) calc(4*var(--u)) calc(7.4vh + 1.8*var(--u)) !important; border:0 !important; border-radius:0 !important; background:none !important; box-shadow:none !important; color:var(--st-ink); transform:none; animation:none;
+  }
+  .fork-host > .fork-top { flex:none; display:flex; align-items:center; gap:calc(1.6*var(--u)); min-height:calc(4.4*var(--u)); font:700 max(16px,calc(1.9*var(--u)))/1.2 'House Sans',sans-serif; color:var(--st-mute); }
+  .fork-host > .fork-top > .fork-driver { display:inline-flex; align-items:center; gap:calc(.8*var(--u)); margin-left:auto; color:var(--st-ink); }
+  #app .fork-host .fork-top .player-avatar { width:calc(4.2*var(--u)); height:calc(4.2*var(--u)); font-size:calc(2*var(--u)); }
+  /* the clock keeps the corner, so the driver's name moves over for it */
+  #app .stage-set.host-screen[data-mode="tracks"] > .round-pace > .timer { left:auto; right:calc(4*var(--u)); top:calc(6.4*var(--u)); transform:translateY(-50%); width:calc(7.6*var(--u)); height:calc(7.6*var(--u)); font-size:calc(2.7*var(--u)); }
+  #app .stage-set.host-screen[data-mode="tracks"]:has(> .round-pace > .timer) .fork-top { padding-right:calc(10*var(--u)); }
+  #app .stage-set.host-screen .fork-host > h1 { flex:none; margin:0; text-align:center; font:400 calc(4.8*var(--u))/1.08 'Show Tracks','House Sans',sans-serif !important; color:var(--st-trim); letter-spacing:0; text-transform:none; text-wrap:balance; }
 
-/* On phones, keep the track story concise while offering three large choices per placement. */
-.fork-phone {grid-template-rows:auto auto auto auto minmax(0,1fr) !important;overflow:auto !important;scrollbar-width:thin;}
-.fork-phone .fork-intro {flex-wrap:wrap;gap:5px;}
-.fork-phone .fork-intro h1 {font-size:clamp(19px,6vw,27px);}
-.fork-phone .fork-judge-label {display:none;}
-.fork-phone .fork-score-strip {gap:4px;}
-.fork-phone .fork-score-strip > div {padding:5px 7px;border-left-width:3px;}
-.fork-phone .fork-score-strip span,.fork-phone .fork-score-strip strong {font-size:10px;}
-.fork-phone .fork-tracks {gap:6px;align-items:start;overflow:visible;}
-.fork-phone .fork-track {padding:6px;border-radius:9px;gap:5px;overflow:visible;}
-.fork-phone .fork-track header {flex-wrap:wrap;gap:3px;}
-.fork-phone .fork-track header strong {font-size:14px;}
-.fork-phone .fork-track header span:last-child {font-size:9px;}
-.fork-phone .fork-rail-icon {display:none;}
-.fork-phone .fork-track-sentence {font-size:10px;line-height:1.4;overflow:visible;}
-.fork-phone .fork-track footer {font-size:9px;}
-.fork-phone .fork-vote-status {font-size:11px;}
-.fork-locked {color:var(--muted);font-weight:750;font-size:13px;text-align:center;}
-.fork-hand {min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:4px;overflow:hidden;}
-.fork-hand h2 {font-size:clamp(16px,4vw,22px);margin:0;}
-.fork-hand > p {font-size:11px;line-height:1.3;margin:0;}
-.fork-hand-options {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-height:0;overflow:auto;}
-.fork-card-pick {cursor:pointer;border:1px solid #62bda4;border-radius:9px;padding:9px;min-width:0;min-height:55px;
-  display:flex;flex-direction:column;gap:5px;text-align:left;background:#15312f;color:#f1fff9;}
-.fork-card-pick.bad {background:#382c2b;border-color:#da9b74;color:#ffe9db;}
-.fork-card-pick:hover,.fork-card-pick:focus-visible {outline:2px solid var(--pink);outline-offset:2px;}
-.fork-card-pick small {font:850 9px/1.2 'House Sans',sans-serif;opacity:.7;}
-.fork-card-pick span {font:750 clamp(11px,3.2vw,15px)/1.25 'House Sans',sans-serif;overflow-wrap:anywhere;}
-.fork-individual-results {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-height:150px;overflow:auto;width:min(100%,620px);}
-.fork-individual-results>div {display:flex;justify-content:space-between;gap:12px;padding:5px 9px;border:1px solid #41516d;border-radius:8px;background:#152238;min-width:0;}
-.fork-individual-results span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.fork-individual-results strong {white-space:nowrap;color:#9df1bc;}
-.fork-final {min-height:0;overflow:auto;}
-/* The TV's final results read top to bottom: the summary, who won, every player's points, then the choices.
-   They had wrapped into a loose row, with Change settings stranded on a line of its own and a points list that
-   scrolled inside 150px once the room passed eight players. Equal points share a place (#2, #2, #2, #5). */
-.host-screen .fork-final {flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:clamp(10px,2.2dvh,24px);overflow:hidden;padding-top:clamp(4px,1.6dvh,20px);}
-.host-screen .fork-final h2 {font-size:clamp(24px,4.4dvh,50px);color:#ffd389;}
-.host-screen .fork-final .fork-individual-results {width:min(100%,1040px);max-height:none;overflow:visible;gap:clamp(5px,1dvh,10px);font-size:clamp(16px,2.3dvh,26px);}
-.host-screen .fork-final .fork-individual-results > div {padding:.35em .7em;}
-.host-screen .fork-final .fork-individual-results > div:first-child {border-color:#ffd389;background:#2a2a24;}
-.host-screen .fork-final .actions {flex-wrap:wrap;justify-content:center;gap:clamp(8px,1.2vw,16px);}
-.fork-judge-label {border-color:#54ddc18c;color:#b4f8eb;}
-@media(max-width:760px) {
- body.playing .fork-game {gap:7px;padding:9px;}
- .fork-judge-controls {align-items:stretch;}
- .fork-judge-choice {min-width:130px;}
- .fork-phone .fork-tracks {grid-template-columns:repeat(2,minmax(0,1fr));}
- .fork-phone .fork-hand-options {grid-template-columns:1fr;grid-template-rows:none;}
- .fork-phone .fork-card-pick {min-height:67px;}
- .fork-phone .fork-individual-results {grid-template-columns:1fr;}
+  /* the teams: who sits where */
+  .fork-host .fork-sides { flex:1 1 auto; min-height:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:calc(3*var(--u)); --face:calc(7.6*var(--u)); --name:calc(2.3*var(--u)); }
+  .fork-host .fork-sides[data-crowd="some"] { --face:calc(5.4*var(--u)); --name:calc(1.8*var(--u)); }
+  .fork-host .fork-sides[data-crowd="big"] { --face:calc(4*var(--u)); --name:max(16px,calc(1.4*var(--u))); }
+  .fork-host .fork-sides[data-crowd="huge"] { --face:calc(2.6*var(--u)); --name:max(16px,calc(1.3*var(--u))); }
+  .fork-host .fork-sides[data-crowd="huge"] ul { gap:calc(.6*var(--u)) calc(.8*var(--u)); }
+  .fork-host .fork-sides[data-crowd="huge"] li { flex-direction:row; width:calc(12.6*var(--u)); }
+  .fork-host .fork-sides > section, .fork-host .fork-lane { position:relative; box-sizing:border-box; min-width:0; min-height:0; overflow:hidden; background:var(--st-plate); border-top:calc(.7*var(--u)) solid var(--fork-team); border-radius:calc(.6*var(--u)); }
+  .fork-host .fork-sides > section { display:flex; flex-direction:column; padding:calc(1.4*var(--u)) calc(1.8*var(--u)) calc(3*var(--u)); }
+  #app .fork-host .fork-sides h2, #app .fork-host .fork-lane h2 { margin:0; font:400 calc(3*var(--u))/1.1 'Show Tracks','House Sans',sans-serif !important; color:color-mix(in srgb,var(--fork-team) 72%,#fff); letter-spacing:0; text-transform:none; }
+  .fork-host .fork-sides ul { flex:1; min-height:0; display:flex; flex-wrap:wrap; align-content:center; justify-content:center; gap:calc(1*var(--u)) calc(1.4*var(--u)); margin:0; padding:0; list-style:none; }
+  .fork-host .fork-sides li { display:flex; flex-direction:column; align-items:center; gap:calc(.6*var(--u)); width:calc(var(--face)*1.55); font:700 var(--name)/1.15 'House Sans',sans-serif; }
+  .fork-host .fork-sides li > span:last-child { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #app .fork-host .fork-sides .player-avatar { width:var(--face); height:var(--face); font-size:calc(var(--face)*.45); }
+  .fork-host .fork-the-driver { flex:none; display:flex; align-items:center; justify-content:center; gap:calc(1.2*var(--u)); margin:0; font:500 calc(2.6*var(--u))/1.2 'House Sans',sans-serif; }
+  .fork-host .fork-the-driver b { color:var(--st-trim); }
+  #app .fork-host .fork-the-driver .player-avatar { width:calc(5.2*var(--u)); height:calc(5.2*var(--u)); font-size:calc(2.4*var(--u)); }
+
+  /* the two tracks */
+  .fork-host .fork-lanes { flex:1 1 auto; min-height:0; display:grid; grid-template-rows:repeat(2,minmax(0,1fr)); gap:var(--gap); }
+  .fork-host .fork-lane { display:grid; grid-template-columns:calc(13*var(--u)) minmax(0,1fr) auto; align-items:center; column-gap:calc(1.6*var(--u)); padding:calc(.8*var(--u)) calc(2*var(--u)) calc(2.6*var(--u)); }
+  #app .fork-host .fork-lane > p { grid-column:2; margin:0; font:650 calc(2.9*var(--u))/1.24 'House Sans',sans-serif; color:var(--st-ink); text-wrap:pretty; overflow-wrap:anywhere; }
+  #app .fork-host .fork-lane.is-long > p { font-size:calc(2.35*var(--u)); }
+  #app .fork-host .fork-lane:is([data-hit],[data-saved]) > p { font-size:calc(2.2*var(--u)); } #app .fork-host .fork-lane.is-long:is([data-hit],[data-saved]) > p { font-size:calc(1.95*var(--u)); }
+  .fork-host .fork-gap { color:var(--st-mute); }
+  .fork-host .fork-rail { position:absolute; inset:auto 0 0; height:calc(1.7*var(--u)); opacity:.75; }
+  .fork-host .fork-said.is-new { color:var(--st-trim); }
+  /* one new prompt has the whole stage */
+  .fork-host .fork-lanes.is-one { grid-template-rows:minmax(0,1fr); }
+  .fork-host .is-one .fork-lane { grid-template-columns:minmax(0,1fr); justify-items:center; }
+  .fork-host .is-one .fork-lane > h2 { display:none; }
+  #app .fork-host .is-one .fork-lane > p { grid-column:1; text-align:center; font-size:calc(3*var(--u)); color:var(--st-mute); text-wrap:balance; }
+  .fork-host .is-one .fork-said.is-new { display:block; margin-top:calc(1.4*var(--u)); font-size:calc(5.4*var(--u)); font-weight:800; line-height:1.14; }
+  .fork-host .is-one .fork-said.is-new:first-child { margin-top:0; }
+  /* the verdict */
+  .fork-host .fork-lane[data-hit] { background:color-mix(in srgb,#ff3b30 20%,var(--st-plate)); border-top-color:#ff3b30; }
+  .fork-host .fork-lane[data-saved] { border-top-color:#35d06b; }
+  .fork-host .fork-lane > .fork-trolley { grid-column:3; width:calc(13*var(--u)); height:auto; --fork-glass:var(--st-plate); }
+  .fork-host .fork-lane > .fork-safe { grid-column:3; font:400 calc(2.4*var(--u))/1.15 'Show Tracks','House Sans',sans-serif; color:#35d06b; max-width:calc(13*var(--u)); text-align:center; }
+  #app .fork-host .fork-lane > .fork-judge-choice { grid-column:3; }
+
+  .fork-host .fork-count { flex:none; margin:0; text-align:center; font:600 calc(2.1*var(--u))/1.2 'House Sans',sans-serif; color:var(--st-mute); }
+  .fork-host .fork-next, #app .stage-set.host-screen .fork-host > .actions { position:absolute; z-index:5; inset:auto calc(2.4*var(--u)) 0 auto; height:7.4vh; display:flex; flex-direction:row-reverse; align-items:center; gap:12px; margin:0; }
+  #app .stage-set.host-screen .fork-host :is(.fork-next,.actions) .button:not([hidden]), #app .fork-host .fork-judge-choice {
+    min-height:0; height:calc(7.4vh - 14px); max-height:52px; margin:0; padding:0 calc(1.3*var(--u)); display:inline-flex; align-items:center; gap:8px; border-radius:calc(.5*var(--u)) !important; box-shadow:none !important; clip-path:none; text-transform:none; letter-spacing:0; font:700 max(16px,calc(1.45*var(--u)))/1 'House Sans',sans-serif !important;
+  }
+  #app .stage-set.host-screen .fork-host :is(.fork-next,.actions,.fork-lane) .button.primary { background:var(--st-trim) !important; border:0 !important; color:#101113 !important; }
+  #app .stage-set.host-screen .fork-host > .actions .button.outline { background:transparent !important; border:1px solid var(--st-dimtrim) !important; color:var(--st-ink) !important; }
+
+  /* the final standings */
+  #app .stage-set.host-screen .fork-host .fork-individual-results { flex:1 1 auto; min-height:0; display:grid; grid-auto-flow:column; grid-template-rows:repeat(5,calc(6*var(--u))); grid-auto-columns:minmax(0,calc(43*var(--u))); justify-content:center; align-content:center; gap:calc(1*var(--u)) calc(2*var(--u)); margin:0; padding:0; overflow:hidden; background:none; }
+  .fork-host .fork-individual-results:has(> :nth-child(11)) { grid-template-rows:repeat(8,calc(4.3*var(--u))) !important; gap:calc(.5*var(--u)) calc(2*var(--u)) !important; }
+  #app .stage-set.host-screen .fork-host .fork-individual-results > div { display:flex; align-items:center; justify-content:space-between; gap:calc(1.2*var(--u)); min-width:0; margin:0; padding:0 calc(1.8*var(--u)); border:0; border-radius:calc(.6*var(--u)); background:var(--st-plate); color:var(--st-ink); font:700 calc(2.3*var(--u))/1.2 'House Sans',sans-serif; }
+  #app .stage-set.host-screen .fork-host .fork-individual-results > div:first-child { background:var(--st-trim); color:#101113; }
+  .fork-host .fork-individual-results span:not(.player-avatar) { display:flex; align-items:center; gap:calc(1*var(--u)); min-width:0; }
+  .fork-host .fork-individual-results i { font-style:normal; min-width:2.2ch; } .fork-host .fork-individual-results b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .fork-host .fork-individual-results strong { flex:none; font:inherit; }
+  #app .fork-host .fork-individual-results .player-avatar { width:min(calc(4.6*var(--u)),100%); height:auto; aspect-ratio:1; font-size:calc(2*var(--u)); }
 }
-@media(min-width:761px) and (max-height:700px) {
- body.playing .fork-game {gap:5px;padding:8px 12px;}
- .fork-track {padding:8px;}
- .fork-track-sentence {font-size:clamp(12px,1.55dvh,16px);}
- .fork-intro .eyebrow,.fork-intro p,.fork-score-strip span,.fork-score-strip strong {font-size:11px;}
- .fork-track header strong {font-size:16px;}
- .fork-judge-controls h2 {font-size:16px;}
- .fork-judge-choice {padding:6px 9px;}
-}
-@media(prefers-reduced-motion:reduce) { .fork-track,.fork-card-pick {transition:none!important;animation:none!important;} }
 
-/* ---- The junction: a trolley on one rail that forks to two tracks of three slots ---- */
-.fork-junction { display:grid; grid-template-columns:minmax(0,1fr); min-height:0; }
-.fork-lead { display:none; }
-.fork-junction .fork-tracks { grid-template-columns:minmax(0,1fr); grid-auto-rows:minmax(0,1fr); }
-.fork-track { grid-template-rows:auto minmax(0,1fr); position:relative; }
-.fork-track header { flex-wrap:wrap; }
-.fork-track header .fork-hit, .fork-track header .fork-saved { margin-left:auto; font:900 clamp(11px,1.7dvh,17px)/1 'House Sans',sans-serif; letter-spacing:.06em; padding:.35em .7em; border-radius:99px; }
-.fork-track header .fork-hit { background:#5b1a12; color:#ffd2c4; }
-.fork-track header .fork-saved { background:#12492f; color:#c4f7d8; }
-.fork-track header span:last-of-type { margin-left:0; }
-.fork-slots { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(8px,1.4vw,22px); min-height:0; position:relative; align-items:stretch; }
-/* Rails and sleepers run under the slots. */
-.fork-slots::before { content:""; position:absolute; inset:38% -6px; z-index:0; border-block:4px solid #8ea3c2; opacity:.55;
-  background:repeating-linear-gradient(90deg,#5d4a3a 0 8px,transparent 8px 30px); }
-.fork-slot.fork-tile { position:relative; z-index:1; display:grid; grid-template-rows:auto minmax(0,1fr); gap:4px; align-content:center; text-align:center; min-width:0; min-height:clamp(64px,13dvh,170px);
-  padding:clamp(6px,1.2dvh,14px); border-radius:14px; border:3px solid #56c7a8; background:#103b36; color:#effff9; box-shadow:0 6px 0 #0006; }
-.fork-slot.fork-tile small { display:block; font:900 clamp(9px,1.5dvh,15px)/1 'House Sans',sans-serif; letter-spacing:.12em; color:#8fe6d0; }
-.fork-slot.fork-tile strong { align-self:center; font:800 clamp(12px,2.5dvh,27px)/1.18 'House Sans',sans-serif; color:#fff; overflow-wrap:anywhere; text-wrap:balance; font-style:normal; }
-.fork-slot.fork-tile.sabotage { border-color:#f08a5d; background:#4a2219; }
-.fork-slot.fork-tile.sabotage small { color:#ffb999; }
-.fork-slot.fork-tile.empty { border-style:dashed; background:#0d1a2ccc; box-shadow:none; }
-.fork-slot.fork-tile.empty strong { color:#7f90ad; font-size:clamp(20px,5dvh,54px); }
-.fork-track-sentence { position:relative; width:auto; height:auto; overflow-wrap:anywhere; clip-path:none; white-space:normal; margin:0; padding:clamp(8px,1.2dvh,12px); border-radius:9px; background:#071321aa; color:#f5f8ff; font:750 clamp(12px,1.65dvh,17px)/1.35 'House Sans',sans-serif; text-wrap:pretty; }
-.fork-track[data-hit] { border-color:#f0563a; background:linear-gradient(152deg,#4a1710,#1f1320 80%); }
-.fork-track[data-saved] { border-color:#46d98c; box-shadow:0 0 0 3px #46d98c55, 0 0 30px #46d98c44; }
+/* ============================================================== phones == */
+.fork-phone { display:flex !important; flex-direction:column; gap:10px; }
+#app .stage-set.player-only .fork-phone { padding:14px; border:0 !important; border-top:6px solid var(--fork-team,var(--id-accent,#ffb300)) !important; border-radius:14px !important; background:var(--st-plate) !important; box-shadow:none !important; color:var(--st-ink); text-align:center; }
+#app .stage-set.player-only .fork-phone::before, #app .stage-set.player-only .fork-phone::after { content:none !important; }
+.fork-phone > * { flex:none; }
+#app .fork-phone > .fork-where { display:flex; align-items:center; justify-content:center; gap:10px; margin:0; font:700 15px/1.2 'House Sans',sans-serif; color:color-mix(in srgb,var(--fork-team,var(--id-accent,#ffb300)) 65%,#fff); }
+#app .stage-set.player-only .fork-phone > h1 { margin:0; font:400 clamp(26px,8vw,38px)/1.08 'Show Tracks','House Sans',sans-serif !important; letter-spacing:0; text-transform:none; color:var(--id-accent,#ffb300); text-wrap:balance; }
+#app .fork-phone > .fork-do { margin:0; font-size:clamp(16px,4.6vw,19px); line-height:1.32; color:var(--st-ink); text-wrap:pretty; }
+#app .fork-phone > .fork-story { margin:0; padding:10px 12px; border-radius:10px; border-left:5px solid var(--fork-team); background:color-mix(in srgb,var(--id-surface2,#2a2d31) 85%,transparent); text-align:left; font-size:16px; line-height:1.34; color:var(--st-ink); overflow-wrap:anywhere; }
+.fork-phone .fork-story > b { display:block; margin-bottom:2px; font:700 13px/1.2 'House Sans',sans-serif; color:color-mix(in srgb,var(--fork-team) 65%,#fff); }
+.fork-phone .fork-said.is-new { color:var(--id-accent,#ffb300); font-weight:700; } .fork-phone .fork-gap { color:var(--st-mute); }
+/* the watching pages: words in the middle, the captain's button at the foot */
+.fork-phone:is([data-fork-phase="party-teams"],[data-fork-phase="party-placed"],[data-fork-phase="party-judge"],[data-fork-phase="party-reveal"]) > h1, .fork-phone[data-fork-phase="party-build"]:not(:has(.fork-pick)) > h1 { margin-top:auto !important; }
+.fork-phone > :is(.fork-mates,.fork-trolley,.fork-plus,.fork-story:last-of-type,.fork-levers) { margin-bottom:auto; }
+.fork-phone > .fork-story:last-of-type { margin-bottom:auto !important; }
+.fork-phone > .fork-trolley { width:min(52vw,26vh); height:auto; margin:10px auto auto; --fork-glass:var(--st-plate,#101113); }
+.fork-phone > .fork-plus { font:400 clamp(64px,24vw,110px)/1 'Show Tracks','House Sans',sans-serif; color:#35d06b; }
+.fork-phone > .fork-mates { display:flex; flex-wrap:wrap; justify-content:center; gap:12px 14px; margin:8px 0 auto; padding:0; list-style:none; }
+.fork-phone .fork-mates > li { display:flex; flex-direction:column; align-items:center; gap:5px; width:76px; font:700 15px/1.2 'House Sans',sans-serif; }
+.fork-phone .fork-mates > li > span:last-child { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#app .fork-phone .fork-mates .player-avatar { width:64px; height:64px; font-size:26px; }
+#app .fork-phone > .fork-forward { width:100%; min-height:54px; justify-content:center; border-radius:14px; }
+/* choosing */
+.fork-phone > .fork-pick { flex:1 0 auto; display:flex; flex-direction:column; gap:8px; }
+.fork-phone .fork-hand-options { display:grid; gap:8px; }
+#app .fork-phone .fork-card-pick { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-height:54px; margin:0; padding:9px 14px; border:2px solid var(--st-dimtrim,#5b6066); border-radius:12px; background:var(--id-surface2,#2a2d31); color:var(--st-ink); text-align:left; font:600 16px/1.25 'House Sans',sans-serif; cursor:pointer; touch-action:manipulation; }
+#app .fork-phone .fork-card-pick[aria-pressed="true"] { border-color:var(--id-accent,#ffb300); background:var(--id-accent,#ffb300); color:#101113; }
+.fork-phone .fork-card-pick > span { min-width:0; overflow-wrap:anywhere; } .fork-phone .fork-card-pick small { display:block; font:700 12px/1.3 'House Sans',sans-serif; opacity:.85; }
+.fork-phone .fork-card-pick > b { flex:none; display:grid; place-items:center; min-width:28px; height:28px; border-radius:14px; background:#101113; color:var(--id-accent,#ffb300); font:800 15px/1 'House Sans',sans-serif; }
+#app .fork-phone .fork-pick > .button { width:100%; min-height:52px !important; justify-content:center; border-radius:12px; }
+#app .fork-phone .fork-pick > .fork-own { border:2px dashed var(--id-accent,#ffb300) !important; background:transparent !important; color:var(--id-accent,#ffb300) !important; }
+#app .fork-phone .fork-pick > .fork-locked { margin:0; font-size:14px; line-height:1.3; color:var(--st-mute); }
+#app .fork-phone .fork-write { display:grid; gap:10px; margin:0; }
+.fork-phone .fork-write > label { display:grid; gap:6px; text-align:left; } .fork-phone .fork-write > label > span { font:700 18px/1.2 'House Sans',sans-serif; color:var(--id-accent,#ffb300); }
+#app .fork-phone .fork-write textarea { box-sizing:border-box; width:100%; min-height:92px; padding:12px; border:2px solid var(--id-accent,#ffb300); border-radius:12px; background:#101113; color:#fff; font:600 18px/1.3 'House Sans',sans-serif; resize:none; }
+#app .fork-phone .fork-write > .button { width:100%; min-height:54px; justify-content:center; border-radius:14px; }
+/* the driver's two levers */
+.fork-phone .fork-levers { display:grid; gap:12px; }
+.fork-phone .fork-levers > section { padding:12px; border-radius:12px; border-top:5px solid var(--fork-team); background:var(--id-surface2,#2a2d31); }
+#app .fork-phone .fork-cab-story { margin:0 0 10px; text-align:left; font-size:16px; line-height:1.34; color:var(--st-ink); overflow-wrap:anywhere; }
+#app .fork-phone .fork-judge-choice { width:100%; min-height:56px; border:0; border-radius:12px; background:var(--id-accent,#ffb300); color:#101113; font:400 21px/1 'Show Tracks','House Sans',sans-serif; cursor:pointer; touch-action:manipulation; }
+#app .fork-game :is(.fork-card-pick,.fork-judge-choice):focus-visible { outline:3px solid #fff; outline-offset:2px; }
+#app .fork-phone > .captain-tv-step { display:none; }
+/* With no time set there is nothing to count down, so nothing to say. */
+#app .stage-set.player-only[data-mode="tracks"] > .phase-timer-bar:not(:has(.timer,.button)) { display:none; }
 
-/* TV: the trolley and the fork sit to the left of the two tracks. */
-@media (min-width:900px) {
-  .fork-host .fork-junction { grid-template-columns:clamp(110px,15vw,230px) minmax(0,1fr); container-type:size; }
-  .fork-host .fork-lead { display:block; position:relative; min-height:0; }
-  .fork-host .fork-tram { position:absolute; left:0; top:50%; width:min(72%,150px); translate:0 -62%; z-index:2; filter:drop-shadow(0 6px 0 #0007); }
-  .fork-host .fork-intro h1 { font-size:clamp(26px,5.2dvh,56px); }
-  .fork-host .fork-intro p { font-size:clamp(15px,2.4dvh,26px); }
-  .fork-host .fork-track header strong { font-size:clamp(20px,3.6dvh,40px); }
-  .fork-host .fork-track header span { font-size:clamp(14px,2.1dvh,22px); }
+/* Held sideways: what to do on the left, what to press on the right. */
+@media (max-height:520px) and (orientation:landscape) {
+  .fork-phone:has(> :is(.fork-pick,.fork-levers)) { display:grid !important; grid-template-columns:minmax(0,2fr) minmax(0,3fr); grid-template-rows:1fr auto auto auto auto 1fr; gap:8px 16px; align-items:center; }
+  .fork-phone > :is(.fork-pick,.fork-levers) { grid-column:2; grid-row:1 / -1; align-self:center; margin:0; }
+  .fork-phone:has(> :is(.fork-pick,.fork-levers)) > :not(.fork-pick,.fork-levers) { grid-column:1; margin:0 !important; }
+  .fork-phone:has(> :is(.fork-pick,.fork-levers)) > .fork-where { grid-row:2; }
+  #app .stage-set.player-only .fork-phone:has(> :is(.fork-pick,.fork-levers)) > h1 { grid-row:3; font-size:26px !important; }
+  .fork-phone:has(> :is(.fork-pick,.fork-levers)) > .fork-do { grid-row:4; }
+  .fork-phone:has(> :is(.fork-pick,.fork-levers)) > .fork-story { grid-row:5; }
+  .fork-phone .fork-levers { grid-template-columns:1fr 1fr; }
+  #app .stage-set.player-only .fork-phone { padding:8px 14px; }
+  .fork-phone > .fork-pick, .fork-phone .fork-hand-options { gap:6px; }
+  #app .fork-phone .fork-card-pick { min-height:calc(45px / var(--fit,1)); padding:3px 12px; line-height:1.18; }
+  #app .fork-phone .fork-pick > .button { min-height:46px !important; }
 }
-/* Phones: one track above the other, slots stacked so the words stay readable. */
-.fork-phone .fork-junction .fork-tracks { grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:auto; }
-.fork-phone .fork-slots { grid-template-columns:1fr; gap:5px; }
-.fork-phone .fork-slots::before { inset:-4px 44%; border-block:0; border-inline:3px solid #8ea3c2; background:repeating-linear-gradient(0deg,#5d4a3a 0 6px,transparent 6px 20px); }
-.fork-phone .fork-slot.fork-tile { min-height:52px; padding:6px; border-width:2px; border-radius:10px; box-shadow:none; }
-.fork-phone .fork-slot.fork-tile strong { font-size:clamp(11px,3.3vw,14px); }
-.fork-phone .fork-slot.fork-tile.empty strong { font-size:18px; }
-.fork-phone .fork-track header .fork-hit, .fork-phone .fork-track header .fork-saved { margin-left:0; font-size:11px; }
 
 @media (prefers-reduced-motion:no-preference) {
-  /* A new card flips down onto its slot; Track B lands a beat after Track A. */
-  .fork-slot.is-new { animation:fork-card-land .7s cubic-bezier(.2,1.3,.4,1) calc(.35s + var(--order,0) * .9s) backwards; }
-  .fork-slot.is-new strong { animation:fork-card-words .4s ease-out calc(.8s + var(--order,0) * .9s) backwards; }
-  /* The lever is pulled: the trolley runs down the chosen track. */
-  .fork-host .fork-junction[data-hit="0"] .fork-tram { animation:fork-tram-a 2.6s cubic-bezier(.5,0,.3,1) .4s forwards; }
-  .fork-host .fork-junction[data-hit="1"] .fork-tram { animation:fork-tram-b 2.6s cubic-bezier(.5,0,.3,1) .4s forwards; }
-  .fork-track[data-hit] .fork-slot { animation:fork-slot-hit .5s ease-in-out calc(1.5s + var(--hit-order,0s)) 2; }
-  .fork-track[data-hit] .fork-slot:nth-child(2) { --hit-order:.25s; }
-  .fork-track[data-hit] .fork-slot:nth-child(3) { --hit-order:.5s; }
+  .phase-enter .fork-host .fork-said.is-new, .phase-enter .fork-phone .fork-plus { animation:fork-land .5s cubic-bezier(.2,1.3,.4,1) both; }
+  .phase-enter .fork-host .fork-sides li { animation:fork-land .4s cubic-bezier(.2,1.2,.4,1) both; }
+  .phase-enter .fork-host .fork-lane[data-hit] > .fork-trolley { animation:fork-run 1.1s cubic-bezier(.3,.1,.3,1) both; }
 }
-@keyframes fork-card-land { from { transform:translateY(-70%) rotateX(80deg) scale(1.2); opacity:0; } }
-@keyframes fork-card-words { from { opacity:0; transform:scale(.8); } }
-@keyframes fork-slot-hit { 25% { transform:translate(6px,-4px) rotate(2deg); } 75% { transform:translate(-6px,3px) rotate(-2deg); } }
-/* Phones scroll the whole trolley screen rather than squeezing rows on top of each other. */
-.fork-phone { grid-template-rows:none !important; grid-auto-rows:max-content; align-content:start; }
-.fork-phone .fork-hand { overflow:visible; grid-template-rows:none; }
-.fork-phone .fork-hand-options { overflow:visible; }
-@media (min-width:900px) { .fork-host .fork-slot.fork-tile strong { font-size:clamp(15px,3.2dvh,34px); } }
-
-/* The film carriage sits on its wheels in a landscape frame. */
-.fork-host img.fork-tram { width:min(84%,166px); height:auto; aspect-ratio:346 / 204; object-fit:contain; translate:0 -76%; }
-
-.fork-after-dark { padding:.1em .5em; border-radius:6px; background:#7a1626; color:#ffe1e4; letter-spacing:.08em; }
-.after-dark-row small { color:#ffb4b4; }
-
-/* 2 December 2026. Results: the last round's tracks, scene and driver are over, so the standings take the space.
-   The collapsed junction left the tram sitting on top of the first team's name, and on a phone the result sat
-   below the old tracks. */
-.fork-game[data-fork-phase="finished"] :is(.fork-junction, .fork-intro p, .fork-judge-label) { display:none; }
-/* Choosing a card is the phone's one job while the tracks are being built: the hand comes before the board. */
-.fork-phone[data-fork-phase="party-build"] :is(.fork-score-strip, .fork-junction, .fork-vote-status) { order:2; }
-.fork-phone[data-fork-phase="party-build"] .fork-hand { order:1; }
-/* Signal plates from the Junction Box, with the crew and ticket colours from
-   the guide. The three different stencils also work in monochrome. */
-.fork-game [data-station="0"] { --station-mark:url('/icons/shield-check.svg'); }
-.fork-game [data-station="1"] { --station-mark:url('/icons/git-fork.svg'); }
-.fork-game [data-station="2"] { --station-mark:url('/icons/flag-triangle-right.svg'); }
-.fork-stage-mark { display:block; flex:none; width:26px; height:26px; background:currentColor;
-  -webkit-mask:var(--station-mark) center/contain no-repeat; mask:var(--station-mark) center/contain no-repeat; }
-.game[data-mode="tracks"] .fork-slot.fork-tile.empty {
-  border:1px solid #777c69; border-radius:5px;
-  grid-template-rows:auto minmax(0,1fr) auto; justify-items:center;
-  background:linear-gradient(150deg,#34433b,#1b2724);
-  box-shadow:inset 0 0 0 3px #24302b,inset 0 0 0 4px #596257; color:#bdc7b7;
-}
-.game[data-mode="tracks"] .fork-slot.empty small { color:inherit; font-weight:750; text-transform:uppercase; }
-.game[data-mode="tracks"] .fork-slot.empty .fork-stage-mark {
-  align-self:center; width:clamp(24px,5.4dvh,55px); height:clamp(24px,5.4dvh,55px); }
-.game[data-mode="tracks"] .fork-slot.empty[aria-current="step"] {
-  border:2px solid #f8c260; background:linear-gradient(115deg,#514526,#342c23);
-  color:#ffe3a3; box-shadow:inset 0 0 0 3px #382e1c,inset 0 0 0 4px #8a6b3b;
-}
-.fork-slot em { font:700 clamp(12px,2.1dvh,22px)/1.05 'House Sans',sans-serif; }
-.fork-host .fork-track header strong {
-  display:inline-block; padding:.13em .38em .1em; border-radius:3px; background:var(--fork-team); color:#17211e; }
-.fork-host .fork-lead .fork-conductor {
-  position:absolute; bottom:0; left:3%; width:min(88%,180px); height:auto; max-height:35%; object-fit:contain; object-position:left bottom;
-  filter:drop-shadow(0 3px 1px #17191155);
-}
-.fork-route-stops { display:grid; grid-template-columns:1fr 1fr 1.2fr; gap:4px; list-style:none; padding:0; margin:2px 0 5px; }
-.fork-route-stops li { display:flex; align-items:center; justify-content:center; gap:4px; min-height:35px;
-  border:1px solid #687266; color:#ced4c8; background:#202d28; border-radius:4px;
-  font:700 clamp(10px,3vw,15px)/1.15 'House Sans',sans-serif; }
-.fork-route-stops [aria-current="step"] { background:#f9c467; color:#29261e; border-color:#fff0c7; box-shadow:inset 0 -3px #c78c3c; }
-.fork-route-stops .fork-stage-mark { width:1.45em; height:1.45em; }
-.fork-signals .fork-hand { gap:8px; }
-.fork-signals .fork-hand p { font:500 clamp(12px,3.3vw,15px)/1.3 'House Sans',sans-serif; }
-.fork-signals .fork-hand-options { grid-template-columns:1fr; gap:8px; }
-.game.player-only[data-mode="tracks"] .fork-signals .fork-hand .fork-card-pick {
-  position:relative; display:grid; grid-template-columns:40px minmax(0,1fr); align-items:stretch; gap:10px;
-  min-height:58px; padding:0 12px 0 0; border:1px solid #c0985e; border-radius:5px; color:#252e26;
-  background:linear-gradient(112deg,#f7e9c8,#e7cfa4);
-  box-shadow:inset 0 0 0 2px #f9eecf,inset 0 0 0 3px #ba9b6a,0 2px 0 #332920;
-}
-.game.player-only[data-mode="tracks"] .fork-signals .fork-hand .fork-card-pick.bad {
-  background:linear-gradient(112deg,#ffe5c4,#e9ba96); color:#482b22; }
-.game.player-only[data-mode="tracks"] .fork-card-pick small {
-  display:grid; place-items:center; padding:6px; border-right:2px dashed #89754f; line-height:1.25; text-align:center;
-  color:inherit; opacity:1; font:800 11px/1.2 'House Sans',sans-serif; }
-.fork-signals .fork-card-pick span { align-self:center; padding-block:9px; font-size:clamp(13px,3.8vw,17px); }
-.game.player-only[data-mode="tracks"] .fork-signals .fork-hand .fork-card-pick::before,
-.game.player-only[data-mode="tracks"] .fork-signals .fork-hand .fork-card-pick::after { content:none; }
-.fork-cab { display:flex; align-items:center; gap:10px; min-height:110px; padding:8px 12px 0 0; overflow:hidden;
-  border:1px solid #ad9057; border-radius:5px; background:linear-gradient(110deg,#22372c,#202823); color:#fce9bd; }
-.fork-cab img { width:33%; max-width:124px; height:auto; align-self:end; }
-.fork-cab strong { font:var(--id-weight) clamp(16px,4.4vw,24px)/1.04 var(--id-display),sans-serif; }
-.fork-cab p { margin:.45em 0 .8em; font-size:clamp(13px,3.6vw,16px); line-height:1.3; }
-.fork-track-log summary { min-height:44px; padding:10px 6px; color:#ffe7b7; font-weight:700; cursor:pointer; }
-.fork-phone .fork-junction .fork-slot.empty { grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto; align-items:center; gap:4px; padding:5px 7px; min-height:28px; }
-.fork-phone .fork-junction .fork-slot.empty small { font-size:10px; justify-self:start; letter-spacing:0; }
-.fork-phone .fork-junction .fork-slot.empty .fork-stage-mark { grid-column:1; grid-row:1; width:14px; height:14px; }
-.fork-phone .fork-junction .fork-slot.empty small { grid-column:2; grid-row:1; }
-@media (max-width:520px) and (max-height:700px) {
-  .game.player-only[data-mode="tracks"] .fork-signals { gap:5px; }
-  .fork-signals .fork-hand { gap:4px; }
-  .fork-signals .fork-hand-options { gap:5px; }
-  .game.player-only[data-mode="tracks"] .fork-signals .fork-hand .fork-card-pick { min-height:46px; }
-  .fork-signals .fork-card-pick span { padding-block:5px; }
-}
-
-.fork-card-pick small b { display:block; font-size:15px; }
-.game.player-only[data-mode="tracks"] .fork-signals .fork-card-pick small {
-  align-content:center; padding:3px 2px; white-space:nowrap; letter-spacing:.03em;
-}
-.fork-driver-routes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:6px; }
-.fork-driver-routes section { min-width:0; background:#22312d; border:1px solid #72766a; border-radius:6px; overflow:hidden; }
-@supports (grid-template-rows:subgrid) {
-  .fork-driver-routes section { display:grid; grid-row:span 2; grid-template-rows:subgrid; row-gap:0; align-self:stretch; }
-}
-.fork-driver-routes .fork-judge-choice { width:100%; min-width:0; min-height:54px; border:0; border-radius:0; border-top:5px solid var(--fork-team); }
-.fork-driver-routes .fork-judge-choice:focus-visible { outline:3px solid #fff0c7; outline-offset:-4px; }
-.fork-driver-routes .fork-judge-choice b { font-size:clamp(16px,4.8vw,23px); }
-.fork-driver-routes .fork-judge-choice small { font:700 clamp(11px,3vw,14px)/1.3 'House Sans',sans-serif; }
-.fork-driver-routes .fork-cab-story {
-  margin:0; padding:9px 8px; font:700 clamp(13px,3.65vw,17px)/1.28 'House Sans',sans-serif;
-  color:#ffe7b7; overflow-wrap:anywhere;
-}
-
-/* ---- 5 December 2026 screen review ----------------------------------------------------------------------
-   TV: the team strip repeated what each track's header already said ("TEAM Ruby" twice). Each header now
-   carries its team's tally, and the strip's row goes to the two tracks, so the cards are larger. */
-.fork-track-tally { font:850 clamp(11px,1.5dvh,15px)/1.1 'House Sans',sans-serif; letter-spacing:.06em; color:#d6e5fa; }
-.fork-phone .fork-track-tally { display:none; }
-@media (min-width:900px) {
-  body.playing .fork-game.fork-host { grid-template-rows:auto minmax(0,1fr) auto auto; }
-  .fork-host .fork-score-strip { display:none; }
-  .fork-host .fork-track header .fork-track-tally { margin-left:auto; font-size:clamp(16px,2.2dvh,24px); }
-  .fork-host .fork-track header :is(.fork-hit,.fork-saved) { margin-left:0; font-size:clamp(16px,2.2dvh,24px); }
-  .fork-host .fork-intro .eyebrow { font-size:clamp(16px,2.2dvh,24px); }
-  .fork-host .fork-judge-label { font-size:clamp(16px,2.2dvh,24px); }
-  .fork-host .fork-slot.fork-tile small { font-size:clamp(16px,2.2dvh,24px); }
-  .fork-host :is(.fork-vote-status,.fork-controls small,.fork-locked,.fork-outcome p) { font-size:clamp(16px,2.2dvh,24px); }
-  .fork-host .fork-outcome h2 { font-size:clamp(20px,3dvh,34px); }
-}
-/* Phones: the placement steps read at 11px or more, and the hand's own heading sits under the screen's title
-   instead of competing with it. */
-.game.player-only[data-mode="tracks"] .fork-route-stops li { font-size:clamp(11px,3.2vw,15px); }
-.game.player-only[data-mode="tracks"] .fork-signals .fork-hand h2 { font-size:clamp(16px,4.6vw,20px); }
-/* Turned on its side, the three cards sit in a row on the first screen. */
-@media (orientation:landscape) and (max-height:480px) {
-  .game.player-only[data-mode="tracks"] .fork-signals .fork-hand > p { display:none; }
-  .game.player-only[data-mode="tracks"] .fork-signals .fork-hand-options { grid-template-columns:repeat(3,minmax(0,1fr)); }
-  .game.player-only[data-mode="tracks"] .fork-signals .fork-intro h1 { font-size:20px; margin:0; }
-  .game.player-only[data-mode="tracks"] .fork-signals .fork-route-stops li { min-height:30px; }
-}
-
-/* The printed points board gives both routes a single shared entrance. */
-@media (min-width:900px) {
-  .fork-host .fork-junction {
-    grid-template-columns:27% minmax(0,1fr);
-    background:#132720 url('/live-art/tracks-junction.webp') center / 100% 100% no-repeat;
-    border-radius:12px; overflow:hidden;
-  }
-  .fork-host .fork-tracks {
-    grid-template-columns:minmax(0,1fr); grid-template-rows:repeat(2,minmax(0,1fr));
-    grid-auto-rows:unset; margin:1.5cqh 2.5cqw 6.5cqh 0; gap:1cqh; overflow:visible;
-  }
-  .host-screen[data-mode="tracks"] .fork-host .fork-track {
-    background:transparent; border:0; box-shadow:none; padding:0; overflow:visible;
-    grid-template-rows:auto minmax(0,1fr); gap:3px;
-  }
-  .host-screen[data-mode="tracks"] .fork-host .fork-track:not([data-hit],[data-saved]) { background:transparent; }
-  .fork-host .fork-track header {
-    border-bottom:0; padding:2px 5px; gap:8px; flex-wrap:nowrap;
-    background:#152a23ed; border-radius:3px;
-  }
-  .fork-host .fork-track header strong { font-size:clamp(19px,2.7dvh,30px); }
-  .fork-host .fork-track header span { font-size:clamp(14px,2dvh,22px); }
-  .fork-host .fork-track header .fork-track-tally { font-size:clamp(14px,2dvh,22px); }
-  .fork-host .fork-track header :is(.fork-hit,.fork-saved) { font-size:clamp(13px,1.8dvh,20px); }
-  .fork-host .fork-slots { align-items:center; justify-items:center; gap:clamp(10px,2vw,32px); }
-  .fork-host .fork-slots::before { content:none; }
-  .fork-host .fork-slot.fork-tile {
-    width:min(100%,calc(45cqh - 30px)); aspect-ratio:1; min-height:0; height:auto;
-    padding:clamp(6px,1dvh,11px); border-radius:5px;
-  }
-  .fork-host .fork-slot.fork-tile small { font-size:clamp(12px,1.8dvh,20px); letter-spacing:.04em; }
-  .fork-host .fork-slot.fork-tile strong { font-size:clamp(18px,2.5dvh,28px); line-height:1.14; }
-  .fork-host .fork-slot.fork-tile.empty { border:2px dashed #c5ab73; box-shadow:inset 0 0 0 5px #132720; }
-  .fork-host .fork-slot.empty small { color:#f0dcaf; }
-  .fork-host .fork-slot.empty em { color:#f0dcaf; font-size:clamp(13px,1.9dvh,21px); }
-  .fork-host .fork-track[data-hit] .fork-slot { border-color:#ee8969; }
-  .fork-host .fork-track[data-saved] .fork-slot { border-color:#91d1ab; box-shadow:0 0 0 3px #123e2d,inset 0 0 0 3px #f4e1b3; }
-  .fork-host img.fork-tram { width:76%; max-width:172px; left:4%; top:50%; translate:0 -76%; }
-}
-@keyframes fork-tram-a { 35% { transform:translate(21cqw,-19cqh) rotate(-8deg); } 100% { transform:translate(83cqw,-19cqh); } }
-@keyframes fork-tram-b { 35% { transform:translate(21cqw,21cqh) rotate(8deg); } 100% { transform:translate(83cqw,21cqh); } }
-
-/* The two finished tickets sit alongside their rails. They never take
-   space out of the three square slots or cover the moving trolley. */
-@media (min-width:900px) {
-  body.playing .fork-host .fork-track .fork-track-sentence {
-    position:absolute; right:102%; width:35%; top:50%; transform:translateY(-50%);
-    padding:clamp(8px,1.25dvh,16px); border:2px solid var(--fork-team);
-    background:#102724f7; box-shadow:0 4px 0 #0b191a80;
-    font:700 clamp(16px,2.36dvh,32px)/1.17 'House Sans',sans-serif; letter-spacing:0;
-    text-align:left; text-wrap:wrap; overflow:visible;
-  }
-  .fork-host[data-fork-phase="party-judge"] .fork-tram,
-  .fork-host:not([data-fork-phase="party-judge"]) .fork-track-sentence { display:none; }
-  .fork-host .fork-slot.fork-tile strong { font-size:clamp(16px,2.4dvh,28px); line-height:1.12; }
-  .fork-host .fork-tile[data-station="2"].filled { background:#202f50; border-color:#9ebaf7; }
-  .fork-host .fork-tile[data-station="2"].filled small { color:#cedbff; }
-}
-/* Keep the three private votes above the optional public recap. */
-.fork-phone.fork-signals .fork-track-log { order:3; }
-.fork-phone.fork-signals .fork-route-stops { grid-template-columns:repeat(3,minmax(0,1fr)); }
-.fork-phone.fork-signals .fork-hand { grid-template-rows:auto auto; }
-.fork-phone .fork-track-sentence { font-size:14px; }
-@media (max-height:640px) {
-  .game.player-only[data-mode="tracks"] .fork-signals .fork-hand > p { display:none; }
-  .game.player-only[data-mode="tracks"] .fork-signals .fork-card-pick { grid-template-columns:32px minmax(0,1fr); gap:7px; padding-right:9px; }
-  .game.player-only[data-mode="tracks"] .fork-signals .fork-card-pick small { padding:3px; }
-}
-@media (orientation:landscape) and (max-height:480px) {
-  .game.player-only[data-mode="tracks"] .fork-signals { gap:5px; padding:6px; }
-  .fork-signals .fork-intro > div { display:flex; align-items:center; gap:10px; }
-  .fork-signals .fork-intro .eyebrow { display:none; }
-  .game.player-only[data-mode="tracks"] .fork-signals .fork-card-pick span { padding-block:5px; font-size:13px; line-height:1.15; }
-  .game.player-only[data-mode="tracks"] .fork-signals .fork-hand .fork-card-pick { grid-template-columns:1fr; gap:0; padding:1px 7px; }
-  .game.player-only[data-mode="tracks"] .fork-signals .fork-card-pick small { display:none; }
-}
+@keyframes fork-land { from { opacity:0; transform:translateY(14px) scale(.96); } }
+@keyframes fork-run { from { transform:translateX(calc(-78*var(--u,1vw))); } }

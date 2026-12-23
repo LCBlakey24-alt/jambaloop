@@ -11,7 +11,8 @@ permissions:
 jobs:
   node-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The whole suite took 14 min 38 s on a slow runner on 23 December 2026.
+    timeout-minutes: 25
     steps:
       - name: Check out source
         uses: actions/checkout@v4

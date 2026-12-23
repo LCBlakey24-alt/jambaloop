@@ -10,6 +10,7 @@ import { get } from 'node:http';
 import { setTimeout as pause } from 'node:timers/promises';
 import { after, before, describe, test } from 'node:test';
 import { reconnectWindow } from '../room-presence.js';
+import { quickWheel } from './wheel-helpers.js';
 
 // A phone counts as gone once it has been silent for the reconnect grace; the server notices within 3 seconds.
 const GONE_MS = reconnectWindow + 9000;
@@ -17,7 +18,7 @@ let server;
 
 async function startServer(env = {}) {
   const child = spawn(process.execPath, ['server.js'], { cwd: new URL('..', import.meta.url).pathname,
-    env: { ...process.env, PORT: '0', PUBLIC_URL: '', ROOMS_PER_MINUTE: '5000', MAX_ROOMS: '5000', JOINS_PER_ROOM_PER_MINUTE: '5000', ...env },
+    env: { ...process.env, ...quickWheel, PORT: '0', PUBLIC_URL: '', ROOMS_PER_MINUTE: '5000', MAX_ROOMS: '5000', JOINS_PER_ROOM_PER_MINUTE: '5000', ...env },
     stdio: ['ignore', 'pipe', 'inherit'] });
   const [output] = await Promise.race([once(child.stdout, 'data'), once(child, 'exit').then(([code]) => assert.fail('server exited before listening: ' + code))]);
   child.stdout.resume();
@@ -204,7 +205,7 @@ describe('shared-question quiz games on a real server', { concurrency: true }, (
       // their phone say so. test/fair-absent-free-miss.test.js covers the second miss, which counts as usual.
       if (mode === 'knockout') {
         assert.deepEqual([back.lostLife, back.freeMiss], [undefined, true], 'the first unanswered Knockout question while away is free');
-        assert.equal(shown.knockout.survivors.find(row => row.name === 'Di').lives, 3);
+        assert.equal(back.player.lives, 3);
         assert.deepEqual(shown.freeMisses.map(row => row.name), ['Di']);
       }
       if (mode === 'wayoff') {
@@ -239,7 +240,7 @@ describe('shared-question quiz games on a real server', { concurrency: true }, (
     assert.deepEqual([tv.remaining, tv.stillIn, tv.activeTeam], [before.remaining, before.stillIn, before.activeTeam], mode);
     // All four players answer: the round closes without waiting for the newcomer.
     for (const [seat, key] of g.keys.entries()) assert.equal((await g.answer(key, anAnswer(at.question, seat), at)).status, 204, mode);
-    const closed = await until(async () => { const now = await g.state(); return now.phase === 'reveal' && now; }, mode + ' to reveal');
+    const closed = await until(async () => { const now = await g.state(); return now.phase === (mode === 'knockout' ? 'hearts' : 'reveal') && now; }, mode + ' to close');
     assert.equal(closed.answered, 4, mode);
     assert.equal((await g.state(late)).phase, 'waiting', mode);
     if (mode !== 'classic') return;
@@ -255,7 +256,7 @@ describe('shared-question quiz games on a real server', { concurrency: true }, (
   }));
 
   test('the TV drops mid-question: the clock runs out on the server, the captain moves on once, and the TV returns to the same screen', async () => {
-    const g = await server.room({ ...games.classic, seconds: 15 }, names);
+    const g = await server.room({ ...games.classic, seconds: 30 }, names);
     const [captain, bo] = g.keys;
     const tvStream = g.live(g.host);
     const phone = g.live(captain);
@@ -265,7 +266,7 @@ describe('shared-question quiz games on a real server', { concurrency: true }, (
     tvStream.close();
     await until(() => phone.last()?.tvAway === true, 'the captain\'s phone to learn the TV has gone');
     // Nobody asks the server anything. The reveal arrives on the phone when the clock runs out.
-    const revealed = await until(() => phone.lines.find(line => line.phase === 'reveal'), 'the clock to run out with no TV', 18000);
+    const revealed = await until(() => phone.lines.find(line => line.phase === 'reveal'), 'the clock to run out with no TV', 33000);
     assert.ok(revealed.now >= at.ends, 'not before the deadline');
     assert.deepEqual([revealed.index, revealed.answered], [0, 1]);
     assert.equal((await g.answer(g.keys[2], 0, at)).status, 409, 'an answer after the bell');
@@ -294,7 +295,10 @@ describe('shared-question quiz games on a real server', { concurrency: true }, (
       const ready = await g.state();
       assert.equal(ready.phase, 'ready', mode);
       assert.equal((await g.state(captain)).tvAway, true, mode + ': no TV stream');
-      assert.equal((await g.roll(g.keys[1], ready)).status, 403, mode + ': not this phone\'s roll');
+      // Spin the Wheel deals the spin to one player; the captain may cover it here, nobody else may.
+      const ids = await Promise.all(g.keys.map(async key => (await g.state(key)).player.id));
+      const other = g.keys.find((key, seat) => seat && seat !== ids.indexOf(ready.wheelTurn?.spinners[0].id) && (mode !== 'board' || seat === 1));
+      assert.equal((await g.roll(other, ready)).status, 403, mode + ': not this phone\'s roll');
       // A double tap: one roll.
       assert.deepEqual([(await g.roll(captain, ready)).status, (await g.roll(captain, ready)).status], [204, 204], mode);
       const rolling = await g.state();
@@ -412,8 +416,9 @@ describe('shared-question quiz games on a real server', { concurrency: true }, (
       const at = await g.state();
       assert.deepEqual([at.phase, at.index, at.responseTarget], ['question', round, 4]);
       for (const key of living) assert.equal((await g.answer(key, 0, at)).status, 204);
+      // The question closes, the hearts break, the answers are shown, and on to the next question.
       assert.equal((await g.press(g.host, at)).status, 204);
-      assert.equal((await g.press()).status, 204);
+      for (const step of ['hearts', 'reveal']) { assert.equal((await g.state()).phase, step); assert.equal((await g.press()).status, 204); }
     }
     const next = await g.state();
     assert.equal(next.phase, 'question');
@@ -423,7 +428,7 @@ describe('shared-question quiz games on a real server', { concurrency: true }, (
     assert.equal((await g.call('/draft', { key: out, body: { game: next.game, index: next.index, value: 5 } })).status, 204);
     assert.equal(next.responseTarget, 3, 'the room waits for the three still in, though all four phones are here');
     for (const key of living) assert.equal((await g.answer(key, 0, next)).status, 204);
-    const closed = await until(async () => { const now = await g.state(); return now.phase === 'reveal' && now; }, 'Knockout to reveal once the three still in have answered');
+    const closed = await until(async () => { const now = await g.state(); return now.phase === 'hearts' && now; }, 'Knockout to check the hearts once the three still in have answered');
     assert.deepEqual([closed.index, closed.answered], [4, 3]);
   });
 });

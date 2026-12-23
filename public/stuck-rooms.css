@@ -29,3 +29,9 @@ body.playing .game.host-screen.immersive > .room-tools{position:fixed;z-index:59
 .view-holding-dots i:nth-child(3){animation-delay:.36s}
 @keyframes view-holding-dot{50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.view-holding-dots i{animation:none;opacity:.7}}
+
+/* The captain hands the role on: a list of names, each a full thumb target. */
+.captain-pass-list{display:grid;gap:10px;margin:14px 0}
+.captain-pass-list .button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px;width:100%;font-size:1.1rem;text-align:left;overflow-wrap:anywhere}
+.captain-pass-list small{color:var(--muted);font-weight:600}
+.phone-lobby-note .captain-pass-open{display:inline-flex;margin:4px 0 0 4px;min-height:44px}

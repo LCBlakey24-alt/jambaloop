@@ -25,6 +25,9 @@ import { duoRecordings } from './duo-recordings.js';
  * `guide-wheel` and the wheel film stay muted until they are recorded against the current script. No other
  * recording mentions Danger; the moment calls that would be untrue after a pass are not played on those rounds
  * (reactionFor in public/show-moments.js). No new audio was recorded.
+ *
+ * Everyone takes a turn to spin since 22 December 2026. The withdrawn wheel guide and film do not say so either, so
+ * they stay muted until they are recorded against the current script. The short introduction is still true.
  */
 /**
  * Marble Race became gravity only on 6 December 2026 (docs/MARBLE_RACE_GRAVITY_REDESIGN_2026-12-06.md): no
@@ -45,13 +48,16 @@ import { duoRecordings } from './duo-recordings.js';
 // talk about right answers, so neither plays and the device voice reads the current script.
 // So Close (22 December 2026) now scores the four closest places. Its guide and film mention only 100 for the closest
 // and 200 for an exact guess, so they are withdrawn; its short introduction ("Closest wins") is still true and plays.
+// Knockout (23 December 2026) is six rounds of five questions. Its guide and film say ten in each, so they are withdrawn;
+// its short introduction (three lives, last one standing) is still true and plays.
 export const outdatedTakes = Object.freeze(new Set([
   'guide-wheel', 'guide-dice', 'dice', 'guide-marble', 'slamdeck', 'guide-slamdeck',
   'quizrace', 'guide-quizrace', 'guide-gridgambit', 'guide-bluff', 'guide-shade', 'guide-potato', 'guide-debate', 'guide-soclose',
+  'guide-knockout',
 ]));
 export const outdatedFilms = Object.freeze(new Set([
   'relicriot', 'wheel', 'dice', 'marble', 'slamdeck',
-  'quizrace', 'gridgambit', 'bluff', 'shade', 'potato', 'debate', 'soclose',
+  'quizrace', 'gridgambit', 'bluff', 'shade', 'potato', 'debate', 'soclose', 'knockout',
 ]));
 
 /**

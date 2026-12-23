@@ -4,6 +4,7 @@
 // Phones only (app.js decides with the same phone test as the rest of the phone layout); TVs and laptops keep the
 // launcher exactly as it was.
 import { assetUrl } from './asset-url.js';
+import { mascotPicker } from './mascots.js';
 
 /**
  * @param {{ rooms?: Array<{code: string, name?: string, mode?: string}>, scan?: boolean }} details
@@ -13,7 +14,7 @@ export function phoneHomeView({ rooms = [], scan = false } = {}, { escape, icons
   const recent = rooms[0];
   const gameName = recent && modeName(recent.mode);
   const resumeIcon = gameName
-    ? `<img class="phone-resume-cover" src="${assetUrl('/covers/' + recent.mode + '-small.webp')}" alt="" width="52" height="52">`
+    ? `<img class="phone-resume-cover" src="${assetUrl('/covers/' + recent.mode + '.svg')}" alt="" width="52" height="52">`
     : icons('rotate-ccw');
   const resume = recent ? `<div class="phone-resume-wrap">
       <button type="button" class="phone-resume" data-action="resume-room" data-code="${escape(recent.code)}">
@@ -39,6 +40,7 @@ export function phoneHomeView({ rooms = [], scan = false } = {}, { escape, icons
         <input id="home-player-name" name="name" placeholder="Nickname" autocomplete="nickname" maxlength="24"
           enterkeyhint="go" value="${escape(recent?.name ?? '')}" required>
       </label>
+      ${mascotPicker()}
       <p class="error" role="alert"></p>
       <button class="button primary phone-join-submit" type="submit">Join ${icons('arrow-up-right')}</button>
       ${scan ? `<button type="button" class="button outline phone-join-scan" data-action="join" data-scan="1">${icons('camera')} Scan the QR code instead</button>` : ''}

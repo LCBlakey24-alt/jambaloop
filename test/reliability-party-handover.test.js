@@ -101,11 +101,14 @@ const moments = {
     then: tv => tv.party.stage === 'unmask',
     // One vote each: the bluffer escapes a tie (100) having fooled one player (50); one player spotted them (100).
     check: tv => { assert.ok(tv.party.liarId); assert.deepEqual(tv.players.map(player => player.score).sort((a, b) => a - b), [0, 100, 150], 'the points land once, at the unmasking'); } },
+  'Fork in the Tracks, finding the teams': { settings: { ...base('tracks'), phaseTimers: { teams: 15 } }, players: 3,
+    reach: async g => { const tv = await g.state(); assert.equal(tv.phase, 'party-teams'); assert.equal(tv.party.sides.flat().length, 2); }, then: 'party-build',
+    check: tv => assert.equal(tv.party.step, 0, 'the first cards open when the time to move seats is up') },
   'Fork in the Tracks, the card vote': { settings: { ...base('tracks'), phaseTimers: { choose: 15 } }, players: 3,
-    reach: async g => { const member = await g.who(view => view.party.team === 0); await g.ok(member, { action: 'card', step: 0, option: 2 }); }, then: 'party-placed',
+    reach: async g => { await g.press(); const member = await g.who(view => view.party.team === 0); await g.ok(member, { action: 'card', step: 0, option: 2 }); }, then: 'party-placed',
     check: (tv, before, g, views) => assert.equal(tv.party.placements[0][0], views.find(view => view.party.team === 0).party.hand[2], 'the vote cast before the restart chose the card') },
   'Fork in the Tracks, the reveal beat': { settings: base('tracks'), players: 3, clock: false,
-    reach: async g => { assert.equal((await g.press()).status, 204); assert.equal((await g.state()).phase, 'party-placed'); }, then: 'party-build',
+    reach: async g => { for (let i = 0; i < 3; i++) assert.equal((await g.press()).status, 204); const tv = await g.state(); assert.deepEqual([tv.phase, tv.party.showing], ['party-placed', 1]); }, then: 'party-build',
     check: tv => assert.equal(tv.party.step, 1, 'the next placement opens by itself') },
   'Bloodmoon, reading roles': { settings: { ...base('bloodmoon'), phaseTimers: { roles: 15 } }, players: 5,
     reach: g => g.ok(g.keys[0], { action: 'ready' }), then: 'blood-night', check: tv => assert.equal(tv.party.night, 1) },
@@ -120,6 +123,7 @@ const moments = {
     then: 'blood-dawn',
     check: tv => { assert.ok(tv.party.dawn.victim, 'the bite chosen before the restart lands'); assert.equal(tv.party.aliveCount, 4); } },
   'Hot Potato, mid-potato': { settings: { ...base('potato'), potatoRounds: 3, potatoSeconds: 60 }, players: 3, clock: 'long', reach: () => {} },
+  'Hot Potato, finding a symbol': { settings: { ...base('potato'), potatoStyle: 'symbols', potatoRounds: 3, potatoSeconds: 60 }, players: 3, clock: 'long', reach: () => {} },
   'Shade, the first clue': { settings: { ...base('shade'), phaseTimers: { clue: 15 } }, players: 3,
     reach: async g => { const guesser = await g.who(view => !view.party.giving); await g.ok(guesser, { action: 'guess', step: 1, square: [4, 4] }); }, then: 'shade-clue2',
     check: tv => assert.deepEqual(tv.party.guesses.map(row => row.squares), [[[4, 4]]], 'the guess placed before the restart is still on the board') },
@@ -215,7 +219,9 @@ test('every party game comes back mid-phase from the TV\'s copy after a crash, w
     if (room.moment.clock === 'long') {
       assert.deepEqual([tv.phase, tv.party.step, tv.party.holder.id], ['party-potato', room.before.party.step, room.before.party.holder.id], 'Hot Potato: same holder and question');
       const holder = (await Promise.all(room.g.keys.map(async key => (await second.call(room.g.path, key)).body))).find(view => view.party.holding);
-      assert.equal(holder.party.question.prompt, room.views.find(view => view.party.holding).party.question.prompt);
+      const held = room.views.find(view => view.party.holding).party;
+      assert.ok(held.question ?? held.symbols);
+      assert.deepEqual([holder.party.question?.prompt, holder.party.symbols], [held.question?.prompt, held.symbols], 'and the same grid when finding symbols');
       assert.ok(tv.ends > tv.now, 'Hot Potato: the potato is still live');
     } else assert.deepEqual(tv.players.map(player => player.score), room.tv.last().players.map(player => player.score), room.name + ': scores are final');
   }

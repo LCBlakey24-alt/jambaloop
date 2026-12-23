@@ -99,7 +99,7 @@ export const gameGuides = {
   // until these lines are recorded; same eight lines, so each keeps its place.
   wheel: [
     ["poppy", "[excited] Roll up, roll up! This is Spin the Wheel.", "title"],
-    ["max", "[cheerfully] Before every question, the big wheel lands on a topic and a twist for that question.", "spin"],
+    ["max", "[cheerfully] Take turns to flick the wheel on your phone. It lands on a topic and a twist for the next question.", "spin"],
     ["poppy", "[playfully] Double means every right answer scores twice the points. Straight means no twist at all.", "twists"],
     ["max", "[mischievously] Steal! The fastest right answer also takes points from whoever is leading.", "steal"],
     ["poppy", "[tense] Danger! A wrong answer loses points. Not sure? Tap Pass, and you lose nothing.", "danger"],
@@ -136,7 +136,7 @@ export const gameGuides = {
     ["baz", "[shouting] Thank you, Poppy! Here is how it works. Every player starts with three hearts.", "hearts"],
     ["clive", "[gruff] Question comes up, you answer on your phone. Get it wrong, or run out of time, and you lose a heart.", "answer"],
     ["baz", "[excited] Lose all three and you are out of the fight! You can still watch, but your night is done.", "out"],
-    ["clive", "[gruff] There are six levels, ten questions in each, and every level is harder than the last.", "levels"],
+    ["clive", "[gruff] There are six rounds, five questions in each, and every round is harder than the last.", "levels"],
     ["baz", "Last player standing takes the belt. In team play, keep someone on your side in the fight!", "win"],
     ["clive", "[gruff] And if a few of you survive the lot, one closest-number question settles it.", "number"],
     ["baz", "[shouting] Seconds out! Round one!", "go"],
@@ -200,7 +200,7 @@ export const gameGuides = {
     ['max', '[conversational] Everyone sits in a circle up on the TV, and one of you starts with the potato.', 'potato'],
     ['poppy', '[cheerfully] If you are holding it, a question appears on your phone. Only yours.', 'answer'],
     ['max', '[playfully] Answer correctly and the potato flies to someone else at random. Get it wrong, and you get another question.', 'potato'],
-    ['poppy', '[quietly] The countdown is on every screen. If you skip a question, you keep the potato.', 'timer', '2:00'],
+    ['poppy', '[quietly] The countdown is on every screen. If you skip a question, you keep the potato.', 'timer', '5:00'],
     ['max', '[excited] When it runs out, whoever is holding the potato is burned.', 'out'],
     ['poppy', '[cheerfully] So be quick and be right. The best holders barely touch it.', 'speed'],
     ['max', '[excited] It is getting warm. Go!', 'go'],

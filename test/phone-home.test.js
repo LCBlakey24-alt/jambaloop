@@ -46,7 +46,7 @@ test('the phone home offers Resume for this phone\'s last room and the QR scan w
   const view = await home({ rooms: rooms.slice(0, 1), scan: true });
   assert.match(view, /<button type="button" class="phone-resume" data-action="resume-room" data-code="482913">/);
   assert.match(view, /<strong>Play as Ada &#60;3<\/strong>/, 'the saved name is escaped');
-  assert.match(view, /src="\/covers\/quizrace-small\.webp" alt=""/);
+  assert.match(view, /src="\/covers\/quizrace\.svg" alt=""/);
   for (const mode of [undefined, 'retired-mode', '../missing']) {
     const legacy = await home({rooms:[{code:'222222', mode}]});
     assert.match(legacy, /rotate-ccw/);
@@ -76,7 +76,8 @@ test('app.js shows the phone home on phones only, before the launcher, and joins
   assert.match(app, /mobileDeck\(\);\nrenderHome\(\);/, 'the phone layout is known before the first home is drawn');
   // The Join card goes through the same join as the pop-up (remembered rooms, errors, connecting screen).
   assert.match(app, /\['host-form', 'join-form', 'home-join-form', 'configure-form', 'rematch-form', 'night-entry-form'\]\.includes\(form\.id\)/);
-  assert.match(app, /const avatar = form\.id === 'join-form' \? joinAvatar : undefined;/, 'a photo picked in the pop-up never rides along');
+  assert.match(app, /const mascot = chosenMascot\(form\);/, 'each form sends its own mascot');
+  assert.match(read('public/phone-home.js'), /\$\{mascotPicker\(\)\}/, 'the phone home has the same picker');
   assert.match(app, /matches\(':is\(#join-form, #home-join-form\) input\[name="code"\]'\)/, 'a pasted invite link becomes the code here too');
   // A hosting error (from "Host on this phone anyway") shows on the phone home, not in the hidden launcher.
   assert.match(app, /const message = document\.querySelector\('\.phone-home-on \[data-host-error\]'\) \?\? document\.querySelector\('#home-error'\);/);

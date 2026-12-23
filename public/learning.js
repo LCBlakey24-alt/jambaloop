@@ -1,8 +1,6 @@
-import { filmPlayer, hasFilm } from './game-film.js';
 import { fixedQuestionModes, formatTypes, isEstimateShow, modes } from './game-config.js';
 import { answerGuide, helpTypes, specialAnswer } from './answer-controls.js';
 import { launcherCopy } from './home-launcher.js';
-import { playableTake } from './outdated-recordings.js';
 
 const summaries = {
   relicriot: 'Relic Riot is a card battle for 2 to 30 players, at up to 12 seats. Above 12 players the room is dealt into crews that share a character and its hand: any crewmate can pick, and the crew takes turns to play its cards. There are twelve characters, six Heroes and six Monsters, and each has their own deck of 24 cards: shared icon cards (hit, shield, heal, draw, go again) plus three named cards of their own. Everyone picks a character on their phone; if two people ask for the same one, a random draw decides, and the TV or captain can deal the rest at random. Play everyone for themselves, or Heroes v Monsters, where the character you pick decides your side and the sides stay level. You start with 12 health and three cards, and draw one at the start of each turn. Play one card; a go-again card lets you play another, up to three in a turn, and you can stop early. Shield soaks up hits first, up to 5. Health stops at 12 and nobody can be brought back. You can hold at most seven cards. Going second, a duellist or a side may start with a little shield; in an uneven team battle the smaller side goes first with extra health and some shield. In the first lap nobody can lose more than 2 health on one rival’s turn, and at five or more players nobody can be pushed below 6, so everyone gets a turn. At seven or more players in a free-for-all you can only attack the two nearest rivals on each side. Later, a storm hits everyone still standing as each lap begins. It starts small and slowly gets stronger, and shield cannot stop it; the TV shows when it begins and when it next rises. Last character standing wins, or in Heroes v Monsters the last side. If the storm takes everyone left, the most health going into it wins. A knocked-out player watches on their phone until the rematch, when everyone picks again. Only the TV can pass a disconnected player’s turn.',
@@ -16,17 +14,17 @@ const summaries = {
   soclose: 'Scroll or enter a number privately. The four closest earn 100, 75, 50 and 25 points. An exact answer earns 200 instead. Tied guesses share a place, and each gets its full points.',
   wayoff: 'Everyone estimates the same number. Missing or furthest guesses go out, while at least one player stays in. The last survivor wins. Final places follow survival: later eliminations place higher, and players eliminated in the same round share a place.',
   classic: 'Choose a topic, answer on your phone, and compete for the highest score.',
-  wheel: 'The host or captain spins before each question. The wheel lands on a topic and a twist. Double: every right answer scores double. Steal: the fastest right answer also takes the base points from the leader (the highest scorer who is here), or as many as they have. Danger: a wrong answer loses the base points; not sure? Tap Pass on your phone, which scores nothing and loses nothing (no answer costs nothing either), and nobody drops below zero. Straight: no twist. The first question is always Double or Straight. In team play, Steal moves points between team scores. The host can switch to Classic rules, where the wheel picks the topic only.',
+  wheel: 'Everyone gets a turn to spin. When your phone says it is your turn, flick the wheel with your thumb: the harder you flick, the longer it spins. The wheel lands on a topic and a twist. Double: every right answer scores double. Steal: the fastest right answer also takes the base points from the leader (the highest scorer who is here), or as many as they have. Danger: a wrong answer loses the base points; not sure? Tap Pass on your phone, which scores nothing and loses nothing (no answer costs nothing either), and nobody drops below zero. Straight: no twist. The first question is always Double or Straight. In team play, Steal moves points between team scores. The host can switch to Classic rules, where the wheel picks the topic only.',
   board: 'Roll the die from your phone. Its face sets the move, base points and difficulty. The space you land on sets the genre.',
   dice: 'Before each roll, everyone privately chooses on their phone: Bank a safe ×1, or Ride the dice. Riders score ×2 on a total of 7–10, ×3 on 11–12, and nothing on 2–6. Nobody else sees your choice until the answer is revealed; no choice means Bank. Only a right answer cashes in your stake. The host can switch to Classic rules, where the roll sets everyone’s multiplier: 2–6 ×1, 7–10 ×2, 11–12 ×3.',
   punchline: 'Choose 3, 5 or 7 rounds. Write a short funny reply, then vote for anonymous entries. Each vote earns its writer 100 points, or 200 in the final round.' ,
   cards: 'Choose 3, 5 or 7 rounds. Pick a phrase from your private hand, then vote on anonymous entries to award points.',
-  tracks: 'Persuade the Trolley Driver to spare your track. Each player on the spared team earns 100 points and keeps them when the teams change.',
+  tracks: 'Find your team, then pick prompts or write your own to save your track and ruin the other one. Persuade the Trolley Driver to spare yours. Each player on the spared team earns 100 points and keeps them when the teams change.',
   bluff: 'Play 3, 5 or 7 rounds. One player per round gets no prompt and must fake a believable reply. A correct vote earns 100 points. The bluffer earns 50 per voter fooled (up to 150) and 100 more for escaping; their own vote is not counted. Roles rotate and scores carry into the finale.',
   bloodmoon: 'Everyone gets a secret role. One to six vampires, depending on the group size (one more for every five seats), hide among the villagers, with one Oracle and one Warden. Vampires bite by night; by day the village votes to banish someone. Night Cipher is optional. While night lasts, anyone still in can try one pattern. If at least half your side’s living, connected players at nightfall solve it, everyone on your side earns 5 points at the finale, including fallen teammates. Both sides can earn this bonus, up to 15 points per player across the game.',
-  potato: 'One phone at a time has the potato. Get a question right to pass it. Each time the shared timer ends, the holder gets a catch. In a match, fewest catches wins.',
+  potato: 'One phone at a time has the potato. Get a question right to pass it, or find the matching symbol if the host picks that. Each time the shared timer ends, the holder gets a catch. In a match, fewest catches wins.',
   showdown: 'Answer on your phone for your captain. The highest average answer score earns one round point. A tied round earns none. Win the most rounds to take the match.',
-  knockout: 'Start with three lives. Wrong or missed answers cost a life. The last player standing wins. If several players survive all six levels, a closest-number question decides it. Below the survivors, later eliminations place higher; players eliminated together share a place.',
+  knockout: 'Start with three hearts. A wrong or missed answer breaks one. There are no points: the last player standing wins. There are six rounds of five questions, each harder than the last. If several players survive them all, a closest-number question decides it. Below the survivors, later eliminations place higher; players eliminated together share a place.',
   quizrace: 'Everyone races on a curving track. Your phone names a symbol: tap the match to speed up, and quicker matches boost more. The wrong symbol, or running out of time, slows you down. First to finish wins.',
   brain: 'Start with two lives, solve fresh logic puzzles, and climb five, seven or ten increasingly difficult levels. Every wrong or missed answer costs a life. Correct answers are worth more points on higher levels.',
   samepage: 'Everyone privately types an answer to a prompt. Matching answers earn points when revealed together.',
@@ -46,7 +44,6 @@ export function explainer(mode, play) {
   const title = game[1];
   const steps = launcherCopy(mode).steps;
   return `<details class="mode-explainer" ${play ? 'open' : ''}><summary>How to play ${title}</summary>
-    ${hasFilm(mode) ? `${filmPlayer(mode, title)}<p class="explainer-video-note">Narrated film · English captions available.</p>` : `<p class="explainer-video-note">${playableTake('guide-' + mode) ? 'Illustrated TV guide · captions and recorded hosts.' : 'Quick written rules · no video to wait for.'}</p>`}
     ${summaries[mode] ? `<p>${summaries[mode]}</p>` : ''}
     <ol>${steps.map(step => `<li>${step}</li>`).join('')}</ol></details>`;
 }
@@ -83,6 +80,7 @@ export function roomAnswerTypes(room) {
  */
 export function practicePlan(room) {
   if (!room?.mode) return { demo: false, types: [...helpTypes] };
+  if (room.mode === 'potato' && room.potatoStyle === 'symbols') return undefined; // the practice round is a question
   const types = roomAnswerTypes(room);
   if (hasDemo(room.mode)) return { demo: true, types };
   return types.length ? { demo: false, types } : undefined;
@@ -113,7 +111,7 @@ const demonstrations = {
     ['You rolled a 4', 'Your piece moves four spaces and the landing tile picks the genre. It’s a level 4 question worth four base points.', ['Try an answer']],
   ],
   wheel: [
-    ['Start with the wheel', 'The host or captain spins. The wheel picks the next topic and a twist for that question.', ['Spin the practice wheel']],
+    ['Start with the wheel', 'Your phone tells you when it’s your turn. Flick the wheel with your thumb, and it picks the next topic and a twist.', ['Spin the practice wheel']],
     ['Science & Nature · Danger', 'A wrong answer costs points this time. Not sure? Tap Pass beside the answers: it scores nothing and loses nothing.', ['Try an answer']],
   ],
   dice: [
@@ -141,8 +139,8 @@ const demonstrations = {
     ['Vote locked in', 'Votes earn points for the player who submitted the entry; final-round votes are worth double.', []],
   ],
   tracks: [
-    ['Defend your track', 'Your team picks a good card for its own track.', ['A parade with floats made of cake', 'A silent disco in the supermarket']],
-    ['The Driver decides', 'In a real round, each team also plays one sabotage card and one final defence card. The Trolley Driver chooses which track gets hit. Each player on the spared team earns 100 points.', []],
+    ['Save your track', 'Your team picks a good prompt for its own track, or writes one.', ['A parade with floats made of cake', 'A silent disco in the supermarket']],
+    ['The Driver decides', 'In a real round, each team then ruins the other track and gets one last chance to save its own. The Trolley Driver chooses which track gets hit. Each player on the spared team earns 100 points.', []],
   ],
   debate: [
     ['Take the floor','Choose a side for a practice debate.', ['A beach holiday','A city break']],

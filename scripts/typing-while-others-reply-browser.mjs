@@ -48,7 +48,7 @@ try {
       await phone.locator('#home-room-code').fill(code);
       await phone.locator('#home-player-name').fill('Ada');
       await phone.locator('#home-join-form [type="submit"]').tap();
-      await phone.locator('.phone-lobby').waitFor({ timeout: 15000 });
+      await phone.locator('.hand-lobby').waitFor({ timeout: 15000 });
       const others = [];
       for (const name of ['Bo', 'Cy']) others.push((await request(path + '/join', undefined, { name, seenQuestions: [] }, 201)).key);
       const lobby = await request(path, host);
@@ -126,7 +126,7 @@ try {
     await phone.locator('#home-room-code').fill(code);
     await phone.locator('#home-player-name').fill('Ada');
     await phone.locator('#home-join-form [type="submit"]').tap();
-    await phone.locator('.phone-lobby').waitFor({ timeout: 15000 });
+    await phone.locator('.hand-lobby').waitFor({ timeout: 15000 });
     const others = [];
     for (const name of ['Bo', 'Cy']) others.push((await request(path + '/join', undefined, { name, seenQuestions: [] }, 201)).key);
     const lobby = await request(path, host);

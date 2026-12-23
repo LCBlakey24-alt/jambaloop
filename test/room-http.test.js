@@ -4,11 +4,11 @@ import {once} from 'node:events';
 import {test} from 'node:test';
 import {makeQuestions} from '../questions.js';
 import {questionHistoryId} from '../public/question-history.js';
+import {isMascot} from '../public/mascots.js';
 import {requestBudget} from '../room-http.js';
 import {drawDebateScenario} from '../debate.js';
 import {debateScenarios} from '../debate-scenarios.js';
 
-const jpeg = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAACAAIDAREAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAAB//EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAVAQEBAAAAAAAAAAAAAAAAAAAGCP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AFAwQU//2Q==';
 const settings = {mode: 'classic', category: 'mixed', count: 5, seconds: 0};
 
 async function start(t, overrides = {}, clock = false) {
@@ -48,27 +48,34 @@ async function start(t, overrides = {}, clock = false) {
   };
 }
 
-test('photo reads require room membership and disguised non-images are rejected', async t => {
+test('a join takes a mascot by id; the room settles clashes and never keeps a picture', async t => {
   const {origin, post, room} = await start(t);
   const current = await room();
-  const other = await room();
-  const invalid = await post(current.path + '/join', {name: 'Fake Photo', avatar: 'data:image/jpeg;base64,QUJD', seenQuestions: []});
-  assert.equal(invalid.status, 400);
-  const joined = await post(current.path + '/join', {name: 'Real Photo', avatar: 'data:image/jpeg;base64,' + jpeg, seenQuestions: []});
-  assert.equal(joined.status, 201);
-  const {key} = await joined.json();
-  const {players: [{avatar}]} = await current.state();
-  for (const outsider of [undefined, other.host]) {
-    const response = await fetch(origin + avatar, {headers: outsider ? {'x-game-key': outsider} : undefined});
-    assert.equal(response.status, 403);
+  const join = async (name, extra = {}) => {
+    const response = await post(current.path + '/join', {name, seenQuestions: [], ...extra});
+    assert.equal(response.status, 201);
+    return response.json();
+  };
+  const taken = async () => (await fetch(origin + current.path + '/mascots')).json();
+  assert.deepEqual(await taken(), {taken: []});
+  assert.equal((await join('Ada', {mascot: 'lion'})).mascot, 'lion');
+  assert.equal((await join('Bo', {mascot: 'lion'})).mascot, 'robot', 'the next free one along');
+  assert.deepEqual(await taken(), {taken: ['lion', 'robot']}, 'ids only, never who has them');
+  // Anything that is not one of ours counts as no choice, and an old page's picture is not stored.
+  for (const [index, extra] of [{mascot: '../server'}, {mascot: ['fox']}, {mascot: 'constructor'}, {avatar: 'data:image/jpeg;base64,QUJD'}].entries()) {
+    assert.ok(isMascot((await join('Guest ' + index, extra)).mascot));
   }
-  for (const member of [current.host, key]) {
-    const response = await fetch(origin + avatar, {headers: {'x-game-key': member}});
-    assert.equal(response.status, 200);
-    assert.match(response.headers.get('content-type'), /^image\/jpeg/);
-    assert.equal(response.headers.get('cross-origin-resource-policy'), 'same-origin');
-    assert.deepEqual(Buffer.from(await response.arrayBuffer()), Buffer.from(jpeg, 'base64'));
+  const {players} = await current.state();
+  assert.equal(new Set(players.map(player => player.avatar)).size, players.length, 'everyone looks different');
+  for (const player of players) {
+    const picture = await fetch(origin + player.avatar);
+    assert.equal(picture.status, 200);
+    assert.match(picture.headers.get('content-type'), /^image\/svg/);
   }
+  // The same join sent twice (its reply was lost) keeps the same seat and mascot.
+  const attempt = {mascot: 'yeti', attempt: 'a'.repeat(32)};
+  const first = await join('Cy', attempt);
+  assert.deepEqual(await join('Cy', attempt), first);
 });
 
 test('nicknames reject controls and compare equivalent Unicode spellings', async t => {
@@ -112,34 +119,38 @@ test('malformed and oversized JSON return concise API errors', async t => {
   }
 });
 
-test('new shared-TV quiz rooms default to answer-only phones with a full-text fallback', async t => {
-  const {post, room, origin} = await start(t);
-  const current = await room();
-  assert.equal((await current.state()).phoneView, 'answers');
+test('phones show the question unless the host picks answer buttons only', async t => {
+  const {post, origin} = await start(t);
+  const play = async extra => {
+    const made = await post('/api/rooms', {...settings, ...extra});
+    assert.equal(made.status, 201, await made.clone().text());
+    const {code, host} = await made.json();
+    const path = '/api/rooms/' + code;
+    const state = key => fetch(origin + path, {headers: {'x-game-key': key}}).then(response => response.json());
+    const joined = await post(path + '/join', {name: 'TV Player'});
+    assert.equal(joined.status, 201);
+    const {key} = await joined.json();
+    const lobby = await state(host);
+    const started = await post(path + '/advance', {
+      game: lobby.game, index: lobby.index, phase: lobby.phase, lobbyVersion: lobby.lobbyVersion,
+    }, {'x-game-key': host});
+    assert.equal(started.status, 204, await started.text());
+    return {lobby, tv: await state(host), phone: await state(key)};
+  };
 
-  const joined = await post(current.path + '/join', {name:'TV Player'});
-  assert.equal(joined.status,201);
-  const {key}=await joined.json();
-  const playerState = () => fetch(origin + current.path,{headers:{'x-game-key':key}}).then(response=>response.json());
-  assert.equal((await playerState()).phoneView,'answers');
-  const lobby = await current.state();
-  const started = await post(current.path + '/advance', {
-    game:lobby.game,index:lobby.index,phase:lobby.phase,lobbyVersion:lobby.lobbyVersion,
-  },{'x-game-key':current.host});
-  assert.equal(started.status,204,await started.text());
-  const hostQuestion = await current.state();
-  const phoneQuestion = await playerState();
-  assert.equal(hostQuestion.phase,'question');
-  assert.ok(hostQuestion.question.prompt, 'TV host still sees full question');
-  assert.equal(phoneQuestion.question.prompt,undefined, 'phone sees controls, not duplicate TV question');
-  assert.deepEqual(phoneQuestion.question.options,hostQuestion.question.options);
+  // Owner, 22 December 2026: the question is on the phone by default.
+  const usual = await play({});
+  assert.equal(usual.lobby.phoneView, 'full');
+  assert.equal(usual.tv.phase, 'question');
+  assert.ok(usual.tv.question.prompt);
+  assert.equal(usual.phone.question.prompt, usual.tv.question.prompt);
+  assert.deepEqual(usual.phone.question.options, usual.tv.question.options);
 
-  // A host may explicitly enable full mobile questions for remote/accessible play.
-  const full = await post('/api/rooms',{...settings,phoneView:'full'});
-  assert.equal(full.status,201,await full.clone().text());
-  const {code,host} = await full.json();
-  const fullState = await fetch(origin+'/api/rooms/'+code,{headers:{'x-game-key':host}});
-  assert.equal((await fullState.json()).phoneView,'full');
+  const buttons = await play({phoneView: 'answers'});
+  assert.equal(buttons.phone.phoneView, 'answers');
+  assert.ok(buttons.tv.question.prompt, 'the TV still has the full question');
+  assert.equal(buttons.phone.question.prompt, undefined, 'the phone has only the buttons');
+  assert.deepEqual(buttons.phone.question.options, buttons.tv.question.options);
 });
 
 test('budget buckets expire without evicting active addresses', () => {

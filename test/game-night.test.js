@@ -5,13 +5,14 @@ import { get } from 'node:http';
 import { setTimeout as pause } from 'node:timers/promises';
 import { after, before, test } from 'node:test';
 import { reconnectWindow } from '../room-presence.js';
+import { quickWheel } from './wheel-helpers.js';
 
 let server;
 let origin;
 
 before(async () => {
   server = spawn(process.execPath, ['server.js'], {
-    env: { ...process.env, PORT: '0', PUBLIC_URL: '' },
+    env: { ...process.env, ...quickWheel, PORT: '0', PUBLIC_URL: '' },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   const [output] = await once(server.stdout, 'data');
@@ -502,28 +503,32 @@ test('scoring boosts a scheduled round and awards count submitted answers', asyn
   await room.advance();
   const finished = await room.state();
   assert.ok(finished.ceremony.starts);
-  assert.equal(finished.awards.find(award => award.id === 'wrong').value, '1');
-  assert.equal(finished.awards.find(award => award.id === 'comeback').value, '1');
+  assert.equal(finished.awards.find(award => award.id === 'wrong').value, '1 wrong');
+  assert.equal(finished.awards.find(award => award.id === 'comeback').value, 'Once');
   assert.ok(finished.awards.some(award => award.id === 'fast'));
   assert.ok(finished.awards.some(award => award.id === 'slow'));
   await request(room.path + '/ceremony', room.host, { game: finished.game }, 204);
   assert.equal((await room.state()).ceremony.skipped, true);
 });
 
+// The captain is ready by pressing Start, so they always count and are never waited for (23 December 2026).
 test('ready counts follow the lobby and readiness is optional', async () => {
   const room = await roomWith('classic', 4);
   const lobby = await room.state();
   const setReady = (key, ready, lobbyVersion = lobby.lobbyVersion, status = 204) =>
     request(room.path + '/ready', key, { ready, lobbyVersion }, status);
   await setReady(room.host, true, lobby.lobbyVersion, 403);
-  await Promise.all(room.players.slice(0, 2).map(({ key }) => setReady(key, true)));
+  assert.equal(lobby.readyCount, 1);
+  await Promise.all(room.players.slice(1, 3).map(({ key }) => setReady(key, true)));
+  const waiting = await room.state();
+  assert.equal(waiting.readyCount, 3);
+  assert.deepEqual([waiting.notReadyCount, waiting.notReady], [1, ['Player 3']]);
+  assert.equal((await room.state(room.players[1].key)).player.ready, true);
+  await setReady(room.players[1].key, false);
   assert.equal((await room.state()).readyCount, 2);
-  assert.equal((await room.state(room.players[0].key)).player.ready, true);
-  await setReady(room.players[0].key, false);
-  assert.equal((await room.state()).readyCount, 1);
   await request(room.path + '/configure', room.host, { game: lobby.game, category: 'mixed', count: 5, seconds: 0 }, 204);
   const updated = await room.state();
-  assert.equal(updated.readyCount, 0);
+  assert.equal(updated.readyCount, 1, 'new settings ask everyone again');
   assert.ok(updated.lobbyVersion > lobby.lobbyVersion);
   await setReady(room.players[2].key, true, lobby.lobbyVersion, 409);
   await room.advance();
@@ -565,7 +570,7 @@ test('timed trivia freezes, keeps submitted answers and restarts the same saved 
   assert.equal(replay.quizTitle, customQuiz.title);
   assert.deepEqual(replay.scoring, first.scoring);
   assert.equal(replay.playerCount, 2);
-  assert.equal(replay.readyCount, 0);
+  assert.equal(replay.readyCount, 1, 'only the captain, who presses Start');
 });
 
 test('Hot Potato keeps the same holder and question while paused', async () => {
@@ -627,7 +632,7 @@ test('after a game, "Choose another game" returns the room to the carousel witho
   assert.equal(lobby.gathering, undefined, 'the party is already under way');
 });
 
-test('Knockout game-night stars follow the surviving team even when the eliminated team scored more', async () => {
+test('Knockout game-night stars follow the surviving team, even when the eliminated team led early', async () => {
   const room = await roomWith('knockout', 4, {playStyle:'teams', teamCount:2, customQuiz:checkpointQuiz(6)});
   await room.advance();
   const seats = await Promise.all(room.players.map(async ({key}) => ({key, ...(await room.state(key)).player})));
@@ -639,13 +644,14 @@ test('Knockout game-night stars follow the surviving team even when the eliminat
       const correct = player.team === 0 ? round < 3 : player === fighter && round >= 2;
       await request(room.path + '/answer', player.key, {game, index, option:correct ? 0 : 1}, 204);
     }
-    await room.advance(); // Show answers and remove hearts.
+    await room.advance(); // The hearts break first.
+    await room.advance(); // Then everyone's answers.
     await room.advance(); // Next question or final result.
   }
   const end = await room.state();
   assert.equal(end.phase, 'finished');
   assert.deepEqual(end.teamWinners, [1]);
-  assert.ok(end.teams[0].score > end.teams[1].score, 'the early leaders were knocked out');
+  assert.deepEqual(end.teams.map(team => team.score), [0, 0], 'Knockout has no points: hearts decide it');
   const winners = seats.filter(player => player.team === 1).map(player => player.id).sort();
   assert.deepEqual([...end.night.results[0].winners].sort(), winners);
   assert.deepEqual(end.night.standings.filter(player => player.stars === 3).map(player => player.id).sort(), winners);

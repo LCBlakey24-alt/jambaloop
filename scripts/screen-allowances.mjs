@@ -5,6 +5,8 @@ const accepted = [
   // ---- Content scrolled inside a panel -------------------------------------------------------------------
   { kind: 'cut', screen: /-question-phone/, match: /hidden in ruler-wheel:/,
     reason: 'The number wheel on the phone is meant to scroll: the guess is chosen by turning it, with the arrows, step buttons and typed box beside it.' },
+  { kind: 'cut', games: ['quizrace'], screen: /-phone/, match: /hidden in race-driver-view:/,
+    reason: 'The kart\'s painted bonnet runs off the bottom of the driver view on purpose. The steering and Tilt buttons sit inside it.' },
 ];
 
 export function allowed(name, kind, detail) {

@@ -1,5 +1,5 @@
 // The box under the shelf is one size and shape for every game (owner, 29 November 2026): at each screen size,
-// every game's box measures the same, Host a party, Full details and Voice guide sit in one line inside it,
+// every game's box measures the same, Host a party and Full details sit in one line inside it,
 // and the game name, description, steps and button labels all fit.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';

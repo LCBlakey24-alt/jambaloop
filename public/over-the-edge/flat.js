@@ -12,9 +12,11 @@ export const enamelOf = id => palette.enamel[id % palette.enamel.length];
 /**
  * Draw a tray into a 2D canvas context of size w×h. `extra` may hold {falling:[{x,y,kind,id,t}], chute, ghost:{x,y}}.
  */
+/** Draw the tray. A box too small to hold it (the page behind a question) is left alone. */
 export function drawFlatTray(ctx, w, h, tray, extra = {}) {
   const margin = 0.04 * w;
   const scale = Math.min((w - 2 * margin) / (TRAY.width + 16), (h - 2 * margin) / (TRAY.front + 22));
+  if (!(scale > 0)) return; // no room yet: the page is still being laid out
   const ox = (w - (TRAY.width + 16) * scale) / 2 + 8 * scale;
   const oy = (h - (TRAY.front + 22) * scale) / 2 + 12 * scale;
   const X = x => ox + x * scale, Y = y => oy + y * scale;

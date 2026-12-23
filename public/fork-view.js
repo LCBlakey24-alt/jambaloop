@@ -1,142 +1,172 @@
-// TV/phone presenter for original Jambaloop Fork in the Tracks.
-// Each track is a single sentence assembled from three position-specific clauses.
+// Fork in the Tracks on the TV and on phones (owner, 23 December 2026): plain and quiet, one thing at a time.
+// The TV shows the teams first, then the two tracks, then each new prompt by itself. Every phone says what its
+// player should be doing at this moment, and a team can type its own prompt instead of picking a card.
 import { partyFinale } from './party-finale.js';
 import { face } from './player-face.js';
 import { tvStepNote } from './captain-controls.js';
 
-const stages=['DEFEND YOUR TRACK','SABOTAGE THEIR TRACK','ONE LAST DEFENCE'];
-const slotNames=['Defend','Sabotage','Final twist'];
-const revealTitles=['THE OPENINGS ARE REVEALED','THE COMPLICATIONS ARE REVEALED','THE FINAL TWISTS ARE REVEALED'];
-const trackLetters=['A','B'];
+const letters = ['A', 'B'];
+const lettersOf = track => 'Track ' + letters[track];
+/** Which track a team works on: its own, except in the middle step, when it spoils the other one. */
+const targetOf = (team, step) => step === 1 ? 1 - team : team;
+const clean = card => card.replace(/^, /, '');
+const joiner = ['', 'but', 'although'];
+/** On a phone the track above already ends "but …", so the choices leave the word out. */
+const choice = (card, step) => clean(card).replace(new RegExp(`^${joiner[step]} `), '');
 
-// Both the TV and Driver read the same public words. An older restored room
-// completes its original noun phrases before switching to the new deck.
-function sentenceFor(party, index, escape) {
-  const parts=party.placements[index].map((card,slot)=>
-    `<span class="fork-sentence-part fork-sentence-part-${slot}">${escape(card)}</span>`);
-  const track=`Track ${trackLetters[index]}`;
-  return party.sentenceChain
-    ? `${track}: ${parts.join('')}.`
-    : `If the trolley takes ${track}, it will hit ${parts[0]}, ${parts[1]}, and ${parts[2]}.`;
+// A simple flat trolley, drawn here so there is no picture to fetch.
+const trolley = `<svg class="fork-trolley" viewBox="0 0 120 70" aria-hidden="true"><path d="M60 14V4M44 4h32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+  <rect x="6" y="14" width="108" height="42" rx="9" fill="currentColor"/><g fill="var(--fork-glass,#101113)"><rect x="15" y="22" width="24" height="16" rx="3"/><rect x="48" y="22" width="24" height="16" rx="3"/><rect x="81" y="22" width="24" height="16" rx="3"/></g>
+  <circle cx="32" cy="58" r="9" fill="currentColor" stroke="var(--fork-glass,#101113)" stroke-width="4"/><circle cx="88" cy="58" r="9" fill="currentColor" stroke="var(--fork-glass,#101113)" stroke-width="4"/></svg>`;
+
+/** A track's sentence as far as it goes. Rooms from before the sentence cards keep their three things in a list. */
+function sentence(party, track, escape, { fresh = -1, gap = false } = {}) {
+  const cards = party.placements[track];
+  const count = cards.filter(Boolean).length, more = gap && count < 3;
+  // The comma belongs to the words before it, so a new part can stand on a line of its own.
+  const said = cards.slice(0, count).map((card, slot) => `<span class="fork-said${slot === fresh ? ' is-new' : ''}" data-slot="${slot}">${escape(clean(card))}${slot < count - 1 || more ? ',' : count === 3 ? '.' : ''}</span>`);
+  if (more) said.push(`<span class="fork-gap">${count ? `${party.sentenceChain ? joiner[party.step] + ' ' : ''}…` : 'Choosing…'}</span>`);
+  return said.join(' ');
 }
 
-// The illustrated carriage shares its profile with the guide film.
-const tram = '<img class="fork-tram" src="/live-art/tracks-tram.webp" alt="" width="346" height="204" decoding="async">';
-// Trimmed from scripts/fork-film/art/cab-conductor.webp, the original guide illustration.
-const conductor = '<img class="fork-conductor" src="/live-art/tracks-conductor.webp" alt="" width="274" height="228" decoding="async">';
-
-// The junction: a trolley on one rail that forks to Track A and Track B. Each
-// track has three square slots, filled one placement at a time.
-function trackBoard(state, escape, host) {
-  const party=state.party;
-  return `<div class="fork-junction" ${party.hit===0||party.hit===1?`data-hit="${party.hit}"`:''}>
-    <div class="fork-lead" aria-hidden="true">${host ? tram : ''}</div>
-    <div class="fork-tracks" role="group" aria-label="Two trolley tracks">${state.teams.map((team,index)=>{
-    const cards=party.placements[index];
-    const slots=cards.map((card,slot)=>{
-      const current=state.phase==='party-build' && slot===party.step;
-      return `<li class="fork-slot fork-tile ${card?'filled':'empty'} ${slot===1?'sabotage':'protect'}${card&&party.placed===slot?' is-new':''}" data-station="${slot}"${current?' aria-current="step"':''} style="--order:${index}">
-        <small>${slotNames[slot]}</small>${card?`<strong>${escape(card.replace(/^, /,''))}</strong>`:'<i class="fork-stage-mark" aria-hidden="true"></i>'}
-        ${!card && current && host?'<em>Choosing now</em>':''}</li>`;
-    }).join('');
-    return `<article class="fork-track" style="--fork-team:${team.color}"${party.hit===index?' data-hit':''}${party.saved===index?' data-saved':''}>
-      <header><strong>TRACK ${trackLetters[index]}</strong><span>Team ${escape(team.name)}</span><small class="fork-track-tally">${tally(state,team)}</small>
-        ${party.hit===index?'<b class="fork-hit">TROLLEY HIT THIS TRACK</b>':''}${party.saved===index?'<b class="fork-saved">TRACK SPARED</b>':''}</header>
-      <ol class="fork-slots">${slots}</ol>
-      ${cards.every(Boolean) ? `<p class="fork-track-sentence">${sentenceFor(party,index,escape)}</p>` : ''}
-    </article>`;
-  }).join('')}</div></div>`;
+function lane(state, track, escape, { extra = '', options } = {}) {
+  const party = state.party, team = state.teams[track];
+  const words = sentence(party, track, escape, options), long = party.placements[track].join('').length > 95;
+  return `<article class="fork-lane${long ? ' is-long' : ''}" data-track="${track}" style="--fork-team:${team.color}"${party.hit === track ? ' data-hit' : ''}${party.saved === track ? ' data-saved' : ''}>
+    <h2>${lettersOf(track)}</h2><p>${words}</p>${extra}<i class="fork-rail" aria-hidden="true"></i></article>`;
 }
 
-// Players on the team, or (after the lever) what each of them earned this round.
-const tally=(state,team)=>state.phase==='party-reveal'
-  ? team.roundPoints+' '+(team.roundPoints===1?'POINT':'POINTS')+' THIS ROUND'
-  : team.size+' '+(team.size===1?'PLAYER':'PLAYERS');
+const round = state => `Round ${state.index + 1} of ${state.total}`;
+const adult = party => party.afterDark ? '<b class="fork-after-dark">AFTER HOURS 18+</b>' : '';
+const list = names => names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names.at(-1);
+const points = count => `${count} ${count === 1 ? 'point' : 'points'}`;
 
-// Phones keep this strip; on the TV each track's header carries the same tally (fork-game.css).
-function scores(state, escape) {
-  return `<div class="fork-score-strip" aria-label="Team points">${state.teams.map(team=>
-    `<div style="--fork-team:${team.color}"><span>TEAM ${escape(team.name)}</span><strong>${tally(state,team)}</strong></div>`).join('')}</div>`;
-}
+// ------------------------------------------------------------------- the TV --
 
-export function forkView(state, {host,canControl=host,escape,icons,replayButtons}) {
-  const party=state.party;
-  if(!party || party.type!=='fork')return '';
-  const phase=state.phase;
-  const finished=phase==='finished';
-  const building=phase==='party-build';
-  const judge=phase==='party-judge';
-  const reveal=phase==='party-reveal';
-  const placed=phase==='party-placed';
-  const step=party.step;
-  const title=finished?'THE FINAL RESULTS':placed?revealTitles[party.placed]??'CARDS REVEALED':judge?'TROLLEY DRIVER: PULL THE LEVER':reveal?'THE TROLLEY HAS SPOKEN':stages[step];
-  const scene=escape(party.scene);
-  const yourTeam=state.teams.find(team=>team.id===party.team);
-  const destination=step===1 ? party.team===0?1:0 : party.team;
-  const prompt=building && !host && yourTeam
-    ? `Team ${escape(yourTeam.name)} · ${step===1 ? 'Sabotage' : 'Protect'} Track ${trackLetters[destination]}`
-    : '';
-  // The captain's phone moves the game on wherever the TV can, except the card vote (see captain-controls.js).
-  const captain=canControl && !host;
-  const captainNext=label=>captain?`<div class="actions fork-captain-next"><button type="button" class="button primary" data-action="advance">${label} ${icons('arrow-right')}</button></div>`:'';
-  const captainNote=captain && !state.captainCover && tvStepNote('tracks',phase) ? `<p class="captain-tv-step" role="note">${escape(tvStepNote('tracks',phase))}</p>` : '';
-  const progress=building ? `<div class="fork-vote-status" role="status">Votes locked · ${party.submissions} of ${party.responseTarget}. ${host?'Each team decides by majority vote.':''}</div>` : '';
-  const leverChoices = judge && party.canJudge ? state.teams.map((team,index)=>
-    `<button type="button" class="fork-judge-choice" data-action="fork-judge" data-track="${index}" style="--fork-team:${team.color}">
-      <b>Hit Track ${trackLetters[index]}</b><small>Spare Team ${escape(state.teams[1-index].name)}</small></button>`) : [];
-  if (judge && !host && party.canJudge) {
-    // Only public placements are shown beside the Driver's levers. Keeping
-    // the controls above the cards also leaves them reachable at large zoom.
-    return `<section class="game-panel fork-game fork-phone fork-cab-controls" data-fork-phase="${phase}">
-      <header class="fork-intro"><div><div class="eyebrow">FORK IN THE TRACKS · ROUND ${state.index+1} OF ${state.total}</div>
-        <h1>Pull the lever</h1><p>${scene} The spared team earns one point each.</p></div></header>
-      <div class="fork-driver-routes">${state.teams.map((team,index)=>`<section style="--fork-team:${team.color}" aria-label="Track ${trackLetters[index]}">
-        ${leverChoices[index]}<p class="fork-cab-story">${sentenceFor(party,index,escape)}</p>
-        </section>`).join('')}</div></section>`;
+const buildTitles = ['Make your track worth saving', 'Now ruin the other track', 'One last chance to save your track'];
+const buildTitlesOld = ['Defend your own track', 'Ruin the other track', 'Defend your own track again'];
+
+function tvView(state, { escape, icons, replayButtons }) {
+  const party = state.party, phase = state.phase;
+  const next = label => `<div class="fork-next"><button type="button" class="button primary" data-action="advance">${label} ${icons('arrow-right')}</button></div>`;
+  const head = `<header class="fork-top"><span>${round(state)}</span>${adult(party)}${phase === 'party-teams' ? '' : `<span class="fork-driver">${face(party.driver)}<span>Driver: ${escape(party.driver.name)}</span></span>`}</header>`;
+  const page = (title, body, foot = '') => `<section class="game-panel fork-game fork-host" data-fork-phase="${phase}">${phase === 'finished' ? party.afterDark ? `<header class="fork-top">${adult(party)}</header>` : '' : head}<h1>${title}</h1>${body}${foot}</section>`;
+
+  if (phase === 'party-teams') {
+    const most = Math.max(...party.sides.map(side => side.length));
+    return page('Find your team', `<div class="fork-sides" data-crowd="${most > 12 ? 'huge' : most > 8 ? 'big' : most > 3 ? 'some' : 'few'}">${state.teams.map((team, track) => `<section style="--fork-team:${team.color}"><h2>${lettersOf(track)}</h2>
+        <ul>${party.sides[track].map(player => `<li>${face(player)}<span>${escape(player.name)}</span></li>`).join('')}</ul><i class="fork-rail" aria-hidden="true"></i></section>`).join('')}</div>
+      <p class="fork-the-driver">${face(party.driver)}<span><b>${escape(party.driver.name)}</b> drives the trolley</span></p>`, next('Everyone’s in place'));
   }
-  const controls=building ? host
-      ? `<div class="fork-controls"><button class="button primary" data-action="advance">Lock placements and continue ${icons('arrow-right')}</button><small>Or wait for both teams to finish voting.</small></div>`
-      : party.driverTurn ? `<div class="fork-cab" role="status">${conductor}<div><strong>You are the Trolley Driver</strong><p>When both tracks are ready, choose which one the trolley hits.</p></div></div>`
-      : party.voted ? '<p class="fork-locked" role="status">Your card is locked in. Waiting for your teammates.</p>'
-      : `<section class="fork-hand" aria-label="Choose a card"><p>${escape(party.stage?.prompt ?? 'Vote for one card.')} The team vote decides.</p>
-         <div class="fork-hand-options">${(party.hand??[]).map((card,index)=>
-           `<button type="button" class="fork-card-pick ${step===1?'bad':'good'}" data-action="fork-card" data-fork-step="${step}" data-option="${index}"><small>CARD<b>${index+1}</b></small><span>${escape(card.replace(/^, /,''))}</span></button>`).join('')}</div></section>`
-    : placed ? host
-      ? `<div class="fork-controls"><button class="button primary" data-action="advance">${party.placed===2?'Call the Trolley Driver':'Next placement'} ${icons('arrow-right')}</button><small>Moves on by itself in a few seconds.</small></div>`
-      : '<p class="fork-locked" role="status">The new cards are on the tracks. Look at the TV.</p>'+captainNext(party.placed===2?'Call the Trolley Driver':'Next placement')
-    : judge ? party.canJudge
-      ? `<section class="fork-controls fork-judge-controls"><h2>${host?'Host fallback: driver disconnected':'You are the Trolley Driver!'}</h2>
-        <p>Choose the funniest track to hit. Players on the spared track each earn one point.</p>
-        <div class="fork-choice-buttons">${leverChoices.join('')}</div></section>`
-      : `<p class="fork-locked">${escape(party.driver.name)} is deciding which track the trolley hits.</p>`
-    : reveal ? `<section class="fork-outcome" role="status"><h2>Track ${trackLetters[party.hit]} gets hit!</h2>
-        <p>Players on <strong>Team ${escape(state.teams[party.saved].name)}</strong> save their track and each earn a point.</p>
-        ${host ? `<button type="button" class="button primary" data-action="advance">${state.index+1<state.total?'Next round':'Final results'} ${icons('arrow-right')}</button>` : captain ? captainNext(state.index+1<state.total?'Next round':'Final results') : '<small>Waiting for the captain to continue.</small>'}</section>`
-    : finished ? `<div class="fork-final">${partyFinale(state,{host,escape,variant:'tracks'})}<h2>${state.players?.length
-      ? ((state.players.filter(p=>p.score===state.players[0].score).length===1)
-        ? escape(state.players[0].name)+' wins the trolley showdown!'
-        : 'It is a tie at the top!')
-      : 'The trolley showdown is complete!'}</h2>
-      <div class="fork-individual-results" aria-label="Individual player points">${(state.players??[]).map((player,index)=>
-        `<div><span>#${state.players.findIndex(other=>other.score===player.score)+1} ${face(player)}${escape(player.name)}</span><strong>${Math.round(player.score/100)} ${Math.round(player.score/100)===1?'point':'points'}</strong></div>`).join('')}</div>
-      ${host?`<div class="actions">${replayButtons(state,icons)}</div>`:captain?`<div class="actions">${replayButtons(state,icons)}</div>`:'<p>Stay here for a rematch or return to the homepage.</p>'}</div>`:'';
-  const intro = `<div class="fork-intro"><div><div class="eyebrow">${building && !host ? '' : 'FORK IN THE TRACKS · '}${party.afterDark ? '<b class="fork-after-dark">AFTER HOURS 18+</b> · ' : ''}ROUND ${state.index+1} OF ${state.total} ${building||placed?'· PLACEMENT '+(step+1)+'/3':''}</div>
-      <h1>${building && !host ? party.driverTurn ? 'In the driver’s cab' : escape(party.stage?.title ?? title) : title}</h1>${host || !building ? `<p>${scene}</p>` : ''}${prompt?`<strong class="fork-your-role">${prompt}</strong>`:''}</div>
-      <span class="fork-judge-label">${party.driverTurn?'YOU ARE THE DRIVER':'TROLLEY DRIVER: '+face(party.driver)+escape(party.driver.name)}</span></div>`;
-  if (!host && building) {
-    const stops = slotNames.map((label, i) => `<li data-station="${i}"${i===step?' aria-current="step"':''}><i class="fork-stage-mark" aria-hidden="true"></i>${label}</li>`).join('');
-    // A second voter locking in re-renders the room. Keep the player's public
-    // track reading open during the same placement without storing a hand.
-    const key = [state.code,state.game,state.index,step].join('-');
-    const log = globalThis.document?.querySelector('.fork-track-log');
-    const open = log?.dataset.placement === key && log.open;
-    const reference = party.placements.some(track=>track.some(Boolean))
-      ? `<details class="fork-track-log" data-placement="${escape(key)}"${open?' open':''}><summary>See the cards on both tracks</summary>${trackBoard(state,escape,false)}</details>` : '';
-    return `<section class="game-panel fork-game fork-phone fork-signals" data-fork-phase="${phase}">${intro}
-      <ol class="fork-route-stops" aria-label="Card placements">${stops}</ol>
-      ${controls}${progress}${reference}${captainNote}</section>`;
+  if (phase === 'party-build') return page((party.sentenceChain ? buildTitles : buildTitlesOld)[party.step],
+    `<div class="fork-lanes">${[0, 1].map(track => lane(state, track, escape, { options: { gap: true } })).join('')}</div>`,
+    `<p class="fork-count" role="status">${party.submissions} of ${party.responseTarget} have chosen</p>${next('Close the vote')}`);
+  if (phase === 'party-placed') {
+    const last = party.placed === 2;
+    // A room kept from before one prompt was shown at a time has both on the tracks already.
+    if (party.showing === undefined) return page('On the tracks', `<div class="fork-lanes">${[0, 1].map(track => lane(state, track, escape, { options: { fresh: party.placed } })).join('')}</div>`, next(last ? 'Over to the driver' : 'Next'));
+    const track = party.showing;
+    return page(['On Track ' + letters[track], lettersOf(track) + ' gets worse', 'But wait, ' + lettersOf(track) + '…'][party.placed],
+      `<div class="fork-lanes is-one">${lane(state, track, escape, { options: { fresh: party.placed } })}</div>`, next(track === 0 ? lettersOf(1) : last ? 'Over to the driver' : 'Next'));
   }
-  return `<section class="game-panel fork-game ${host?'fork-host':'fork-phone'}" data-fork-phase="${phase}">${intro}
-    ${scores(state,escape)}${trackBoard(state,escape,host)}${progress}${controls}${captainNote}
-  </section>`;
+  const lanes = extra => `<div class="fork-lanes">${[0, 1].map(track => lane(state, track, escape, { extra: extra(track) })).join('')}</div>`;
+  if (phase === 'party-judge') return page(`${escape(party.driver.name)}, which track gets hit?`, lanes(track => party.canJudge
+    ? `<button type="button" class="button primary fork-judge-choice" data-action="fork-judge" data-track="${track}">Hit ${lettersOf(track)}</button>` : ''),
+  party.canJudge ? '<p class="fork-count" role="status">The driver has gone. Choose for them.</p>' : '');
+  if (phase === 'party-reveal') return page(`${lettersOf(party.hit)} is hit!`, lanes(track => track === party.hit ? trolley : `<b class="fork-safe">Safe! +1 ${state.teams[track].size === 1 ? 'point' : 'point each'}</b>`),
+    next(state.index + 1 < state.total ? 'Next round' : 'Final results'));
+  if (phase === 'finished') {
+    const players = state.players ?? [], top = players.filter(player => player.score === players[0]?.score);
+    return page(top.length === 1 ? `${escape(top[0].name)} wins!` : players.length ? 'It’s a tie!' : 'The end of the line',
+      `<div class="fork-individual-results" aria-label="Player points">${players.map(player => `<div><span><i>#${players.findIndex(other => other.score === player.score) + 1}</i>${face(player)}<b>${escape(player.name)}</b></span><strong>${points(Math.round(player.score / 100))}</strong></div>`).join('')}</div>`,
+      `<div class="actions">${replayButtons(state, icons)}</div>`);
+  }
+  return '';
+}
+
+// --------------------------------------------------------------- the phones --
+
+const writingKey = state => [state.code, state.game, state.index, state.party.step].join('-');
+/** Is this phone's "write your own" box open for this placement? The page itself remembers (app.js switches it), so a redraw keeps it. */
+const isWriting = state => {
+  const box = globalThis.document?.querySelector('.fork-pick[data-writing]');
+  return box?.dataset.placement === writingKey(state);
+};
+
+const hints = ['A new pizza van will visit every street', 'it only sells pineapple', 'the pineapple is free'];
+
+function pickView(state, escape, reply) {
+  const party = state.party, step = party.step, own = party.ownLength ?? 70;
+  if (party.sentenceChain && !party.wrote && isWriting(state)) return `<div class="fork-pick" data-placement="${escape(writingKey(state))}" data-writing>
+    <form id="bluff-form" class="fork-write"><label><span>${joiner[step] ? `…${joiner[step]}` : 'Your prompt'}</span><textarea name="reply" rows="3" maxlength="${own}" required enterkeyhint="done" placeholder="${hints[step]}">${escape(reply ?? '')}</textarea></label>
+      <button class="button primary" type="submit">Put it to the team</button></form>
+    <button type="button" class="button outline" data-action="fork-own">Back to the cards</button></div>`;
+  const cards = party.hand ?? [], ideas = (party.ideas ?? []).map((idea, index) => ({ ...idea, option: cards.length + index }));
+  // Your own first, then the most wanted; three fit on a phone.
+  const shown = ideas.toSorted((a, b) => (b.id === state.player?.id) - (a.id === state.player?.id) || (b.option === party.pick) - (a.option === party.pick)
+    || (party.tally?.[b.option] ?? 0) - (party.tally?.[a.option] ?? 0) || b.option - a.option).slice(0, 3);
+  const option = (text, index, by) => {
+    const votes = party.tally?.[index] ?? 0, mine = party.pick === index;
+    return `<button type="button" class="fork-card-pick" data-action="fork-card" data-fork-step="${step}" data-option="${index}" aria-pressed="${mine}"><span>${by ? `<small>${by}</small>` : ''}${escape(party.sentenceChain ? choice(text, step) : clean(text))}</span>${votes ? `<b aria-label="${votes} ${votes === 1 ? 'vote' : 'votes'}">${votes}</b>` : ''}</button>`;
+  };
+  const waiting = party.waitingFor ?? 0;
+  return `<div class="fork-pick" data-placement="${escape(writingKey(state))}">
+    <div class="fork-hand-options">${shown.map(idea => option(idea.text, idea.option, idea.id === state.player?.id ? 'You wrote' : escape(idea.name) + ' wrote')).join('')}${cards.map((card, index) => option(card, index)).join('')}</div>
+    ${party.sentenceChain && !party.wrote ? '<button type="button" class="button outline fork-own" data-action="fork-own">Write your own</button>' : ''}
+    <p class="fork-locked" role="status">${!party.voted ? 'The most votes wins.' : waiting ? `Voted! ${waiting} more to go on your team.` : 'Your team is ready. Waiting for the other team.'}</p></div>`;
+}
+
+function phoneView(state, { canControl, escape, icons, replayButtons, reply }) {
+  const party = state.party, phase = state.phase, step = party.step, team = party.team;
+  const playing = team === 0 || team === 1, driver = escape(party.driver.name), color = playing ? state.teams[team].color : '';
+  const button = label => canControl ? `<button type="button" class="button primary fork-forward" data-action="advance">${label} ${icons('arrow-right')}</button>` : '';
+  const page = (title, todo, body = '', foot = '') => `<section class="game-panel fork-game fork-phone" data-fork-phase="${phase}"${color ? ` style="--fork-team:${color}"` : ''}>
+    <p class="fork-where"><span>${party.driverTurn && phase !== 'party-teams' ? 'You’re the Driver' : playing && phase !== 'party-teams' ? 'You’re on ' + lettersOf(team) : round(state)}</span>${adult(party)}</p>
+    <h1>${title}</h1>${todo ? `<p class="fork-do">${todo}</p>` : ''}${body}${foot}</section>`;
+  const story = (track, options) => `<p class="fork-story" style="--fork-team:${state.teams[track].color}"><b>${lettersOf(track)}</b>${sentence(party, track, escape, options)}</p>`;
+
+  if (phase === 'party-teams') {
+    if (party.driverTurn) return page('You’re the Trolley Driver', 'Both teams will build a track. At the end, you choose which one the trolley hits.', trolley, button('Everyone’s in place'));
+    if (!playing) return page('Watch this round', 'You’ll be on a team in the next one.', '', button('Everyone’s in place'));
+    const mates = party.sides[team].filter(player => player.id !== state.player?.id);
+    return page('You’re on ' + lettersOf(team), mates.length ? `Go and sit with ${escape(list(mates.map(player => player.name)))}.` : 'You’re a team of one. Find a good seat!',
+      `<ul class="fork-mates">${(mates.length ? mates : party.sides[team]).slice(0, 8).map(player => `<li>${face(player)}<span>${escape(player.name)}</span></li>`).join('')}</ul>`, button('Everyone’s in place'));
+  }
+  if (phase === 'party-build') {
+    const held = canControl && !state.captainCover && tvStepNote('tracks', phase) ? `<p class="captain-tv-step" role="note">${escape(tvStepNote('tracks', phase))}</p>` : '';
+    if (party.driverTurn) return page('Sit tight, Driver', 'Both teams are choosing. Watch the TV, and don’t say which track you like.', trolley, held);
+    if (!playing) return page('Watch the TV', 'Both teams are choosing. You’ll be on a team in the next round.', '', held);
+    const track = targetOf(team, step);
+    return page([`Save ${lettersOf(track)}`, `Ruin ${lettersOf(track)}`, `Save ${lettersOf(track)} again`][step],
+      ['Put something good on your track, so the Driver spares it.', 'Make the other team’s track worse, so the Driver hits it.', 'Add one last twist that makes your track worth sparing.'][step],
+      (party.placements[track].some(Boolean) ? story(track, { gap: true }) : '') + pickView(state, escape, reply), held);
+  }
+  if (phase === 'party-placed') {
+    const both = party.showing === undefined, track = party.showing ?? 0, author = targetOf(track, party.placed);
+    const forward = button(!both && track === 0 ? 'Show ' + lettersOf(1) : party.placed === 2 ? 'Over to the Driver' : 'Next');
+    const words = (both ? [0, 1] : [track]).map(side => story(side, { fresh: party.placed })).join('');
+    if (party.driverTurn) return page('Listen carefully', 'You’ll choose which track to hit when both are finished.', words, forward);
+    if (both || !playing) return page('Look at the TV', 'The new prompts are on the tracks.', words, forward);
+    if (author === team) return page('Read it out loud!', 'This one is your team’s. Sell it to ' + driver + '.', words, forward);
+    return page('Your turn to listen', track === team ? 'The other team just made your track worse.' : 'The other team is trying to save its track.', words, forward);
+  }
+  if (phase === 'party-judge') {
+    if (party.canJudge) return page(party.driverTurn ? 'Pull the lever' : 'Choose for the Driver', 'Hear both teams out, then tap the track to hit.',
+      `<div class="fork-levers">${state.teams.map((side, track) => `<section style="--fork-team:${side.color}"><p class="fork-cab-story">${sentence(party, track, escape)}</p>
+        <button type="button" class="fork-judge-choice" data-action="fork-judge" data-track="${track}">Hit ${lettersOf(track)}</button></section>`).join('')}</div>`);
+    return page(playing ? 'Plead your case!' : 'Watch the Driver', playing ? `Tell ${driver} why ${lettersOf(1 - team)} should be hit, not yours.` : driver + ' is about to choose.', playing ? story(team) + story(1 - team) : '');
+  }
+  if (phase === 'party-reveal') {
+    const safe = party.saved === team, forward = button(state.index + 1 < state.total ? 'Next round' : 'Final results');
+    return page(party.driverTurn ? `You hit ${lettersOf(party.hit)}` : !playing ? `${lettersOf(party.hit)} is hit!` : safe ? 'You’re safe!' : 'Splat!',
+      party.driverTurn ? `${lettersOf(party.saved)} gets a point each.` : !playing ? '' : safe ? 'One point for you.' : `${driver} hit your track. No points this time.`,
+      playing && safe ? '<b class="fork-plus" aria-hidden="true">+1</b>' : trolley, forward);
+  }
+  if (phase === 'finished') return page('The end of the line', '', partyFinale(state, { host: false, escape, variant: 'tracks' }), canControl ? `<div class="actions">${replayButtons(state, icons)}</div>` : '<p class="fork-do">Stay here for a rematch or return to the homepage.</p>');
+  return '';
+}
+
+export function forkView(state, { host, canControl = host, escape, icons, replayButtons, reply }) {
+  if (state.party?.type !== 'fork') return '';
+  return host ? tvView(state, { escape, icons, replayButtons }) : phoneView(state, { canControl, escape, icons, replayButtons, reply });
 }

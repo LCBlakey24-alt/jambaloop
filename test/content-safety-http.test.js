@@ -129,14 +129,14 @@ test('server boundaries filter nicknames, written answers and custom-quiz text b
   await call(current.path + '/party', current.keys[0], {...body, text: 'ice cream'}, 204);
 });
 
-test('reports are member-only, manager-only review hides reporters, and photo removal revokes image retrieval', async t => {
+test('reports are member-only, manager-only review hides reporters, and a sent picture is never kept', async t => {
   const {call, create, origin} = await start(t);
   const current = await create();
   const outsider = await create();
   const {key} = await call(current.path + '/join', undefined, {name: 'Picture Friend', avatar: jpeg}, 201);
   const details = await call(current.path + '/content-safety', key);
   const target = details.players.find(player => player.name === 'Picture Friend');
-  assert.equal(target.hasPhoto, true);
+  assert.equal('hasPhoto' in target, false);
   for (const outsiderKey of [undefined, outsider.host]) {
     await call(current.path + '/content-safety', outsiderKey, undefined, 403);
     await call(current.path + '/content-report', outsiderKey, {game: 1, target: 'player', playerId: target.id, reason: 'image'}, 403);
@@ -148,16 +148,16 @@ test('reports are member-only, manager-only review hides reporters, and photo re
   assert.equal(manager.contentSafety.reports.length, 1);
   assert.equal(manager.contentSafety.reports[0].reporterId, undefined);
   assert.doesNotMatch(JSON.stringify(manager), /DO NOT KEEP/);
-  const resolution = {game: 1, reportId, action: 'remove-photo'};
+  await call(current.path + '/content-resolve', current.keys[0], {game: 1, reportId, action: 'remove-photo'}, 400);
+  const resolution = {game: 1, reportId, action: 'dismiss'};
   await call(current.path + '/content-resolve', current.keys[1], resolution, 403);
   await call(current.path + '/content-resolve', current.keys[0], resolution, 204);
-  assert.equal((await call(current.path + '/content-safety', current.host)).players.find(player => player.id === target.id).hasPhoto, false);
   const photo = await fetch(origin + current.path + '/avatar/' + target.id, {headers: {'x-game-key': current.host}});
   assert.equal(photo.status, 404);
   const saved = await call(current.path + '/keep', current.host);
-  const restored = openKept(sealingKey(testSeal), saved.room, saved.faces).room;
-  assert.equal(restored.avatars.has(target.id), false);
-  assert.equal([...restored.players.values()].find(player => player.id === target.id).avatar, undefined);
+  const restored = openKept(sealingKey(testSeal), saved.room).room;
+  assert.equal(restored.avatars, undefined);
+  assert.match([...restored.players.values()].find(player => player.id === target.id).avatar, /^\/mascots\/[a-z]+\.svg$/);
 });
 
 test('clearing a live drawing cancels old clocks and removes game, queued quizzes and recap from recovery', async t => {

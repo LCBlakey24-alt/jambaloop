@@ -1,5 +1,7 @@
 # Jambaloop privacy and support preparation
 
+**Update, 23 December 2026:** player photos were removed. Everyone now plays as one of 24 drawn mascots, and the server stores only the mascot's address. The avatar row below is updated; the photograph section is kept as a record of the old flow. The phone's camera is used only for reading the QR code.
+
 Prepared: 30 November 2026. Baseline inspected: `4b5973b9dd09f4a21b4260a2b2acbe9dbc72fb23`, with the Amazon release-preparation changes described below.
 
 ## Release status
@@ -51,7 +53,7 @@ Client-side rendering uses text nodes, not configuration HTML. Email values are 
 | Join retry id (added 1 December 2026) | Random number the phone makes for one join, so a join sent twice (its reply was lost) gets the same seat | Phone page memory only; server room data; encrypted host recovery copy. Never in any view | With the room; cleared with it and by a room safety reset | `server.js` join (`joinAttempts`), `public/room-session.js` `joinAttemptId` |
 | Answers, estimates, drafts, votes, hidden roles and player moves | User input and game rules | Server memory; returned to appropriate room members at the relevant stage | Current game / room state; some game histories and recap remain through the night | `server.js`, party-game modules, `game-night-results.js` |
 | Drawing strokes | Player drawing in Sketch Sprint | Server room state and joined viewers according to game flow | With the current game/room; may be inside the recovery snapshot | `sketch-sprint.js`, `public/sketch-canvas.js`, party state |
-| Optional avatar | Photo chosen/captured on phone; visually identify a player | Server JPEG bytes; authenticated room members; encrypted recovery image copy | With the room; removal changes current server state, not copies already received by devices | `public/selfie.js`, `room-http.js`, `server.js` avatar endpoint, `public/room-avatars.js` |
+| Mascot | One of 24 drawn faces, picked by the player or given by the room; visually identify a player | Server room data (the address of a public picture); everyone in the room; encrypted recovery copy. Anyone with the room code can ask which mascots are taken, never by whom. The phone remembers the last pick in local storage | With the room; the remembered pick until site data is cleared | `public/mascots.js`, `mascot-room.js`, `server.js` join and `/mascots` |
 | Custom quiz title, prompts, options, answers, limits, units | Created/imported by user; supply custom game questions | Browser's quiz library; server when used in a room; relevant game views | Saved library has no automatic expiry; user can delete individual quizzes. Live copy follows room lifetime. Exported files are separate | `public/quiz-editor.js`, `public/custom-quiz.js`, `server.js` |
 | Room results and Game Night standings | Calculated from gameplay | Server memory; authenticated recap endpoint and game result views | While room remains; no permanent online account history | `game-night-results.js`, `server.js` recap endpoint |
 | Recent question identifiers | Device tracks up to 2,000 hashed prompt identifiers to reduce repeats | Device local storage; sent on host/join and merged into room history | Until replaced by newer identifiers or site data is cleared | `public/question-history.js`, `server.js` `deviceHistory` |

@@ -16,8 +16,6 @@ export const COMPUTER_KEY_PREFIX = 'computer:';
 export const isComputerKey = key => typeof key === 'string' && key.startsWith(COMPUTER_KEY_PREFIX);
 export const isComputer = player => Boolean(player?.computer);
 
-/** The robot face every screen shows for a bot (public/computer-player.svg). Never a room photo address. */
-export const COMPUTER_AVATAR = '/computer-player.svg';
 /** Up to seven bots in one room (owner decision in the brief). */
 export const COMPUTER_LIMIT = 7;
 export const COMPUTER_LEVELS = Object.freeze(['easy', 'medium', 'hard']);

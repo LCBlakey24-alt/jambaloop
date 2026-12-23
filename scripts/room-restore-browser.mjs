@@ -292,7 +292,8 @@ try {
   assert.equal((await (await fetch(site + '/api/rooms/' + code, { headers: { 'x-game-key': host } })).json()).phase, 'reveal');
   // Finish the interrupted game and launch the saved quiz to prove its sealed
   // private source, as well as the public settings, was retained and is usable.
-  for (let step = 0; step < 12 && (await read()).phase !== 'finished'; step++) await advance();
+  // (Each question is now three presses: show the answers, reveal, next.)
+  for (let step = 0; step < 24 && (await read()).phase !== 'finished'; step++) await advance();
   const finished = await read();
   assert.equal(finished.phase, 'finished');
   const finishedRecap = (await read('/recap', seat)).night;

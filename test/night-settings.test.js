@@ -110,7 +110,7 @@ test('night pace overrides optional timers without changing stored choices or ga
     assert.deepEqual(applyNightPace(settings, 'relaxed'), settings, mode);
   }
   assert.equal(applyNightPace(queuedSettings('gridgambit'), 'relaxed').phaseTimers.answer, 0);
-  assert.equal(applyNightPace(queuedSettings('gridgambit'), 'brisk').phaseTimers.answer, 15);
+  assert.equal(applyNightPace(queuedSettings('gridgambit'), 'brisk').phaseTimers.answer, 30);
   assert.equal(applyNightPace({...queuedSettings('quizrace'), raceQuestionSeconds: 60}, 'relaxed').raceQuestionSeconds, 0);
   assert.equal(applyNightPace(queuedSettings('quizrace'), 'brisk').raceQuestionSeconds, 4);
 });

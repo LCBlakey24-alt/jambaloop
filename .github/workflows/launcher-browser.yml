@@ -8,6 +8,10 @@ on:
       - 'public/game-views.js'
       - 'public/host-viewport.css'
       - 'scripts/host-lobby-fit-browser.mjs'
+      - 'public/settings-page.*'
+      - 'public/play-controls-form.js'
+      - 'scripts/settings-helpers.mjs'
+      - 'scripts/settings-page-browser.mjs'
       - 'scripts/house-audio-browser.mjs'
       - 'scripts/symbol-dash-compact-browser.mjs'
       - 'scripts/host-question-fit-browser.mjs'
@@ -19,21 +23,12 @@ on:
       - 'public/index.html'
       - 'public/app.js'
       - 'public/room-keeper.js'
-      - 'public/videos/**'
-      - 'public/game-film.js'
-      - 'public/film-picture*'
-      - 'scripts/film-picture-browser.mjs'
       - 'public/site-guide.js'
       - 'scripts/site-guide-browser.mjs'
-      - 'scripts/trailer-browser.mjs'
-      - 'public/videos/game-night-trailer.*'
       - 'public/live-control-state.js'
       - 'scripts/live-control-focus-browser.mjs'
       - 'public/game-media.js'
       - 'public/learning.js'
-      - 'public/guide-scripts.js'
-      - 'public/duo-recordings.js'
-      - 'scripts/film-library-browser.mjs'
       - 'public/game-night*'
       - 'public/night-settings.js'
       - 'game-night-*.js'
@@ -102,7 +97,7 @@ on:
       - 'public/manifest.webmanifest'
       - 'scripts/install-app-browser.mjs'
       - 'public/app-build.js'
-      - 'public/selfie.js'
+      - 'public/mascots.js'
       - 'after-hours.js'
       - 'fork-after-dark.js'
       - 'debate.js'
@@ -115,7 +110,8 @@ on:
       - 'scripts/tv-home-remote-browser.mjs'
       - 'scripts/carousel-info-browser.mjs'
       - 'room-http.js'
-      - 'scripts/selfie-browser.mjs'
+      - 'mascot-room.js'
+      - 'scripts/mascots-browser.mjs'
       - 'public/offline.html'
       - 'public/phone-simple.css'
       - 'public/phone-home.js'
@@ -144,6 +140,10 @@ on:
       - 'scripts/live-layout-browser.mjs'
       - 'scripts/bloodmoon-glance-browser.mjs'
       - 'scripts/fire-tv-browser.mjs'
+      - 'public/covers/**'
+      - 'scripts/build-tile-covers.mjs'
+      - 'scripts/tile-fit.mjs'
+      - 'scripts/game-tiles-browser.mjs'
       - 'scripts/launcher-browser.mjs'
       - 'scripts/show-title-layout-browser.mjs'
       - 'public/show-sting.*'
@@ -158,6 +158,10 @@ on:
       - 'scripts/tv-all-modes.mjs'
       - 'scripts/spotlight-browser.mjs'
       - 'scripts/wheel-controller-browser.mjs'
+      - 'scripts/wheel-turns-browser.mjs'
+      - 'scripts/wheel-spinners.mjs'
+      - 'public/wheel-*'
+      - 'wheel-room.js'
       - 'scripts/brain-ladder-browser.mjs'
       - 'scripts/grid-gambit-browser.mjs'
       - 'scripts/top-answers-browser.mjs'
@@ -178,6 +182,7 @@ on:
       - 'public/player-live.css'
       - 'scripts/legacy-party-browser.mjs'
       - 'scripts/potato-match-browser.mjs'
+      - 'scripts/potato-symbols-browser.mjs'
       - 'scripts/party-cards-browser.mjs'
       - 'scripts/bluff-browser.mjs'
       - 'scripts/bloodmoon*.mjs'
@@ -246,16 +251,28 @@ on:
       - 'scripts/tv-answer-pages-browser.mjs'
       - 'scripts/question-types-browser.mjs'
       - 'scripts/question-level-browser.mjs'
+      - 'scripts/question-lead-browser.mjs'
+      - 'public/question-lead.js'
       - 'public/question-level.js'
       - 'scripts/show-moments-browser.mjs'
       - 'scripts/knockout-browser.mjs'
       - 'scripts/lobby-picker-browser.mjs'
+      - 'scripts/sound-check-browser.mjs'
+      # While the voices and films are off, each of these proves that none is offered or fetched.
+      - 'scripts/voices-off.mjs'
       - 'scripts/welcome-show-browser.mjs'
       - 'scripts/host-reactions-browser.mjs'
       - 'scripts/stale-narration-browser.mjs'
       - 'scripts/subtitles-browser.mjs'
-      - 'public/welcome-show.js'
-      - 'public/narrator.js'
+      - 'scripts/film-library-browser.mjs'
+      - 'scripts/film-picture-browser.mjs'
+      - 'scripts/trailer-browser.mjs'
+      - 'public/voices.js'
+      - 'public/everyday-sounds.js'
+      - 'public/sound-*.js'
+      - 'public/game-motifs.js'
+      - 'public/sfx.js'
+      - 'public/show-sting.js'
       - 'public/prompt-reader.js'
       - 'public/moment-calls.js'
       - 'public/debate-recordings.js'
@@ -287,6 +304,8 @@ permissions:
 
 env:
   JAMBALOOP_TURNBUCKLE_PREVIEW: "on"
+  # Checks answer at once; the five-second question lead has a check of its own (scripts/question-lead-browser.mjs).
+  JAMBALOOP_QUESTION_LEAD_MS: "0"
 
 jobs:
   browser-layout:
@@ -319,9 +338,10 @@ jobs:
           test -n "$CHROME_BIN"
           node scripts/launcher-browser.mjs
           node scripts/show-title-layout-browser.mjs
+          node scripts/site-guide-browser.mjs
+          # The films are off: these prove that none is offered or fetched.
           node scripts/film-library-browser.mjs
           node scripts/film-picture-browser.mjs
-          node scripts/site-guide-browser.mjs
           node scripts/trailer-browser.mjs
       - name: Check TV browsing readability and the Relic rules guide
         env:
@@ -345,6 +365,10 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
           RESTORE_PORT=32140 node scripts/room-restore-browser.mjs
           BANK_RESTORE_PORT=32142 node scripts/bank-restore-browser.mjs
+      - name: The question first, then the answers and the timer together (starts its own server)
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          timeout 180 node scripts/question-lead-browser.mjs
       - name: Upload screen captures on success or failure
         if: always()
         uses: actions/upload-artifact@v4
@@ -370,9 +394,9 @@ jobs:
           - group: New games
             suites: controller-fit the-offer over-the-edge strike-night strike-stage2 table-finals big-groups-cards slam-deck
           - group: Party
-            suites: fork party-reconnect same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match party-cards bluff phone-ballot party-phone-quick-actions after-hours sketch bloodmoon bloodmoon-glance
+            suites: fork party-reconnect same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match potato-symbols party-cards bluff phone-ballot party-phone-quick-actions after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
-            suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller more-less screen-transitions so-close so-close-ruler so-close-short-phone question-types question-level knockout live-guesses shade dont-look catch-up host-question-fit host-pause-mouse
+            suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller wheel-turns more-less screen-transitions so-close so-close-ruler so-close-short-phone question-types question-level knockout live-guesses shade dont-look catch-up host-question-fit host-pause-mouse
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           # Relic fights alone can take 11 minutes. The combined race and arena job reached 17m48s of 18m.
@@ -383,9 +407,12 @@ jobs:
             suites: main-event main-event-types
           # Keep the rendering budget and small phone checks out of the long controller run.
           - group: Living room
-            suites: strike-budget house-audio race-scenery-budget race-start collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell
+            suites: strike-budget race-scenery-budget race-start collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell
+          # Whole games with Sound on: every moment is heard, and no voice or film is fetched.
+          - group: Sound
+            suites: sound-check house-audio
           - group: Controllers
-            suites: lobby-picker welcome-show host-reactions stale-narration subtitles phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
+            suites: game-tiles lobby-picker settings-page welcome-show host-reactions stale-narration subtitles phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls mascots after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -71,20 +71,22 @@ async function check(privacy) {
         assert.ok(!(await page.locator('body').innerText()).includes(player.question.prompt));
         continue;
       }
+      // The level is on the phones only: the TV keeps to the question (owner, 22 December 2026).
+      if (isHost) {
+        assert.equal(await badge.count(), 0, 'no level badge on the TV');
+        if (privacy === 'answers') await page.screenshot({path:'browser-screenshots/question-level-tv.png', animations:'disabled'});
+        continue;
+      }
       await badge.waitFor();
       assert.equal(await badge.innerText(), 'Level '+player.question.difficulty);
       const rect = await badge.boundingBox();
       const {width, height} = page.viewportSize();
       assert.ok(rect && rect.x >= 0 && rect.y >= 0 && rect.x+rect.width <= width+1 && rect.y+rect.height <= height+1);
-      if (!isHost) {
-        const answer = page.locator('[data-action="answer"]').first();
-        await answer.waitFor();
-        const last = await page.locator('[data-action="answer"]').last().boundingBox();
-        assert.ok(last && last.y + last.height <= height + 1, 'all choices fit above the bottom edge');
-      }
-      if (privacy === 'answers') {
-        await page.screenshot({path:'browser-screenshots/question-level-'+(isHost?'tv':'phone')+'.png', animations:'disabled'});
-      }
+      const answer = page.locator('[data-action="answer"]').first();
+      await answer.waitFor();
+      const last = await page.locator('[data-action="answer"]').last().boundingBox();
+      assert.ok(last && last.y + last.height <= height + 1, 'all choices fit above the bottom edge');
+      if (privacy === 'answers') await page.screenshot({path:'browser-screenshots/question-level-phone.png', animations:'disabled'});
     } finally { await page.context().close(); }
   }
   console.log('PASS: '+privacy+' level, privacy and layout');

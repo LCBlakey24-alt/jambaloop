@@ -13,6 +13,12 @@ const families = {
   mystery: ['bloodmoon', 'shade', 'dontlook', 'brain', 'spotlight'],
   survey: ['rare', 'topanswers', 'soclose', 'wayoff', 'moreless'],
 };
+// The question games are played on one simple stage in their own colours and fonts (owner, 23 December 2026).
+// It takes the place of the painted sets above on the TV and of the phone artwork, so it is one small sheet and
+// no pictures. The painted sets are kept: a game leaves this list to have its own back.
+export const stageModes = Object.freeze(['classic', 'wheel', 'board', 'dice', 'knockout', 'potato', 'showdown', 'spotlight',
+  'brain', 'rare', 'soclose', 'wayoff', 'catchup', 'moreless', 'gridgambit', 'edge', 'tracks']);
+export const onStage = mode => stageModes.includes(mode);
 const byMode = new Map(Object.entries(families).flatMap(([family, modes]) =>
   modes.map(mode => [mode, family])));
 
@@ -20,8 +26,8 @@ export function liveArtFamily(mode) {
   return byMode.get(mode);
 }
 
-export function loadLiveArt(mode, { controller = false, head = document.head } = {}) {
-  const family = liveArtFamily(mode);
+export function loadLiveArt(mode, { controller = false, head = document.head, ready } = {}) {
+  const family = onStage(mode) ? 'stage' : liveArtFamily(mode);
   const previous = head.querySelector('link[data-live-art]');
   const controls = head.querySelector('link[data-controller-art]');
   if (!family) previous?.remove();
@@ -30,10 +36,11 @@ export function loadLiveArt(mode, { controller = false, head = document.head } =
     link.rel = 'stylesheet';
     link.href = '/live-art/' + family + '.css';
     link.dataset.liveArt = family;
+    if (ready) link.onload = ready;
     if (previous) previous.replaceWith(link);
     else head.append(link);
   }
-  if (!family || !controller) controls?.remove();
+  if (!family || !controller || family === 'stage') controls?.remove();
   else if (!controls) {
     const link = head.ownerDocument.createElement('link');
     link.rel = 'stylesheet';

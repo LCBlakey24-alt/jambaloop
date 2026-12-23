@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { openMore, closeMore } from './settings-helpers.mjs';
 
 // Below 32768: above that, Linux may already have given the port to somebody's outgoing connection.
 const port = Number(process.env.COMPUTER_PORT || 31410);
@@ -75,6 +76,7 @@ try {
   // One tap fills the solo lobby on TV, removes the shortcut on both screens, and focuses Start.
   const fill = tv.getByRole('button', { name: 'Fill with bots' });
   const phoneFill = phone.getByRole('button', { name: 'Fill with bots' });
+  await phone.locator('[data-action="lobby-page"][data-page="players"]').click();
   await fill.waitFor();
   await phoneFill.waitFor();
   await noSideScroll(tv, 'TV lobby with Fill');
@@ -85,47 +87,43 @@ try {
   await fill.waitFor({ state: 'hidden' });
   await phoneFill.waitFor({ state: 'hidden' });
   await until(async () => await tv.evaluate(() => document.activeElement?.dataset?.action === 'advance'), 'focus to move to Start', 5000);
-  await tv.locator('.players [data-action="computer-remove"]').click();
+  // Taking one out again is behind More on the TV, and on the captain's Players page.
+  await openMore(tv);
+  await tv.locator('.more-players [data-action="computer-remove"]').click();
   await phoneFill.waitFor();
   await phoneFill.click();
   await until(async () => (await api(path, host)).computers.players.length === 1, 'the phone Fill opponent');
-  await tv.locator('.players [data-action="computer-remove"]').click();
+  await tv.locator('.more-players [data-action="computer-remove"]').click();
   await fill.waitFor();
   console.log('PASS: one-tap Fill works on the Fire TV-style screen and a 320px phone; it focuses Start on TV');
 
   // 1. The TV host reaches "+ Medium" with the remote's arrows alone and presses it twice.
   await tv.locator('[data-action="computer-add"][data-level="medium"]').waitFor({ timeout: 20_000 });
   const focused = () => tv.evaluate(() => { const element = document.activeElement; return element?.dataset?.action === 'computer-add' ? element.dataset.level : ''; });
-  // The add buttons share the "Players" heading's line at the top right. The first press shows the highlight on
-  // Start; up reaches the top bar, right moves along it, and down drops onto the add buttons beneath.
-  await tv.keyboard.press('ArrowDown');
-  await tv.waitForTimeout(120);
+  // On More, down from Back reaches the Players card and its add buttons.
   let reached = false;
-  for (const key of ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowDown']) {
-    if (reached) break;
-    await tv.keyboard.press(key);
+  for (let press = 0; press < 8 && !reached; press++) {
+    await tv.keyboard.press('ArrowDown');
     await tv.waitForTimeout(120);
-    reached = Boolean(await focused());
+    reached = await tv.evaluate(() => Boolean(document.activeElement?.closest('.computer-add')));
   }
   assert.ok(reached, 'an add-computer button is reachable with the D-pad');
-  for (let press = 0; press < 4 && await focused() !== 'medium'; press++) { await tv.keyboard.press(await focused() === 'hard' ? 'ArrowLeft' : 'ArrowRight'); await tv.waitForTimeout(90); }
+  for (let press = 0; press < 4 && await focused() !== 'medium'; press++) { await tv.keyboard.press(await focused() === 'easy' ? 'ArrowRight' : 'ArrowLeft'); await tv.waitForTimeout(90); }
   assert.equal(await focused(), 'medium', 'the remote can move to + Medium');
   await tv.keyboard.press('Enter');
   await until(async () => (await api(path, host)).computers.players.length === 1, 'the first bot');
   await until(async () => await focused() === 'medium', 'focus to stay on + Medium after the lobby redraws', 5000);
   await tv.keyboard.press('Enter');
   await until(async () => (await api(path, host)).computers.players.length === 2, 'the second bot');
-  await tv.locator('.players .computer-tag').nth(1).waitFor();
-  // Each bot's card on the TV carries its own Remove button.
-  assert.equal(await tv.locator('.players [data-action="computer-remove"]').count(), 2, 'each bot card has Remove on the TV');
-  assert.equal(await tv.locator('.players img.computer-avatar').count(), 2, 'the TV shows two robot faces');
-  assert.match(await tv.locator('.players .computer-tag').first().innerText(), /Computer/);
+  await tv.locator('.more-players .computer-players-list .computer-tag').nth(1).waitFor();
+  assert.equal(await tv.locator('.more-players [data-action="computer-remove"]').count(), 2, 'each bot has Remove on the TV');
+  // The TV says in words that bots never earn stars.
+  assert.match(await tv.locator('.more-players .computer-players').innerText(), /2 of \d+ · never earn Game Night stars/);
+  await noSideScroll(tv, 'TV More page');
+  await closeMore(tv);
+  assert.equal(await tv.locator('.ready-faces img.player-avatar').count(), 3, 'the TV shows Ada and two computer players with mascots');
+  assert.equal(await tv.locator('.ready-faces li small', { hasText: 'Computer' }).count(), 2, 'and labels them');
   await noSideScroll(tv, 'TV lobby');
-  // People and computer players are counted apart, and the TV says in words that bots never earn stars.
-  await tv.locator('.roster-counts .computer-count').waitFor({ timeout: 10_000 });
-  assert.match(await tv.locator('.roster-counts .online-count').innerText(), /^\s*1 connected/);
-  assert.match(await tv.locator('.roster-counts .computer-count').innerText(), /2 computer · never earn Game Night stars/);
-  assert.ok(await tv.locator('.roster-counts .computer-count').isVisible(), 'the stars note is visible on the TV');
   await tv.screenshot({ path: `${output}/computer-players-tv-lobby.png`, animations: 'disabled' });
   console.log('PASS: the TV host adds two computer players with the D-pad; robot faces and labels show');
 
@@ -136,7 +134,7 @@ try {
     return { text: button.textContent.trim(), ok: box.width >= 44 && box.height >= 44 && box.right <= innerWidth + 1 && box.left >= -1 };
   }));
   assert.ok(sizes.length >= 2 && sizes.every(entry => entry.ok), 'phone computer buttons fit at 320px: ' + JSON.stringify(sizes));
-  assert.equal(await phone.locator('.computer-players-list img.computer-avatar').count(), 2);
+  assert.equal(await phone.locator('.computer-players-list img.player-avatar').count(), 2);
   await noSideScroll(phone, '320px captain lobby');
   await phone.locator('.computer-players').scrollIntoViewIfNeeded();
   await phone.screenshot({ path: `${output}/computer-players-phone-lobby-320.png`, animations: 'disabled' });
@@ -164,7 +162,10 @@ try {
   assert.equal(tvState.players.filter(player => player.computer).length, 2, 'both bots are in the final standings');
   for (const award of tvState.awards) assert.deepEqual(award.names, ['Ada'], 'awards are for the person only');
   await phone.locator('[data-phase="finished"]').waitFor({ timeout: 15_000 });
-  await phone.locator('.computer-tag').first().waitFor({ timeout: 15_000 });
+  await phone.locator('.hand-top .computer-tag').first().waitFor({ timeout: 15_000 });
+  // The person's own awards come up one at a time; each is closed before the standings can be opened.
+  for (let n = 0; n < 6 && await phone.locator('#award-moment[open]').count(); n++) { await phone.locator('#award-moment [data-award-close]').click(); await phone.waitForTimeout(500); }
+  await phone.locator('[data-action="phone-results"]').click();
   assert.ok(await phone.locator('.ranking .computer-tag').count() >= 2, 'the phone\'s standings label both bots');
   await tv.screenshot({ path: `${output}/computer-players-tv-classic-results.png`, animations: 'disabled' });
   await phone.screenshot({ path: `${output}/computer-players-phone-classic-results-320.png`, animations: 'disabled' });
@@ -211,6 +212,7 @@ try {
   await api(path + '/end-game', host, { game: (await api(path, host)).game, confirm: true });
   lobby = await api(path, host);
   await api(path + '/configure', host, { mode: 'bluff', category: 'mixed', format: 'choice', count: 3, seconds: 0, game: lobby.game, lobbyVersion: lobby.lobbyVersion });
+  await openMore(tv);
   await tv.locator('.computer-players-note').waitFor({ timeout: 15_000 });
   assert.match(await tv.locator('.computer-players-note').innerText(), /sit out/);
   assert.equal(await tv.locator('[data-action="computer-add"]').count(), 0, 'no add control for Spot the Bluff');
@@ -273,7 +275,7 @@ try {
   assert.ok(shotVote && shotReveal);
   console.log('PASS: More or Less with two bots: Ada taps her vote at 320px, the bots vote, the match finishes');
 
-  // 7. Grid Gambit: the TV says the computer player is choosing; Ada takes her own turns on her phone.
+  // 7. Grid Gambit: the TV says whose move it is, and that it is a computer player's; Ada takes her own turns on her phone.
   await configure({ mode: 'gridgambit', category: 'mixed', format: 'choice', count: 36, seconds: 0 });
   let botPick = false, botReveal = false, ownTurn = false;
   for (let step = 0; step < 600 && !(botPick && botReveal && ownTurn); step++) {
@@ -283,7 +285,7 @@ try {
     if (state.phase === 'grid-pick' && botTurn && !botPick) {
       const intro = tv.locator('.gg-board-intro');
       await intro.waitFor({ timeout: 5000 }).catch(() => {});
-      if (await intro.count() && /computer player is choosing/.test(await intro.innerText())) {
+      if (await intro.count() && await intro.locator('h1', { hasText: party.active.name + '’s move' }).isVisible()) {
         assert.ok(await tv.locator('.gg-board-intro .computer-tag').isVisible(), 'the TV labels the bot whose turn it is');
         await noSideScroll(tv, 'TV Grid Gambit bot turn');
         await tv.screenshot({ path: `${output}/computer-players-tv-grid-bot-turn.png`, animations: 'disabled' });
@@ -318,7 +320,7 @@ try {
   await until(async () => (await api(path, host)).phase === 'question', 'the So Close question');
   const board = await until(async () => { const state = await api(path, host); return (state.liveGuesses?.rows ?? []).filter(row => botIds.has(row.id) && row.locked).length === 2 && state; }, 'both bots to lock in a guess', 30_000);
   assert.equal((await api(path, ada)).liveGuesses, undefined, 'Ada\'s phone gets no live guesses');
-  await tv.locator('[data-live-guesses] img.computer-avatar').first().waitFor({ timeout: 10_000 });
+  await tv.locator('[data-live-guesses] img.player-avatar').first().waitFor({ timeout: 10_000 });
   await noSideScroll(tv, 'TV So Close live board');
   await tv.screenshot({ path: `${output}/computer-players-tv-soclose-live.png`, animations: 'disabled' });
   assert.ok(board.liveGuesses.rows.every(row => Number.isSafeInteger(row.value)));

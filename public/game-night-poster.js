@@ -27,7 +27,7 @@ export function posterData(night) {
   // represented by a plain caption and no image request.
   const games = night.results.slice(-3).map(({mode}) => {
     const entry = modes.find(([id]) => id === mode);
-    return entry ? { title: entry[1], cover: assetUrl(`/covers/${entry[0]}-small.webp`) } : { title: 'Game' };
+    return entry ? { title: entry[1], cover: assetUrl(`/covers/${entry[0]}.svg`) } : { title: 'Game' };
   });
   const total = night.recap.completed ?? night.results.length;
   return {

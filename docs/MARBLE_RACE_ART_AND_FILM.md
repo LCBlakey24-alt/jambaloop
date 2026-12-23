@@ -27,8 +27,8 @@ The landscape opening plate was regenerated from the approved square, using the 
 | Asset | Dimensions / use |
 | --- | --- |
 | `scripts/show-films/art/marble-cover.webp` | 1254 × 1254 square production master |
-| `public/covers/marble.webp` | 410 × 410 interface cover |
-| `public/covers/marble-small.webp` | 192 × 192 interface thumbnail |
+| `public/covers/marble.svg` | Flat tile symbol, since 23 December 2026 (`scripts/build-tile-covers.mjs`) |
+| `scripts/film-covers/marble.webp` | 410 × 410 painted cover, kept for the films and no longer on the site |
 | `scripts/show-films/art/marble-circuit.webp` | 1672 × 941 separate landscape title/background master |
 | `scripts/show-films/art/marble-workbench.webp` | Quiet printed-cream background for animated teaching examples |
 | `public/marble-preview/marble-hero.webp` | 1440 × 810 landscape room-entry background |

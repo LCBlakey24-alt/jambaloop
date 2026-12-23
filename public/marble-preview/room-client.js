@@ -3,6 +3,7 @@ import { mountFlatCourse } from './flat-course.js';
 import { courseLabel, courseShort, mountCoursePicker } from './course-picker.js';
 import { clearRoomSession, forgetPlayer, joinAttemptId, parseRoomCode, rememberedPlayer, rememberPlayer, restoreRoomSession, saveRoomSession } from '../room-session.js';
 import { prepareMarbleScreen } from './screen.js';
+import { rememberSound, soundWanted, wakeSound } from '../device.js';
 import { createRoomKeeper, readRoomStream } from '../room-keeper.js';
 import {clearRoomRecoveryNotice, showRoomRecoveryNotice} from '../room-recovery-notice.js';
 import { buildWatcher, noteBuild } from '../app-build.js';
@@ -32,19 +33,30 @@ function updateMarbleSound(before, next) {
   text(soundButton, soundOptIn ? 'Sound on' : 'Sound off');
   marbleAudio?.update(soundAvailable() && soundOptIn && soundConnected && !document.hidden ? marbleAudioContext : null, before, next);
 }
-soundButton.addEventListener('click', async () => {
-  if (!soundAvailable()) return;
-  soundOptIn = !soundOptIn;
-  updateMarbleSound(null, current); // The button answers at once; the sound follows when it has loaded.
-  if (!soundOptIn) return;
+async function loadMarbleSound(resumed) {
   try {
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    marbleAudioContext ??= new Audio();
-    const resumed = marbleAudioContext.resume(); // Asked for inside the press, before the module is fetched.
     marbleAudio ??= (await import('./room-audio.js')).createMarbleSound();
     await resumed;
   } catch { soundOptIn = false; }
   updateMarbleSound(null, current);
+}
+const marbleContext = () => marbleAudioContext ??= new (window.AudioContext || window.webkitAudioContext)();
+soundButton.addEventListener('click', async () => {
+  if (!soundAvailable()) return;
+  soundOptIn = !soundOptIn;
+  rememberSound(soundOptIn);
+  updateMarbleSound(null, current); // The button answers at once; the sound follows when it has loaded.
+  if (!soundOptIn) return;
+  let resumed;
+  try { resumed = marbleContext().resume(); } // Asked for inside the press, before the module is fetched.
+  catch { soundOptIn = false; return updateMarbleSound(null, current); }
+  await loadMarbleSound(resumed);
+});
+// Sound switched on in the lobby carries over to this page.
+if (soundAvailable() && soundWanted()) wakeSound(marbleContext(), () => {
+  if (soundOptIn || !soundAvailable() || !soundWanted()) return;
+  soundOptIn = true;
+  loadMarbleSound();
 });
 let ordinary;
 let pickPage = 0;

@@ -14,6 +14,8 @@ import { chromium } from 'playwright';
 import { partySettings } from '../public/game-night.js';
 import { queuedSettings } from '../public/night-settings.js';
 import { homeLauncherModes } from '../public/home-launcher.js';
+import { openMore, playWithSettings, settingsPage } from './settings-helpers.mjs';
+import { voicesOn } from '../public/voices.js';
 
 const origin = new URL(process.env.SITE || 'http://127.0.0.1:32000');
 const site = origin.origin;
@@ -138,7 +140,7 @@ for (const [width, height] of sizes) {
   await page.locator('.brand-intro').waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
   assert.ok(await page.evaluate(() => document.documentElement.classList.contains('tv-screen')), 'the screen is the TV');
   await check(page, 'home shelf', width, height, { root: 'body', noScroll: true,
-    controls: [...homeControls, '.carousel-arrow', '.carousel-info .carousel-kind', '.carousel-info .carousel-name', '.carousel-info .carousel-actions .button.primary', '.carousel-info [data-action="preview-mode"]', '.carousel-info [data-action="carousel-voice"]', '.mode-filters [data-group="party"]'] });
+    controls: [...homeControls, '.carousel-arrow', '.carousel-info .carousel-kind', '.carousel-info .carousel-name', '.carousel-info .carousel-actions .button.primary', '.carousel-info [data-action="preview-mode"]', '.mode-filters [data-group="party"]'] });
   // The shelf still turns with the arrow keys.
   const centre = () => page.evaluate(() => document.querySelector('.carousel-card[aria-current="true"]')?.dataset.mode);
   const first = await centre();
@@ -158,11 +160,11 @@ for (const [width, height] of sizes) {
     const mode = await centre();
     assert.ok(expectedModes.includes(mode) && !visited.has(mode), 'each shelf visit is a different registered game');
     visited.add(mode);
-    // A Coming Soon game (Turnbuckle Tussle) has no play or voice button, only its full details.
+    // A Coming Soon game (Turnbuckle Tussle) has no play button, only its full details.
     const required = mode === 'marble'
       ? ['.carousel-info [data-launcher-route]', '.carousel-info [data-launcher-practice]']
-      : await page.evaluate(() => Boolean(document.querySelector('meta[name="jambaloop-lock-turnbuckle"][content="on"]'))) && mode === 'slamdeck' ? ['.carousel-info [data-action="preview-mode"]']
-      : ['.carousel-info .button.primary', '.carousel-info [data-action="preview-mode"]', '.carousel-info [data-action="carousel-voice"]'];
+      : await page.evaluate(() => Boolean(document.querySelector('meta[name="jambaloop-coming-soon"][content="on"]'))) && mode === 'slamdeck' ? ['.carousel-info [data-action="preview-mode"]']
+      : ['.carousel-info .button.primary', '.carousel-info [data-action="preview-mode"]'];
     const result = await inspect(page, { root: '.carousel-info', noScroll: true,
       controls: ['.carousel-info .carousel-kind', '.carousel-info .carousel-name', ...required] });
     if (result.found.length) problems.push({ label: `${mode} shelf at ${width}x${height}`, found: result.found });
@@ -176,10 +178,22 @@ for (const [width, height] of sizes) {
   assert.equal(await centre(), first, 'one complete trip returns to the first game');
   await page.locator('.carousel-view-toggle').click();
   await page.locator('#mode-list .game-tile').first().waitFor();
-  await check(page, 'home tiles', width, height, { root: 'body', noScroll: true, controls: [...homeControls, ...expectedModes.map(mode => '#mode-list .game-tile[data-mode="' + mode + '"]'), '.carousel-view-toggle'] });
+  // Twelve readable tiles at a time; the pages together hold every game.
+  const tiled = [];
+  for (let number = 1; ; number++) {
+    const shown = await page.locator('#mode-list .game-tile').evaluateAll(tiles => tiles.map(tile => tile.dataset.mode));
+    tiled.push(...shown);
+    await check(page, 'home tiles ' + number, width, height, { root: 'body', noScroll: true, controls: [...homeControls, ...shown.map(mode => '#mode-list .game-tile[data-mode="' + mode + '"]'), '.carousel-view-toggle', '#mode-pager .page-turn'] });
+    const next = page.locator('#mode-pager [data-direction="1"]:enabled');
+    if (!await next.count()) break;
+    await next.click();
+  }
+  assert.deepEqual([...tiled].sort(), [...expectedModes].sort(), 'the pages of tiles hold every game once');
+  // And back to the first page, by Previous.
+  while (await page.locator('#mode-pager [data-direction="-1"]:enabled').count()) await page.locator('#mode-pager [data-direction="-1"]').click();
   await page.locator('#mode-list .game-tile').first().click();
   await page.locator('#game-preview:not([hidden])').waitFor();
-  await check(page, 'home game details', width, height, { root: 'body', noScroll: true, controls: ['#game-preview .preview-actions [data-action="party"]', '#game-preview [data-action="close-preview"]', '#game-preview [data-action="narrator-toggle"]'] });
+  await check(page, 'home game details', width, height, { root: 'body', noScroll: true, controls: ['#game-preview .preview-actions [data-action="party"]', '#game-preview [data-action="close-preview"]'] });
   await page.locator('#game-preview [data-action="close-preview"]').click();
   await page.locator('.home-tab[data-tab="topics"]').click();
   await page.locator('#category-list .card').first().waitFor();
@@ -198,13 +212,14 @@ for (const [width, height] of sizes) {
   for (const name of ['Ada', 'Bo', 'Maximilian-Alexander']) assert.equal((await api('/' + code + '/join', { name })).status, 201);
   await tv.page.locator('[data-gather-tv] .gather-players li').nth(2).waitFor();
   await check(tv.page, 'lobby gathering', width, height, { root: '#app', noScroll: true,
-    controls: ['.gather-join .eyebrow', '.room-code', '.qr', '[data-action="party-start"]', '[data-action="party-skip"]', '.gather-players li'] });
+    controls: ['.gather-join .eyebrow', '.room-code', '.qr', '[data-action="party-start"]', '.gather-players li'] });
   // Arrivals redraw the room without replaying its entrance.
   const entrance = () => tv.page.evaluate(() => document.querySelector('.game')?.classList.contains('phase-enter'));
-  await tv.page.locator('[data-action="party-skip"]').click();
+  await tv.page.locator('[data-action="party-start"]').click();
   await tv.page.locator('[data-picker-tv]').waitFor({ timeout: 15000 });
   await check(tv.page, 'lobby game shelf', width, height, { root: '#app', noScroll: true,
-    controls: ['.picker-join .eyebrow', '.picker-join .room-code', '.picker-join .qr', '[data-action="picker-step"][data-direction="1"]', '[data-action="picker-play"]', '[data-action="picker-settings"]', '[data-action="welcome-play"]', '[data-action="after-hours-night"]', '.picker-room .players li', '.picker-name'] });
+    controls: ['.picker-join .eyebrow', '.picker-join .room-code', '.picker-join .qr', '[data-action="picker-step"][data-direction="1"]', '[data-action="picker-play"]', ...(voicesOn ? ['[data-action="welcome-play"]'] : []), '[data-action="after-hours-night"]', '.picker-room .players li', '.picker-name'] });
+  if (!voicesOn) assert.equal(await tv.page.locator('[data-action="welcome-play"]').count(), 0, 'no welcome film is offered while the voices are off');
   // After Hours for the night: the switch asks for the adults' declaration, then reads "On · adults only".
   await tv.page.locator('[data-action="after-hours-night"]').click();
   const declaration = tv.page.locator('.safety-confirmation');
@@ -219,10 +234,21 @@ for (const [width, height] of sizes) {
   await api('/' + code + '/join', { name: 'Late' });
   await tv.page.waitForTimeout(700);
   assert.equal(await entrance(), false, 'a new arrival does not replay the shelf’s entrance');
+  // Choosing a game opens its settings page: the same reading floor applies.
   await tv.page.locator('[data-action="picker-play"]').click();
-  await tv.page.locator('.host-screen[data-phase="lobby"] .roster-panel [data-action="advance"]').waitFor({ timeout: 15000 });
+  await settingsPage(tv.page);
+  await check(tv.page, 'settings page', width, height, { root: '#dialog', noScroll: true,
+    controls: ['.settings-head h2', '[data-settings-back]', '.settings-page select[name="category"]', '.settings-foot [type="submit"]'] });
+  await playWithSettings(tv.page);
+  await tv.page.locator('.host-screen[data-phase="lobby"] .ready-tv [data-action="advance"]').waitFor({ timeout: 15000 });
   await check(tv.page, 'lobby classic', width, height, { root: '#app', noScroll: true,
-    controls: ['.join-panel .eyebrow', '.join-panel .room-code', '.join-qr-frame .qr', '[data-action="copy"]', '.roster-panel h2', '#captain-form select', '#captain-form button', '.lobby-game strong', '.lobby-game small', '[data-action="configure"]', '[data-action="advance"]', '.night-panel .eyebrow', '.night-panel [data-action="night"]'] });
+    controls: ['.ready-tv h1', '.ready-how', '.lobby-settings-line', '.ready-join .room-code', '.ready-join .qr', '.ready-join small', '[data-action="lobby-page"]', '[data-action="picker-open"]', '[data-action="configure"]', '[data-action="advance"]'] });
+  await openMore(tv.page);
+  await check(tv.page, 'lobby More page', width, height, { root: '#app', noScroll: true,
+    controls: ['.more-tv h1', '.more-tv > header [data-action="lobby-page"]', '.more-game .lobby-game strong', '.more-game .facts-checked', '.night-panel [data-action="night"]'] });
+  // On a laptop's own address the Joining panel also carries its Wi-Fi advice, so its last button is a scroll away.
+  await tv.page.locator('.more-join [data-action="copy"]').scrollIntoViewIfNeeded();
+  await check(tv.page, 'More page, joining', width, height, { root: '.more-join', noScroll: true, controls: ['.more-join .join-url', '.more-join [data-action="copy"]'] });
   await tv.context.close();
 
   // 3. The fullest lobbies: Board Race for twelve, and an After Hours party game with its 18+ label.
@@ -233,9 +259,9 @@ for (const [width, height] of sizes) {
     const room = await tvContext(width, height);
     await room.context.addInitScript(({ code, key }) => { sessionStorage.setItem('quizmas-session', JSON.stringify({ code, key, host: true })); sessionStorage.setItem('jambaloop-welcomed', code); }, { code: made.body.code, key: made.body.host });
     await room.page.goto(site + '/');
-    await room.page.locator('.host-screen[data-phase="lobby"] .roster-panel [data-action="advance"]').waitFor({ timeout: 15000 });
+    await room.page.locator('.host-screen[data-phase="lobby"] .ready-tv [data-action="advance"]').waitFor({ timeout: 15000 });
     await check(room.page, name, width, height, { root: '#app', noScroll: true,
-      controls: ['.join-panel .room-code', '[data-action="advance"]', '#captain-form select', '.lobby-game strong', '.night-panel [data-action="night"]', ...(settings.afterDark ? ['.lobby-after-dark'] : [])] });
+      controls: ['.ready-join .room-code', '[data-action="advance"]', '.ready-tv h1', '.ready-faces li .ready-name', ...(settings.afterDark ? ['.lobby-after-dark'] : [])] });
     await room.context.close();
   }
 }

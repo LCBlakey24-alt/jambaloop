@@ -3,6 +3,7 @@ import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import {brainPuzzleBank} from '../brain-ladder.js';
 import { homeLauncherModes } from '../public/home-launcher.js';
+import {settingsPage, fullResults, settled} from './settings-helpers.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({
@@ -17,8 +18,10 @@ const correctIndex=q=>{
   return q.options.indexOf(model.answer);
 };
 const fit=async(page,width,height,label)=>{
+  await settled(page);
   const stats=await page.evaluate(()=>{
-    const stage=document.querySelector('.brain-game').getBoundingClientRect();
+    // The game ends on the shared results page.
+    const stage=document.querySelector('.brain-game, #post-ceremony .results').getBoundingClientRect();
     return {bottom:stage.bottom,width:document.scrollingElement.scrollWidth,
       height:document.scrollingElement.scrollHeight};
   });
@@ -29,12 +32,7 @@ const fit=async(page,width,height,label)=>{
 
 async function checkAnswerDesk(page, phone) {
   // Measure the settled answer desk, not a frame partway through its entrance.
-  await page.locator('.game').evaluate(async el=>{
-    await document.fonts.ready;
-    await Promise.all(el.getAnimations({subtree:true})
-      .filter(animation=>{const end=animation.effect?.getComputedTiming().endTime;return Number.isFinite(end)&&end<=1500})
-      .map(animation=>animation.finished.catch(()=>{})));
-  });
+  await settled(page);
   const desk=await page.evaluate(()=>{
     const heading=document.querySelector('.brain-puzzle h1');
     const prompt=getComputedStyle(heading);
@@ -43,7 +41,9 @@ async function checkAnswerDesk(page, phone) {
       const box=el.getBoundingClientRect();
       const key=el.querySelector('strong');
       const face=getComputedStyle(key);
-      return {letter:key.textContent,colour:face.backgroundColor,w:box.width,h:box.height,
+      // On the TV's stage the whole answer is in its key's colour, with the letter on a white disc (22 December 2026).
+      const colour=[face.backgroundColor,getComputedStyle(el).backgroundColor].find(c=>c!=='rgb(255, 255, 255)');
+      return {letter:key.textContent,colour,w:box.width,h:box.height,
         fontSize:parseFloat(getComputedStyle(el.querySelector('span')).fontSize),
         fits:box.x>=0 && box.y>=0 && box.right<=innerWidth+1 && box.bottom<=innerHeight+1};
     });
@@ -53,7 +53,7 @@ async function checkAnswerDesk(page, phone) {
     const stage=document.querySelector('.brain-stage').getBoundingClientRect();
     return {keys,type:prompt.fontFamily,brand:brand.fontFamily,caseStyle:prompt.textTransform,
       promptSize:parseFloat(prompt.fontSize),levelSize:parseFloat(getComputedStyle(document.querySelector('.brain-round')).fontSize),
-      prompt:heading.textContent,advanceBottom:advance?.bottom,height:innerHeight,
+      prompt:heading.textContent,shrunk:parseFloat(prompt.getPropertyValue('--fit-q')||1)<1,advanceBottom:advance?.bottom,height:innerHeight,
       width:innerWidth,active:document.querySelector('.game').dataset.phase==='brain-question',
       puzzleFits:puzzle.top>=stage.top-1 && puzzle.bottom<=stage.bottom+1,
       clockFits:!clock || (clock.y>=0 && clock.bottom<=innerHeight+1),clockBottom:clock?.bottom,
@@ -72,11 +72,12 @@ async function checkAnswerDesk(page, phone) {
   assert.ok(desk.keys.every(k=>k.fits && (!phone || (k.w>=44 && k.h>=44))),
     'every answer fits and every phone has four touch targets: '+JSON.stringify(desk.keys));
   if(!phone && desk.active) {
-    const minPrompt=desk.width>=1900?56:desk.width>=1280?44:36;
-    const minAnswer=desk.width>=1900?40:desk.width>=1280?32:26;
+    // A long puzzle is drawn smaller to stay on its plate (--fit-q); checkWholeBankLayout holds the whole bank to the same floor.
+    const minPrompt=desk.width*(desk.shrunk?.0298:.034);
+    const minAnswer=desk.width*.0249;
     assert.ok(desk.promptSize>=minPrompt && desk.keys.every(k=>k.fontSize>=minAnswer),
       'TV puzzle and answer labels are readable from the sofa: '+JSON.stringify(desk));
-    assert.ok(desk.levelSize>=18,'the current level is a visible part of the TV hierarchy');
+    assert.ok(desk.levelSize>=(desk.width>=1280?18:16),'the current level is a visible part of the TV hierarchy');
     assert.ok(desk.puzzleFits && desk.advanceFits,'enlarged TV content remains inside the stage');
   }
 }
@@ -84,7 +85,10 @@ async function checkAnswerDesk(page, phone) {
 async function checkWholeBankLayout(page) {
   // Use the real TV desk as a text-layout fixture; room state and answers stay unchanged.
   // A five-line puzzle can spill from its inner readout even when the outer stage fits.
-  const result=await page.evaluate(puzzles=>{
+  const result=await page.evaluate(async puzzles=>{
+    // The app fits a question's plate and its answers after each draw; so does this fixture.
+    const {fitHostQuestion}=await import('/question-fit.js');
+    const sizes={prompt:Infinity,answer:Infinity};
     const heading=document.querySelector('.brain-puzzle h1');
     const choices=[...document.querySelectorAll('.brain-answer')];
     const round=document.querySelector('.brain-round');
@@ -93,9 +97,12 @@ async function checkWholeBankLayout(page) {
     for(const q of puzzles) {
       heading.textContent=q.prompt;choices.forEach((el,i)=>el.querySelector('span').textContent=q.options[i]);
       round.textContent='LEVEL '+q.level+' / 10';
+      fitHostQuestion(document);
+      sizes.prompt=Math.min(sizes.prompt,parseFloat(getComputedStyle(heading).fontSize));
+      sizes.answer=Math.min(sizes.answer,...choices.map(el=>parseFloat(getComputedStyle(el.querySelector('span')).fontSize)));
       const readout=document.querySelector('.brain-readout').getBoundingClientRect();
-      const micro=document.querySelector('.brain-micro').getBoundingClientRect();
       const title=heading.getBoundingClientRect();
+      const answersTop=Math.min(...choices.map(el=>el.getBoundingClientRect().top));
       const glyphs=document.createRange();glyphs.selectNodeContents(heading);
       const text=glyphs.getBoundingClientRect();
       const stage=document.querySelector('.brain-stage').getBoundingClientRect();
@@ -105,14 +112,16 @@ async function checkWholeBankLayout(page) {
         const box=el.getBoundingClientRect(),text=el.querySelector('span').getBoundingClientRect();
         return text.left>=box.left && text.right<=box.right+1 && text.top>=box.top && text.bottom<=box.bottom+1 && box.bottom<=stage.bottom+1;
       });
-      if(micro.top<readout.top || text.top<micro.bottom || text.bottom>readout.bottom-1 || title.bottom>readout.bottom-1 || status.bottom>stage.bottom+1 || advance.bottom>innerHeight || !choicesFit) {
+      if(title.top<readout.top-1 || text.top<title.top || text.bottom>title.bottom-1 || text.left<title.left || text.right>title.right || title.bottom>readout.bottom+1 || readout.bottom>answersTop || status.bottom>stage.bottom+1 || advance.bottom>innerHeight || !choicesFit) {
         failures.push({id:q.id,level:q.level,prompt:q.prompt,titleHeight:title.height,readoutHeight:readout.height,choicesFit});
       }
     }
-    heading.textContent=original.prompt;choices.forEach((el,i)=>el.querySelector('span').textContent=original.options[i]);round.textContent=original.round;
-    return {count:puzzles.length,failures};
+    heading.textContent=original.prompt;choices.forEach((el,i)=>el.querySelector('span').textContent=original.options[i]);round.textContent=original.round;fitHostQuestion(document);
+    return {count:puzzles.length,failures,sizes};
   },brainPuzzleBank.flat().map(({id,level,prompt,options})=>({id,level,prompt,options})));
   assert.deepEqual(result.failures,[],'Every generated puzzle and choice must fit inside the TV readout');
+  const wide=page.viewportSize().width;
+  assert.ok(result.sizes.prompt>=wide*.0298,'even the longest puzzle is read from the sofa: '+JSON.stringify(result.sizes));
   console.log('PASS: all '+result.count+' authored Brain Ladder puzzles fit the '+page.viewportSize().width+'px TV desk');
 }
 
@@ -128,8 +137,8 @@ try {
   await setup.locator('.game-tile[data-mode="brain"]').click();
   assert.match(await setup.locator('#game-preview').innerText(),/Brain Ladder/i);
   await setup.locator('#game-preview [data-action="party"]').click();
-  await setup.locator('[data-action="party-skip"]').click(); await setup.locator('[data-picker-tv] [data-action="picker-settings"]').click();
-  const form=setup.locator('#configure-form');
+  // Its settings page opens before the room.
+  const form=await settingsPage(setup);
   assert.equal(await form.locator('input[name="mode"]:checked').inputValue(),'brain');
   assert.equal(await form.locator('select[name="count"]').isVisible(),true);
   assert.deepEqual(await form.locator('select[name="count"] option').evaluateAll(options=>options.map(o=>o.value)),['5','7','10']);
@@ -179,7 +188,7 @@ try {
     const host=await ctx.newPage();
     host.on('pageerror',error=>errors.push(error.message));
     await host.goto(site,{waitUntil:'domcontentloaded',timeout:30000});
-    await host.locator('.roster-panel').waitFor({timeout:15000});
+    await host.locator('.ready-tv').waitFor({timeout:15000});
 
     const phoneCtx=await browser.newContext({viewport:width===1280?{width:320,height:568}:{width:390,height:844},isMobile:true,hasTouch:true});
     await phoneCtx.addInitScript(({code,key})=>{
@@ -268,8 +277,7 @@ try {
       await host.locator('.brain-next').click();
       if(level<levelCount-1)await host.locator('.brain-game[data-brain-phase="brain-question"]').waitFor({timeout:15000});
     }
-    await host.locator('.brain-game[data-brain-phase="finished"]').waitFor({timeout:15000});
-    assert.equal(await host.locator('.brain-final-leaders li').count(),3);
+    assert.equal(await (await fullResults(host)).count(),3);
     assert.equal((await state()).party.remaining,3,'Every contestant with a life remaining survives');
     await fit(host,width,height,'Brain Ladder final results');
     await host.screenshot({path:'browser-screenshots/brain-tv-final-'+width+'x'+height+'.png'});

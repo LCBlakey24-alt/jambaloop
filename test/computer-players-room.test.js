@@ -4,6 +4,7 @@
 // docs/COMPUTER_PLAYERS_BUILD_2026-12-13.md.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { mascotOf } from '../public/mascots.js';
 import { openKept, sealingKey } from '../room-handover.js';
 import { reconnectWindow } from '../room-presence.js';
 import { openLive, secret, startServer, until } from './stuck-rooms-helpers.js';
@@ -61,7 +62,7 @@ test('bot keys are refused at the HTTP boundary and bots are seated, labelled an
   const bots = tvState.computers.players;
   assert.deepEqual(bots.map(bot => [bot.name, bot.level]), [['Bolt', 'medium'], ['Widget', 'hard']]);
   assert.equal(tvState.playerCount, 3);
-  assert.ok(tvState.roster.filter(entry => entry.computer).every(entry => entry.avatar === '/computer-player.svg'));
+  assert.ok(tvState.roster.filter(entry => entry.computer).every(entry => mascotOf(entry.avatar)));
   const phoneState = await server.ok(room.path, room.phone);
   assert.equal(phoneState.roster.filter(entry => entry.computer).length, 2, 'every phone sees who is a computer');
   assert.ok(phoneState.computers, 'the captain gets the control');
@@ -167,7 +168,8 @@ test('bots count towards the minimum, but a room needs one connected person to s
   await add(server, room);
   let state = await server.ok(path, host);
   assert.equal(state.connected, 2, 'the bot counts as connected');
-  assert.equal(state.readyCount, 1, 'the bot is always ready (the phone has not pressed Ready)');
+  // The captain is ready by pressing Start, so nobody waits for them (23 December 2026).
+  assert.equal(state.readyCount, 2, 'the bot is always ready, and the captain is never waited for');
   await until(async () => (await server.ok(path, host)).connected === 1, 'the quiet phone to stop counting', reconnectWindow + 8000);
   state = await server.ok(path, host);
   const refused = await server.call(path + '/advance', host, { game: state.game, phase: 'lobby', index: 0, lobbyVersion: state.lobbyVersion });

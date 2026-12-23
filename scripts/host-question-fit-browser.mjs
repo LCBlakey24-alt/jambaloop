@@ -10,6 +10,7 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { rollKeys } from './wheel-spinners.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const only = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
@@ -82,7 +83,12 @@ async function room(mode, customQuiz) {
   const created = await api('', { body: { mode, category: 'mixed', count: 5, seconds: 20, format: 'choice', ...(customQuiz ? { customQuiz } : {}), seenQuestions: [] } });
   assert.equal(created.status, 201, 'room for ' + mode + ': ' + JSON.stringify(created.body));
   const { code, host } = created.body;
-  for (const name of ['Ada', 'Bo', 'Cy']) assert.equal((await api('/' + code + '/join', { body: { name, seenQuestions: [] } })).status, 201);
+  const keys = [];
+  for (const name of ['Ada', 'Bo', 'Cy']) {
+    const joined = await api('/' + code + '/join', { body: { name, seenQuestions: [] } });
+    assert.equal(joined.status, 201);
+    keys.push(joined.body.key);
+  }
   const state = async () => (await api('/' + code, { key: host })).body;
   // Start, and step past a briefing, roll or leaderboard until the wanted phase.
   const until = async wanted => {
@@ -90,7 +96,7 @@ async function room(mode, customQuiz) {
       const s = await state();
       if (wanted(s)) return s;
       const body = { game: s.game, index: s.index };
-      if (s.phase === 'ready') { await api('/' + code + '/roll', { key: host, body }); await pause(3400); }
+      if (s.phase === 'ready') { for (const key of await rollKeys(site, code, host, keys, s)) await api('/' + code + '/roll', { key, body }); await pause(3400); }
       else if (s.phase === 'rolling') await pause(1200);
       else await api('/' + code + '/advance', { key: host, body: { ...body, phase: s.phase, lobbyVersion: s.lobbyVersion } });
       await pause(250);

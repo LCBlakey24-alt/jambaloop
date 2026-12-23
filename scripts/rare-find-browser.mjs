@@ -3,6 +3,7 @@ import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import {rareFindBank,panelBank} from '../rare-find-bank.js';
 import { homeLauncherModes } from '../public/home-launcher.js';
+import {settingsPage, fullResults} from './settings-helpers.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({
@@ -11,8 +12,11 @@ const browser=await chromium.launch({
 });
 await mkdir('browser-screenshots',{recursive:true});
 const fit=async(page,width,height,label)=>{
+  // Measure the page at rest: it slides up a little as it comes in.
+  await page.evaluate(()=>Promise.allSettled(document.querySelector('.rare-game, .results').closest('.game').getAnimations({subtree:true})
+    .filter(animation=>animation.effect?.getComputedTiming().endTime<=1500).map(animation=>animation.finished)));
   const metrics=await page.evaluate(()=>{
-    const rect=document.querySelector('.rare-game').getBoundingClientRect();
+    const rect=document.querySelector('.rare-game, .results').getBoundingClientRect();
     return {bottom:rect.bottom,width:document.scrollingElement.scrollWidth,
       height:document.scrollingElement.scrollHeight};
   });
@@ -63,12 +67,13 @@ try{
   await page.locator('.game-tile[data-mode="rare"]').click();
   assert.match(await page.locator('#game-preview').innerText(),/Rare Find/);
   await page.locator('#game-preview [data-action="party"]').click();
-  await page.locator('[data-action="party-skip"]').click(); await page.locator('[data-picker-tv] [data-action="picker-settings"]').click();
-  assert.equal(await page.locator('#configure-form input[name="mode"]:checked').inputValue(),'rare');
-  assert.deepEqual(await page.locator('#configure-form select[name="count"] option')
+  // Its settings page opens before the room.
+  const setupForm=await settingsPage(page);
+  assert.equal(await setupForm.locator('input[name="mode"]:checked').inputValue(),'rare');
+  assert.deepEqual(await setupForm.locator('select[name="count"] option')
     .evaluateAll(options=>options.map(option=>option.value)),['3','5','7']);
-  assert.equal(await page.locator('#configure-form select[name="rareScoring"]').inputValue(),'panel');
-  await page.locator('#configure-form input[name="playStyle"][value="teams"]').check();
+  assert.equal(await setupForm.locator('select[name="rareScoring"]').inputValue(),'panel');
+  await setupForm.locator('input[name="playStyle"][value="teams"]').check();
   assert.equal(await page.locator('#team-count-field').isVisible(),true);
   await menuContext.close();
   console.log('PASS: Rare Find discoverable, original preview and 3/5/7 rounds');
@@ -124,7 +129,7 @@ try{
     const host=await ctx.newPage();
     host.on('pageerror',error=>errors.push('TV: '+error.message));
     await host.goto(site,{waitUntil:'domcontentloaded',timeout:30000});
-    await host.locator('.roster-panel').waitFor({timeout:15000});
+    await host.locator('.ready-tv').waitFor({timeout:15000});
     const mobile=await browser.newContext({viewport:{width:phoneWidth,height:phoneHeight},isMobile:true});
     await mobile.addInitScript(({code,key})=>{
       sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:false}));
@@ -178,7 +183,7 @@ try{
       // A short valid answer can also be an avatar initial or the lock count.
       // Whitelist the entire visible cabinet instead of searching it for that word.
       const visibleCabinet=(await host.locator('.rare-cabinet').innerText()).replace(/\s+/g,' ').trim();
-      assert.match(visibleCabinet,/^A Alex ✓ Sealed B Bailey … Writing C Charlie … Writing 1 of 3 responses locked Answers stay sealed until review or reveal\.$/,'The neutral TV exposes only contestant names and their lock status');
+      assert.match(visibleCabinet,/^Alex ✓ Sealed Bailey … Writing Charlie … Writing 1 of 3 responses locked$/,'The neutral TV exposes only contestant names and their lock status');
 
       await answer(keys[1],round,round===0?single:prompt.answers[0]);
       await answer(keys[2],round,round===0?common:prompt.answers[1]);
@@ -213,11 +218,11 @@ try{
       }
       await host.locator('.rare-footer [data-action="advance"]').click();
     }
-    await host.locator('.rare-game[data-rare-phase="finished"]').waitFor({timeout:15000});
+    const rows=await fullResults(host);
     if(teams){
       assert.equal(await host.locator('.team-scoreboard li').count(),2);
-      await phone.getByText(/pts per player/).waitFor();
-    }else assert.equal(await host.locator('.rare-final-leaders li').count(),3);
+      await phone.locator('.phone-results').waitFor();
+    }else assert.equal(await rows.count(),3);
     await fit(host,width,height,'Rare Find final podium');
     await host.screenshot({path:'browser-screenshots/rare-finale-tv-'+width+'x'+height+'.png'});
     assert.deepEqual(errors,[],'No TV or phone JavaScript errors');

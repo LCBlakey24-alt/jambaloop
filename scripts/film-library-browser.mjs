@@ -1,11 +1,16 @@
+// The films are not used since 23 December 2026 (owner: no explanation videos). Until they come back this check proves that none is
+// offered, fetched or waited for (voices-off.mjs); everything below runs again once voicesOn in public/voices.js is true.
 // Serve the app first. SITE and CHROME_BIN select the server and Chromium binary.
 // FILM_MODES=tracks,rare runs a preview; omit it to require the whole catalogue,
 // and exercise native captions and lazy playback on both screen sizes.
+import {whileVoicesAreOff} from './voices-off.mjs';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {modes} from '../public/game-config.js';
-import {awaitingRecording, hasFilm} from '../public/game-media.js';
+import {awaitingRecording} from '../public/game-media.js';
+import {hasFilm} from '../public/film-list.js';
+await whileVoicesAreOff('film-library');
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const executablePath = process.env.CHROME_BIN ||

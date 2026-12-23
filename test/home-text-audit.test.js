@@ -10,7 +10,7 @@ import { explainer } from '../public/learning.js';
 import { narration } from '../public/narration-scripts.js';
 import { gameGuides } from '../public/guide-scripts.js';
 import { duoIntros, spoken } from '../public/duo-intros.js';
-import { hasFilm } from '../public/game-media.js';
+import { hasFilm } from '../public/film-list.js';
 import { lobbyView } from '../public/game-views.js';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -73,7 +73,7 @@ const lobbySummary = state => visibleText(lobbyView({
   code: '123456', game: 1, total: 1, seconds: 0, connected: 4, playerCount: 4, readyCount: 0, isCaptain: true,
   playStyle: 'individual', teamCount: 2, players: [], teamPreview: [], player: { name: 'Ada', ready: false },
   captainName: 'Ada', joinUrl: 'https://example.test/?join=123456', qr: '', ...state,
-}, { host: true, escape, icons: () => '', modeName: id => modes.find(([key]) => key === id)[1] })
+}, { host: true, page: 'more', escape, icons: () => '', modeName: id => modes.find(([key]) => key === id)[1] })
   .match(/<div class="lobby-game-copy">([\s\S]*?)<\/div><\/div>/)[1]);
 
 test('the card tables\' lobby says what the table is, not "1 round"', () => {
@@ -91,6 +91,7 @@ test('a Hot Potato clock that is not whole minutes reads in seconds', () => {
   assert.match(lobbySummary({ mode: 'potato', total: 3, potatoSeconds: 90 }), /3 potatoes · 90 seconds each/);
   assert.match(lobbySummary({ mode: 'potato', total: 1, potatoSeconds: 120 }), /One shared 2-minute countdown/);
   assert.match(lobbySummary({ mode: 'potato', total: 3, potatoSeconds: 60 }), /3 potatoes · 1 minute each/);
+  assert.match(lobbySummary({ mode: 'potato', total: 1, potatoSeconds: 300 }), /One shared 5-minute countdown/);
 });
 
 test('the setup dialog gives each game its own note and never mislabels a team game as individual-only', () => {

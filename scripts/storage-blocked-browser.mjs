@@ -56,7 +56,7 @@ try {
     await phone.locator('#home-room-code').fill(code);
     await phone.locator('#home-player-name').fill('Ada');
     await phone.locator('#home-join-form [type="submit"]').tap();
-    await phone.locator('.phone-lobby').waitFor({timeout:15000}).catch(async error=>{
+    await phone.locator('.hand-lobby').waitFor({timeout:15000}).catch(async error=>{
       assert.fail(kind+': the phone did not reach the lobby. '+JSON.stringify(errors)+' '+(await phone.locator('body').innerText()).slice(0,300)+' '+error.message.split('\n')[0]);
     });
     const lobby=await request(path,host);

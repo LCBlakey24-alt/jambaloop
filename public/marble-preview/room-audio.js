@@ -1,4 +1,5 @@
-// One quiet original chiptune loop, and two synth cues. No network or media files.
+// An original chiptune loop in the lobby, the house racing theme while the marbles run, and two synth cues.
+import { playMusic, stopMusic } from '../sfx.js';
 export function marbleCue(before, next) {
   if (!before || !next) return null;
   if (before.phase === 'lobby' && next.phase === 'racing') return 'start';
@@ -28,7 +29,7 @@ function makeLoop(ctx) {
   return buffer;
 }
 
-export function createMarbleSound() {
+export function createMarbleSound({ play = playMusic, silence = stopMusic } = {}) {
   let ctx, bus, loop, buffer;
   function stopLoop() {
     if (!loop) return;
@@ -38,13 +39,14 @@ export function createMarbleSound() {
   }
   function stop() {
     stopLoop();
+    silence();
     bus?.disconnect();
     bus = undefined;
   }
   function update(context, before, next) {
     if (context?.state !== 'running' || !next) { stop(); return; }
     if (ctx !== context) { stop(); ctx = context; buffer = undefined; }
-    if (!bus) { bus = ctx.createGain(); bus.gain.value = .38; bus.connect(ctx.destination); }
+    if (!bus) { bus = ctx.createGain(); bus.gain.value = .9; bus.connect(ctx.destination); }
     if (next.phase === 'lobby') {
       if (!loop) {
         buffer ??= makeLoop(ctx);
@@ -53,8 +55,14 @@ export function createMarbleSound() {
         loop.loop = true;
         loop.connect(bus);
         loop.start();
+        silence();
       }
-    } else stopLoop();
+    } else {
+      stopLoop();
+      if (next.phase === 'racing') play('game-quizrace');
+      else if (next.phase === 'finished' && before?.phase === 'racing') play('finale', { loop: false, then: 'lobby' });
+      else if (next.phase === 'finished' && before?.phase !== 'finished') play('lobby', { quiet: true });
+    }
     const cue = marbleCue(before, next);
     if (!cue) return;
     // A visible starting gate and final result, not leading-marble or player information.

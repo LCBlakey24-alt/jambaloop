@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {modeStyle} from '../public/mode-style.js';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
+import { chooseGame, openMore, closeMore, startParty } from './settings-helpers.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -17,16 +18,18 @@ try{
   const tv=await tvContext.newPage(); watch(tv);
   await tv.goto(site,{waitUntil:'domcontentloaded'});
   await tv.locator('[data-action="party"]').first().click();
-  // It opens as a waiting room; this script skips the intro to reach the carousel.
+  // It opens as a waiting room; the carousel follows when the party starts.
   await tv.locator('[data-gather-tv]').waitFor({timeout:15000});
-  await tv.locator('[data-action="party-skip"]').click();
-  await tv.locator('[data-picker-tv]').waitFor({timeout:15000});
+  // Nobody is here yet, so there is no party to start.
+  assert.ok(await tv.locator('[data-action="party-start"]').isDisabled(),'the party waits for its first player');
   const {code,key:host}=JSON.parse(await tv.evaluate(()=>sessionStorage.getItem('quizmas-session')));
-  assert.equal(await tv.locator('.screen-mode-title').innerText(),'Pick a game');
   const api=await browser.newContext();
   const snap=async key=>(await api.request.get(site+'/api/rooms/'+code,{headers:{'x-game-key':key}})).json();
   const join=async name=>(await api.request.post(site+'/api/rooms/'+code+'/join',{data:{name}})).json();
   const ada=await join('Ada'); const bo=await join('Bo');
+  await startParty(tv);
+  await tv.locator('[data-picker-tv]').waitFor({timeout:15000});
+  assert.equal(await tv.locator('.screen-mode-title').innerText(),'Pick a game');
   const open=async key=>{const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     await ctx.addInitScript(({code,key})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:false})),{code,key});
     const p=await ctx.newPage();watch(p);await p.goto(site,{waitUntil:'domcontentloaded'});await p.locator('[data-picker-phone]').waitFor({timeout:15000});return p;};
@@ -43,7 +46,7 @@ try{
   await captain.locator('.game[data-mode="wheel"]').waitFor({timeout:5000});
   await tv.keyboard.press('ArrowLeft'); await turned('classic');
   // Not while a dialog is open: the keys belong to its fields then.
-  await tv.locator('[data-action="picker-settings"]').click();
+  await tv.locator('[data-action="picker-play"]').click();
   await tv.locator('dialog[open]').waitFor();
   await tv.keyboard.press('ArrowRight'); await tv.waitForTimeout(600);
   assert.equal((await snap(host)).picker.mode,'classic','arrow keys inside the settings dialog do not turn the carousel');
@@ -62,8 +65,14 @@ try{
       const badge = screen.locator(`.game[data-mode="${mode}"] .screen-mode-icon`);
       assert.equal(await screen.locator(`.game[data-mode="${mode}"] .scene-backdrop`).getAttribute('data-motif'), modeStyle(mode).motif,
         'browsing updates the background on both the TV and phones');
+      // Marble Race once took the typeface off every name on the shelf while it was browsed (23 December 2026).
+      const faces = await screen.locator('.carousel-card:not([aria-hidden="true"]) .tile-wordmark').evaluateAll(names => names.map(name => {
+        const style = getComputedStyle(name), art = name.parentElement.getBoundingClientRect();
+        return style.fontFamily.includes(style.getPropertyValue('--id-display').replace(/['"]/g, '').trim()) && parseFloat(style.fontSize) > 9 && art.width > 0;
+      }));
+      assert.ok(faces.length && faces.every(Boolean), 'every tile keeps its own typeface while ' + mode + ' is browsed');
       const art = await badge.evaluate(el => getComputedStyle(el,'::after').backgroundImage);
-      assert.ok(art.includes('/covers/'+mode+'-small.webp'), 'room header follows the browsed poster on every screen');
+      assert.ok(art.includes('/covers/'+mode+'.svg'), 'room header follows the browsed poster on every screen');
     }
   }
   // A thumb flick to the left on the captain's 3D shelf.
@@ -111,8 +120,8 @@ try{
   console.log('PASS: a pointer flick can finish outside the shelf without losing or duplicating the move');
 
   // 3. Play chooses the game and closes the carousel; it can be reopened.
-  await captain.locator('[data-action="picker-play"]').click();
-  await tv.locator('.lobby-game').waitFor({timeout:5000});
+  await chooseGame(captain);
+  await tv.locator('.ready-tv').waitFor({timeout:5000});
   const chosen=await snap(host);
   assert.equal(chosen.mode,'dice'); assert.equal(chosen.picker,undefined);
   await captain.locator('[data-action="picker-open"]').click();
@@ -139,14 +148,15 @@ try{
   }
   assert.equal(await currentTile.getAttribute('data-mode'), 'dontlook');
   const configured = captain.waitForResponse(r => r.url().endsWith('/configure') && r.request().method() === 'POST');
-  await captain.locator('[data-action="picker-play"]').tap();
+  await chooseGame(captain);
   const response = await configured;
   assert.equal(response.status(), 204, 'captain configures Don’t Look!');
-  await tv.locator('.host-screen[data-mode="dontlook"][data-phase="lobby"] .lobby-game').waitFor();
-  await guest.locator('.player-only[data-mode="dontlook"] .phone-lobby').waitFor();
+  await tv.locator('.host-screen[data-mode="dontlook"][data-phase="lobby"] .ready-tv').waitFor();
+  await guest.locator('.player-only[data-mode="dontlook"] .hand-lobby').waitFor();
   assert.equal((await snap(host)).playerCount, 2);
 
   // A short preset must offer a whole playable lineup for these two people.
+  await openMore(tv);
   await tv.locator('.night-panel [data-action="night"]').click();
   await tv.locator('[data-night-edit="preset"][data-minutes="15"]').click();
   const editor = tv.locator('.playlist-editor li > strong');
@@ -161,6 +171,7 @@ try{
   assert.equal(savedResponse.status(), 204, 'two-player preset saves');
   assert.deepEqual((await snap(host)).night.queue, ['potato', 'soclose', 'moreless']);
   await tv.locator('.night-panel h2').filter({hasText:'Hot Potato'}).waitFor();
+  await closeMore(tv);
   await captain.locator('.game[data-mode="dontlook"]').waitFor();
   assert.equal((await snap(bo.key)).player.name, 'Bo', 'the guest remains in the same room');
   await tv.locator('.host-screen button[data-action="advance"]:visible').first().click();

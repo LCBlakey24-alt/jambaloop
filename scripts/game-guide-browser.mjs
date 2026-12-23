@@ -1,11 +1,16 @@
+// The films are not used since 23 December 2026 (owner: no explanation videos). Until they come back this check proves that none is
+// offered, fetched or waited for (voices-off.mjs); everything below runs again once voicesOn in public/voices.js is true.
 // The per-game "how to play" guide.
 // 1. Start the party, pick a game: the guide plays on the TV, phones say so.
 // 2. The captain skips it from their phone; it can be replayed from the lobby.
 // 3. Every scene of every game's guide draws without errors (screenshots).
+import {whileVoicesAreOff} from './voices-off.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { gameGuides } from '../public/guide-scripts.js';
 import {queuedSettings} from '../public/game-night.js';
+import {chooseGame} from './settings-helpers.mjs';
+await whileVoicesAreOff('game-guide');
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=document-user-activation-required'] });
@@ -82,7 +87,7 @@ try {
   await tv.locator('.welcome-show').waitFor({ state: 'detached', timeout: 25000 });
 
   // 1. Pick the game in view: the guide opens on the TV.
-  await phone.locator('[data-action="picker-play"]').click();
+  await chooseGame(phone);
   await tv.locator('.guide-show').waitFor({ timeout: 8000 });
   await tv.waitForFunction(() => {
     const film = document.querySelector('.guide-cinema video');

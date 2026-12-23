@@ -54,16 +54,13 @@ try{
  }
  let s=await api(path,host);
  for(const page of [tv,...seats.map(seat=>seat.page)]){
-   // Phones keep editorial dates in their optional guide; the TV retains the
-   // full setup summary. Verify disclosure rather than requiring extra chrome.
-   if(page!==tv){
-     await page.locator('.player-game-guide').waitFor();
-     assert.equal(await page.getByText('Debates updated 20 December 2026',{exact:true}).isVisible(),false);
-     await page.locator('.player-game-guide summary').click();
-   }
+   // Phones keep editorial dates on their How to play page, the TV behind More.
+   await page.locator('.ready-tv, .hand-lobby').first().waitFor();
+   assert.equal(await page.getByText('Debates updated 20 December 2026',{exact:true}).count(),0);
+   await page.locator(`[data-action="lobby-page"][data-page="${page===tv?'more':'how'}"]`).click();
    await page.getByText('Debates updated 20 December 2026',{exact:true}).waitFor();
    assert.equal(await page.locator('.facts-checked').count(),0,'an opinion debate never claims a factual review');
-   if(page!==tv)await page.locator('.player-game-guide summary').click();
+   await page.locator('.more-tv > header [data-action="lobby-page"], .hand-done').first().click();
  }
  await tv.screenshot({path:captureDir+'/floor-time-updated-lobby.png'});
  await api(path+'/advance',host,{phase:'lobby',game:s.game,index:0,lobbyVersion:s.lobbyVersion});

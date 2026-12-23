@@ -92,6 +92,7 @@ const punchlineRoundView = lazy('punchline-show', 'punchlineRoundView');
 const potatoCircleView = lazy('potato-stage', 'potatoCircleView');
 const potatoStanding = lazy('potato-stage', 'potatoStanding');
 const standingLine = lazy('potato-stage', 'standingLine');
+const potatoSymbolsView = lazy('potato-stage', 'potatoSymbolsView');
 /** How many pictures across a wall of this many players should be. */
 export const wallColumns = count => count <= 1 ? 1 : count <= 4 ? 2 : count <= 9 ? 3 : count <= 16 ? 4 : count <= 25 ? 5 : count <= 36 ? 6 : 8;
 
@@ -110,8 +111,8 @@ export function answerWall(state, escape, label = 'in') {
 }
 
 export function avatarView(player, escape) {
-  const photo = player.avatar ? ` data-room-avatar="${escape(player.avatar)}"` : '';
-  return `<span class="player-avatar avatar-initial" aria-hidden="true"${photo}>${escape(Array.from(player.name)[0]?.toUpperCase() ?? '?')}</span>`;
+  const mascot = player.avatar ? ` data-room-avatar="${escape(player.avatar)}"` : '';
+  return `<span class="player-avatar avatar-initial" aria-hidden="true"${mascot}>${escape(Array.from(player.name)[0]?.toUpperCase() ?? '?')}</span>`;
 }
 
 export function partyView(state, { host, canControl, escape, reply, icons, pauseButton = '' }) {
@@ -132,7 +133,7 @@ export function partyView(state, { host, canControl, escape, reply, icons, pause
   if (state.mode === 'brain') return brainLadderView(state,{host,canControl,escape,icons});
   if (state.mode === 'spotlight') return spotlightView(state,{host,canControl,escape,icons});
   if (state.mode === 'samepage') return samePageView(state,{host,canControl,escape,icons,reply});
-  if (state.mode === 'tracks') return forkView(state,{host,canControl,escape,icons,replayButtons});
+  if (state.mode === 'tracks') return forkView(state,{host,canControl,escape,icons,replayButtons,reply});
   if (socialModes.includes(state.mode)) return socialView(state, { host, canControl, escape, reply, icons });
   const party = state.party;
   const finished = state.phase === 'finished';
@@ -187,7 +188,9 @@ export function partyView(state, { host, canControl, escape, reply, icons, pause
     }
     const holder = escape(party.holder.name);
     const ownCatches = party.seats?.find(seat => seat.id === state.player?.id)?.catches ?? 0;
-    const feedback = party.last && party.last.id === state.player?.id ? { miss: 'Incorrect. You still have the potato.', skip: 'Question skipped. You still have the potato.', pass: 'Correct! You passed the potato.', alone: 'Correct! Waiting for someone else to reconnect before you can pass.', rescue: 'The host moved the potato when your connection dropped. You can rejoin the next turn.' }[party.last.result] : '';
+    const symbols = state.potatoStyle === 'symbols', right = symbols ? 'Got it!' : 'Correct!';
+    // Find the symbol says a tap was wrong on the covered grid itself, so nothing above it moves.
+    const feedback = party.last && party.last.id === state.player?.id ? { miss: symbols ? '' : 'Incorrect. You still have the potato.', skip: 'Question skipped. You still have the potato.', pass: right + ' You passed the potato.', alone: right + ' Waiting for someone else to reconnect before you can pass.', rescue: 'The host moved the potato when your connection dropped. You can rejoin the next turn.' }[party.last.result] : '';
     const rescue = host && party.holderConnected === false ? `<div class="potato-rescue" role="status">
         <strong>${escape(party.holder.name)} appears disconnected.</strong>
         <p>Once their reconnection grace period has passed, you can move the potato to an online player. ${party.practice?'Untimed practice continues.':'The countdown keeps running.'}</p>
@@ -209,11 +212,11 @@ export function partyView(state, { host, canControl, escape, reply, icons, pause
         </div>
       </div>
       ${feedback ? `<p class="party-feedback" role="status">${feedback}</p>` : ''}
-      ${party.holding ? `<div class="potato-question">${questionLevelBadge(party.question.difficulty)}<h2>${escape(party.question.prompt)}</h2>
+      ${party.holding && party.symbols ? potatoSymbolsView(party, escape) : party.holding ? `<div class="potato-question">${questionLevelBadge(party.question.difficulty)}<h2>${escape(party.question.prompt)}</h2>
         <div class="answers">${party.question.options.map((option, index) => `<button class="answer potato-choice" style="--answer:var(--pink)" data-action="potato-answer" data-option="${index}"><strong>${'ABCD'[index]}</strong><span>${escape(option)}</span></button>`).join('')}</div>
         <button class="button outline" data-action="potato-skip">Skip question</button><p>Tap or flick an answer up. Only a correct answer passes it.</p></div>`
         : party.seats?.find(seat => seat.id === state.player?.id)?.watching ? '<p>You’re watching this one: you were away when it started. You’re in the next game.</p>'
-        : `<p>Watch the TV. Your question appears here when the potato reaches you.</p>`}
+        : `<p>Watch the TV. ${symbols ? 'Your symbols appear' : 'Your question appears'} here when the potato reaches you.</p>`}
     </section>`;
   }
 

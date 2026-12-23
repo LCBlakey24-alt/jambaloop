@@ -85,7 +85,7 @@ const decode = copy => openKept(fixtureKey, copy.room, copy.faces).room;
 
 test('mid-question handover: answers kept, the key still hidden, and the answer timer runs on by itself', async t => {
   const first = await startServer(t);
-  const room = await edgeRoom(t, first, 3, {phaseTimers: {answer: 15}});
+  const room = await edgeRoom(t, first, 3, {phaseTimers: {answer: 30}});
   const asked = await room.state();
   assert.equal(asked.phase, 'edge-question');
   assert.ok(asked.ends > Date.now());
@@ -112,7 +112,7 @@ test('mid-question handover: answers kept, the key still hidden, and the answer 
   const revealed = await until(async () => {
     const now = await room.state(room.host, second);
     return now.phase === 'edge-reveal' ? now : undefined;
-  }, 'the answer timer did not close the question after the handover', 25000);
+  }, 'the answer timer did not close the question after the handover', 40000);
   assert.equal(typeof revealed.party.correct, 'number');
 });
 
@@ -204,10 +204,10 @@ test('mid-countdown handover (Teams): the drop timer re-arms on the new server a
 });
 
 test('mid-pot-question handover (Pot mode): the pot, the play-along guess and the pot timer survive; the key stays hidden', async t => {
-  // A 7.5-second pot timer (15 seconds, shortened for the test); quick replays.
-  const env = {EDGE_DROP_SCALE: '0.5', EDGE_REPLAY_SCALE: '0.2'};
+  // A 7.5-second pot timer (30 seconds, shortened for the test); quick replays.
+  const env = {EDGE_DROP_SCALE: '0.25', EDGE_REPLAY_SCALE: '0.2'};
   const first = await startServer(t, env);
-  const room = await edgeRoom(t, first, 3, {edgeStyle: 'pot', phaseTimers: {pot: 15}});
+  const room = await edgeRoom(t, first, 3, {edgeStyle: 'pot', phaseTimers: {pot: 30}});
   let ids = 0;
   let asked;
   for (let guard = 0; guard < 60 && !asked; guard++) {
@@ -260,4 +260,18 @@ test('mid-pot-question handover (Pot mode): the pot, the play-along guess and th
     return now.phase !== 'edge-verdict' ? now : undefined;
   }, 'the verdict hold did not move the game on', 10000);
   assert.ok(['edge-drop', 'finished'].includes(moved.phase), moved.phase);
+});
+
+test('the end of a game reaches the phones and the TV, and the server carries on', async t => {
+  const server = await startServer(t);
+  const game = await edgeRoom(t, server, 2);
+  for (const key of game.keys) openLive(t, server, game.code, key);
+  for (let i = 0; i < 40 && (await game.state()).phase !== 'finished'; i++) await game.advance();
+  const tv = await game.state();
+  assert.equal(tv.phase, 'finished');
+  assert.ok(tv.ceremony.steps.length >= 3, 'the TV counts the places down like every other game');
+  for (const key of game.keys) {
+    const { finale } = await game.state(key);
+    assert.ok(finale.place > 0 && finale.place <= tv.ceremony.steps.at(-1), 'each phone knows when its own place comes up');
+  }
 });

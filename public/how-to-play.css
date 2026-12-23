@@ -1,0 +1,28 @@
+/* How to play: the written steps in a dialog (site-guide.js), on the home page and in a room. */
+#dialog.site-guide-dialog { width:min(820px, calc(100vw - 32px)); max-height:calc(100dvh - 24px); }
+#dialog.site-guide-dialog .dialog-inner { background:#131a33; color:#f5f7ff; }
+.site-guide { display:grid; gap:16px; text-align:left; }
+.site-guide header { padding-right:52px; }
+.site-guide header h2 { margin:0; color:#fff; font:800 clamp(24px,3.5vw,42px)/1.04 'House Sans',system-ui,sans-serif; letter-spacing:-.035em; }
+.site-guide header p { margin:5px 0 0; color:#c4cfe2; }
+.site-guide-steps { margin:0; padding-left:1.4em; font-size:clamp(16px,1.6vw,22px); }
+.site-guide-steps li { margin:0 0 .6em; line-height:1.4; color:#e4eafa; }
+.site-guide-steps li::marker { color:#86eedc; font-weight:800; }
+.site-guide-actions .button { min-height:48px; min-width:160px; }
+.site-guide footer { display:flex; flex-wrap:wrap; align-items:center; gap:2px 16px; border-top:1px solid #35415f; }
+.site-guide footer :is(a,button) { display:inline-flex; align-items:center; min-height:44px; padding:0; color:#bfd1e6; font:600 14px/1.25 'House Sans',system-ui,sans-serif; text-decoration:underline; text-underline-offset:3px; }
+.site-guide :is(button,a):focus-visible { outline:3px solid #ffbd43; outline-offset:2px; }
+.phone-home-links { display:flex; justify-content:center; flex-wrap:wrap; }
+#dialog.site-guide-dialog .dialog-inner > .icon-button {
+  width:44px; height:44px; min-height:44px; display:grid; place-items:center;
+  border:1px solid #72819c; border-radius:50%; background:#22304a;
+}
+#dialog.site-guide-dialog .dialog-inner > .icon-button img { width:20px; height:20px; filter:brightness(0) invert(1); }
+#dialog.site-guide-dialog .dialog-inner > .icon-button:focus-visible { outline:3px solid #ffbd43; outline-offset:2px; }
+@media (max-width:760px) {
+  #dialog.site-guide-dialog { width:calc(100vw - 12px); }
+  .site-guide { gap:10px; }
+}
+@media (max-height:620px) and (max-width:760px) {
+  .site-guide header p { display:none; }
+}

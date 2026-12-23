@@ -99,8 +99,10 @@
 .edge-verdict strong { font:400 clamp(1.2rem,5.6vw,1.7rem)/1.15 'Show Edge','House Sans',serif; color:#fff; }
 .edge-verdict span { color:var(--mute); font-weight:700; } .edge-verdict small { color:var(--brass); font-weight:800; }
 .edge-phone-prompt { margin:0; font:400 clamp(1.4rem,7vw,2rem)/1.1 'Show Edge','House Sans',serif; color:#fff; text-align:center; }
+/* On a small phone the page is drawn smaller to stay on one screen (mobile-deck.js sets --fit): the picture of the tray
+   gives up the room, and the chutes stay thumb-sized on the glass. */
 .edge-chutes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; }
-.edge-chute { display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto; align-items:center; column-gap:.55rem; min-height:74px; padding:.5rem .8rem; border-radius:16px; cursor:pointer;
+.edge-chute { display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto; align-items:center; column-gap:.55rem; min-height:calc(74px / var(--fit,1)); padding:.5rem .8rem; border-radius:16px; cursor:pointer;
   background:linear-gradient(170deg,color-mix(in srgb,var(--chute) 85%,#fff) 0%,var(--chute) 55%,color-mix(in srgb,var(--chute) 70%,#000) 100%); border:3px solid #9c6f27; color:#081621; text-align:left;
   box-shadow:0 4px 0 #5d3b20; }
 .edge-chute:active { transform:translateY(3px); box-shadow:0 1px 0 #5d3b20; }
@@ -108,7 +110,7 @@
 .edge-chute-shape { grid-row:span 2; font-size:1.7rem; line-height:1; color:#081621; }
 .edge-chute strong { font:400 1.7rem/1 'Show Edge','House Sans',serif; }
 .edge-chute small { font-weight:800; font-size:.85rem; }
-.edge-thumb { display:block; width:100%; max-width:22rem; height:auto; margin-inline:auto; border-radius:12px; border:2px solid #9c6f27; }
+.edge-thumb { display:block; width:100%; max-width:min(22rem,42dvh); height:auto; margin-inline:auto; border-radius:12px; border:2px solid #9c6f27; }
 .edge-phone-result { margin:0; padding:.7rem .9rem; border-radius:12px; background:var(--panel2); border:2px solid var(--brass); font-weight:800; color:#fff; }
 @media (prefers-reduced-motion:no-preference) {
   .edge-phone-result { animation:edge-in .4s ease-out backwards; }
@@ -124,7 +126,7 @@
   .edge-chute { grid-template-columns:1fr; text-align:center; justify-items:center; }
   .edge-chute-shape { grid-row:auto; font-size:1.3rem; }
   .edge-answers { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .edge-thumb { max-width:15rem; }
+  .edge-thumb { max-width:min(15rem,50dvh); }
 }
 /* Narrow screens that still draw the TV view (a laptop window): stack the scores under the tray. */
 @media (max-width:760px) {
@@ -259,6 +261,8 @@
   .game.host-screen[data-mode="edge"] .edge-tv .edge-board:not(:has(li:nth-child(9))) .edge-name {
     white-space:normal; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-height:1.12;
   }
+  /* The result adds a line about the pot, so a wordy question keeps only the right answer and the one that was chosen. */
+  .game.host-screen[data-mode="edge"] .edge-tv .edge-strip.is-verdict:is([data-words="many"],[data-words="most"]) .edge-options li[data-correct="false"]:not([data-chosen="true"]) { display:none; }
   .game.host-screen[data-mode="edge"] .edge-tv > .edge-actions {
     display:flex;
     position:static;
@@ -307,5 +311,55 @@
   .game.host-screen[data-mode="edge"] .edge-tv .edge-strip { padding:7px; gap:5px; }
   .game.host-screen[data-mode="edge"] .edge-tv .edge-question { font-size:clamp(1.05rem,3.45dvh,1.25rem); }
   .game.host-screen[data-mode="edge"] .edge-tv .edge-actions .button { min-height:38px; padding-block:6px; }
+  /* The count of phones sits on the empty side of the timer's bar, which leaves the question and the tray 40 px more. */
+  body.playing .game.host-screen[data-mode="edge"]:has(> .edge-tv) > .phase-timer-bar { margin:0; }
+  body.playing .game.host-screen[data-mode="edge"]:has(> .edge-tv):has(> .phase-timer-bar) > .stage-presence {
+    position:relative; z-index:1; flex:none; align-self:flex-start; box-sizing:border-box; height:39px; margin:0 0 -45px 12px; display:flex; align-items:center;
+  }
+  body.playing .game.host-screen[data-mode="edge"]:has(> .edge-tv):has(> .phase-timer-bar) > .stage-presence:empty { display:none; }
   body.playing .game.host-screen[data-mode="edge"] > .edge-tv { flex:1 1 0; }
+}
+@media (min-width:800px) and (min-height:500px) and (max-height:640px) {
+  /* Pot mode puts the pot above the question: one line for the clock, and a smaller number. */
+  .game.host-screen[data-mode="edge"] .edge-strip.is-pot .edge-clock small { display:none; }
+  .game.host-screen[data-mode="edge"] .edge-strip.is-pot .edge-kicker { letter-spacing:.03em; }
+  .game.host-screen[data-mode="edge"] .edge-strip.is-pot .edge-pot-panel { padding-block:.1rem; }
+  .game.host-screen[data-mode="edge"] .edge-strip.is-pot .edge-pot-number { font-size:2rem; }
+  body.playing .game.host-screen[data-mode="edge"] > .edge-tv:has(> .edge-strip:is(.is-pot,.is-verdict)) { grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); }
+  .game.host-screen[data-mode="edge"] .edge-strip.is-verdict .edge-verdict-line { font-size:1.05rem; line-height:1.2; }
+  /* A question with a lot to read used to run under "Reveal the answer". It gets a wider panel and tighter answers. */
+  body.playing .game.host-screen[data-mode="edge"] > .edge-tv:has(> .edge-strip:is([data-words="many"],[data-words="most"])) { grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); }
+  .game.host-screen[data-mode="edge"] .edge-tv .edge-strip:is([data-words="many"],[data-words="most"]) .edge-options { gap:4px; }
+  .game.host-screen[data-mode="edge"] .edge-tv .edge-strip:is([data-words="many"],[data-words="most"]) .edge-options li { padding:.24em .4em; gap:.4rem; font-size:.85rem; line-height:1.18; }
+  .game.host-screen[data-mode="edge"] .edge-tv .edge-strip[data-words="most"] .edge-question { font-size:1.05rem; line-height:1.15; }
+  .game.host-screen[data-mode="edge"] .edge-tv .edge-strip[data-words="most"] .edge-options li { font-size:.8rem; line-height:1.14; }
+  /* On these small screens that goes for every question. */
+  .game.host-screen[data-mode="edge"] .edge-tv .edge-strip.is-verdict .edge-options li[data-correct="false"]:not([data-chosen="true"]) { display:none; }
+}
+
+/* The tray was too small to follow from the sofa (owner, 22 December 2026). While a question is up it now has the whole
+   right-hand side, and the points sit under the question, where there was empty space. Five or more take two columns.
+   A small screen (a Fire Stick's browser can be 960 x 540) does the same for up to four players; with more, the points
+   stay beside the tray, because under the question they would run into the button. */
+@media (min-width:761px) and (min-height:621px) {
+  body.playing .game.host-screen[data-mode="edge"] > .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]) { grid-template-columns:minmax(300px, .82fr) minmax(0, 1fr); grid-template-rows:auto auto minmax(0, 1fr) auto; }
+  body.playing .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]) > .edge-main { display:contents; }
+  body.playing .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]) .edge-stage { grid-area:1 / 2 / 5 / 3; }
+  body.playing .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]) .edge-board { grid-area:3 / 1; align-self:start; max-height:100%; }
+  body.playing .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]) > .edge-actions { grid-area:4 / 1; }
+  body.playing .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]) .edge-board:has(li:nth-child(5)) ol { grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px 6px; }
+  body.playing .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]) .edge-board:has(li:nth-child(5)) li:not(.edge-team-row) { grid-template:auto / 1.4em minmax(0,1fr) auto; padding-block:0; min-height:1.65em; }
+  body.playing .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]) .edge-board:has(li:nth-child(5)) li:not(.edge-team-row) > * { grid-row:auto; }
+  body.playing .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]) .edge-board:has(li:nth-child(5)) li:not(.edge-team-row) > :is(.player-avatar,small) { display:none; }
+  body.playing .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]) .edge-board:has(li:nth-child(5)) li:not(.edge-team-row) strong { font-size:1.25em; }
+  body.playing .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]) .edge-board:has(li:nth-child(5)) :is(h2,.edge-board-note) { display:none; }
+}
+@media (min-width:761px) and (min-height:500px) and (max-height:620px) {
+  body.playing .game.host-screen[data-mode="edge"] > .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]):not(:has(.edge-board li:nth-child(5))) { grid-template-columns:minmax(300px, .82fr) minmax(0, 1fr); grid-template-rows:auto auto minmax(0, 1fr) auto; }
+  body.playing .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]):not(:has(.edge-board li:nth-child(5))) > .edge-main { display:contents; }
+  body.playing .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]):not(:has(.edge-board li:nth-child(5))) .edge-stage { grid-area:1 / 2 / 5 / 3; }
+  body.playing .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]):not(:has(.edge-board li:nth-child(5))) .edge-board { grid-area:3 / 1; align-self:start; max-height:100%; }
+  body.playing .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]):not(:has(.edge-board li:nth-child(5))) > .edge-actions { grid-area:4 / 1; }
+  body.playing .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]):not(:has(.edge-board li:nth-child(5))) .edge-board ol { grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px 6px; }
+  body.playing .game.host-screen[data-mode="edge"] .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]):not(:has(.edge-board li:nth-child(5))) .edge-board :is(h2,.edge-board-note) { display:none; }
 }

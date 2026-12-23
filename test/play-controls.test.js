@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeQuestions,makeSoCloseQuestions} from '../questions.js';
-import {questionDifficulties,inQuestionBand,validatePhaseTimers,defaultCommonAnswerSeconds,phaseSeconds} from '../public/play-controls.js';
+import {questionDifficulties,inQuestionBand,validatePhaseTimers,defaultCommonAnswerSeconds,phaseSeconds,answerDurations,durationsFor,questionTime,timerFieldsFor} from '../public/play-controls.js';
 import {settingsOptions} from '../settings-options.js';
 import {categories} from '../public/game-config.js';
 import {queuedSettings} from '../public/game-night.js';
+import {applyNightPace} from '../public/night-settings.js';
 import {selectRarePrompt} from '../rare-find-bank.js';
 import {chooseSketchPrompt,sketchPrompts} from '../sketch-prompts.js';
 import {startParty,advanceParty,syncPartyTimer,expireParty,submitParty} from '../party-games.js';
@@ -71,7 +72,7 @@ test('So Close filters preferred measurements and fallback without escaping a th
   assert.ok(generalOrderHardSupply>=10);
   assert.equal(generalOrderHard.available,generalOrderHardSupply);
   assert.ok(generalOrderHard.counts.length>0&&generalOrderHard.counts.every(count=>count<=generalOrderHard.available));
-  for(const mode of ['soclose','wayoff']){assert.equal(queuedSettings(mode).seconds,20);assert.equal(queuedSettings(mode).questionDifficulty,'easy');}
+  for(const mode of ['soclose','wayoff']){assert.equal(queuedSettings(mode).seconds,30);assert.equal(queuedSettings(mode).questionDifficulty,'easy');}
 });
 
 test('Rare Find preserves its reference and only offers supported tiers; Sketch uses authored drawing categories',()=>{
@@ -93,7 +94,7 @@ test('phase timer settings reject unknown keys, non-numeric values and unsupport
 });
 
 test('optional phase clock arms once, refuses late input and scores only its normal transition once',()=>{
-  const room=table('moreless');room.phaseTimers={answer:15};
+  const room=table('moreless');room.phaseTimers={answer:30};
   const publish=()=>syncPartyTimer(room,publish);
   startParty(room,publish);const deadline=room.ends;
   publish();publish();assert.equal(room.ends,deadline,'presence updates do not restart the clock');
@@ -180,16 +181,16 @@ test('race answer timer Off preserves physics and the same question, accepts a l
   }
 });
 
-test('new game defaults are 20 seconds on discrete question phases, not on other turn clocks', () => {
+test('new game defaults are 30 seconds on discrete question phases, not on other turn clocks', () => {
   const shared = ['classic','dice','wheel','showdown','knockout','board','soclose','wayoff'];
   for (const mode of shared) {
-    assert.equal(defaultCommonAnswerSeconds(mode), 20, mode);
-    assert.equal(queuedSettings(mode).seconds, 20, mode);
+    assert.equal(defaultCommonAnswerSeconds(mode), 30, mode);
+    assert.equal(queuedSettings(mode).seconds, 30, mode);
   }
   for (const [mode, id] of [['rare','write'],['moreless','answer'],['edge','answer'],['edge','pot'],
     ['spotlight','advice'],['spotlight','answer'],['brain','answer'],['gridgambit','answer'],
     ['topanswers','poll'],['topanswers','guess']]) {
-    assert.equal(phaseSeconds({mode},id), 20, mode+'/'+id);
+    assert.equal(phaseSeconds({mode},id), 30, mode+'/'+id);
     assert.equal(phaseSeconds({mode,phaseTimers:{[id]:0}},id), 0);
     assert.equal(phaseSeconds({mode,phaseTimers:{[id]:45}},id), 45);
   }
@@ -207,7 +208,7 @@ test('Grid Gambit starts a default answer clock only after a tile is picked; exp
   const tile = room.party.columns[0].category + ':1';
   const key = room.party.active;
   assert.equal(submitParty(room,key,{game:1,index:0,turn:1,action:'pick',tile},publish)[0],204);
-  assert.equal(room.ends-room.opened,20000);
+  assert.equal(room.ends-room.opened,30000);
   room.ends = Date.now()-1;
   expireParty(room,publish);
   assert.equal(room.phase,'grid-reveal');
@@ -220,13 +221,31 @@ test('Grid Gambit starts a default answer clock only after a tile is picked; exp
   stopDeadline(room);
 });
 
-test('Quiz Race starts independent 20s quiz clocks, with no change to Symbol Dash’s four seconds', () => {
+test('Quiz Race starts independent 30s quiz clocks, with no change to Symbol Dash’s four seconds', () => {
   const entries = [['a',{id:'a',name:'A'}],['b',{id:'b',name:'B'}]];
-  for (const [style,seconds] of [['quiz',20],['symbols',4]]) {
+  for (const [style,seconds] of [['quiz',30],['symbols',4]]) {
     const race = createQuizRace(entries,makeQuestions('mixed',5),{style,length:'long'},0);
     advanceQuizRace(race, 3010);
     const q = race.racers.get('a').question;
     assert.equal(q.deadline-q.started,seconds*1000);
     assert.equal(publicRaceState(race,'a').questionSeconds,seconds);
   }
+});
+
+test('no question gives less than 30 seconds: shorter times are not offered, and saved ones are lifted', () => {
+  assert.equal(Math.min(...answerDurations), 30);
+  assert.deepEqual([questionTime(0), questionTime(15), questionTime(20), questionTime(30), questionTime(90)], [0, 30, 30, 30, 90], 'Off stays off');
+  for (const mode of ['rare','moreless','edge','spotlight','brain','gridgambit','topanswers']) for (const field of timerFieldsFor(mode)) {
+    if (field.id === 'drop') continue; // choosing a chute is not a question
+    assert.equal(field.question, true, mode + '/' + field.id);
+    assert.equal(Math.min(...durationsFor(field)), 30, mode + '/' + field.id);
+    assert.deepEqual(validatePhaseTimers(mode, {[field.id]: 15}), {[field.id]: 30}, 'an old playlist still loads');
+    assert.equal(phaseSeconds({mode, phaseTimers: {[field.id]: 20}}, field.id), 30, 'a room already open is lifted too');
+  }
+  // Stages that are not questions keep the times their host chose.
+  assert.deepEqual(validatePhaseTimers('punchline', {vote: 15}), {vote: 15});
+  assert.deepEqual(validatePhaseTimers('edge', {drop: 15}), {drop: 15});
+  // Neither of the shared paces can go below it.
+  assert.equal(applyNightPace(queuedSettings('classic'), 'brisk').seconds, 30);
+  assert.equal(applyNightPace(queuedSettings('spotlight'), 'brisk').phaseTimers.advice, 30);
 });

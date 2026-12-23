@@ -15,6 +15,7 @@ import { publicParty } from './party-games.js';
 import { canPass, usesTwists } from './public/quiz-twists.js';
 import { publicRaceState } from './quiz-race.js';
 import { roomTask } from './room-clock.js';
+import { seatMascot } from './mascot-room.js';
 import { publicStrike, submitStrike } from './strike-room.js';
 import { publicOffer, submitOffer } from './offer-room.js';
 import { publicSlam, slamStepFor, submitSlam } from './slam-room.js';
@@ -22,7 +23,7 @@ import { liveMainEvent, mainEventStep, publicMainEvent, submitMainEvent } from '
 import { TRAY } from './public/over-the-edge/pusher.js';
 import { ROSTER } from './public/slam-deck-roster.js';
 import {
-  COMPUTER_AVATAR, COMPUTER_KEY_PREFIX, COMPUTER_LEVELS, COMPUTER_LIMIT, answerDelay, bankMove, boardLane, bowlShot, bowlView, brainAnswer,
+  COMPUTER_KEY_PREFIX, COMPUTER_LEVELS, COMPUTER_LIMIT, answerDelay, bankMove, boardLane, bowlShot, bowlView, brainAnswer,
   brainQuestionLevel, brokerMove, chooseAnswer, circuitMove, computerLevelName, computerName, dangerPass, diceChoice, gridPick,
   computerModes, isComputer, isComputerKey, mainEventMove, moreLessVote, randomSource, slamSignature, slamStat, supportsComputers, symbolDelay, symbolTap,
   timeScale, trayChute, turnDelay,
@@ -46,7 +47,7 @@ export function addComputer(room, level, { newId, resetPlayer }) {
   if (!name) return [409, 'No more computer players can join this room.'];
   seedRoom(room);
   const id = newId();
-  const player = { id, name, ready: true, returning: true, avatar: COMPUTER_AVATAR, computer: { level } };
+  const player = { id, name, ready: true, returning: true, avatar: seatMascot(room), computer: { level } };
   resetPlayer(player);
   room.players.set(COMPUTER_KEY_PREFIX + id, player);
   return [204];
@@ -101,7 +102,7 @@ export function makeRoomForPerson(room, { full }) {
 
 /** The lobby control's data, for the TV and the captain only. */
 export function publicComputers(room, { fits }) {
-  const seated = computerEntries(room).map(([, player]) => ({ id: player.id, name: player.name, level: player.computer.level }));
+  const seated = computerEntries(room).map(([, player]) => ({ id: player.id, name: player.name, avatar: player.avatar, level: player.computer.level }));
   const benched = room.computerBench?.size ?? 0;
   const supported = supportsComputers(room.mode);
   const total = seated.length + benched;
@@ -125,8 +126,8 @@ function wantFor(room, key, player, now) {
   }
   // A party game's question (More or Less, Brain Ladder, a Grid Gambit square): timed from when the bot first saw
   // it (this plan is made on the publish that showed it), with the same reading time, floor and deadline margin.
-  const partyAnswer = (ref, item) => ({ kind: 'party', ref, due: () => now + answerDelay(level, item, random,
-    { window: room.ends ? Math.max(0, room.ends - now) : 0, scale: scale() }) });
+  const partyAnswer = (ref, item) => ({ kind: 'party', ref, due: () => { const from = Math.max(now, room.opened || 0); return from + answerDelay(level, item, random,
+    { window: room.ends ? Math.max(0, room.ends - from) : 0, scale: scale() }); } });
   const party = room.party;
   if (room.mode === 'moreless' && room.phase === 'moreless-vote' && party?.type === 'moreless' && room.moreLessAlive?.has(key) && !party.votes.has(key)) {
     return partyAnswer(`moreless:${room.game}:${room.index}`, party.question);
@@ -144,6 +145,10 @@ function wantFor(room, key, player, now) {
   // Dice Rally: a private bank-or-ride choice before the captain or TV rolls.
   if (room.mode === 'dice' && room.phase === 'ready' && usesTwists(room.mode, room.classicRules) && !room.diceChoices?.has(key)) {
     return { kind: 'dice', ref: `dice:${room.game}:${room.index}`, due: () => now + turnDelay(level, random, scale()) };
+  }
+  // Spin the Wheel: its own spin, when the rota reaches it.
+  if (room.mode === 'wheel' && room.phase === 'ready' && room.wheel?.crew?.includes(key) && !room.wheel.flicks.has(key)) {
+    return { kind: 'spin', ref: `spin:${room.game}:${room.index}`, due: () => now + turnDelay(level, random, scale()) };
   }
   if (room.mode === 'board' && room.phase === 'ready' && room.teams.length) {
     const team = room.teams[room.index % room.teams.length];
@@ -370,6 +375,8 @@ function act(room, key, player, plan, hooks) {
       chute: trayChute(level, view.picture, TRAY.front, random), dropId: 'computer-' + view.drop + '-' + player.id.slice(0, 16) });
   }
   if (plan.kind === 'turn') return actTurn(room, key, player, level, random, hooks);
+  // A flick of any strength, either way: it sets how long the wheel spins, never where it stops.
+  if (plan.kind === 'spin') return hooks.roll(room, key, { game: room.game, index: room.index, speed: (0.6 + random() * 2.2) * (random() < 0.5 ? -1 : 1) });
   if (plan.kind === 'roll') {
     const team = room.teams[room.index % room.teams.length];
     if (hooks.needsLane(room, team)) hooks.lane(room, key, { path: boardLane(level, random), game: room.game, index: room.index });

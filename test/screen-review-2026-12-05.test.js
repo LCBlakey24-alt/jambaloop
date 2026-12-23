@@ -77,20 +77,18 @@ test('Spotlight Wheel: faces on the wheel, a wheel sized to the stage, readable 
   assert.equal(declaration(desks, 'grid-template-columns'), 'minmax(0,1fr)', 'phone desks are full-width rows');
 });
 
-test('Fork in the Tracks: the TV tally sits in each track header and counts properly', async () => {
+test('Fork in the Tracks: the verdict says who is safe, and counts points properly', async () => {
   const { forkView } = await import('../public/fork-view.js');
-  const team = (name, roundPoints, size) => ({ id: name, name, color: '#fff', roundPoints, size });
-  const state = { phase: 'party-reveal', index: 0, total: 5, code: 'X', game: 1, teams: [team('Ruby', 0, 2), team('Sapphire', 1, 1)],
+  const team = (name, size) => ({ id: name, name, color: '#fff', size });
+  const state = { phase: 'party-reveal', index: 0, total: 5, code: 'X', game: 1, teams: [team('Ruby', 2), team('Sapphire', 1)],
     party: { type: 'fork', scene: 'S', step: 2, hit: 0, saved: 1, placements: [['a', 'b', 'c'], ['d', 'e', 'f']], driver: { name: 'Ada' }, submissions: 0, responseTarget: 0 } };
-  const html = forkView(state, { host: true, escape: text => String(text), icons: () => '', replayButtons: () => '' });
-  assert.match(html, /<span>Team Ruby<\/span><small class="fork-track-tally">0 POINTS THIS ROUND<\/small>/);
-  assert.match(html, /<small class="fork-track-tally">1 POINT THIS ROUND<\/small>/);
-  assert.doesNotMatch(html, /0 POINT THIS/);
-  const css = cssRules(read('public/fork-game.css'));
-  assert.ok(css.some(rule => rule.selector === '.fork-host .fork-score-strip' && declaration(rule, 'display') === 'none' && /min-width:\s*900px/.test(rule.media)));
-  assert.ok(css.some(rule => rule.selector === 'body.playing .fork-game.fork-host' && declaration(rule, 'grid-template-rows') === 'auto minmax(0,1fr) auto auto'), 'the strip’s row is given to the tracks');
-  const stops = css.find(rule => rule.selector.endsWith('.fork-route-stops li') && rule.selector.includes('player-only'));
-  assert.match(declaration(stops, 'font-size'), /^clamp\(11px/);
+  const draw = party => forkView({ ...state, party: { ...state.party, ...party } }, { host: true, escape: text => String(text), icons: () => '', replayButtons: () => '' });
+  assert.match(draw({}), /<h1>Track A is hit!<\/h1>/);
+  assert.match(draw({}), /<b class="fork-safe">Safe! \+1 point<\/b>/, 'a team of one gets one point');
+  assert.match(draw({ hit: 1, saved: 0 }), /<b class="fork-safe">Safe! \+1 point each<\/b>/);
+  // Every word on the TV is big enough to read from the sofa: nothing on the stage is set in small fixed sizes.
+  const sizes = [...read('public/fork-game.css').matchAll(/\.fork-(?:host|top|lane|sides|count)[^{}]*\{[^{}]*font(?:-size)?:[^;}]*?(\d+)px/g)].map(match => Number(match[1]));
+  assert.ok(sizes.every(size => size >= 16), 'smallest sizes on the TV: ' + sizes.join(', '));
 });
 
 test('on a finale the TV host bar makes room instead of covering the winner', () => {

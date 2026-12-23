@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import { homeLauncherModes } from '../public/home-launcher.js';
+import {settingsPage} from './settings-helpers.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({
@@ -61,11 +62,12 @@ try{
   await launcher.locator('.game-tile[data-mode="topanswers"]').click();
   assert.match(await launcher.locator('#game-preview').innerText(),/Top Answers/);
   await launcher.locator('#game-preview [data-action="party"]').click();
-  await launcher.locator('[data-action="party-skip"]').click(); await launcher.locator('[data-picker-tv] [data-action="picker-settings"]').click();
-  assert.equal(await launcher.locator('#configure-form input[name="mode"]:checked').inputValue(),'topanswers');
-  assert.deepEqual(await launcher.locator('#configure-form select[name="count"] option')
+  // Its settings page opens before the room.
+  const setupForm=await settingsPage(launcher);
+  assert.equal(await setupForm.locator('input[name="mode"]:checked').inputValue(),'topanswers');
+  assert.deepEqual(await setupForm.locator('select[name="count"] option')
     .evaluateAll(options=>options.map(option=>option.value)),['3','5','7']);
-  assert.equal(await launcher.locator('#configure-form input[name="playStyle"][value="teams"]').isDisabled(),true);
+  assert.equal(await setupForm.locator('input[name="playStyle"][value="teams"]').isDisabled(),true);
   await menu.close();
   console.log('PASS: Top Answers can be hosted from the game menu in 3, 5 or 7 rounds');
 
@@ -104,7 +106,7 @@ try{
     const host=await ctx.newPage();
     host.on('pageerror',error=>errors.push(error.message));
     await host.goto(site,{waitUntil:'domcontentloaded',timeout:30000});
-    await host.locator('.roster-panel').waitFor({timeout:15000});
+    await host.locator('.ready-tv').waitFor({timeout:15000});
 
     const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
     await mobile.addInitScript(({code,key})=>{

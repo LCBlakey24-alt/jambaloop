@@ -8,6 +8,7 @@
 // turns to drop three counters each and answer for the pot on a Fire TV (D-pad), a 320px phone, a landscape phone
 // and a reduced-motion 320px phone: a banked pot, a missed pot whose counters go back on the tray, and a pot timer
 // that runs out; play-along guesses stay private; no answer key or seed before the verdict.
+import {fullResults} from './settings-helpers.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
@@ -173,8 +174,8 @@ try {
     if (state.phase === 'edge-watch') { await advance(); continue; }
     throw new Error('Unexpected phase ' + state.phase);
   }
-  await tv.locator('.edge-finished').waitFor({timeout: 15000});
-  await portrait.locator('.edge-finished').waitFor({timeout: 15000});
+  await fullResults(tv);
+  await portrait.locator('.phone-results').waitFor({timeout: 15000});
   const final = await snap(host);
   assert.equal(final.party.rounds, 6);
   assert.ok(final.party.winners.length >= 1, 'the game names a winner');
@@ -367,13 +368,12 @@ try {
     if (state.phase === 'edge-watch') { await squad.post(squad.host, 'advance'); continue; }
     throw new Error('Unexpected phase ' + state.phase);
   }
-  await teamTv.locator('.edge-finished').waitFor({timeout: 15000});
-  await anaPhone.locator('.edge-finished').waitFor({timeout: 15000});
+  await fullResults(teamTv);
+  await anaPhone.locator('.phone-results').waitFor({timeout: 15000});
   const teamFinal = await squad.get(squad.host);
   assert.ok(teamFinal.party.winnerTeams.length >= 1, 'a winning team');
   assert.ok(teamDrops > 0, 'teams earned and dropped counters');
-  assert.match(await teamTv.locator('.edge-final-head h1').innerText(), /Team /);
-  assert.match(await anaPhone.locator('.edge-note').innerText(), /Team \w+ finished/);
+  assert.match(await teamTv.locator('.results > h1').innerText(), /Team|teams/);
   for (const team of teamFinal.party.teams) {
     for (const member of team.members) assert.equal(teamFinal.party.scores.find(row => row.id === member.id).points, team.points, 'members carry their team’s points');
   }
@@ -389,7 +389,7 @@ try {
   // authored row (its first option is the answer) behind the drawn ones (19 December 2026).
   const answerOf = new Map([...choiceRowsForAudit().map(({row}) => [row[0], row[1]]),
     ...makeQuestions('mixed', 100000, new Set(), 'choice', false, 'standard', 'easy').map(q => [q.prompt, q.options[q.correct]])]);
-  const potRoom = await room({questionDifficulty: 'easy', phaseTimers: {pot: 15}}, ['Nia', 'Omar', 'Pip']);
+  const potRoom = await room({questionDifficulty: 'easy', phaseTimers: {pot: 30}}, ['Nia', 'Omar', 'Pip']);
   const potTv = await potRoom.page(potRoom.host, true, fire);
   await potTv.locator('.game.host-screen').waitFor({timeout: 15000});
   await potTv.waitForFunction(() => innerWidth >= 1200, null, {timeout: 5000});
@@ -403,14 +403,14 @@ try {
   await potForm.locator('[data-phase-field="pot"]').waitFor({state: 'visible', timeout: 5000});
   assert.equal(await potForm.locator('[data-phase-field="answer"]').isVisible(), false, 'the everyone-answers timer hides in Pot mode');
   assert.match(await potForm.locator('[data-edge-style-note]').innerText(), /pot/i);
-  await potForm.locator('select[name="phase-pot-seconds"]').selectOption('15');
+  await potForm.locator('select[name="phase-pot-seconds"]').selectOption('30');
   await potForm.locator('select[name="edgeStyle"]').scrollIntoViewIfNeeded();
   await shot(potTv, 'pot-settings-tv');
   await potForm.locator('button[type="submit"]').click();
   await potTv.waitForFunction(() => !document.querySelector('#configure-form'), null, {timeout: 10000}).catch(() => {});
   const configured = await potRoom.get(potRoom.host);
   assert.equal(configured.edgeStyle, 'pot', 'the room is in Pot mode');
-  assert.equal(configured.phaseTimers?.pot, 15);
+  assert.equal(configured.phaseTimers?.pot, 30);
   await potTv.locator('text=Pot mode').first().waitFor({timeout: 10000}).catch(() => {});
   await shot(potTv, 'pot-lobby-tv');
   const [nia, omar, pip] = potRoom.seats;
@@ -492,12 +492,12 @@ try {
       if (seen.timedOut === 0 && seen.banked > 0 && seen.returned > 0) {
         // Nobody answers: the visible pot timer runs out and the pot goes back on the tray.
         await phone.locator('.edge-clock .timer').waitFor({timeout: 5000});
-        await potTv.locator('.edge-game[data-edge="verdict"]').waitFor({timeout: 22000});
+        await potTv.locator('.edge-game[data-edge="verdict"]').waitFor({timeout: 37000});
         const verdict = (await potRoom.get(potRoom.host)).party.verdict;
         assert.equal(verdict.timedOut, true);
         assert.match(await potTv.locator('.edge-verdict-line').innerText(), /Time ran out/);
         seen.timedOut++;
-        console.log('PASS: Pot mode: the 15-second pot timer runs out and the pot goes back on the tray');
+        console.log('PASS: Pot mode: the 30-second pot timer runs out and the pot goes back on the tray');
       } else {
         const choose = seen.banked === 0 ? right : seen.returned === 0 ? (right + 1) % 4 : right;
         await phone.locator('.edge-answer').nth(choose).click();
@@ -542,8 +542,8 @@ try {
     }
     throw new Error('Unexpected phase ' + state.phase);
   }
-  await potTv.locator('.edge-finished').waitFor({timeout: 15000});
-  await niaPhone.locator('.edge-finished').waitFor({timeout: 15000});
+  await fullResults(potTv);
+  await niaPhone.locator('.phone-results').waitFor({timeout: 15000});
   const potFinal = await potRoom.get(potRoom.host);
   assert.equal(potFinal.party.style, 'pot');
   assert.equal(potFinal.index, 6, 'three players, six questions: two rounds of one turn each');
@@ -599,7 +599,7 @@ try {
     }
     throw new Error('Unexpected phase ' + state.phase);
   }
-  await potTeamTv.locator('.edge-finished').waitFor({timeout: 15000});
+  await fullResults(potTeamTv);
   const potTeamFinal = await potTeams.get(potTeams.host);
   assert.equal(teamTurnDroppers.length, 6, 'two teams, six questions: three rounds of one turn each');
   assert.equal(new Set(teamTurnDroppers).size, 4, 'every member took a turn');

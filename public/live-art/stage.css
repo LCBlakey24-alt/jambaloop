@@ -1,0 +1,883 @@
+/*
+ * Studio Stage (owner, 23 December 2026): every question game is played on the same simple stage, each in its own
+ * colours and its own font. A curtain, the question on a plate, the clock on the plate's edge and the answers as
+ * podiums. Loaded only while one of the question games is on the screen (live-art.js), in place of the painted sets.
+ *
+ * Colours and fonts come from game-identities.js (--id-*); what is set per game here is only the curtain, the
+ * question's font and how large that font may be. All rules start at #app .stage-set so they win over the older skins.
+ */
+
+/* ------------------------------------------------------------ each game -- */
+#app .stage-set {
+  --st-ink:var(--id-ink); --st-trim:var(--id-accent); --st-mute:var(--id-muted);
+  --st-plate:color-mix(in srgb,var(--id-bg2) 86%,#000); --st-floor:color-mix(in srgb,var(--id-bg2) 78%,#000);
+  --st-dim:color-mix(in srgb,var(--id-surface2) 82%,#0a0d18); --st-dimtrim:color-mix(in srgb,var(--id-muted) 42%,var(--id-surface2));
+  --st-curtain:#c8203f; --st-display:var(--id-display),'House Sans',sans-serif; --st-text:var(--id-question),'House Sans',sans-serif;
+  --st-weight:var(--id-weight); --st-case:none; --qs:1; --ds:1; --st-clock:#ff6b5a;
+}
+#app .stage-set[data-mode="wheel"] { --st-curtain:#d6217f; --st-text:'Club Wheel','House Sans',sans-serif; --ds:.84; }
+#app .stage-set[data-mode="board"] { --st-curtain:#a5321f; --qs:.94; --ds:.92; }
+#app .stage-set[data-mode="dice"] { --st-curtain:#12897c; --st-text:'Club Cards','House Serif',serif; --ds:.94; }
+/* Knockout reads in a plain, wide boxing-poster face (owner, 23 December 2026: "hard to read"); the narrow capitals are for its one-line headings. */
+#app .stage-set[data-mode="knockout"] { --st-curtain:#c8203f; --st-text:'Club Rally','House Sans',sans-serif; --st-display:'Club Rally','House Sans',sans-serif; --qs:.96; --ds:.84; --st-trim:#ffe600; --st-clock:#ff2a2a; }
+#app .stage-set[data-mode="potato"] { --st-curtain:#8c210c; --qs:1.06; --ds:1.04; }
+#app .stage-set[data-mode="showdown"] { --st-curtain:#d9600a; --st-text:var(--id-display),'House Sans',sans-serif; --qs:.76; --ds:.74; }
+#app .stage-set[data-mode="spotlight"] { --st-curtain:#c01b84; --qs:1.06; --ds:1.04; }
+#app .stage-set[data-mode="brain"] { --st-curtain:#0b6f8c; --st-text:'Show Tracks','House Sans',sans-serif; --qs:.92; --ds:.86; }
+#app .stage-set[data-mode="rare"] { --st-curtain:#7d4a14; --qs:1.04; }
+#app .stage-set[data-mode="soclose"] { --st-curtain:#b8552a; --st-text:var(--id-display),'House Sans',sans-serif; --qs:.84; --ds:.84; }
+#app .stage-set[data-mode="wayoff"] { --st-curtain:#7d8c12; --st-text:var(--id-display),'House Sans',sans-serif; --qs:.9; --ds:.92; }
+#app .stage-set[data-mode="catchup"] { --st-curtain:#6a2fd6; --st-text:var(--id-display),'House Sans',sans-serif; }
+#app .stage-set[data-mode="moreless"] { --st-curtain:#8a4fb8; --st-text:var(--id-display),'House Sans',sans-serif; --qs:.92; --ds:.92; }
+#app .stage-set[data-mode="gridgambit"] { --st-curtain:#a85a1c; --st-text:var(--id-display),'House Sans',serif; --qs:.94; }
+#app .stage-set[data-mode="edge"] { --st-curtain:#b5522f; --st-text:var(--id-display),'House Sans',serif; --qs:.86; --ds:.88; }
+
+/* --------------------------------------------------------- the backdrop -- */
+@media (forced-colors:none) {
+  #app .stage-set { background:none !important; }
+  #app .stage-set > .scene-backdrop {
+    position:fixed; inset:0; z-index:-1; opacity:1 !important; mix-blend-mode:normal !important; animation:none !important;
+    background:
+      repeating-conic-gradient(from 270deg at 50% var(--st-rays,92.6%),color-mix(in srgb,var(--st-trim) 9%,transparent) 0 5deg,transparent 0 10deg),
+      radial-gradient(ellipse 78% 88% at 50% 30%,var(--id-bg1),transparent 82%),
+      linear-gradient(var(--id-bg2),var(--id-bg2)) !important;
+  }
+  #app .stage-set > .scene-backdrop > i { display:none !important; }
+}
+/* Nothing else is laid over the stage: no "round complete" ribbon, no page lines, no source link on the TV (phones have it). */
+#app .stage-set::before, #app .stage-set::after, #app .stage-set.host-screen .question-source { content:none !important; display:none !important; }
+#app .stage-set .fit-measuring :is(h1,h2,.catch-question,.edge-question,.answer > span,.catch-options span,.moreless-option > strong,.spotlight-choice > span,.brain-answer > span,.edge-options span) { overflow-wrap:normal !important; }
+#app .stage-set .question-panel, #app .stage-set .tv-status { --stage-panel-art:none; --stage-panel-wash:none; }
+
+/* The hearts hold their breath, then tell: one line at a time. */
+#app .hearts-hold, #app [data-stage="hold"] .hearts-told { display:none; }
+#app [data-stage="hold"] .hearts-hold { display:inline; }
+#app .hearts-line > li[data-out-now] .player-avatar { filter:grayscale(1) brightness(.8); }
+#app .hearts-show:not([data-stage="hold"]) li[data-out-now] .ko-x { opacity:1; }
+#app .hearts-show[data-stage="hold"] li[data-out-now]:not(.is-ko) .player-avatar { filter:none; }
+@media (prefers-reduced-motion:no-preference) {
+  #app .hearts-show[data-stage="hold"] .pixel-heart, #app .hearts-phone[data-stage="hold"] .pixel-heart { animation:hearts-beat .95s ease-in-out infinite; }
+  #app .hearts-line > li.is-hit { animation:ko-shake .45s steps(6) both; }
+  #app .hearts-line > li.is-ko .ko-x { animation:ko-stamp .45s cubic-bezier(.2,1.5,.4,1) both; }
+}
+@keyframes hearts-beat { 0%,60%,100% { transform:none; } 20% { transform:scale(1.14); } 40% { transform:scale(1.02); } }
+
+/* ================================================================== TV == */
+@media (min-width:761px) {
+  #app .stage-set.host-screen {
+    --u:min(1vw,1.7778vh);
+    padding:0 !important; font-family:var(--st-text);
+  }
+  /* The floor and the curtain belong to the room, so they are there in every scene of the game. */
+  #app .stage-set.host-screen > .scene-backdrop::after {
+    width:auto !important; opacity:1 !important; animation:none !important; transform:none !important;
+    content:""; position:absolute; inset:auto 0 0; height:7.4%; background:var(--st-floor); border-top:calc(.42*var(--u)) solid var(--st-trim);
+  }
+  #app .stage-set.host-screen > .scene-backdrop::before {
+    content:""; position:absolute; inset:0 0 auto; height:calc(5.6*var(--u)); transform:none; opacity:1; filter:none; animation:none;
+    background:
+      linear-gradient(color-mix(in srgb,var(--st-curtain) 72%,#000) 0 38%,transparent 38%),
+      radial-gradient(ellipse calc(6.1*var(--u)) calc(3.4*var(--u)) at 50% calc(2*var(--u)),var(--st-curtain) 0 91%,var(--st-trim) 92% 99%,transparent 100%)
+        50% 0/calc(12.5*var(--u)) 100% repeat-x;
+  }
+  /* Knockout is a boxing ring: three ropes instead of a curtain. */
+  #app .stage-set.host-screen[data-mode="knockout"] > .scene-backdrop::before {
+    background:linear-gradient(transparent 20%,#ff2a2a 0 32%,transparent 0 48%,#fff 0 60%,transparent 0 76%,#1d5fd0 0 88%,transparent 0);
+  }
+
+  /* ---------------------------------------------------- the question page -- */
+  #app .stage-set.host-screen .tv-round { position:absolute; inset:0; display:block !important; height:auto; perspective:none; }
+  #app .stage-set.host-screen .question-panel {
+    position:absolute; inset:0; display:flex !important; flex-direction:column; align-items:stretch; height:auto; min-height:0; margin:0; overflow:hidden;
+    padding:calc(6.7*var(--u)) calc(3.6*var(--u)) calc(7.4vh - 1px) !important; border:0 !important; border-radius:0 !important;
+    background:none !important; box-shadow:none !important; color:var(--st-ink); gap:0; transform:none;
+  }
+  #app .stage-set.host-screen .question-panel::before, #app .stage-set.host-screen .question-panel::after,
+  #app .stage-set.host-screen .tv-status::before, #app .stage-set.host-screen .tv-status::after { content:none !important; }
+  #app .stage-set.host-screen .question-panel > * { order:3; }
+  #app .stage-set.host-screen .question-panel > h2 {
+    order:1; flex:none; box-sizing:border-box; display:grid; align-content:safe center; justify-items:center; width:calc(79*var(--u)); max-width:none; height:calc(18*var(--u));
+    margin:0 auto; padding:calc(1.2*var(--u)) calc(3.2*var(--u));
+    background:var(--st-plate); border:calc(.52*var(--u)) solid var(--st-trim); border-radius:calc(1.25*var(--u)); box-shadow:none;
+    color:var(--st-ink); font-family:var(--st-text) !important; font-weight:var(--st-weight) !important; text-transform:var(--st-case); text-align:center; text-wrap:balance;
+    font-size:calc(3.7*var(--u)*var(--qs)*var(--fit-q,1)); line-height:1.14; letter-spacing:0; word-spacing:normal; text-shadow:none; overflow-wrap:anywhere;
+  }
+  #app .stage-set.host-screen .question-panel > .round-kicker {
+    order:2; display:flex; gap:calc(1.2*var(--u)); align-items:baseline; width:calc(33*var(--u)); min-height:calc(4.6*var(--u)); margin:0 0 0 calc(6.9*var(--u)); padding:calc(1.3*var(--u)) 0 0;
+    background:none !important; border:0 !important; font-family:var(--st-display) !important; font-weight:var(--id-weight); text-transform:none; letter-spacing:0;
+    font-size:max(16px,calc(1.9*var(--u)*var(--ds))); line-height:1.2; color:var(--st-trim);
+  }
+  #app .stage-set.host-screen .round-kicker > span { white-space:nowrap; padding:0; border:0; background:none; color:inherit; font:inherit; animation:none; }
+  #app .stage-set.host-screen .question-panel > .round-kicker { flex-flow:column nowrap; gap:calc(.25*var(--u)); align-items:flex-start; }
+  #app .stage-set.host-screen .round-kicker > span + span { color:var(--st-mute); }
+  /* One line under the question number: the subject, unless the game has something better to say there. */
+  #app .stage-set.host-screen .question-panel:has(> :is(.roll-recap,.life-info)) > .round-kicker { min-height:0; }
+  #app .stage-set.host-screen .question-panel:has(> :is(.roll-recap,.life-info)) > .round-kicker > span + span { display:none; }
+  #app .stage-set.host-screen .question-panel > :is(.round-value,.question-guide,.your-team,.twist-banner,.life-info,.roll-recap) {
+    margin:0 0 calc(.5*var(--u)) calc(6.9*var(--u)); max-width:calc(33*var(--u)); font-size:max(16px,calc(1.6*var(--u)));
+  }
+
+  #app .stage-set.host-screen .question-panel > :is(.roll-recap,.life-info) {
+    position:static; order:2; width:max-content; min-height:0; margin-top:calc(.25*var(--u)); padding:0; border:0 !important; background:none !important; box-shadow:none; transform:none; color:var(--st-ink);
+  }
+  /* Team Showdown's own questions are on the phones: the TV shows the two sides, and the winner of the round rises. */
+  #app .stage-set.host-screen .showdown-private .question-panel > p:not(.round-value,.status) { display:none; }
+  #app .stage-set.host-screen .showdown-private .question-panel > .eyebrow { position:absolute; z-index:3; left:calc(10.5*var(--u)); top:calc(26*var(--u)); margin:0; padding:0; border:0; background:none; color:var(--st-trim); font:var(--id-weight) max(16px,calc(1.9*var(--u)*var(--ds)))/1.2 var(--st-display); letter-spacing:0; text-transform:none; }
+  #app .stage-set.host-screen .showdown-captains { position:absolute; z-index:2; inset:auto calc(3.6*var(--u)) calc(7.4vh - 1px); display:block; width:auto; height:auto; margin:0; padding:0; border:0; background:none !important; box-shadow:none; }
+  #app .stage-set.host-screen .showdown-captains::before, #app .stage-set.host-screen .showdown-captains::after { content:none !important; }
+  #app .stage-set.host-screen .showdown-captains > .eyebrow, #app .stage-set.host-screen .showdown-private .showdown-verdict { display:none; }
+  #app .stage-set.host-screen .showdown-round:not(.showdown-private) .showdown-captains { inset:calc(25.6*var(--u)) auto auto 50%; transform:translateX(-50%); }
+  #app .stage-set.host-screen .showdown-round:not(.showdown-private) .showdown-captains > ul { display:none; }
+  #app .stage-set.host-screen .showdown-verdict { margin:0; white-space:nowrap; color:var(--st-trim); font:var(--id-weight) calc(2.1*var(--u)*var(--ds))/1.2 var(--st-display); }
+  #app .stage-set.host-screen .showdown-captains > ul { display:flex; justify-content:center; align-items:flex-end; gap:calc(8*var(--u)); height:calc(24*var(--u)); margin:0; }
+  #app .stage-set.host-screen .showdown-captains li { position:relative; flex:0 1 calc(34*var(--u)); min-width:0; height:calc(17*var(--u)); box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(.8*var(--u)); margin:0; padding:calc(1.4*var(--u)) calc(1*var(--u)) 0; border:0; border-radius:0; background:color-mix(in srgb,var(--team) 70%,#000); color:#fff; text-align:center; transition:height .8s cubic-bezier(.2,1.3,.4,1),background-color .4s; }
+  #app .stage-set.host-screen .showdown-captains li::before { content:""; position:absolute; inset:calc(-.4*var(--u)) calc(-.8*var(--u)) auto; height:calc(1.35*var(--u)); background:var(--st-trim); border-radius:calc(.35*var(--u)); }
+  #app .stage-set.host-screen .showdown-captains li[data-round="won"] { height:calc(23*var(--u)); } #app .stage-set.host-screen .showdown-captains li[data-round="lost"] { height:calc(13*var(--u)); }
+  #app .stage-set.host-screen .showdown-captains :is(b,small) { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #app .stage-set.host-screen .showdown-captains li > span { max-width:100%; }
+  #app .stage-set.host-screen .showdown-captains b { font:var(--id-weight) calc(4.2*var(--u)*var(--ds))/1.15 var(--st-display); color:#fff; } #app .stage-set.host-screen .showdown-captains small { margin:0; font:700 max(16px,calc(1.7*var(--u)))/1.2 'House Sans',sans-serif; color:#fff; }
+  #app .stage-set.host-screen .showdown-captains li > strong { font:var(--id-weight) calc(4.4*var(--u))/1 var(--st-display); color:var(--st-trim); }
+  /* A wheel twist: one line between the question's number and the count. */
+  #app .stage-set.host-screen .question-panel > .twist-card {
+    position:absolute; z-index:3; left:50%; top:calc(25.4*var(--u)); transform:translateX(-50%); display:grid; justify-items:center; gap:2px; width:max-content; max-width:calc(42*var(--u)); margin:0; padding:0; border:0; background:none; box-shadow:none; color:var(--st-ink); text-align:center;
+  }
+  #app .stage-set.host-screen .twist-card > .twist-card-label { display:none; }
+  #app .stage-set.host-screen .twist-card > strong { padding:.12em .7em .16em; border-radius:9em; background:var(--twist); color:#fff; font:var(--id-weight) calc(2.1*var(--u)*var(--ds))/1.1 var(--st-display); }
+  #app .stage-set.host-screen .twist-card > small { font:700 max(16px,calc(1.3*var(--u)))/1.15 'House Sans',sans-serif; }
+  #app .stage-set.host-screen .roll-recap { display:flex; align-items:center; gap:calc(.8*var(--u)); }
+  #app .stage-set.host-screen .roll-recap small { display:none; }
+  #app .stage-set.host-screen .roll-recap strong { font:700 max(16px,calc(1.6*var(--u)))/1.2 var(--st-text); text-transform:none; }
+
+  /* ------------------------------------------------------ the final results -- */
+  #app .stage-set.host-screen > .score-ceremony:not([hidden]) {
+    position:absolute; inset:0; z-index:1; display:block; width:auto; max-width:none; height:auto; min-height:0; margin:0; padding:0 !important; border:0 !important; border-radius:0 !important; background:none !important; box-shadow:none !important; color:var(--st-ink); overflow:hidden;
+  }
+  #app .stage-set.host-screen .score-ceremony::before { content:none !important; }
+  #app .stage-set.host-screen .score-ceremony > :is(.eyebrow,.show-finale-identity) { display:none; }
+  #app .stage-set.host-screen #ceremony-frame { position:absolute; inset:0; width:auto; max-width:none; margin:0; }
+  #app .stage-set.host-screen .ceremony-slide {
+    position:absolute; inset:calc(7.2*var(--u)) calc(4*var(--u)) calc(7.4vh - 1px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(1.6*var(--u)); text-align:center;
+  }
+  #app .stage-set.host-screen .ceremony-slide :is(h1,h2) { flex:none; margin:0; color:var(--st-trim); font-family:var(--st-text) !important; font-weight:var(--st-weight); font-size:calc(5*var(--u)*var(--ds)); line-height:1.1; text-transform:none; letter-spacing:0; text-shadow:none; text-wrap:balance; }
+  #app .stage-set.host-screen .ceremony-intro > span { display:none; }
+  #app .stage-set.host-screen .ceremony-intro h1 { font-size:calc(7.4*var(--u)*var(--ds)); }
+  #app .stage-set.host-screen .ceremony-actions { position:absolute; z-index:5; inset:auto calc(2.4*var(--u)) 0 auto; height:7.4vh; display:flex; flex-direction:row-reverse; align-items:center; gap:12px; margin:0; }
+  #app .stage-set.host-screen .ceremony-actions .button { min-height:0; height:calc(100% - 14px); max-height:52px; margin:0; padding:0 calc(1.3*var(--u)); border-radius:calc(.7*var(--u)) !important; box-shadow:none !important; font:700 max(16px,calc(1.45*var(--u)))/1 'House Sans',sans-serif !important; text-transform:none; letter-spacing:0; }
+  #app .stage-set.host-screen .ceremony-actions .button.primary { background:var(--st-trim) !important; border-color:var(--st-trim) !important; color:var(--id-bg2) !important; }
+  #app .stage-set.host-screen .ceremony-actions .button.outline { background:transparent !important; border:1px solid var(--st-dimtrim) !important; color:var(--st-ink) !important; }
+  /* fourth place and below: a plain list */
+  #app .stage-set.host-screen .ceremony-ranks { width:100%; max-width:calc(84*var(--u)); display:grid; grid-template-columns:repeat(auto-fit,minmax(calc(38*var(--u)),1fr)); gap:calc(1*var(--u)); }
+  #app .stage-set.host-screen .ceremony-ranks li { display:grid; grid-template-columns:calc(6*var(--u)) calc(4.6*var(--u)) minmax(0,1fr) auto; gap:calc(1.2*var(--u)); align-items:center; padding:calc(.7*var(--u)) calc(1.6*var(--u)); border:0; border-radius:calc(1*var(--u)); background:var(--st-plate); box-shadow:none; font:700 max(16px,calc(2.1*var(--u)))/1.2 'House Sans',sans-serif; color:var(--st-ink); }
+  #app .stage-set.host-screen .ceremony-ranks li > * { font-size:inherit; } #app .stage-set.host-screen .ceremony-ranks .ceremony-rank { color:var(--st-trim); }
+  #app .stage-set.host-screen .ceremony-ranks .player-avatar { box-sizing:border-box; width:calc(4.4*var(--u)); height:calc(4.4*var(--u)); margin:0; border:calc(.3*var(--u)) solid var(--st-trim); background-color:#fffaf0; color:#141828; font-size:calc(2.1*var(--u)); }
+  /* the podium: it fills from third to first, and the winner's face lands last */
+  #app .stage-set.host-screen .ceremony-podium { justify-content:space-between; }
+  #app .stage-set.host-screen .ceremony-stand { flex:none; display:flex; align-items:flex-end; justify-content:center; gap:calc(1.8*var(--u)); width:100%; margin:0; padding:0; list-style:none; }
+  #app .stage-set.host-screen .ceremony-stand > li { --block:calc(8*var(--u)); --face:calc(8.4*var(--u)); display:flex; flex-direction:column; align-items:center; justify-content:flex-end; width:calc(23*var(--u)); min-width:0; padding:0; border:0; background:none; }
+  #app .stage-set.host-screen .ceremony-stand > [data-spot="first"] { order:2; --block:calc(15*var(--u)); --face:calc(11*var(--u)); } #app .stage-set.host-screen .ceremony-stand > [data-spot="second"] { order:1; --block:calc(11.4*var(--u)); } #app .stage-set.host-screen .ceremony-stand > [data-spot="third"] { order:3; }
+  #app .stage-set.host-screen .stand-rank { box-sizing:border-box; display:grid; place-items:center; width:100%; height:var(--block); background:var(--st-curtain); border-top:calc(1.2*var(--u)) solid var(--st-trim); color:#fff; font:var(--st-weight) calc(5*var(--u)*var(--ds))/1 var(--st-text); }
+  #app .stage-set.host-screen .ceremony-stand > :is([data-empty],[data-fresh]) .stand-rank { transition:background-color .4s; } #app .stage-set.host-screen .ceremony-stand > [data-empty] .stand-rank { background:var(--st-dim); border-top-color:var(--st-dimtrim); color:var(--st-mute); }
+  #app .stage-set.host-screen .stand-player { display:flex; flex-direction:column; align-items:center; width:100%; }
+  #app .stage-set.host-screen .stand-player strong { order:-2; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:var(--st-weight) calc(3*var(--u)*var(--ds))/1.2 var(--st-text); color:var(--st-ink); } #app .stage-set.host-screen [data-spot="first"] .stand-player strong { font-size:calc(4*var(--u)*var(--ds)); }
+  #app .stage-set.host-screen .stand-score { order:-1; margin-bottom:calc(.8*var(--u)); font:700 max(16px,calc(1.9*var(--u)))/1.2 'House Sans',sans-serif; color:var(--st-mute); }
+  #app .stage-set.host-screen :is(.stand-player,.award-person,.ceremony-ranks li) .player-avatar { flex:none; display:grid; place-items:center; min-width:0; min-height:0; aspect-ratio:1; border-radius:50%; }
+  #app .stage-set.host-screen .stand-player .player-avatar { position:relative; z-index:1; box-sizing:border-box; width:var(--face); height:var(--face); margin:0; border:calc(.5*var(--u)) solid var(--st-trim); background-color:#fffaf0; color:#141828; font:800 calc(var(--face)*.48)/1 'House Sans',sans-serif; }
+  #app .stage-set.host-screen .stand-player::after { content:""; width:calc(var(--face)*1.18); height:calc(var(--face)*.46); margin-top:calc(var(--face)*-.14); background:var(--st-trim); border-radius:var(--face) var(--face) 0 0; }
+  #app .stage-set.host-screen [data-stage="hold"] [data-fresh] .stand-player { visibility:hidden; }
+  #app .stage-set.host-screen .ceremony-stand > li { animation:none; box-shadow:none; }
+  /* one award at a time: what it is for, then who won it */
+  #app .stage-set.host-screen .ceremony-award { gap:calc(.9*var(--u)); }
+  #app .stage-set.host-screen .award-count { margin:0; font:700 max(16px,calc(1.8*var(--u)))/1.2 'House Sans',sans-serif; color:var(--st-mute); }
+  #app .stage-set.host-screen .award-medal { width:calc(10*var(--u)); }
+  #app .stage-set.host-screen .award-reason { margin:0; font:700 calc(2.4*var(--u))/1.2 'House Sans',sans-serif; color:var(--st-ink); }
+  #app .stage-set.host-screen .award-people { display:flex; align-items:flex-end; justify-content:center; gap:calc(2.6*var(--u)); min-height:calc(15.5*var(--u)); }
+  #app .stage-set.host-screen .award-person { display:flex; flex-direction:column; align-items:center; gap:calc(.6*var(--u)); max-width:calc(22*var(--u)); }
+  #app .stage-set.host-screen .award-person .player-avatar { box-sizing:border-box; width:calc(9.6*var(--u)); height:calc(9.6*var(--u)); margin:0; border:calc(.5*var(--u)) solid var(--st-trim); background-color:#fffaf0; color:#141828; font:800 calc(4.6*var(--u))/1 'House Sans',sans-serif; }
+  #app .stage-set.host-screen .award-person strong { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:var(--st-weight) calc(3.4*var(--u)*var(--ds))/1.2 var(--st-text); color:var(--st-ink); }
+  #app .stage-set.host-screen .award-more { align-self:center; font:700 calc(2.2*var(--u))/1.2 'House Sans',sans-serif; color:var(--st-mute); }
+  #app .stage-set.host-screen .ceremony-award .award-value { margin:0; font:var(--st-weight) calc(3*var(--u)*var(--ds))/1.2 var(--st-text); color:var(--st-trim); }
+  #app .stage-set.host-screen [data-stage="hold"] :is(.award-people,.ceremony-award .award-value) { visibility:hidden; }
+
+  /* the last page: who won, the scores on the left, the awards on the right, the buttons on the floor */
+  #app#app .stage-set.host-screen[data-phase="finished"] > #post-ceremony:not([hidden]) { position:absolute; inset:0; z-index:1; display:block; margin:0; padding:0; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results {
+    position:absolute; inset:0; display:grid; grid-template-columns:minmax(0,calc(43*var(--u))); grid-template-rows:auto minmax(0,1fr); justify-content:center; align-content:start; column-gap:calc(3*var(--u)); row-gap:calc(1.8*var(--u)); width:auto; max-width:none; height:auto; min-height:0; margin:0; overflow:hidden;
+    padding:calc(7*var(--u)) calc(4*var(--u)) calc(7.4vh + 5.4*var(--u)) !important; border:0 !important; border-radius:0 !important; background:none !important; box-shadow:none !important; color:var(--st-ink);
+  }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results:has(~ .awards-panel) { grid-template-columns:repeat(2,minmax(0,calc(43*var(--u)))); }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > * { grid-area:2/1; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > :is(.eyebrow,.results-winner-banner,.review-details:not(.full-standings),.podium,.status,h2), #app#app .stage-set.host-screen[data-phase="finished"] .results:has(> :is(.team-scoreboard,.board-teams)) > .ranking { display:none; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > h1 { grid-area:1/1/2/-1; justify-self:center; box-sizing:border-box; width:calc(88*var(--u)); margin:0; text-align:center; color:var(--st-trim); font-family:var(--st-text) !important; font-weight:var(--st-weight); font-size:calc(5*var(--u)*var(--ds)); line-height:1.1; letter-spacing:0; text-transform:none; text-shadow:none; text-wrap:balance; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > :is(.ranking,.team-scoreboard,.board-teams) { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:calc(.6*var(--u)); min-height:0; margin:0; padding:0; overflow:hidden; list-style:none; columns:auto; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > :is(.ranking,.team-scoreboard) > li, #app#app .stage-set.host-screen[data-phase="finished"] .results > .board-teams > .board-team { box-sizing:border-box; display:flex; align-items:center; gap:calc(1*var(--u)); min-height:0; height:calc(3.5*var(--u)); margin:0; padding:0 calc(1.3*var(--u)); border:0; border-radius:calc(.8*var(--u)); background:var(--st-plate); box-shadow:none; color:var(--st-ink); font:700 max(16px,calc(1.7*var(--u)))/1.2 'House Sans',sans-serif; animation:none; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > .ranking > li:first-child { background:var(--st-trim); color:var(--id-bg2); }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > .ranking > li > * { color:inherit; font:inherit; } #app#app .stage-set.host-screen[data-phase="finished"] .results > .ranking > li > strong { margin-left:auto; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results .ranking .player-avatar { flex:none; display:inline-grid; place-items:center; vertical-align:middle; aspect-ratio:1; border-radius:50%; box-sizing:border-box; width:calc(2.7*var(--u)); height:calc(2.7*var(--u)); margin:0 calc(.8*var(--u)) 0 0; background-color:#fffaf0; color:#141828; font-size:calc(1.5*var(--u)); }
+  /* Four teams under a two-line headline each give up a little height, so "Full standings" keeps its own line. */
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > :is(.team-scoreboard,.board-teams) { align-self:stretch; height:100%; box-sizing:border-box; grid-auto-rows:minmax(0,calc(6*var(--u))); }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > .team-scoreboard > li { height:auto; font-size:max(16px,calc(2.2*var(--u))); } #app#app .stage-set.host-screen[data-phase="finished"] .team-scoreboard small { font-size:max(16px,calc(1.4*var(--u))); } #app#app .stage-set.host-screen[data-phase="finished"] .team-points { margin-left:auto; text-align:right; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > .board-teams > .board-team { height:auto; } #app#app .stage-set.host-screen[data-phase="finished"] .board-team strong { font:700 max(16px,calc(2.2*var(--u)))/1.2 'House Sans',sans-serif; text-transform:none; letter-spacing:0; } #app#app .stage-set.host-screen[data-phase="finished"] .board-team small { font:600 max(16px,calc(1.4*var(--u)))/1.2 'House Sans',sans-serif; color:var(--st-mute); text-transform:none; letter-spacing:0; }
+  #app#app .stage-set.host-screen[data-phase="finished"] :is(.results,.catch-game,.potato-stage,.game-panel):not(.night-panel) > .actions { position:absolute; z-index:5; inset:auto calc(2.4*var(--u)) 0 auto; height:7.4vh; display:flex; flex-direction:row-reverse; align-items:center; gap:12px; margin:0; }
+  #app#app .stage-set.host-screen[data-phase="finished"] :is(.results,.game-panel) > .actions .button { min-height:0; height:calc(7.4vh - 14px); max-height:52px; margin:0; padding:0 calc(1.3*var(--u)); display:inline-flex; align-items:center; gap:8px; border-radius:calc(.7*var(--u)) !important; box-shadow:none !important; background:transparent !important; border:1px solid var(--st-dimtrim) !important; color:var(--st-ink) !important; font:700 max(16px,calc(1.45*var(--u)))/1 'House Sans',sans-serif !important; text-transform:none; letter-spacing:0; white-space:nowrap; }
+  #app#app .stage-set.host-screen[data-phase="finished"] :is(.results,.game-panel) > .actions .button.primary { background:var(--st-trim) !important; border-color:var(--st-trim) !important; color:var(--id-bg2) !important; }
+  #app#app .stage-set.host-screen[data-phase="finished"] :is(.results,.game-panel) > .actions .button[hidden] { display:none; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .awards-panel {
+    position:absolute; left:calc(50% + 1.5*var(--u)); right:auto; top:calc(7*var(--u) + 5.5*var(--u)*var(--ds) + 1.8*var(--u)); width:calc(43*var(--u)); display:block; min-height:0; margin:0; padding:0 !important; border:0 !important; background:none !important; box-shadow:none !important; color:var(--st-ink);
+  }
+  #app#app .stage-set.host-screen[data-phase="finished"] .awards-panel > :is(.eyebrow,h2) { display:none; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .awards-panel .award-grid { display:grid; grid-auto-flow:row; grid-template-columns:minmax(0,1fr); grid-auto-columns:auto; gap:calc(.6*var(--u)); margin:0; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .award-card { box-sizing:border-box; display:flex; align-items:center; gap:calc(1.2*var(--u)); height:calc(4.6*var(--u)); margin:0; padding:0 calc(1.2*var(--u)); border:0; border-radius:calc(.8*var(--u)); background:var(--st-plate); box-shadow:none; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .award-card > div { flex:1; min-width:0; display:flex; align-items:baseline; justify-content:space-between; gap:calc(1.2*var(--u)); } #app#app .stage-set.host-screen[data-phase="finished"] .award-card small { display:none; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .award-card h3 { flex:none; margin:0; font:700 max(16px,calc(1.7*var(--u)))/1.2 'House Sans',sans-serif; color:var(--st-trim); }
+  #app#app .stage-set.host-screen[data-phase="finished"] .award-card strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:700 max(16px,calc(1.7*var(--u)))/1.2 'House Sans',sans-serif; color:var(--st-ink); }
+  #app#app .stage-set.host-screen[data-phase="finished"] .award-card .award-icon { flex:none; display:grid; place-items:center; width:calc(3.2*var(--u)); height:calc(3.2*var(--u)); border-radius:50%; background:#ffc93c; }
+  /* nine to twelve rows share the height that eight take */
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > .ranking:has(> :nth-child(9)) { align-content:stretch; grid-auto-rows:minmax(0,1fr); gap:calc(.35*var(--u)); }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > .ranking:has(> :nth-child(9)) > li { height:auto; font-size:max(16px,calc(1.5*var(--u))); }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > .ranking:has(> :nth-child(9)) .player-avatar { width:calc(2*var(--u)); height:calc(2*var(--u)); font-size:calc(1.2*var(--u)); }
+  /* more than twelve players: the top ten, and one button that puts everybody on the page in their place */
+  #app#app .stage-set.host-screen[data-phase="finished"] .results:has(> .full-standings) { grid-template-rows:auto minmax(0,1fr) auto; row-gap:calc(1.2*var(--u)); }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > .full-standings { grid-area:3/1; display:block; box-sizing:border-box; width:auto; max-width:none; max-height:none; min-height:0; margin:0; padding:0; border:0; background:none; box-shadow:none; overflow:visible; color:var(--st-ink); }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > .full-standings > summary { box-sizing:border-box; display:inline-flex; align-items:center; width:auto; height:max(34px,calc(3.2*var(--u))); min-height:0; margin:0; padding:0 calc(1.4*var(--u)); list-style:none; border:1px solid var(--st-dimtrim); border-radius:calc(.7*var(--u)); background:none; color:var(--st-ink); font:700 max(16px,calc(1.4*var(--u)))/1.2 'House Sans',sans-serif; cursor:pointer; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > .full-standings > summary::-webkit-details-marker, #app#app .stage-set.host-screen[data-phase="finished"] .results > .full-standings > summary::before, #app#app .stage-set.host-screen[data-phase="finished"] .results > .full-standings > summary::after { display:none; content:none; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results:has(> .full-standings[open]) { grid-template-columns:minmax(0,1fr); }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results:has(> .full-standings[open]) > :is(.ranking,.team-scoreboard,.board-teams), #app#app .stage-set.host-screen[data-phase="finished"]:has(.full-standings[open]) .awards-panel { display:none; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > .full-standings[open] { grid-area:2/1/4/2; display:flex; flex-direction:column-reverse; justify-content:flex-end; align-items:center; gap:calc(1.2*var(--u)); }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > .full-standings[open]::details-content { width:100%; }
+  #app#app .stage-set.host-screen[data-phase="finished"]:has(.full-standings[open]) .night-panel > :not(.actions) { display:none; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > .full-standings[open] > .ranking { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-content:start; gap:calc(.4*var(--u)); width:100%; max-height:none; margin:0; padding:0; overflow:visible; list-style:none; columns:auto; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > .full-standings[open] > .ranking > li { box-sizing:border-box; display:flex; align-items:center; gap:calc(.8*var(--u)); min-height:0; height:calc(3.4*var(--u)); margin:0; padding:0 calc(1*var(--u)); border:0; border-radius:calc(.7*var(--u)); background:var(--st-plate); color:var(--st-ink); font:700 max(16px,calc(1.4*var(--u)))/1.2 'House Sans',sans-serif; }
+  #app#app .stage-set.host-screen[data-phase="finished"]:is([data-mode="knockout"],[data-mode="wayoff"]) .results > .full-standings[open] > .ranking { grid-template-columns:repeat(3,minmax(0,1fr)); gap:calc(.3*var(--u)) calc(.6*var(--u)); }
+  #app#app .stage-set.host-screen[data-phase="finished"]:is([data-mode="knockout"],[data-mode="wayoff"]) .results > .full-standings[open] > .ranking > li { height:calc(2.75*var(--u)); }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > .full-standings[open] > .ranking > li > * { color:inherit; font:inherit; } #app#app .stage-set.host-screen[data-phase="finished"] .results > .full-standings[open] > .ranking > li > strong { margin-left:auto; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .results > .full-standings[open] > .ranking .player-avatar { width:calc(2.3*var(--u)); height:calc(2.3*var(--u)); }
+  /* the night so far: one line of stars above the floor, its buttons on the floor */
+  #app#app .stage-set.host-screen[data-phase="finished"] .night-panel { position:absolute; inset:auto auto 0 0; z-index:4; display:block; width:100%; height:0; min-height:0; margin:0; padding:0 !important; border:0 !important; background:none !important; box-shadow:none !important; overflow:visible; color:var(--st-ink); }
+  #app#app .stage-set.host-screen[data-phase="finished"] .night-panel::before, #app#app .stage-set.host-screen[data-phase="finished"] .night-panel::after, #app#app .stage-set.host-screen[data-phase="finished"] .awards-panel::before, #app#app .stage-set.host-screen[data-phase="finished"] .awards-panel::after { content:none !important; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .night-panel > .night-main { display:none; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .night-panel > .actions { position:absolute; left:calc(2.4*var(--u)); bottom:0; height:7.4vh; display:flex; align-items:center; gap:12px; margin:0; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .night-panel > .night-standings { position:absolute; left:calc(4*var(--u)); right:calc(4*var(--u)); bottom:calc(7.4vh + 1.4*var(--u)); display:flex; align-items:center; justify-content:center; gap:calc(1.4*var(--u)); margin:0; padding:0; border:0; background:none; }
+  /* The last game of the night: who won it stands where the row is otherwise named. */
+  #app#app .stage-set.host-screen[data-phase="finished"] .night-panel[data-night-champions] .night-standings .eyebrow { display:none; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .night-standings .night-crown { display:flex; align-items:center; gap:.4em; max-width:calc(44*var(--u)); white-space:nowrap; color:var(--st-trim); font:700 max(18px,calc(1.9*var(--u)))/1.2 'House Sans',sans-serif; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .night-crown > .night-cup { flex:none; width:2.2em; }
+  /* Catch Up's teams stand where the night's standings would go; View recap has them. */
+  #app#app .stage-set.host-screen[data-mode="catchup"][data-phase="finished"] .night-standings { display:none; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .party-results > p { text-align:center; text-wrap:balance; }
+  /* Hot Potato, one potato: who was caught, large, and how far it got. The headline already says the rest. */
+  #app#app .stage-set.host-screen[data-phase="finished"] .party-results { grid-template-columns:minmax(0,calc(70*var(--u))); }
+  #app#app .stage-set.host-screen[data-phase="finished"] .party-results > .party-caught-banner { display:none; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .party-results > p { font-size:max(18px,calc(2*var(--u))); }
+  #app#app .stage-set.host-screen[data-phase="finished"] .party-results > .party-holder { position:static; display:grid; justify-items:center; align-content:center; gap:calc(1.4*var(--u)); margin:0; padding:0; border:0; background:none; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .party-results > .party-holder .player-avatar { width:calc(17*var(--u)); height:calc(17*var(--u)); margin:0; border:calc(.6*var(--u)) solid var(--st-trim); border-radius:50%; background-color:#fffaf0; font-size:calc(7*var(--u)); }
+  #app#app .stage-set.host-screen[data-phase="finished"] .party-results > .party-holder p { margin:0; color:var(--st-ink); font-size:max(18px,calc(2.2*var(--u))); }
+  /* Hot Potato, several potatoes: who has been caught how often, between potatoes and at the end. */
+  #app#app .stage-set.host-screen .potato-match-result { gap:calc(1.6*var(--u)); justify-items:center; }
+  #app#app .stage-set.host-screen .potato-match-result > h1 { font-size:calc(6.2*var(--u)) !important; }
+  #app#app .stage-set.host-screen .potato-match-result > p { font-size:max(18px,calc(2.1*var(--u))); }
+  #app#app .stage-set.host-screen .potato-match-result > .potato-catch-table { gap:calc(1*var(--u)); width:calc(82*var(--u)); max-width:100%; margin:calc(1*var(--u)) auto 0; justify-self:center; }
+  #app#app .stage-set.host-screen .potato-match-result > .potato-catch-table li { grid-template-columns:calc(13*var(--u)) 1fr; align-items:center; gap:calc(1.6*var(--u)); min-height:calc(6*var(--u)); padding:calc(1*var(--u)) calc(2.4*var(--u)); border-radius:calc(1.2*var(--u)); font-size:max(20px,calc(2.6*var(--u))); line-height:1.2; }
+  #app#app .stage-set.host-screen .potato-match-result > .actions:has(> button) { position:absolute; right:calc(2.4*var(--u)); bottom:0; z-index:5; height:7.4vh; display:flex; align-items:center; margin:0; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .night-standings > div small, #app#app .stage-set.host-screen[data-phase="finished"] .night-standings li > small { display:none; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .night-standings ol { display:flex; flex-wrap:nowrap; gap:calc(.8*var(--u)); min-width:0; margin:0; padding:0; overflow:hidden; list-style:none; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .night-standings li { display:flex; flex:0 1 auto; align-items:baseline; gap:.35em; min-width:7.6em; margin:0; padding:.25em .7em; border-radius:999px; font-size:max(16px,calc(1.3*var(--u))); white-space:nowrap; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .night-standings li > :is(b,strong) { flex:none; }
+  #app#app .stage-set.host-screen[data-phase="finished"] .night-standings > div { flex:none; } #app#app .stage-set.host-screen[data-phase="finished"] .night-standings .eyebrow { margin:0; font:700 max(16px,calc(1.5*var(--u)))/1.2 'House Sans',sans-serif !important; text-transform:none; letter-spacing:0; color:var(--st-mute); }
+
+  /* Knockout's hearts: everyone who was still in, on the floor of the ring under their three hearts. */
+  #app .stage-set.host-screen > .hearts-show {
+    position:absolute; inset:0; z-index:1; display:flex; flex-direction:column; align-items:center; width:auto; max-width:none; height:auto; min-height:0; margin:0; padding:calc(8.4*var(--u)) calc(3*var(--u)) calc(7.4vh - 1px) !important; box-sizing:border-box; border:0 !important; border-radius:0 !important; background:none !important; box-shadow:none !important; color:var(--st-ink); overflow:hidden;
+  }
+  #app .stage-set.host-screen .hearts-show > h1 { flex:none; margin:0; max-width:94%; color:var(--st-trim); font:400 calc(4.9*var(--u))/1.1 var(--st-text) !important; text-transform:none; letter-spacing:0; text-align:center; text-wrap:balance; text-shadow:none; }
+  #app .stage-set.host-screen .hearts-line { --m:min(10.4*var(--u),60*var(--u)/var(--across)); flex:1 1 auto; min-height:0; width:100%; margin:0; padding:0; list-style:none; display:grid; grid-template-columns:repeat(var(--across),minmax(0,1fr)); align-content:end; row-gap:calc(1.2*var(--u)); }
+  #app .stage-set.host-screen [data-rows="2"] > .hearts-line { --m:min(6.6*var(--u),56*var(--u)/var(--across)); }
+  #app .stage-set.host-screen [data-rows="3"] > .hearts-line { --m:min(4.4*var(--u),52*var(--u)/var(--across)); }
+  #app .stage-set.host-screen .hearts-line > li { --shirt:var(--id-accent); position:relative; min-width:0; display:flex; flex-direction:column; align-items:center; gap:calc(var(--m)*.11); margin:0; padding:0; border:0; background:none; }
+  #app .stage-set.host-screen .hearts-line .ko-name { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:400 max(16px,calc(var(--m)*.26))/1.15 var(--st-text); text-transform:none; letter-spacing:0; color:var(--st-ink); }
+  #app .stage-set.host-screen .hearts-line .ko-hearts { gap:calc(var(--m)*.07); } #app .stage-set.host-screen .hearts-line .pixel-heart { width:calc(var(--m)*.38); height:auto; overflow:visible; }
+  #app .stage-set.host-screen .hearts-free { font:600 max(16px,calc(1.4*var(--u)))/1.1 'House Sans',sans-serif; color:var(--st-mute); text-align:center; }
+  #app .stage-set.host-screen .hearts-line .ko-face { position:relative; display:block; width:var(--m); aspect-ratio:auto; margin-top:calc(var(--m)*.06); }
+  #app .stage-set.host-screen .hearts-line .player-avatar { position:relative; z-index:1; display:grid; place-items:center; box-sizing:border-box; width:86%; height:auto; aspect-ratio:1; margin:0 auto; border:calc(var(--m)*.06) solid var(--shirt); border-radius:50%; box-shadow:none; background-color:#fffaf0; color:#141828; font:800 calc(var(--m)*.42)/1 'House Sans',sans-serif; }
+  #app .stage-set.host-screen .hearts-line .ko-face::after { content:""; display:block; width:100%; height:calc(var(--m)*.46); margin-top:calc(var(--m)*-.14); background:var(--shirt); border-radius:calc(var(--m)*.5) calc(var(--m)*.5) 0 0; }
+  #app .stage-set.host-screen .hearts-line .ko-x { z-index:2; inset:0 0 auto; aspect-ratio:1; }
+  #app .stage-set.host-screen .hearts-more { position:absolute; left:50%; bottom:0; transform:translateX(-50%); height:7.4vh; display:grid; place-items:center; margin:0; font:700 max(16px,calc(1.8*var(--u)))/1 'House Sans',sans-serif; color:var(--st-ink); }
+
+  /* Four podiums. */
+  #app .stage-set.host-screen .question-panel > .answers {
+    order:4; flex:1 1 auto; min-height:0; width:100%; max-width:none; margin:0; padding:0 calc(.9*var(--u)); box-sizing:border-box;
+    display:flex !important; flex-direction:row; align-items:flex-end; gap:calc(4.8*var(--u)); perspective:none; overflow:visible;
+  }
+  #app .stage-set.host-screen .answers > .answer {
+    position:relative; flex:1 1 0; min-width:0; width:auto; height:calc(20.5*var(--u)); min-height:0; max-height:100%; margin:0; box-sizing:border-box;
+    display:flex !important; flex-direction:column; align-items:center; justify-content:center; gap:calc(1.1*var(--u)); padding:calc(1.6*var(--u)) calc(1*var(--u)) calc(.6*var(--u)) !important;
+    border:0 !important; border-radius:0 !important; clip-path:none !important; opacity:1 !important; filter:none !important; transform:none; outline:0;
+    background:var(--solid) !important; color:var(--solid-ink) !important; box-shadow:none !important; text-align:center; overflow:visible;
+    font-family:var(--st-display) !important; font-weight:var(--id-weight) !important; text-transform:none; letter-spacing:0; word-spacing:normal; line-height:1.08;
+    font-size:calc(3.7*var(--u)*var(--ds)*var(--fit-a,1)); transition:height .7s cubic-bezier(.2,1.3,.4,1),background-color .4s;
+  }
+  #app .stage-set.host-screen .answers > .answer::before {
+    content:"" !important; position:absolute; inset:calc(-.4*var(--u)) calc(-.8*var(--u)) auto; width:auto; height:calc(1.35*var(--u)); background:var(--st-trim) !important; border-radius:calc(.35*var(--u)); opacity:1; transform:none; box-shadow:none; mask:none; -webkit-mask:none;
+  }
+  #app .stage-set.host-screen .answers > .answer::after { content:none !important; }
+  #app .stage-set.host-screen .answers > .answer > strong {
+    flex:none; display:grid; place-items:center; width:calc(5.6*var(--u)) !important; height:calc(5.6*var(--u)) !important; min-width:0; margin:0; padding:0; border:0; border-radius:50% !important; clip-path:none; transform:none;
+    background:#fff !important; color:var(--solid) !important; font-family:var(--st-display) !important; font-size:calc(3.3*var(--u)*var(--ds)); line-height:1; box-shadow:none;
+  }
+  #app .stage-set.host-screen .answers > .answer:nth-child(3) > strong { color:#7a4b00 !important; }
+  #app .stage-set.host-screen .answers > .answer > span:not(.answer-count,.stage-crowd) { flex:0 1 auto; min-height:0; max-width:100%; padding:0; text-align:center; overflow-wrap:anywhere; text-wrap:balance; font:inherit; color:inherit; }
+  #app .stage-set.host-screen .answers > .answer > .answer-count { display:block; min-width:0; margin:0; padding:0; border:0; background:none !important; box-shadow:none; color:inherit !important; font:600 max(16px,calc(1.7*var(--u)))/1.1 var(--st-text); }
+  #app .stage-set.host-screen .answers > .answer .vote-share { display:none; }
+  #app .stage-set.host-screen .answers > .answer .answer-tick { color:inherit; }
+
+  /* "Put these in order": four places on the floor. Asked, they stand in no order and have no number; revealed, each
+     has its place and they step up from first to last. */
+  #app#app .stage-set.host-screen .question-panel > .order-result { order:4; flex:1 1 auto; display:flex; flex-direction:column; min-height:0; margin:0; padding:0; border:0; background:none; }
+  #app#app .stage-set.host-screen .order-result > :is(h3,details) { display:none; }
+  #app#app .stage-set.host-screen .question-panel .order-list {
+    order:4; flex:1 1 auto; box-sizing:border-box; display:flex; align-items:flex-end; gap:calc(2.6*var(--u)); width:100%; min-height:0; margin:0; padding:0 calc(.9*var(--u)); list-style:none; counter-reset:none;
+  }
+  #app#app .stage-set.host-screen .question-panel .order-list > li {
+    position:relative; flex:1 1 0; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(1*var(--u)); min-width:0; min-height:0; height:calc(19*var(--u)); max-height:100%;
+    margin:0 !important; padding:calc(1.6*var(--u)) calc(1.2*var(--u)) calc(.8*var(--u)) !important; border:0; border-top:calc(1.1*var(--u)) solid var(--st-trim); border-radius:calc(.5*var(--u)) calc(.5*var(--u)) 0 0; background:var(--st-plate); color:var(--st-ink);
+    font-family:var(--st-text); font-weight:var(--st-weight); font-size:calc(3.1*var(--u)*var(--ds)*var(--fit-a,1)) !important; line-height:1.12; text-align:center; text-wrap:balance; overflow-wrap:break-word;
+  }
+  #app#app .stage-set.host-screen .order-list > li > span:not(.item-rank) { max-width:100%; min-height:0; }
+  #app#app .stage-set.host-screen .order-list > li > .item-rank { flex:none; display:grid; place-items:center; width:calc(4.6*var(--u)); height:calc(4.6*var(--u)); border:0; border-radius:50%; background:#fff; color:#101226; font:var(--id-weight) calc(2.7*var(--u))/1 var(--st-display); }
+  #app#app .stage-set.host-screen .order-result li:nth-child(2) { height:calc(20.4*var(--u)); } #app#app .stage-set.host-screen .order-result li:nth-child(3) { height:calc(21.8*var(--u)); } #app#app .stage-set.host-screen .order-result li:nth-child(4) { height:calc(23.2*var(--u)); }
+
+  /* A number to guess: what it is counted in while people type, then the number itself, large, in the middle. */
+  #app#app .stage-set.host-screen .question-panel > .special-result { order:4; flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(1.2*var(--u)); width:auto; min-height:0; margin:0; padding:0; border:0; background:none; box-shadow:none; text-align:center; }
+  #app#app .stage-set.host-screen .question-panel > .special-result > span { color:var(--st-ink); font:600 max(18px,calc(2.4*var(--u)))/1.2 var(--st-text); text-transform:none; letter-spacing:0; }
+  #app#app .stage-set.host-screen .question-panel > .special-result > strong { color:var(--st-trim); font:var(--id-weight) calc(6.4*var(--u)*var(--ds))/1.05 var(--st-display); overflow-wrap:anywhere; }
+  #app#app .stage-set.host-screen .question-panel.is-reveal > .special-result > strong { font-size:calc(9*var(--u)*var(--ds)); }
+  #app#app .stage-set.host-screen .question-panel > .special-result > p { margin:0; color:var(--st-ink); font:600 max(18px,calc(2.2*var(--u)))/1.25 var(--st-text); }
+
+  /* Dice Rally and Spin the Wheel: what the roll or the twist did is one line beside the roll, never a box. */
+  #app#app .stage-set.host-screen .question-panel > .ride-stake.is-tv { display:none; }
+  #app#app .stage-set.host-screen[data-mode="dice"] .question-panel > .roll-recap { max-width:none; }
+  #app#app .stage-set.host-screen[data-mode="dice"][data-phase="question"] .question-panel > .roll-recap small { display:block; margin:0; color:var(--st-ink); font:600 max(16px,calc(1.6*var(--u)))/1.2 var(--st-text); }
+  #app#app .stage-set.host-screen .twist-hud { position:absolute; z-index:3; inset:calc(19*var(--u)) calc(10.5*var(--u)) auto auto; display:flex; align-items:center; gap:calc(1*var(--u)); width:auto; max-width:calc(46*var(--u)); min-height:0; margin:0; padding:0; border:0 !important; border-radius:0; background:none !important; box-shadow:none !important; animation:none; }
+  #app#app .stage-set.host-screen .twist-hud::before, #app#app .stage-set.host-screen .twist-hud::after { content:none; }
+  #app#app .stage-set.host-screen[data-mode="dice"] .twist-hud > :not(p:first-of-type) { display:none; }
+  #app#app .stage-set.host-screen .twist-hud > .eyebrow { flex:none; margin:0; font-size:0; }
+  #app#app .stage-set.host-screen .twist-hud > p { margin:0; color:var(--st-ink); font:600 max(16px,calc(1.8*var(--u)))/1.2 var(--st-text); text-align:right; }
+
+  /* The reveal: the wrong podiums sink, the right one rises with everyone who got it standing on top. */
+  #app .stage-set.host-screen .is-reveal > h2 { height:calc(11.6*var(--u)); padding-bottom:calc(1.2*var(--u)); font-size:calc(3*var(--u)*var(--qs)*var(--fit-q,1)); }
+  #app .stage-set.host-screen .answers > .answer.is-out, #app .stage-set.host-screen .answers:not([data-stage="drumroll"]):has(> .correct) > .answer:not(.correct) {
+    height:calc(15*var(--u)); background:var(--st-dim) !important; color:var(--st-mute) !important; font-size:calc(2.7*var(--u)*var(--ds)*var(--fit-a,1));
+  }
+  #app .stage-set.host-screen .answers > .answer.is-out::before, #app .stage-set.host-screen .answers:not([data-stage="drumroll"]):has(> .correct) > .answer:not(.correct)::before { background:var(--st-dimtrim) !important; }
+  #app .stage-set.host-screen .answers > .answer.is-out > strong, #app .stage-set.host-screen .answers:not([data-stage="drumroll"]):has(> .correct) > .answer:not(.correct) > strong {
+    width:calc(4*var(--u)) !important; height:calc(4*var(--u)) !important; font-size:calc(2.4*var(--u)*var(--ds)); background:var(--st-plate) !important; color:var(--st-mute) !important;
+  }
+  #app .stage-set.host-screen .answers > .answer.correct { flex-grow:1.2; height:calc(23*var(--u)); font-size:calc(4.4*var(--u)*var(--ds)*var(--fit-a,1)); }
+  #app .stage-set .stage-crowd { display:none; }
+  #app .stage-set.host-screen .answers > .answer.correct > .stage-crowd, #app .stage-set.host-screen[data-mode="knockout"] .answer > .stage-crowd { display:flex; }
+  /* In Knockout everyone stands on the answer they picked; the wrong ones go down with it. */
+  #app .stage-set.host-screen[data-mode="knockout"] .answers:not([data-stage="drumroll"]) > .answer:not(.correct) .stage-man, #app .stage-set.host-screen[data-mode="knockout"] .answer.is-out .stage-man { --st-shirt:var(--st-dimtrim); filter:grayscale(.8) brightness(.75); }
+  #app .stage-set.host-screen .stage-crowd {
+    position:absolute; left:50%; bottom:calc(100% + .35*var(--u)); transform:translateX(-50%); gap:calc(.5*var(--u)); justify-content:center; white-space:nowrap;
+  }
+
+  /* The clock has the top right corner to itself, clear of the question (owner, 23 December 2026); the count is under the plate. */
+  #app .stage-set.host-screen .tv-round-hud { position:static !important; display:block; width:auto; max-width:none; transform:none; animation:none !important; will-change:auto; }
+  #app .stage-set.host-screen .tv-status { position:static; display:block; padding:0 !important; border:0 !important; background:none !important; box-shadow:none !important; min-height:0; transform:none; }
+  #app .stage-set.host-screen .tv-status :is(.response-progress,.tv-status-title,.eyebrow) { display:none !important; }
+  #app .stage-set.host-screen .tv-clock {
+    position:absolute; z-index:4; right:calc(.8*var(--u)); top:calc(6.9*var(--u)); box-sizing:border-box; width:calc(8.9*var(--u)) !important; height:calc(8.9*var(--u)) !important; margin:0; padding:0; left:auto; transform:none;
+    border:calc(.4*var(--u)) solid var(--st-trim) !important; border-radius:50% !important; clip-path:none !important; box-shadow:none !important; display:grid; place-items:center;
+    background:conic-gradient(var(--clock-color,var(--st-clock)) var(--clock-fill,100%),var(--st-dim) 0) !important;
+  }
+  #app .stage-set.host-screen .tv-clock::before { content:"" !important; position:absolute; inset:11%; border-radius:50%; background:var(--st-plate) !important; border:0; }
+  #app .stage-set.host-screen .tv-clock::after, #app .stage-set.host-screen .tv-clock small { content:none !important; display:none !important; }
+  #app .stage-set.host-screen .tv-clock .timer { text-transform:none; position:relative; padding:0; margin:0; border:0; background:none; color:var(--st-ink); font-family:var(--st-display) !important; font-weight:var(--id-weight); font-size:calc(3.3*var(--u)*var(--ds)); line-height:1; letter-spacing:0; }
+  #app .stage-set.host-screen #host-answer-count {
+    position:absolute; z-index:3; right:calc(10.5*var(--u)); top:calc(26*var(--u)); margin:0; font-family:var(--st-display) !important; font-weight:var(--id-weight);
+    font-size:max(16px,calc(1.9*var(--u)*var(--ds))) !important; line-height:1.2; color:var(--st-ink); white-space:nowrap;
+  }
+  #app .stage-set.host-screen .lock-rail { position:absolute; z-index:3; right:calc(10.5*var(--u)); top:calc(29*var(--u)); margin:0; justify-content:flex-end; }
+  #app .stage-set.host-screen[data-phase="reveal"] :is(#host-answer-count,.lock-rail,.question-panel > .round-kicker,.question-panel > .life-info:not(:has(.knockout-decider))) { display:none; }
+
+  /* Host buttons live on the floor, out of the way. */
+  #app .stage-set.host-screen :is(.question-panel,.hearts-show) > .round-footer {
+    position:absolute; z-index:5; inset:auto calc(2.4*var(--u)) 0; height:7.4vh; min-height:0; margin:0; padding:0; display:flex; align-items:center; justify-content:space-between; gap:12px; border:0; background:none;
+  }
+  #app .stage-set.host-screen .round-footer .button {
+    min-height:0; height:calc(100% - 14px); max-height:52px; margin:0; padding:0 calc(1.3*var(--u)); font:700 max(16px,calc(1.45*var(--u)))/1 'House Sans',sans-serif !important; border-radius:calc(.7*var(--u)) !important; box-shadow:none !important; text-transform:none; letter-spacing:0;
+  }
+  #app .stage-set.host-screen .round-footer .button.primary { margin-left:auto; background:var(--st-trim) !important; border-color:var(--st-trim) !important; color:var(--id-bg2) !important; }
+  #app .stage-set.host-screen .round-footer .button.outline { background:transparent !important; border:1px solid var(--st-dimtrim) !important; color:var(--st-ink) !important; }
+
+  /* ============================================ the games with their own page ==
+     The same plate, clock ring and podiums, placed on each game's own parts. */
+  #app .stage-set.host-screen > :is(.moreless-stage,.catch-game,.spotlight-game,.brain-game,.rare-game,.gg-stage,.edge-game,.potato-panel,.turn-panel,.so-close-broadcast) {
+    position:absolute; inset:0; z-index:1; display:flex; flex-direction:column; align-items:stretch; width:auto; max-width:none; height:auto; min-height:0; margin:0; gap:0; overflow:hidden; box-sizing:border-box;
+    padding:calc(6.7*var(--u)) calc(3.6*var(--u)) calc(7.4vh - 1px) !important; border:0 !important; border-radius:0 !important; background:none !important; box-shadow:none !important; color:var(--st-ink); font-family:var(--st-text); transform:none; clip-path:none;
+  }
+  #app .stage-set.host-screen > .game-panel::before, #app .stage-set.host-screen > .game-panel::after { content:none !important; }
+
+  /* the plate */
+  #app .stage-set.host-screen :is(.moreless-stage > h1,.catch-question,.brain-readout > h1,.rare-prompt > h1,.spotlight-question > h2,.so-close-reveal-prompt,.gg-questionset > h1,.edge-question) {
+    flex:none; box-sizing:border-box; display:grid; align-content:safe center; justify-items:center; width:calc(79*var(--u)); max-width:none; height:calc(18*var(--u)); min-height:0;
+    margin:0 auto; padding:calc(1.2*var(--u)) calc(3.2*var(--u)); background:var(--st-plate); border:calc(.52*var(--u)) solid var(--st-trim); border-radius:calc(1.25*var(--u)); box-shadow:none;
+    color:var(--st-ink); font-family:var(--st-text) !important; font-weight:var(--st-weight) !important; text-transform:var(--st-case); text-align:center; text-wrap:balance; text-shadow:none; letter-spacing:0; word-spacing:normal; overflow-wrap:anywhere;
+    font-size:calc(3.7*var(--u)*var(--qs)*var(--fit-q,1)); line-height:1.14; animation:none;
+  }
+  #app .stage-set.host-screen:is([data-phase$="reveal"],[data-phase="grid-result"]) :is(.moreless-stage > h1,.brain-readout > h1,.rare-prompt > h1,.so-close-reveal-prompt,.gg-questionset > h1) {
+    height:calc(11.6*var(--u)); padding-bottom:calc(1.2*var(--u)); font-size:calc(3*var(--u)*var(--qs)*var(--fit-q,1));
+  }
+
+  /* the clock and Pause: the timer bar's parts take their places on the stage */
+  #app .stage-set.host-screen > .round-pace { display:contents; }
+  #app .stage-set.host-screen > .round-pace > :is(span,strong):not(.timer) { display:none; }
+  #app .stage-set.host-screen :is(.round-pace > .timer,.catch-clock > .timer,.edge-strip.is-pot .edge-clock > .timer) {
+    position:absolute; z-index:4; left:auto; right:calc(.8*var(--u)); top:calc(6.9*var(--u)); transform:none; box-sizing:border-box; width:calc(8.9*var(--u)); height:calc(8.9*var(--u)); min-width:0; margin:0; padding:0; display:grid; place-items:center;
+    border:calc(.4*var(--u)) solid var(--st-trim); border-radius:50%; box-shadow:none; text-transform:none; letter-spacing:0; line-height:1;
+    background:radial-gradient(circle,var(--st-plate) 0 55%,transparent 56%),conic-gradient(var(--st-clock) var(--clock-fill,100%),var(--st-dim) 0);
+    color:var(--st-ink); font-family:var(--st-display) !important; font-weight:var(--id-weight); font-size:calc(3.1*var(--u)*var(--ds));
+  }
+  #app .stage-set.host-screen > .round-pace > .button {
+    position:absolute; z-index:6; left:calc(2.4*var(--u)); bottom:calc((7.4vh - 38px)/2); height:auto; min-height:38px; max-height:38px; margin:0; padding:0 calc(1.3*var(--u)); border-radius:calc(.7*var(--u)); background:transparent; border:1px solid var(--st-dimtrim); color:var(--st-ink); font:700 max(16px,calc(1.45*var(--u)))/1 'House Sans',sans-serif; box-shadow:none;
+  }
+  /* the host's next step */
+  #app .stage-set.host-screen :is(.moreless-actions,.catch-actions,.spotlight-footer,.brain-footer,.rare-footer,.edge-actions,.so-close-reveal-actions,.gg-foot) {
+    position:absolute; z-index:5; inset:auto calc(2.4*var(--u)) 0 auto; width:auto; height:7.4vh; min-height:0; margin:0; padding:0; display:flex; align-items:center; justify-content:flex-end; gap:12px; border:0; background:none; box-shadow:none;
+  }
+  #app .stage-set.host-screen :is(.moreless-actions,.catch-actions,.spotlight-footer,.brain-footer,.rare-footer,.edge-actions,.so-close-reveal-actions,.gg-foot,.turn-copy) .button:not([hidden]) {
+    min-height:0; height:calc(7.4vh - 14px); max-height:52px; margin:0; padding:0 calc(1.3*var(--u)); display:inline-flex; align-items:center; gap:8px; border-radius:calc(.7*var(--u)) !important; box-shadow:none !important; clip-path:none; text-transform:none; letter-spacing:0;
+    background:var(--st-trim) !important; border:0 !important; color:var(--id-bg2) !important; font:700 max(16px,calc(1.45*var(--u)))/1 'House Sans',sans-serif !important; animation:none;
+  }
+  /* left and right of the clock */
+  #app .stage-set.host-screen :is(.moreless-stage > header,.catch-kicker,.brain-round,.rare-round,.spotlight-round) {
+    position:absolute; z-index:3; left:calc(10.5*var(--u)); top:calc(26*var(--u)); margin:0; padding:0; border:0; background:none; box-shadow:none; clip-path:none; text-transform:none; letter-spacing:0; line-height:1.2; color:var(--st-trim);
+    font-family:var(--st-display) !important; font-weight:var(--id-weight); font-size:max(16px,calc(1.9*var(--u)*var(--ds)));
+  }
+  #app .stage-set.host-screen :is(.moreless-status,.brain-status,.rare-cabinet .answer-wall > p) {
+    position:absolute; z-index:3; right:calc(10.5*var(--u)); top:calc(26*var(--u)); width:auto; margin:0; padding:0; border:0; background:none; text-align:right; text-transform:none; letter-spacing:0; line-height:1.2; color:var(--st-ink);
+    font-family:var(--st-display) !important; font-weight:var(--id-weight); font-size:max(16px,calc(1.9*var(--u)*var(--ds)));
+  }
+  #app .stage-set.host-screen[data-phase$="reveal"] :is(.moreless-stage > header,.brain-round,.rare-round) { top:calc(19.4*var(--u)); }
+
+  /* podiums for the other games' answers */
+  #app .stage-set.host-screen :is(.catch-options > li,.moreless-option,.spotlight-choice,.brain-answer,.edge-options > li,.gg-answer):nth-child(1) { --solid:#c8203f; --solid-ink:#fff; }
+  #app .stage-set.host-screen :is(.catch-options > li,.moreless-option,.spotlight-choice,.brain-answer,.edge-options > li,.gg-answer):nth-child(2) { --solid:#1d5fd0; --solid-ink:#fff; }
+  #app .stage-set.host-screen :is(.catch-options > li,.spotlight-choice,.brain-answer,.edge-options > li,.gg-answer):nth-child(3) { --solid:#f2b01e; --solid-ink:#1b1206; }
+  #app .stage-set.host-screen :is(.catch-options > li,.spotlight-choice,.brain-answer,.edge-options > li,.gg-answer):nth-child(4) { --solid:#0d8250; --solid-ink:#fff; }
+  #app .stage-set.host-screen :is(.catch-options,.moreless-options,.edge-options,.gg-answers) { flex:1 1 auto; min-height:0; width:100%; max-width:none; margin:0; padding:0 calc(.9*var(--u)); box-sizing:border-box; display:flex; align-items:flex-end; gap:calc(4.8*var(--u)); list-style:none; }
+  #app .stage-set.host-screen :is(.catch-options > li,.moreless-option,.edge-options > li,.gg-answer) {
+    position:relative; flex:1 1 0; min-width:0; width:auto; height:calc(20.5*var(--u)); min-height:0; max-height:100%; margin:0; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(1.1*var(--u)); padding:calc(1.6*var(--u)) calc(1*var(--u)) calc(.6*var(--u));
+    border:0 !important; border-radius:0 !important; clip-path:none; opacity:1; filter:none; outline:0; box-shadow:none !important; background:var(--solid) !important; color:var(--solid-ink) !important; text-align:center; overflow:visible;
+    font-family:var(--st-display) !important; font-weight:var(--id-weight) !important; line-height:1.08; letter-spacing:0; font-size:calc(3.7*var(--u)*var(--ds)*var(--fit-a,1)); transition:height .7s cubic-bezier(.2,1.3,.4,1),background-color .4s;
+  }
+  #app .stage-set.host-screen :is(.catch-options > li,.moreless-option,.edge-options > li,.gg-answer)::before { content:"" !important; position:absolute; inset:calc(-.4*var(--u)) calc(-.8*var(--u)) auto; width:auto; height:calc(1.35*var(--u)); background:var(--st-trim); border:0; border-radius:calc(.35*var(--u)); opacity:1; transform:none; }
+  #app .stage-set.host-screen :is(.catch-options > li,.moreless-option,.edge-options > li,.gg-answer)::after { content:none !important; }
+  #app .stage-set.host-screen :is(.catch-options > li > i,.moreless-letter,.spotlight-choice-letter,.edge-options > li > i,.brain-answer > strong,.gg-letter) {
+    flex:none; display:grid; place-items:center; width:calc(5.6*var(--u)); height:calc(5.6*var(--u)); min-width:0; margin:0; padding:0; border:0; border-radius:50%; clip-path:none; transform:none; background:#fff; color:color-mix(in srgb,var(--solid) 88%,#000); font-family:var(--st-display) !important; font-weight:var(--id-weight); font-style:normal; font-size:calc(3.3*var(--u)*var(--ds)); line-height:1; box-shadow:none;
+  }
+  #app .stage-set.host-screen :is(.catch-options > li > span,.moreless-option > strong,.spotlight-choice > span:last-of-type,.edge-options > li > span,.brain-answer > span,.gg-answer > span:not(.gg-letter,.sr-only)) { min-width:0; max-width:100%; margin:0; font:inherit; color:inherit; text-wrap:balance; overflow-wrap:anywhere; text-transform:none; letter-spacing:0; }
+
+  /* ---- More or Less: two giant podiums ---- */
+  #app .stage-set.host-screen .moreless-kicker { display:none; }
+  #app .stage-set.host-screen .moreless-stage > header > span { font:inherit; color:inherit; text-transform:none; }
+  #app .stage-set.host-screen .moreless-options { gap:calc(10*var(--u)); padding:0 calc(8*var(--u)); }
+  #app .stage-set.host-screen .moreless-option { font-size:calc(4.6*var(--u)*var(--ds)*var(--fit-a,1)); }
+  #app .stage-set.host-screen .moreless-value { padding:0; border:0; background:none; font:inherit; font-size:.72em; color:inherit; }
+  #app .stage-set.host-screen .moreless-correct, #app .stage-set.host-screen[data-phase="moreless-reveal"] .moreless-status { display:none; }
+  #app .stage-set.host-screen[data-phase="moreless-reveal"] .moreless-option:not(.is-correct) { height:calc(17*var(--u)); background:var(--st-dim) !important; color:var(--st-mute) !important; }
+  #app .stage-set.host-screen[data-phase="moreless-reveal"] .moreless-option:not(.is-correct)::before { background:var(--st-dimtrim); }
+  #app .stage-set.host-screen[data-phase="moreless-reveal"] .moreless-option:not(.is-correct) > .moreless-letter { background:var(--st-plate); color:var(--st-mute); }
+  #app .stage-set.host-screen[data-phase="moreless-reveal"] .moreless-option.is-correct { height:calc(27*var(--u)); }
+
+  /* ---- Catch Up ---- */
+  #app .stage-set.host-screen .catch-question { order:1; }
+  #app .stage-set.host-screen .catch-head.is-live { order:0; display:contents; }
+  #app .stage-set.host-screen .catch-head.is-live .catch-kicker, #app .stage-set.host-screen .catch-clock small, #app .stage-set.host-screen .catch-score small { display:none; }
+  #app .stage-set.host-screen .catch-score { display:contents; }
+  #app .stage-set.host-screen .catch-score > div:not(.catch-clock) { position:absolute; left:calc(10.5*var(--u)); top:calc(25.7*var(--u)); }
+  #app .stage-set.host-screen .catch-score strong { color:var(--side); font-family:var(--st-display); font-size:calc(2.9*var(--u)); line-height:1.1; }
+  #app .stage-set.host-screen .catch-clock { display:contents; }
+  #app .stage-set.host-screen .catch-count { position:absolute; right:calc(10.5*var(--u)); top:calc(25*var(--u)); margin:0; padding:0; border:0; background:none; color:var(--st-ink); font-family:var(--st-display); font-size:calc(4*var(--u)); line-height:1; }
+  #app .stage-set.host-screen .catch-count::after { content:" right"; font-size:.5em; color:var(--st-mute); }
+  #app .stage-set.host-screen .catch-track { order:2; flex:none; width:calc(79*var(--u)); height:calc(1.3*var(--u)); margin:calc(6.6*var(--u)) auto calc(1.2*var(--u)); border:0; background:var(--st-plate); border-radius:9em; box-shadow:none; }
+  #app .stage-set.host-screen .catch-options { order:3; }
+  #app .stage-set.host-screen .catch-options > li { height:calc(17.4*var(--u)); font-size:calc(3.5*var(--u)*var(--ds)*var(--fit-a,1)); }
+  #app .stage-set.host-screen .catch-options > li > i { width:calc(4.8*var(--u)); height:calc(4.8*var(--u)); font-size:calc(2.8*var(--u)); }
+  #app .stage-set.host-screen .catch-last { position:absolute; left:50%; bottom:0; transform:translateX(-50%); z-index:3; height:7.4vh; display:grid; place-items:center; margin:0; padding:0; background:none; border:0; font:700 max(16px,calc(1.8*var(--u)))/1.1 var(--st-text); white-space:nowrap; }
+  /* before a leg: the two teams on their podiums */
+  #app .stage-set.host-screen .catch-head:not(.is-live) { flex:none; text-align:center; margin:calc(1*var(--u)) auto 0; }
+  #app .stage-set.host-screen .catch-head:not(.is-live) .catch-kicker { position:static; display:block; }
+  #app .stage-set.host-screen .catch-head:not(.is-live) h1 { margin:calc(.4*var(--u)) 0; font-family:var(--st-display); font-size:calc(5.4*var(--u)*var(--ds)); line-height:1.05; color:var(--st-ink); }
+  #app .stage-set.host-screen .catch-head:not(.is-live) p { max-width:calc(74*var(--u)); margin:0 auto; font-size:max(16px,calc(1.75*var(--u))); line-height:1.3; color:var(--st-mute); text-wrap:balance; }
+  #app .stage-set.host-screen .catch-versus { flex:1 1 auto; min-height:0; display:flex; align-items:flex-end; justify-content:center; gap:calc(4*var(--u)); margin:0; }
+  #app .stage-set.host-screen .catch-team { position:relative; flex:0 0 calc(37*var(--u)); width:auto; height:calc(13*var(--u)); margin:0; padding:0; border:0; border-radius:0; background:var(--side) !important; box-shadow:none; overflow:visible; display:grid; place-items:center; color:#0a0b2c; }
+  #app .stage-set.host-screen .catch-team::before { content:"" !important; position:absolute; inset:calc(-.4*var(--u)) calc(-.8*var(--u)) auto; height:calc(1.35*var(--u)); background:var(--st-trim); border-radius:calc(.35*var(--u)); }
+  #app .stage-set.host-screen .catch-team::after { content:none; }
+  #app .stage-set.host-screen .catch-team-head { display:grid; justify-items:center; gap:calc(.5*var(--u)); padding:0; border:0; background:none; }
+  #app .stage-set.host-screen .catch-team-head::before, #app .stage-set.host-screen .catch-team-head::after { content:none; }
+  #app .stage-set.host-screen .catch-team h3 { order:-1; margin:0; color:inherit; font-family:var(--st-display); font-size:calc(4.6*var(--u)); line-height:1; }
+  #app .stage-set.host-screen .catch-role { padding:0; border:0; background:none; color:inherit; font:700 max(16px,calc(1.6*var(--u)))/1 var(--st-text); text-transform:none; letter-spacing:0; }
+  #app .stage-set.host-screen .catch-pips { position:absolute; bottom:calc(.8*var(--u)); left:50%; transform:translateX(-50%); }
+  #app .stage-set.host-screen .catch-crew { position:absolute; left:0; right:0; bottom:calc(100% + .3*var(--u)); height:auto; margin:0; padding:0; border:0; background:none; display:flex; flex-wrap:wrap-reverse; justify-content:center; align-items:flex-end; gap:calc(1*var(--u)) calc(.9*var(--u)); --m:min(5.6*var(--u),36*var(--u)/(var(--cols,2)*2) - .9*var(--u)); }
+  #app .stage-set.host-screen .catch-vs { flex:none; width:auto; height:auto; padding-bottom:calc(5*var(--u)); display:block; background:none; border:0; }
+  #app .stage-set.host-screen .catch-vs > span { font-family:var(--st-display); font-size:calc(4.4*var(--u)); color:var(--st-trim); }
+  #app .stage-set.host-screen .catch-dial { display:none; }
+
+  /* ---- Spotlight Wheel: the contestant in the beam, the question beside them ---- */
+  #app .stage-set.host-screen :is(.spotlight-brand,.spotlight-state) { display:none; }
+  #app .stage-set.host-screen .spotlight-head { display:contents; }
+  #app .stage-set.host-screen .spotlight-head > .spotlight-round { left:auto; right:calc(11.4*var(--u)); top:calc(26*var(--u)); }
+  #app .stage-set.host-screen[data-phase="spotlight-ready"] .spotlight-head > .spotlight-round { right:calc(3.8*var(--u)); top:calc(7.4*var(--u)); }
+  #app .stage-set.host-screen .spotlight-stage { flex:1 1 auto; min-height:0; display:grid; grid-template-columns:calc(29*var(--u)) minmax(0,1fr); gap:calc(2.4*var(--u)); padding:0; margin:0; }
+  #app .stage-set.host-screen .spotlight-wheel-side { position:relative; min-height:0; margin:0; padding:0; border:0; background:none; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; }
+  #app .stage-set.host-screen:not([data-phase="spotlight-ready"]) .spotlight-wheel-wrap { display:none; }
+  #app .stage-set.host-screen:not([data-phase="spotlight-ready"]) .spotlight-wheel-side::before { content:""; position:absolute; inset:-3% 4% 0 -8%; background:linear-gradient(color-mix(in srgb,var(--st-trim) 55%,transparent),color-mix(in srgb,var(--st-trim) 16%,transparent)); clip-path:polygon(40% 0,60% 0,100% 100%,0 100%); }
+  #app .stage-set.host-screen .spotlight-cast { position:relative; display:flex; align-items:flex-end; justify-content:center; gap:calc(1.6*var(--u)); width:100%; margin:0; }
+  #app .stage-set.host-screen .spotlight-person { --m:calc(9*var(--u)); display:grid; justify-items:center; gap:calc(.6*var(--u)); width:auto; min-width:0; margin:0; padding:0; border:0; background:none; box-shadow:none; opacity:1; }
+  #app .stage-set.host-screen .spotlight-person[data-desk="contestant"] { --m:calc(13*var(--u)); }
+  #app .stage-set.host-screen .spotlight-nameplate { order:-1; display:grid; justify-items:center; min-width:0; max-width:calc(15*var(--u)); padding:0; text-align:center; }
+  #app .stage-set.host-screen .spotlight-nameplate small { font:700 max(16px,calc(1.4*var(--u)))/1.2 'House Sans',sans-serif; color:var(--st-trim); text-transform:none; letter-spacing:0; }
+  #app .stage-set.host-screen .spotlight-nameplate strong { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:var(--st-display); font-size:calc(2.8*var(--u)); line-height:1.1; color:var(--st-ink); }
+  #app .stage-set.host-screen .spotlight-focus { min-width:0; min-height:0; display:flex; flex-direction:column; margin:0; padding:0; border:0; background:none; box-shadow:none; }
+  #app .stage-set.host-screen .spotlight-question-stage { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:flex-start; gap:0; margin:0; padding:0; }
+  #app .stage-set.host-screen .spotlight-question { flex:none; width:100%; margin:0; padding:0; border:0; background:none; display:block; }
+  #app .stage-set.host-screen .spotlight-question > h2 { width:calc(100% - 7.6*var(--u)); margin:0; }
+  #app .stage-set.host-screen .spotlight-topic { position:absolute; z-index:3; left:calc(35*var(--u)); top:calc(26*var(--u)); padding:0; border:0; background:none; color:var(--st-trim); font:var(--id-weight) max(16px,calc(1.9*var(--u)*var(--ds)))/1.2 var(--st-display); text-transform:none; letter-spacing:0; }
+  #app .stage-set.host-screen .spotlight-options { flex:1 1 auto; min-height:0; display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:minmax(0,1fr); gap:calc(1.4*var(--u)); margin:calc(5.8*var(--u)) 0 0; max-height:calc(17.6*var(--u)); }
+  #app .stage-set.host-screen .spotlight-choice { display:flex; align-items:center; gap:calc(1.2*var(--u)); min-width:0; min-height:0; margin:0; padding:0 calc(1.4*var(--u)); border:0 !important; border-radius:calc(1*var(--u)) !important; clip-path:none; opacity:1; background:var(--solid) !important; color:var(--solid-ink) !important; box-shadow:inset 0 calc(-.6*var(--u)) 0 #0003 !important; text-align:left; font-family:var(--st-display) !important; font-weight:var(--id-weight); font-size:calc(2.9*var(--u)*var(--ds)*var(--fit-a,1)); line-height:1.08; }
+  #app .stage-set.host-screen .spotlight-choice-letter { width:calc(4.4*var(--u)); height:calc(4.4*var(--u)); font-size:calc(2.6*var(--u)); }
+  #app .stage-set.host-screen .spotlight-choice small { flex:none; margin-left:auto; padding:0; border:0; background:none; color:inherit; font:700 max(16px,calc(1.3*var(--u)))/1 'House Sans',sans-serif; }
+  #app .stage-set.host-screen[data-phase="spotlight-reveal"] .spotlight-choice:not(.is-correct) { background:var(--st-dim) !important; color:var(--st-mute) !important; }
+  #app .stage-set.host-screen[data-phase="spotlight-reveal"] .spotlight-question > h2 { height:calc(14*var(--u)); padding-bottom:calc(1.2*var(--u)); }
+  #app .stage-set.host-screen[data-phase="spotlight-reveal"] :is(.spotlight-topic,.spotlight-head > .spotlight-round) { top:calc(22*var(--u)); }
+  #app .stage-set.host-screen[data-phase="spotlight-reveal"] .spotlight-options { padding-right:calc(.5*var(--u)); }
+  #app .stage-set.host-screen[data-phase="spotlight-reveal"] .spotlight-stage-note { display:none; }
+  #app .stage-set.host-screen[data-phase="spotlight-reveal"] .spotlight-choice.is-correct { outline:calc(.5*var(--u)) solid var(--st-trim); }
+  #app .stage-set.host-screen .spotlight-stage-note { flex:none; margin:calc(.7*var(--u)) 0 calc(.7*var(--u)); padding:0; border:0; background:none; text-align:center; font:600 max(16px,calc(1.7*var(--u)))/1.25 'House Sans',sans-serif; color:var(--st-mute); }
+  #app .stage-set.host-screen :is(.spotlight-source,.brain-micro) { display:none; }
+  #app .stage-set.host-screen .spotlight-awards { flex:none; display:flex; justify-content:center; gap:calc(4*var(--u)); margin:calc(.7*var(--u)) 0 calc(.7*var(--u)); padding:0; border:0; background:none; }
+  #app .stage-set.host-screen .spotlight-awards > div { display:flex; align-items:baseline; gap:calc(.8*var(--u)); padding:0; border:0; background:none; font-size:calc(2.2*var(--u)); }
+  #app .stage-set.host-screen .spotlight-awards small { display:none; }
+  #app .stage-set.host-screen .spotlight-awards :is(strong,b) { font-family:var(--st-display); font-size:inherit; } #app .stage-set.host-screen .spotlight-awards b { color:var(--st-trim); }
+  /* up next: the wheel and whose turn it is */
+  #app .stage-set.host-screen[data-phase="spotlight-ready"] .spotlight-stage { grid-template-columns:calc(44*var(--u)) minmax(0,1fr); align-items:center; }
+  #app .stage-set.host-screen[data-phase="spotlight-ready"] .spotlight-wheel-side { justify-content:center; height:100%; }
+  #app .stage-set.host-screen[data-phase="spotlight-ready"] .spotlight-cast { display:none; }
+  #app .stage-set.host-screen[data-phase="spotlight-ready"] .spotlight-wheel-wrap { width:calc(42*var(--u)); max-width:none; max-height:none; height:calc(42*var(--u)); }
+  #app .stage-set.host-screen[data-phase="spotlight-ready"] .spotlight-wheel { width:100%; height:100%; max-width:none; }
+  #app .stage-set.host-screen .spotlight-up-next { flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(2*var(--u)); min-height:0; height:auto; margin:0; padding:0; border:0; background:none !important; box-shadow:none; text-align:center; }
+  #app .stage-set.host-screen .spotlight-up-next::before, #app .stage-set.host-screen .spotlight-up-next::after { content:none; }
+  #app .stage-set.host-screen .spotlight-billing { position:static; display:grid; justify-items:center; width:auto; max-width:none; padding:0; background:none; text-align:center; }
+  #app .stage-set.host-screen .spotlight-billing .spotlight-final-kicker { padding:0; color:var(--st-trim); font:700 calc(2.2*var(--u))/1.2 'House Sans',sans-serif !important; text-transform:none; letter-spacing:0; } #app .stage-set.host-screen .spotlight-billing .spotlight-final-kicker::before { content:none; }
+  #app .stage-set.host-screen .spotlight-billing h1 { margin:calc(.6*var(--u)) 0; font-family:var(--st-display); font-size:calc(8*var(--u)); line-height:1; color:var(--st-ink); overflow-wrap:anywhere; }
+  #app .stage-set.host-screen .spotlight-billing p { max-width:calc(38*var(--u)); margin:0; font:600 max(16px,calc(2*var(--u)))/1.3 'House Sans',sans-serif; color:var(--st-mute); text-align:center; }
+
+  /* ---- Brain Ladder: the steps, with everyone still climbing on the current one ---- */
+  #app .stage-set.host-screen :is(.brain-brand,.brain-live,.brain-rail-title,.brain-players,.brain-outcomes) { display:none; }
+  #app .stage-set.host-screen .brain-head { display:contents; }
+  #app .stage-set.host-screen .brain-stage { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:0; margin:0; padding:0; }
+  #app .stage-set.host-screen .brain-focus { order:1; flex:none; display:block; min-height:0; margin:0; padding:0; background:none; border:0; }
+  #app .stage-set.host-screen .brain-puzzle { display:block; margin:0; padding:0; border:0; background:none; box-shadow:none; }
+  #app .stage-set.host-screen .brain-readout { display:block; margin:0; padding:0; border:0; background:none; box-shadow:none; clip-path:none; } #app .stage-set.host-screen .brain-readout::before, #app .stage-set.host-screen .brain-readout::after { content:none; }
+  #app .stage-set.host-screen .brain-answers { display:flex; justify-content:center; flex-wrap:nowrap; gap:calc(1.6*var(--u)); width:calc(79*var(--u)); margin:calc(6.2*var(--u)) auto 0; }
+  #app .stage-set.host-screen .brain-answer { flex:1 1 0; min-width:0; min-height:calc(6*var(--u)); height:auto; display:flex; align-items:center; justify-content:flex-start; gap:calc(1*var(--u)); margin:0; padding:calc(.5*var(--u)) calc(1*var(--u)); border:0 !important; border-radius:calc(1*var(--u)) !important; clip-path:none; opacity:1; background:var(--solid) !important; color:var(--solid-ink) !important; box-shadow:none !important; font-family:var(--st-display) !important; font-weight:var(--id-weight); font-size:calc(2.95*var(--u)*var(--ds)*var(--fit-a,1)); line-height:1.1; text-align:left; }
+  #app .stage-set.host-screen .brain-answer::before, #app .stage-set.host-screen .brain-answer::after { content:none; }
+  #app .stage-set.host-screen .brain-answer > strong { width:calc(3.8*var(--u)) !important; height:calc(3.8*var(--u)) !important; border-radius:50% !important; background:#fff !important; color:color-mix(in srgb,var(--solid) 88%,#000) !important; font-size:calc(2.2*var(--u)); }
+  #app .stage-set.host-screen .brain-answer > small { display:none; }
+  #app .stage-set.host-screen[data-phase="brain-reveal"] .brain-answers { margin-top:calc(1.4*var(--u)); }
+  #app .stage-set.host-screen[data-phase="brain-reveal"] .brain-answer:not(.is-correct) { background:var(--st-dim) !important; color:var(--st-mute) !important; }
+  #app .stage-set.host-screen[data-phase="brain-reveal"] .brain-answer.is-correct { outline:calc(.5*var(--u)) solid var(--st-trim); }
+  #app .stage-set.host-screen .brain-explanation { display:block; width:calc(79*var(--u)); margin:calc(1.2*var(--u)) auto 0; padding:0; border:0; background:none; text-align:center; font:600 max(16px,calc(1.9*var(--u)))/1.25 'House Sans',sans-serif; color:var(--st-ink); } #app .stage-set.host-screen .brain-explanation > b { display:none; } #app .stage-set.host-screen .brain-explanation > span { font:inherit; }
+  #app .stage-set.host-screen[data-phase="brain-reveal"] .brain-round { display:none; }
+  #app .stage-set.host-screen .brain-rail { order:2; flex:1 1 auto; min-height:0; display:flex; align-items:flex-end; width:100%; margin:0; padding:0; border:0; background:none; box-shadow:none; overflow:visible; } #app .stage-set.host-screen .brain-rail::before, #app .stage-set.host-screen .brain-rail::after { content:none; }
+  #app .stage-set.host-screen .brain-steps { flex:1 1 100%; width:100%; max-width:none; height:100%; display:flex; flex-direction:row-reverse; align-items:flex-end; gap:0; margin:0; padding:0 calc(6.9*var(--u)); list-style:none; }
+  #app .stage-set.host-screen .brain-steps > li { position:relative; flex:1 1 0; min-width:0; min-height:0; margin:0; padding:0; border:0; border-radius:0; clip-path:none; display:grid; place-items:center; background:var(--st-dim); color:var(--st-mute); box-shadow:none; opacity:1; overflow:visible;
+    height:calc((3.4 + 1.5*(var(--brain-rows,5) - var(--n,1)))*var(--u)); font-family:var(--st-display); font-size:max(16px,calc(1.7*var(--u)*var(--ds))); }
+  #app .stage-set.host-screen .brain-steps > li::before { content:""; position:absolute; inset:calc(-.2*var(--u)) 0 auto; width:auto; height:calc(.7*var(--u)); background:var(--st-dimtrim); border:0; }
+  #app .stage-set.host-screen .brain-steps > li::after { content:none; }
+  #app .stage-set.host-screen .brain-steps > li:nth-child(2) { --n:2; } #app .stage-set.host-screen .brain-steps > li:nth-child(3) { --n:3; } #app .stage-set.host-screen .brain-steps > li:nth-child(4) { --n:4; } #app .stage-set.host-screen .brain-steps > li:nth-child(5) { --n:5; } #app .stage-set.host-screen .brain-steps > li:nth-child(6) { --n:6; } #app .stage-set.host-screen .brain-steps > li:nth-child(7) { --n:7; } #app .stage-set.host-screen .brain-steps > li:nth-child(8) { --n:8; } #app .stage-set.host-screen .brain-steps > li:nth-child(9) { --n:9; } #app .stage-set.host-screen .brain-steps > li:nth-child(10) { --n:10; }
+  #app .stage-set.host-screen .brain-steps > li.is-current { background:var(--st-curtain); color:#fff; } #app .stage-set.host-screen .brain-steps > li.is-current::before { background:var(--st-trim); }
+  #app .stage-set.host-screen .brain-step-mark { display:none; }
+  #app .stage-set.host-screen .brain-steps em { display:none; } #app .stage-set.host-screen .brain-steps > li > span { font-size:calc(2.2*var(--u)*var(--ds)); }
+  #app .stage-set.host-screen .brain-remaining { position:absolute; z-index:4; left:50%; bottom:0; transform:translateX(-50%); height:7.4vh; display:flex; align-items:center; gap:.5em; margin:0; padding:0; border:0; background:none; font:700 max(16px,calc(1.8*var(--u)))/1 var(--st-text); color:var(--st-ink); } #app .stage-set.host-screen .brain-remaining > * { font:inherit; color:inherit; text-transform:lowercase; letter-spacing:0; }
+
+  /* ---- Tumble Tray: its questions stand on the same stage; the tray comes back for the drops ---- */
+  #app .stage-set.host-screen .edge-tv:is([data-edge="question"],[data-edge="reveal"],[data-edge="pot"],[data-edge="verdict"]) > .edge-main { display:grid !important; position:absolute !important; inset:calc(6.7*var(--u)) 0 7.4vh; visibility:hidden; z-index:-1; }
+  #app .stage-set.host-screen .edge-tv > .edge-strip:not(.is-drops) { flex:1 1 auto; align-self:stretch; min-height:0; width:auto; display:flex; flex-direction:column; align-items:stretch; gap:0; margin:0; padding:0; border:0; border-radius:0; background:none; }
+  #app .stage-set.host-screen .edge-strip:not(.is-drops) > .edge-strip-top { display:contents; }
+  #app .stage-set.host-screen .edge-strip:not(.is-drops) .edge-kicker { position:absolute; z-index:3; left:calc(10.5*var(--u)); top:calc(26*var(--u)); color:var(--st-trim); font:var(--id-weight) max(16px,calc(1.9*var(--u)*var(--ds)))/1.2 var(--st-display); letter-spacing:0; text-transform:none; }
+  #app .stage-set.host-screen .edge-strip:not(.is-drops) .edge-earn { position:absolute; z-index:3; left:calc(10.5*var(--u)); top:calc(28.8*var(--u)); margin:0; color:var(--st-mute); font:700 max(16px,calc(1.5*var(--u)))/1.2 'House Sans',sans-serif; }
+  #app .stage-set.host-screen .edge-strip:not(.is-drops) .edge-count { position:absolute; z-index:3; right:calc(10.5*var(--u)); top:calc(26*var(--u)); margin:0; color:var(--st-ink); font:var(--id-weight) max(16px,calc(1.9*var(--u)*var(--ds)))/1.2 var(--st-display); }
+  #app .stage-set.host-screen .edge-strip:not(.is-drops) > .edge-options { order:4; }
+  #app .stage-set.host-screen .edge-options > li { height:calc(18.6*var(--u)); font-size:calc(3*var(--u)*var(--ds)*var(--fit-a,1)); overflow-wrap:break-word; }
+  #app .stage-set.host-screen .edge-options > li[data-correct="false"] { height:calc(15.5*var(--u)); background:var(--st-dim) !important; color:var(--st-mute) !important; }
+  #app .stage-set.host-screen .edge-options > li[data-correct="true"] { height:calc(20*var(--u)); }
+  #app .stage-set.host-screen .edge-options > li[data-chosen="true"] { outline:calc(.4*var(--u)) solid var(--st-ink); outline-offset:0; }
+  #app .stage-set.host-screen .edge-clock { display:contents; } #app .stage-set.host-screen .edge-strip:not(.is-drops) .edge-clock > small { display:none; }
+  #app .stage-set.host-screen .edge-strip:not(.is-drops) .edge-pot-panel { position:absolute; z-index:3; left:50%; top:calc(25.4*var(--u)); transform:translateX(-50%); display:flex; align-items:center; gap:.6em; width:auto; min-height:0; margin:0; padding:0; border:0; background:none; box-shadow:none; color:var(--st-ink); font:700 max(16px,calc(1.7*var(--u)))/1.1 'House Sans',sans-serif; white-space:nowrap; }
+  #app .stage-set.host-screen .edge-strip:not(.is-drops) .edge-pot-panel .edge-pot-number { font-size:calc(2.8*var(--u)); color:var(--st-trim); } #app .stage-set.host-screen .edge-strip:not(.is-drops) .edge-pot-panel .player-avatar { width:calc(3.4*var(--u)); height:calc(3.4*var(--u)); }
+  #app .stage-set.host-screen .edge-strip:not(.is-drops) .edge-pot-panel .edge-pot-dots { display:none; }
+  #app .stage-set.host-screen .edge-strip.is-pot .edge-count { top:calc(28.6*var(--u)); font-size:16px; } 
+  #app .stage-set.host-screen .edge-verdict-line { order:3; flex:none; width:calc(79*var(--u)); margin:calc(3.8*var(--u)) auto 0; padding:0; border:0; background:none; text-align:center; color:var(--st-ink); font:var(--id-weight) calc(2.3*var(--u))/1.15 var(--st-display); }
+  #app .stage-set.host-screen .edge-tv > .edge-order-row { position:absolute; z-index:3; left:50%; top:calc(25.4*var(--u)); transform:translateX(-50%); max-width:calc(56*var(--u)); margin:0; padding:0; border:0; background:none; }
+  #app .stage-set.host-screen .edge-tv > .edge-order-row > .edge-kicker { display:none; }
+
+  /* ---- Grid Gambit: the question on the plate, its topic and value beneath; the board between turns ---- */
+  #app .stage-set.host-screen .gg-stage .gg-head { display:none; }
+  #app .stage-set.host-screen .gg-stage .gg-body { position:static; flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:0; width:auto; margin:0; padding:0; border:0; background:none !important; box-shadow:none; overflow:visible; }
+  #app .stage-set.host-screen .gg-body::before, #app .stage-set.host-screen .gg-body::after { content:none !important; }
+  #app .stage-set.host-screen .gg-questionset { flex:1 1 auto; order:1; min-height:0; width:100%; max-width:none; display:flex; flex-direction:column; gap:0; margin:0; padding:0; border:0; background:none; }
+  #app .stage-set.host-screen .gg-ticket { position:absolute; z-index:3; left:calc(10.5*var(--u)); top:calc(26*var(--u)); display:flex; align-items:baseline; gap:.7em; width:auto; min-height:0; margin:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; clip-path:none; color:var(--st-trim); font:var(--id-weight) max(16px,calc(1.9*var(--u)*var(--ds)))/1.2 var(--st-display); }
+  #app .stage-set.host-screen .gg-ticket::before, #app .stage-set.host-screen .gg-ticket::after { content:none !important; }
+  #app .stage-set.host-screen .gg-ticket > :is(span,strong,i), #app .stage-set.host-screen .gg-ticket > strong > i { font:inherit; color:inherit; letter-spacing:0; text-transform:none; } #app .stage-set.host-screen .gg-ticket > strong { color:var(--st-ink); } #app .stage-set.host-screen .gg-ticket > :is(small,.gg-topic-mark) { display:none; }
+  #app .stage-set.host-screen .gg-turn-note { position:absolute; z-index:3; right:calc(10.5*var(--u)); top:calc(25.6*var(--u)); display:flex; align-items:center; gap:.5em; margin:0; padding:0; border:0; background:none; color:var(--st-ink); font:700 max(16px,calc(1.7*var(--u)))/1.2 'House Sans',sans-serif; }
+  #app .stage-set.host-screen .gg-turn-note .player-avatar { width:calc(2.8*var(--u)); height:calc(2.8*var(--u)); margin:0; }
+  #app .stage-set.host-screen .gg-answers { align-items:flex-end; }
+  #app .stage-set.host-screen .gg-answer { height:calc(20*var(--u)); font-size:calc(3.1*var(--u)*var(--ds)*var(--fit-a,1)); }
+  #app .stage-set.host-screen .gg-stage[data-gg-phase="grid-reveal"] .gg-ticket { top:calc(19.4*var(--u)); }
+  #app .stage-set.host-screen .gg-stage[data-gg-phase="grid-reveal"] .gg-answer { height:calc(12.5*var(--u)); font-size:calc(2.6*var(--u)*var(--ds)*var(--fit-a,1)); background:var(--st-dim) !important; color:var(--st-mute) !important; }
+  #app .stage-set.host-screen .gg-stage[data-gg-phase="grid-reveal"] .gg-answer::before { background:var(--st-dimtrim); }
+  #app .stage-set.host-screen .gg-stage[data-gg-phase="grid-reveal"] .gg-answer > .gg-letter { background:var(--st-plate); color:var(--st-mute); }
+  #app .stage-set.host-screen .gg-stage[data-gg-phase="grid-reveal"] .gg-answer[data-wrong] { background:#8e1c33 !important; color:#fff !important; }
+  #app .stage-set.host-screen .gg-stage[data-gg-phase="grid-reveal"] .gg-answer[data-correct] { height:calc(19*var(--u)); font-size:calc(3.4*var(--u)*var(--ds)*var(--fit-a,1)); background:#0d8250 !important; color:#fff !important; }
+  #app .stage-set.host-screen .gg-stage[data-gg-phase="grid-reveal"] .gg-answer[data-correct]::before { background:var(--st-trim); }
+  #app .stage-set.host-screen .gg-stage[data-gg-phase="grid-reveal"] .gg-answer[data-correct] > .gg-letter { background:#fff; color:#0d8250; }
+  #app .stage-set.host-screen .gg-verdict { position:absolute; z-index:3; left:0; right:0; top:calc(22.6*var(--u)); display:flex; flex-wrap:wrap; justify-content:center; align-items:baseline; gap:0 1em; margin:0; padding:0; border:0; background:none; box-shadow:none; color:var(--st-ink); text-align:center; font:var(--id-weight) calc(3*var(--u))/1.2 var(--st-display); }
+  #app .stage-set.host-screen .gg-verdict > strong { order:-1; font:inherit; color:inherit; } #app .stage-set.host-screen .gg-verdict > b { width:auto; font:inherit; color:var(--st-trim); background:none; border:0; padding:0; } #app .stage-set.host-screen .gg-verdict > b small { font:inherit; color:inherit; }
+  #app .stage-set.host-screen .gg-verdict > .gg-along-result { flex:0 0 100%; color:var(--st-mute); font:600 max(16px,calc(1.5*var(--u)))/1.4 'House Sans',sans-serif; }
+  #app .stage-set.host-screen .gg-controls { position:absolute; z-index:5; inset:auto calc(2.4*var(--u)) 0 auto; width:auto; height:7.4vh; min-height:0; margin:0; padding:0; display:flex; align-items:center; gap:12px; border:0; background:none; box-shadow:none; }
+  #app .stage-set.host-screen .gg-controls :is(.gg-next,.gg-back) { min-width:0; min-height:0; height:calc(7.4vh - 14px); max-height:52px; margin:0; padding:0 calc(1.3*var(--u)); display:inline-flex; align-items:center; gap:8px; border:1px solid var(--st-dimtrim); border-radius:calc(.7*var(--u)); background:transparent; box-shadow:none; color:var(--st-ink); font:700 max(16px,calc(1.45*var(--u)))/1 'House Sans',sans-serif; }
+  #app .stage-set.host-screen .gg-controls .gg-next { background:var(--st-trim); border-color:var(--st-trim); color:var(--id-bg2); }
+  #app .stage-set.host-screen .gg-controls .gg-source { display:none; }
+  #app .stage-set.host-screen .gg-disconnected { display:flex; align-items:center; gap:12px; margin:0; padding:0; border:0; background:none; color:var(--st-ink); font:700 max(16px,calc(1.45*var(--u)))/1.1 'House Sans',sans-serif; }
+  #app .stage-set.host-screen .gg-board-intro { flex:none; display:block; width:100%; margin:0 0 calc(1.2*var(--u)); padding:0; border:0; background:none; text-align:center; color:var(--st-ink); }
+  #app .stage-set.host-screen :is(.gg-board-intro,.gg-square)::before, #app .stage-set.host-screen :is(.gg-board-intro,.gg-square)::after { content:none !important; }
+  #app .stage-set.host-screen .gg-board-intro > div { display:flex; justify-content:center; align-items:center; gap:calc(1.2*var(--u)); } #app .stage-set.host-screen .gg-board-intro h1 { margin:0; color:var(--st-ink); font:var(--id-weight) calc(4.2*var(--u)*var(--ds))/1.1 var(--st-display) !important; letter-spacing:0; text-transform:none; }
+  #app .stage-set.host-screen .gg-board-intro .player-avatar { width:calc(5*var(--u)); height:calc(5*var(--u)); margin:0; } #app .stage-set.host-screen .gg-board-intro > span { display:none; }
+  #app .stage-set.host-screen .gg-board { flex:1 1 auto; min-height:0; width:calc(80*var(--u)); margin:0 auto; border:0; background:none; box-shadow:none; }
+  #app .stage-set.host-screen .gg-board :is(td,th) { border:0; background:none; }
+  #app .stage-set.host-screen .gg-board .gg-axis { display:none; }
+  #app .stage-set.host-screen .gg-board .gg-column-label { color:var(--st-ink); font:700 max(16px,calc(1.35*var(--u)))/1.1 'House Sans',sans-serif; letter-spacing:0; text-transform:none; } #app .stage-set.host-screen .gg-board .gg-topic-mark { display:none; }
+  #app .stage-set.host-screen .gg-square { border:0; border-radius:calc(.7*var(--u)); background:var(--st-plate); box-shadow:none; color:var(--st-trim); font:var(--id-weight) calc(2.5*var(--u)*var(--ds))/1 var(--st-display); }
+  #app .stage-set.host-screen [data-gg-used] .gg-square { background:transparent; color:transparent; box-shadow:inset 0 0 0 1px var(--st-dim); }
+  #app .stage-set.host-screen .gg-stage[data-gg-phase="grid-pick"] .gg-standings { flex:none; display:flex; justify-content:center; gap:calc(1*var(--u)); width:100%; margin:calc(1.2*var(--u)) 0 calc(1.4*var(--u)); padding:0; list-style:none; border:0; background:none; }
+  #app .stage-set.host-screen .gg-stage[data-gg-phase="grid-pick"] .gg-standings > li { display:flex; align-items:center; gap:.5em; width:auto; min-width:0; min-height:0; margin:0; padding:calc(.4*var(--u)) calc(1.2*var(--u)) calc(.4*var(--u)) calc(.5*var(--u)); border:0; border-radius:99px; background:var(--st-plate); color:var(--st-ink); font:700 max(16px,calc(1.5*var(--u)))/1.1 'House Sans',sans-serif; }
+  #app .stage-set.host-screen .gg-stage[data-gg-phase="grid-pick"] .gg-standings :is(.gg-name,strong) { font:inherit; color:inherit; } #app .stage-set.host-screen .gg-stage[data-gg-phase="grid-pick"] .gg-standings strong { color:var(--st-trim); } #app .stage-set.host-screen .gg-stage[data-gg-phase="grid-pick"] .gg-place { display:none; }
+  #app .stage-set.host-screen .gg-standings .player-avatar { width:calc(2.6*var(--u)); height:calc(2.6*var(--u)); margin:0; }
+
+  /* ---- Rare Find: a locked box for every player ---- */
+  #app .stage-set.host-screen :is(.rare-wordmark,.rare-status,.rare-vault-seal,.rare-source) { display:none; }
+  #app .stage-set.host-screen .rare-head { display:contents; }
+  #app .stage-set.host-screen .rare-stage { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:flex-start; gap:0; margin:0; padding:0; background:none; border:0; }
+  #app .stage-set.host-screen .rare-prompt { flex:none; display:block; margin:0; padding:0; border:0; background:none; }
+  #app .stage-set.host-screen .rare-prompt > :is(p,.rare-eyebrow) { display:none; }
+  #app .stage-set.host-screen .rare-prompt > h1 { font-size:calc(4.6*var(--u)*var(--qs)*var(--fit-q,1)); }
+  #app .stage-set.host-screen .rare-cabinet { flex:1 1 auto; min-height:0; display:flex; width:100%; max-width:none; margin:0; padding:0; border:0; background:none; box-shadow:none; } #app .stage-set.host-screen .rare-cabinet::before, #app .stage-set.host-screen .rare-cabinet::after { content:none; }
+  #app .stage-set.host-screen .answer-wall { flex:1; display:flex; align-items:stretch; margin:0; padding:0; border:0; background:none; }
+  #app .stage-set.host-screen .answer-wall > .face-wall { flex:1; height:auto; max-height:none; align-self:stretch; overflow:visible; display:flex; flex-wrap:nowrap; justify-content:center; align-items:flex-end; gap:calc(1.6*var(--u)); margin:0; padding:0; list-style:none; }
+  #app .stage-set.host-screen .answer-wall > .face-wall > li { --m:calc(5.8*var(--u)); position:relative; flex:0 1 calc(13*var(--u)); min-width:0; width:auto; height:calc(9.4*var(--u)); margin:0; padding:calc(1*var(--u)) calc(.5*var(--u)) 0; box-sizing:border-box; border:0; border-radius:0; background:var(--st-dim); box-shadow:none; overflow:visible; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(.6*var(--u)); color:var(--st-ink); }
+  #app .stage-set.host-screen .answer-wall > .face-wall > li::before { content:""; position:absolute; inset:calc(-.3*var(--u)) calc(-.5*var(--u)) auto; height:calc(1.1*var(--u)); background:var(--st-dimtrim); border-radius:calc(.3*var(--u)); }
+  #app .stage-set.host-screen .answer-wall > .face-wall > li:not(.is-waiting) { background:var(--st-curtain); } #app .stage-set.host-screen .answer-wall > .face-wall > li:not(.is-waiting)::before { background:var(--st-trim); }
+  #app .stage-set.host-screen .answer-wall > .face-wall > li > .player-avatar { position:absolute; bottom:calc(100% + .3*var(--u)); left:50%; transform:translateX(-50%); width:var(--m); height:var(--m); max-width:100%; min-width:0; margin:0; border-radius:50%; border:calc(.35*var(--u)) solid var(--st-trim); background-color:#fffaf0; color:#141828; font:800 calc(2.8*var(--u))/1 'House Sans',sans-serif; display:grid; place-items:center; box-sizing:border-box; box-shadow:none; }
+  #app .stage-set.host-screen .answer-wall > .face-wall > li > span:not(.player-avatar) { position:static; max-width:100%; padding:0; background:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:700 max(16px,calc(2*var(--u)))/1.1 var(--st-text); color:inherit; }
+  #app .stage-set.host-screen .answer-wall > .face-wall > li > b { position:static; padding:0; border:0; background:none; font:700 max(16px,calc(1.5*var(--u)))/1 'House Sans',sans-serif; color:var(--st-mute); } #app .stage-set.host-screen .answer-wall > .face-wall > li:not(.is-waiting) > b { color:#fff; }
+
+  /* ---- Hot Potato: a ring of players with the clock in the middle ---- */
+  #app .stage-set.host-screen .potato-panel > .eyebrow { display:none; }
+  #app .stage-set.host-screen .potato-ring { flex:1 1 auto; min-height:0; margin:0; }
+  #app .stage-set.host-screen .potato-ring::before, #app .stage-set.host-screen .potato-ring::after { background:none; }
+
+  /* ---- before a question: the wheel, the board and the dice ---- */
+  #app .stage-set.host-screen > .turn-panel { flex-direction:row; align-items:center; gap:calc(3*var(--u)); padding-top:calc(7*var(--u)) !important; }
+  #app .stage-set.host-screen .wheel-frame { flex:none; width:calc(43.5*var(--u)); height:calc(43.5*var(--u)); max-width:none; max-height:none; margin:0 0 0 calc(3*var(--u)); } #app .stage-set.host-screen .wheel-disk { width:100%; height:100%; }
+  #app .stage-set.host-screen .turn-copy { position:static; flex:1 1 0; min-width:0; margin:0; padding:0; border:0; background:none !important; box-shadow:none; text-align:center; display:flex; flex-direction:column; align-items:center; gap:calc(1.4*var(--u)); }
+  #app .stage-set.host-screen .turn-copy h1 { margin:0; font-family:var(--st-display) !important; font-weight:var(--id-weight); font-size:calc(5.4*var(--u)*var(--ds)); line-height:1.08; color:var(--st-ink); background:none; -webkit-text-fill-color:currentColor; text-wrap:balance; text-shadow:none; overflow-wrap:anywhere; }
+  #app .stage-set.host-screen .turn-copy .eyebrow { margin:0; color:var(--st-trim); font-family:var(--st-display) !important; font-size:max(16px,calc(1.9*var(--u)*var(--ds))); text-transform:none; letter-spacing:0; }
+  #app .stage-set.host-screen .turn-copy p { margin:0; font:600 max(16px,calc(1.9*var(--u)))/1.3 var(--st-text); color:var(--st-mute); text-align:center; }
+  #app .stage-set.host-screen .turn-copy > .button, #app .stage-set.host-screen .wheel-wait > .button { position:absolute; z-index:5; right:calc(2.4*var(--u)); bottom:7px; }
+  #app .stage-set.host-screen .board-stage { flex:none; margin:0; border:0 !important; border-radius:0; background:none !important; box-shadow:none !important; } #app .stage-set.host-screen .board-stage::before, #app .stage-set.host-screen .board-stage::after { content:none; }
+  #app .stage-set.host-screen .board-stage.race-stage { width:calc(56*var(--u)); height:calc(43.5*var(--u)); }
+  #app .stage-set.host-screen .board-stage.race-stage .board-fallback { width:calc(43.5*var(--u)); height:calc(43.5*var(--u)); max-width:none; max-height:none; }
+  /* the dice stand on the floor under the question they set */
+  #app .stage-set.host-screen[data-mode="dice"] > .turn-panel { flex-direction:column-reverse; justify-content:flex-start; padding-bottom:7.4vh !important; }
+  #app .stage-set.host-screen .dice-stage { flex:0 0 auto; width:100%; height:calc(22*var(--u)); display:flex; align-items:flex-end; justify-content:center; padding:0; }
+  #app .stage-set.host-screen .dice-fallback { position:static; display:flex; align-items:flex-end; justify-content:center; gap:calc(5*var(--u)); width:auto; height:auto; margin:0 0 calc(1.4*var(--u)); padding:0; background:none; }
+  #app .stage-set.host-screen .dice-fallback .die-badge { width:calc(17*var(--u)); height:calc(17*var(--u)); border-radius:calc(2.6*var(--u)); }
+  #app .stage-set.host-screen[data-mode="dice"] .turn-copy { flex:1 1 auto; justify-content:center; gap:calc(1.1*var(--u)); }
+  #app .stage-set.host-screen .ride-choice-tv { display:grid; justify-items:center; gap:calc(1.1*var(--u)); margin:0; padding:0; border:0; background:none; }
+  #app .stage-set.host-screen .ride-choice-tv .ride-question, #app .stage-set.host-screen[data-mode="dice"]:has(.ride-choice-tv) .turn-status { display:none; }
+  #app .stage-set.host-screen .dice-rules { display:flex; justify-content:center; gap:calc(1.4*var(--u)); margin:0; } #app .stage-set.host-screen .dice-rules > span { padding:calc(.6*var(--u)) calc(1.8*var(--u)); border:0; border-radius:9em; clip-path:none; background:var(--st-plate); box-shadow:none; color:var(--st-ink); font:700 calc(2.2*var(--u))/1.1 var(--st-text); } #app .stage-set.host-screen .dice-rules b { color:var(--st-trim); }
+
+  /* ---- So Close and Way Off: everyone's guess, standing on the floor ---- */
+  #app .stage-set.host-screen .question-panel > .so-close-result { order:3; flex:none; margin:calc(1.2*var(--u)) auto 0; padding:0; border:0 !important; background:none !important; box-shadow:none; width:auto; }
+  #app .stage-set.host-screen .question-panel > .so-close-result .so-close-actual { color:var(--st-trim); font-family:var(--st-display); font-size:calc(2.8*var(--u)*var(--ds)); line-height:1.1; }
+  #app .stage-set.host-screen .question-panel > .question-guide { display:none; }
+  #app .stage-set.host-screen .question-panel > .round-value { padding:0; border:0; background:none; } #app .stage-set.host-screen .question-panel > .round-value strong { padding:0; border:0; background:none; color:var(--st-mute); font:600 max(16px,calc(1.5*var(--u)))/1.25 'House Sans',sans-serif; }
+  #app .stage-set.host-screen .live-guesses { order:4; flex:1 1 auto; min-height:0; display:flex !important; flex-wrap:nowrap; align-items:flex-end; justify-content:center; gap:calc(1.4*var(--u)); width:100%; margin:0; padding:0; border:0; background:none; }
+  #app .stage-set.host-screen .live-guess { --m:min(6.6*var(--u),100%); position:relative; flex:0 1 calc(12*var(--u)); min-width:0; height:auto; margin:0; padding:0; border:0 !important; background:none !important; box-shadow:none !important; display:flex; flex-direction:column; align-items:center; gap:calc(.5*var(--u)); opacity:1; color:var(--st-ink); }
+  #app .stage-set.host-screen .live-guess::before, #app .stage-set.host-screen .live-guess::after { content:none; }
+  #app .stage-set.host-screen .live-guess > b { order:-2; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0; background:none; font-family:var(--st-display); font-weight:var(--id-weight); font-size:calc(2.6*var(--u)*var(--ds)); line-height:1.1; color:var(--st-mute); }
+  #app .stage-set.host-screen .live-guess[data-locked] > b { color:var(--st-trim); }
+  #app .stage-set.host-screen .live-guess > span:not(.player-avatar) { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; order:-1; padding:0; background:none; font:700 max(16px,calc(1.6*var(--u)))/1.1 'House Sans',sans-serif; color:var(--st-ink); } #app .stage-set.host-screen .live-guess > span:not(.player-avatar)::after { content:none; }
+  #app .stage-set.host-screen .live-guess.live-more { flex:0 0 auto; align-self:center; font:800 calc(2.4*var(--u))/1 'House Sans',sans-serif; }
+
+  /* a face and shoulders wherever a game shows its players standing: --m is how wide they are */
+  #app .stage-set.host-screen :is(.catch-crew > li,.spotlight-medallion,.live-guess:not(.live-more)) { --shirt:var(--side,var(--st-trim)); }
+  #app .stage-set.host-screen .catch-crew > li { position:relative; flex:none; width:var(--m); height:auto; margin:0; padding:0; border:0; background:none; display:grid; justify-items:center; overflow:visible; }
+  #app .stage-set.host-screen .spotlight-medallion { display:block; width:var(--m); height:auto; margin:0; padding:0; border:0; background:none; box-shadow:none; }
+  #app .stage-set.host-screen :is(.catch-crew > li > .player-avatar,.spotlight-medallion > *,.live-guess > .player-avatar) {
+    position:relative; z-index:1; display:grid; place-items:center; box-sizing:border-box; width:calc(var(--m)*.86); height:auto; aspect-ratio:1; min-width:0; margin:0 auto; border-radius:50%; clip-path:none; transform:none; border:calc(.35*var(--u)) solid var(--shirt); background-color:#fffaf0; color:#141828; box-shadow:0 0 0 0 transparent; font:800 calc(var(--m)*.42)/1 'House Sans',sans-serif;
+  }
+  #app .stage-set.host-screen .live-guess > .player-avatar { font-size:calc(2.6*var(--u)); margin-bottom:calc(2*var(--u)); }
+  #app .stage-set.host-screen .live-guess:not(.live-more)::after { content:"" !important; position:absolute; inset:auto 50% 0 auto; transform:translateX(50%); width:var(--m); height:calc(2.9*var(--u)); background:var(--shirt); border-radius:calc(2.8*var(--u)) calc(2.8*var(--u)) 0 0; }
+  #app .stage-set.host-screen .spotlight-medallion::after { content:""; display:block; width:100%; height:calc(var(--m)*.46); margin-top:calc(var(--m)*-.14); background:var(--shirt); border-radius:calc(var(--m)*.5) calc(var(--m)*.5) 0 0; }
+  #app .stage-set.host-screen .catch-crew > li::after { content:""; display:block; width:100%; height:calc(var(--m)*.46); margin-top:calc(var(--m)*-.14); background:var(--shirt); border-radius:calc(var(--m)*.5) calc(var(--m)*.5) 0 0; }
+  #app .stage-set.host-screen .catch-crew > li > span:not(.player-avatar) { position:static; order:-1; max-width:calc(var(--m) + 1.4*var(--u)); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0; background:none; font:700 max(16px,calc(1.5*var(--u)))/1.2 'House Sans',sans-serif; color:var(--st-ink); }
+}
+
+/* A player standing on the stage: a face disc and shoulders in the show's trim. */
+#app .stage-set .stage-man { position:relative; display:inline-block; flex:none; width:calc(5.6*var(--u)); height:calc(7.4*var(--u)); text-align:center; }
+#app .stage-set .stage-man::after { content:""; position:absolute; inset:auto 0 0; height:calc(2.9*var(--u)); background:var(--st-shirt,var(--st-trim)); border-radius:calc(2.8*var(--u)) calc(2.8*var(--u)) 0 0; }
+#app .stage-set .stage-man > .player-avatar {
+  position:absolute; z-index:1; left:50%; top:0; transform:translateX(-50%); box-sizing:border-box; width:calc(4.9*var(--u)); height:calc(4.9*var(--u)); min-width:0; margin:0; border-radius:50%; display:grid; place-items:center;
+  background-color:#fffaf0; border:calc(.35*var(--u)) solid var(--st-shirt,var(--st-trim)); color:#141828 !important; font:800 calc(2.4*var(--u))/1 'House Sans',sans-serif; box-shadow:none;
+}
+#app .stage-set .stage-man.is-off::after { background:var(--st-dimtrim); }
+#app .stage-set .stage-man.is-off > .player-avatar { border-color:var(--st-dimtrim); filter:grayscale(1) brightness(.7); }
+#app .stage-set .stage-more { align-self:center; color:var(--st-ink); font:800 calc(2.4*var(--u))/1 'House Sans',sans-serif; }
+@media (min-width:761px) {
+  /* One entrance for every game: the plate drops in, the podiums rise out of the floor. */
+  #app .stage-set.host-screen :is(.question-panel,.question-panel > h2,.answers > .answer,.round-kicker > span) { animation:none; }
+}
+@media (min-width:761px) and (prefers-reduced-motion:no-preference) {
+  #app .stage-set.host-screen.phase-enter[data-phase="question"] .question-panel > h2 { animation:stage-drop .6s cubic-bezier(.2,1.2,.4,1) backwards; }
+  #app .stage-set.host-screen.phase-enter[data-phase="question"] .answers > .answer { animation:stage-rise .55s calc(.35s + var(--n,0)*.1s) cubic-bezier(.2,1.2,.4,1) backwards; }
+  #app .stage-set.host-screen .answers > .answer:nth-child(2) { --n:1; } #app .stage-set.host-screen .answers > .answer:nth-child(3) { --n:2; } #app .stage-set.host-screen .answers > .answer:nth-child(4) { --n:3; }
+}
+@keyframes stage-drop { from { transform:translateY(-120%); } }
+@keyframes stage-rise { from { transform:translateY(110%); } }
+@media (prefers-reduced-motion:no-preference) {
+  #app .stage-set .answer.is-flare .stage-man { animation:stage-hop .5s calc(var(--order,0)*90ms + .35s) cubic-bezier(.2,1.5,.4,1) backwards; }
+}
+@media (prefers-reduced-motion:reduce) { #app .stage-set .answers > .answer { transition:none; } }
+@keyframes stage-hop { from { transform:translateY(60%) scale(.6); opacity:0; } }
+
+/* The award itself: a flat gold medal on a ribbon, with the award's own symbol. */
+.award-medal { position:relative; display:grid; place-items:center; flex:none; width:64px; aspect-ratio:1; border-radius:50%; background:#ffc93c; border:.42em solid #fff3c4; box-sizing:border-box; font-size:16px; }
+.award-medal > img { width:46%; height:46%; filter:none; }
+
+/* ============================================================== phones == */
+#app .stage-set.player-only .hearts-phone { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; background:var(--st-plate) !important; }
+#app .stage-set.player-only .hearts-phone::before, #app .stage-set.player-only .hearts-phone::after { content:none !important; }
+#app .stage-set.player-only .hearts-phone > .ko-hearts { gap:12px; padding:0; border:0; background:none; }
+#app .stage-set.player-only .hearts-phone .pixel-heart { width:min(25vw,15vh); height:auto; overflow:visible; }
+#app .stage-set.player-only .hearts-phone > h1 { margin:14px 0 0; font:400 clamp(24px,7.4vw,36px)/1.15 var(--st-text) !important; text-transform:none; letter-spacing:0; color:var(--st-trim); }
+#app .stage-set.player-only .hearts-phone > p { margin:0; font-size:18px; color:var(--st-ink); }
+#app .stage-set.player-only .hearts-phone > .button { width:100%; margin-top:auto; }
+#app .stage-set.player-only .hearts-phone > .ko-hearts { margin-top:auto; } #app .stage-set.player-only .hearts-phone > p:last-child { margin-bottom:auto; }
+
+/* The final results on a phone: eyes on the TV, then your own place, then everything. */
+#app .stage-set.player-only :is(.finale-phone,.hearts-phone) { flex:1 1 auto; min-height:calc(100dvh - 92px); box-sizing:border-box; }
+#app .stage-set.player-only .finale-phone { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; background:var(--st-plate) !important; }
+#app .stage-set.player-only .finale-phone::before, #app .stage-set.player-only .finale-phone::after { content:none !important; }
+#app .stage-set.player-only .finale-phone > .player-avatar { flex:none; display:grid; place-items:center; aspect-ratio:1; border-radius:50%; box-sizing:border-box; width:min(44vw,26vh); height:min(44vw,26vh); margin:auto 0 0; border:6px solid var(--st-trim); background-color:#fffaf0; color:#141828; font-size:min(20vw,12vh); }
+#app .stage-set.player-only .finale-phone > h1 { margin:0; font:var(--st-weight) clamp(26px,8.4vw,40px)/1.1 var(--st-text); text-transform:none; letter-spacing:0; color:var(--st-trim); }
+#app .stage-set.player-only .finale-phone > p { margin:0; font-size:18px; color:var(--st-ink); }
+#app .stage-set.player-only .finale-phone > .results-player-finish { width:100%; margin:0; }
+#app .stage-set.player-only .finale-phone > .actions { width:100%; margin:auto 0 0; } #app .stage-set.player-only .finale-phone > .actions .button { width:100%; }
+#app .stage-set.player-only .finale-phone > p:last-child { margin-bottom:auto; }
+#app .stage-set.player-only .finale-phone > .you-won { font:var(--st-weight) clamp(34px,11vw,54px)/1.1 var(--st-text); color:var(--st-trim); }
+
+/* Your award, full screen, until you put it away. */
+.award-moment { box-sizing:border-box; width:100vw; max-width:none; height:100dvh; max-height:none; margin:0; padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom)); border:0; overflow:hidden auto;
+  color:var(--st-ink); background:repeating-conic-gradient(from 0deg at 50% 38%,color-mix(in srgb,var(--st-trim) 14%,transparent) 0 7.5deg,transparent 0 15deg),radial-gradient(circle at 50% 38%,var(--id-bg1),transparent 70%),var(--id-bg2); }
+.award-moment::backdrop { background:var(--id-bg2,#0b1020); }
+.award-moment-card { box-sizing:border-box; min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; }
+.award-moment p { margin:0; }
+.award-moment .award-count { font:800 18px/1.3 'House Sans',sans-serif; color:var(--st-ink); }
+.award-moment .award-medal { width:min(48vw,30vh); border-width:10px; margin:10px 0; }
+.award-moment h1 { margin:0; font:var(--st-weight,700) clamp(34px,11.5vw,60px)/1.05 var(--st-text); letter-spacing:0; text-transform:none; color:var(--st-trim); text-wrap:balance; }
+.award-moment .award-reason { font:700 18px/1.3 'House Sans',sans-serif; color:var(--st-ink); }
+.award-moment .award-value { font:var(--st-weight,700) 30px/1.1 var(--st-text); color:var(--st-trim); }
+.award-moment .award-winner { display:flex; align-items:center; gap:10px; max-width:100%; margin-top:6px; font:700 20px/1.2 'House Sans',sans-serif; overflow-wrap:anywhere; }
+.award-moment .award-winner .player-avatar { flex:none; width:44px; height:44px; margin:0; border:3px solid var(--st-trim); background-color:#fffaf0; color:#141828; }
+.award-moment .award-shared { font:600 15px/1.3 'House Sans',sans-serif; color:var(--st-ink); }
+.award-moment .button { width:100%; max-width:360px; min-height:54px; margin-top:16px; border:0; border-radius:14px; background:var(--st-trim); color:var(--id-bg2); font:800 19px/1 'House Sans',sans-serif; }
+@media (max-height:520px) and (orientation:landscape) {
+  .award-moment-card { display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:28px; row-gap:4px; align-content:center; justify-content:center; }
+  .award-moment-card > * { grid-column:2; justify-self:center; } .award-moment-card > .award-medal { grid-column:1; grid-row:1/9; width:min(34vw,62vh); align-self:center; }
+}
+/* The awards you won stay on your results page; tap one to see it large again. */
+.own-awards { display:grid; gap:8px; margin:14px 0; }
+.own-awards > h2 { margin:0; font-size:20px; }
+.own-award { display:flex; align-items:center; gap:12px; width:100%; min-height:64px; padding:8px 12px; border:0; border-radius:14px; background:color-mix(in srgb,var(--game-accent,#ffc93c) 16%,transparent); color:inherit; text-align:left; font:inherit; cursor:pointer; }
+.own-award .award-medal { width:46px !important; border-width:4px !important; }
+.own-award strong { display:block; font-size:17px; } .own-award small { font-size:14px; }
+@media (prefers-reduced-motion:no-preference) {
+  .award-moment[open] .award-medal { animation:award-land .7s cubic-bezier(.2,1.5,.4,1) backwards; }
+  .award-moment[open] :is(h1,.award-reason,.award-value,.award-winner,.award-shared) { animation:award-up .5s .45s ease-out backwards; }
+  .award-moment[open] .button { animation:award-up .5s 1.4s ease-out backwards; }
+  #app .stage-set.host-screen [data-stage="told"] [data-fresh] .stand-player { animation:stage-hop .6s cubic-bezier(.2,1.5,.4,1) backwards; }
+  #app .stage-set.host-screen [data-stage="told"] .award-person { animation:stage-hop .6s cubic-bezier(.2,1.5,.4,1) backwards; }
+  #app .stage-set.host-screen .ceremony-award .award-medal { animation:award-land .7s cubic-bezier(.2,1.5,.4,1) backwards; }
+}
+@keyframes award-land { from { transform:translateY(-60%) scale(.3) rotate(-25deg); opacity:0; } }
+@keyframes award-up { from { transform:translateY(18px); opacity:0; } }
+
+/* ============================================== the scores between questions ==
+   The same curtain and plate, with one bold bar for each player or team. */
+@media (min-width:761px) {
+  #app .stage-set.host-screen > .score-break {
+    position:absolute; inset:0; z-index:1; display:flex; flex-direction:column; box-sizing:border-box; width:auto; max-width:none; height:auto; min-height:0; margin:0; padding:calc(6.7*var(--u)) calc(10.5*var(--u)) calc(7.4vh - 1px); border:0; border-radius:0; background:none !important; box-shadow:none; color:var(--st-ink); overflow:hidden;
+  }
+  #app .stage-set.host-screen .score-break-row[data-spotlit="true"] :is(.score-break-rank,.score-break-total,.score-break-move) { color:#fff !important; }
+  #app .stage-set.host-screen .score-break-head { flex:none; display:block; }
+  #app .stage-set.host-screen .score-break-head .eyebrow { display:none; }
+  #app .stage-set.host-screen .score-break-head h1 { box-sizing:border-box; display:grid; place-items:center; width:100%; height:calc(9*var(--u)); margin:0; padding:0 calc(2*var(--u)); background:var(--st-plate); border:calc(.52*var(--u)) solid var(--st-trim); border-radius:calc(1.25*var(--u)); color:var(--st-ink); font:var(--id-weight) calc(4*var(--u)*var(--ds))/1.05 var(--st-display); text-align:center; letter-spacing:0; text-transform:none; text-shadow:none; }
+  #app .stage-set.host-screen .score-break-head > .button { position:absolute; z-index:5; right:calc(2.4*var(--u)); bottom:7px; height:calc(7.4vh - 14px); min-height:0; max-height:52px; margin:0; padding:0 calc(1.3*var(--u)); border:0 !important; border-radius:calc(.7*var(--u)) !important; background:var(--st-trim) !important; color:var(--id-bg2) !important; font:700 max(16px,calc(1.45*var(--u)))/1 'House Sans',sans-serif !important; box-shadow:none !important; clip-path:none; }
+  #app .stage-set.host-screen .score-break-stage { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:center; margin:0; padding:calc(1.2*var(--u)) 0; border:0; border-radius:0; background:none; }
+  #app .stage-set.host-screen .score-break-meta { flex:none; margin:0 0 calc(1*var(--u)); } #app .stage-set.host-screen .score-break-track { display:none; }
+  #app .stage-set.host-screen .score-break-spotlight { margin:0; color:var(--st-trim); font:var(--id-weight) calc(2.2*var(--u)*var(--ds))/1.2 var(--st-display); }
+  #app .stage-set.host-screen .score-break-count { color:var(--st-mute); font:700 max(16px,calc(1.5*var(--u)))/1.2 'House Sans',sans-serif; }
+  #app .stage-set.host-screen .score-break-list { gap:calc(.8*var(--u)); }
+  #app .stage-set.host-screen .score-break-row { border:0; border-radius:calc(.8*var(--u)); background:var(--st-dim); }
+  #app .stage-set.host-screen .score-break-row[data-spotlit="true"] { background:var(--st-curtain); }
+  #app .stage-set.host-screen .score-break-list:not([data-score-dense]) .score-break-row { min-height:calc(4.7*var(--u)); padding:calc(.3*var(--u)) calc(1.4*var(--u)); gap:0 calc(1.4*var(--u)); }
+  #app .stage-set.host-screen .score-break-list:not([data-score-dense]) .score-break-player strong { color:var(--st-ink); font:var(--id-weight) calc(2.5*var(--u)*var(--ds))/1.15 var(--st-display); }
+  #app .stage-set.host-screen .score-break-list:not([data-score-dense]) :is(.score-break-rank,.score-break-total) { color:var(--st-trim); font:var(--id-weight) calc(2.6*var(--u)*var(--ds))/1.1 var(--st-display); }
+  #app .stage-set.host-screen .score-break-list:not([data-score-dense]) .score-break-player .player-avatar { width:calc(3.8*var(--u)); height:calc(3.8*var(--u)); flex-basis:auto; }
+  #app .stage-set.host-screen .score-break-history { display:none; }
+  #app .stage-set.host-screen .score-break-move { border:0; background:none; font:700 max(16px,calc(1.5*var(--u)))/1 'House Sans',sans-serif; color:var(--st-ink); }
+  #app .stage-set.host-screen .score-break-foot { position:absolute; z-index:5; left:calc(2.4*var(--u)); bottom:0; height:7.4vh; min-height:0; margin:0; gap:12px; }
+  #app .stage-set.host-screen .score-break-foot .button { min-height:38px; max-height:38px; padding:0 calc(1.3*var(--u)); border:1px solid var(--st-dimtrim) !important; border-radius:calc(.7*var(--u)); background:transparent !important; color:var(--st-ink) !important; font:700 max(16px,calc(1.45*var(--u)))/1 'House Sans',sans-serif; box-shadow:none; }
+}
+
+/* ============================================== the question comes first ==
+   For its first few seconds a question stands alone (question-lead.js): no answers, no clock, no count. The line
+   along the foot of its plate runs out, then the answers come up and the clock starts, on the TV and phones together. */
+#app .game[data-lead] :is(.answers,.order-list,.answer-editor,.live-guesses,.danger-pass,.moreless-options,.brain-answers,.spotlight-options,.gg-answers,.gg-along,.edge-options,.edge-answers,.rare-entry-form,
+  .tv-round-hud,.round-pace,.catch-clock,.player-timer,.time-track,.timer,#host-answer-count,.lock-rail,.round-status,.moreless-status,.response-progress,.player-answer-feedback) { visibility:hidden !important; }
+#app .game[data-lead] :is(.answers,.order-list,.moreless-options,.brain-answers,.spotlight-options,.gg-answers,.edge-options,.edge-answers) * { visibility:hidden !important; }
+#app .game.player-only[data-lead]::after {
+  content:attr(data-lead) !important; display:block !important; position:absolute; z-index:6; left:50%; top:62%; transform:translate(-50%,-50%); padding:.55em 1.1em; border-radius:9em; white-space:nowrap;
+  background:var(--st-plate,rgba(0,0,0,.55)); border:2px solid var(--st-trim,currentColor); color:var(--st-ink,#fff); font:700 20px/1.1 'House Sans',sans-serif; font-variant-numeric:tabular-nums;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #app .game[data-answers-in] :is(.answers > *,.order-list > li,.answer-editor,.moreless-option,.brain-answer,.spotlight-choice,.gg-answer,.edge-options > li,.edge-answer,.rare-entry-form) { animation:answers-in .5s cubic-bezier(.2,1.25,.4,1) backwards; }
+  #app .game[data-answers-in] :is(.answers,.order-list,.moreless-options,.brain-answers,.spotlight-options,.gg-answers,.edge-options,.edge-answers) > :nth-child(2) { animation-delay:.09s; }
+  #app .game[data-answers-in] :is(.answers,.order-list,.moreless-options,.brain-answers,.spotlight-options,.gg-answers,.edge-options,.edge-answers) > :nth-child(3) { animation-delay:.18s; }
+  #app .game[data-answers-in] :is(.answers,.order-list,.moreless-options,.brain-answers,.spotlight-options,.gg-answers,.edge-options,.edge-answers) > :nth-child(4) { animation-delay:.27s; }
+}
+@keyframes answers-in { from { opacity:0; transform:translateY(40%); } }
+@keyframes lead-line { from { transform:scaleX(1); } to { transform:scaleX(0); } }
+@media (min-width:761px) {
+  #app .stage-set.host-screen :is(.question-panel > h2,.moreless-stage > h1,.catch-question,.brain-readout > h1,.rare-prompt > h1,.spotlight-question > h2,.gg-questionset > h1,.edge-question) { transition:transform .55s cubic-bezier(.3,1,.4,1); }
+  #app .stage-set.host-screen[data-lead] :is(.question-panel > h2,.moreless-stage > h1,.catch-question,.brain-readout > h1,.rare-prompt > h1,.spotlight-question > h2,.gg-questionset > h1,.edge-question) { position:relative; transform:translateY(calc(12*var(--u))) scale(1.08); }
+  #app .stage-set.host-screen[data-lead] :is(.question-panel > h2,.moreless-stage > h1,.catch-question,.brain-readout > h1,.rare-prompt > h1,.spotlight-question > h2,.gg-questionset > h1,.edge-question)::after {
+    content:""; position:absolute; left:calc(1.6*var(--u)); right:calc(1.6*var(--u)); bottom:calc(1*var(--u)); height:calc(.6*var(--u)); border-radius:9em; background:var(--st-trim); transform-origin:50% 50%; animation:lead-line var(--lead,5s) linear both;
+  }
+  #app .stage-set.host-screen[data-lead] :is(.question-panel > .round-kicker,.question-panel > .life-info,.question-panel > .roll-recap,.question-panel > .twist-card,.question-panel > .ride-stake,.question-panel > .your-team,.tv-round > .showdown-tv,.scoring-guide,.moreless-stage > header,.catch-kicker,.brain-round,.brain-status,.brain-rail,.rare-round,.rare-cabinet,.spotlight-topic,.spotlight-round,.spotlight-stage-note,.edge-strip-top,.edge-count,.edge-pot-panel,.gg-head) { visibility:hidden; }
+  #app .stage-set.host-screen[data-lead] .rare-cabinet * { visibility:hidden; }
+  #app .stage-set.host-screen[data-lead] .spotlight-question > h2 { transform:translateY(calc(9*var(--u))) !important; }
+  #app .stage-set.host-screen[data-lead] .edge-question { z-index:2; }
+}

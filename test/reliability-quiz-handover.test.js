@@ -10,6 +10,7 @@ import { once } from 'node:events';
 import { get } from 'node:http';
 import { setTimeout as pause } from 'node:timers/promises';
 import { after, before, describe, test } from 'node:test';
+import { quickWheel } from './wheel-helpers.js';
 
 const secret = 'reliability-quiz-seal-key-0123456789';
 // Short legs and a short track, so the test sees them finish. Never set in production.
@@ -17,7 +18,7 @@ const env = { CATCH_UP_SECONDS: '5', RACE_LENGTH_SCALE: '0.12' };
 
 async function startServer() {
   const child = spawn(process.execPath, ['server.js'], { cwd: new URL('..', import.meta.url).pathname,
-    env: { ...process.env, PORT: '0', PUBLIC_URL: '', ROOM_SEAL_KEY: secret, ROOMS_PER_MINUTE: '5000', MAX_ROOMS: '5000', JOINS_PER_ROOM_PER_MINUTE: '5000', ...env },
+    env: { ...process.env, ...quickWheel, PORT: '0', PUBLIC_URL: '', ROOM_SEAL_KEY: secret, ROOMS_PER_MINUTE: '5000', MAX_ROOMS: '5000', JOINS_PER_ROOM_PER_MINUTE: '5000', ...env },
     stdio: ['ignore', 'pipe', 'pipe'] });
   const warnings = [];
   child.stderr.on('data', chunk => { warnings.push(String(chunk)); });
@@ -90,25 +91,30 @@ const lockOne = move => async g => { assert.equal((await g.party(g.keys[0], move
 // For each game: its settings, how to reach the middle of a waiting step, the step the copy must hold, and
 // what the new server must do by itself, shown on the TV's stream with no request from any screen.
 const cases = {
-  classic: { settings: { mode: 'classic', category: 'mixed', count: 5, seconds: 15 }, step: 'question',
+  classic: { settings: { mode: 'classic', category: 'mixed', count: 5, seconds: 30 }, step: 'question',
     reach: async g => { assert.equal((await g.answer(g.keys[0], 2, await g.state())).status, 204); },
     kept: (view, mine) => assert.deepEqual([view.answered, mine.selection], [1, 2]),
-    then: line => line.phase === 'reveal', within: 19000 },
+    then: line => line.phase === 'reveal', within: 34000 },
   'classic (everyone answered, auto-reveal pending)': { settings: { mode: 'classic', category: 'mixed', count: 5, seconds: 0, autoReveal: true }, step: 'question',
     reach: async g => { const at = await g.state(); await Promise.all(g.keys.map(key => g.answer(key, 1, at))); },
     kept: view => assert.equal(view.answered, 4),
     then: line => line.phase === 'reveal', within: 5000 },
-  'classic (paused)': { settings: { mode: 'classic', category: 'mixed', count: 5, seconds: 15 }, step: 'question',
+  'classic (paused)': { settings: { mode: 'classic', category: 'mixed', count: 5, seconds: 30 }, step: 'question',
     reach: async g => { const at = await g.state(); assert.equal((await g.post('/pause', g.host, { game: at.game, phase: at.phase, index: at.index, clockVersion: at.clockVersion, paused: true })).status, 204); },
     kept: (view, _mine, before) => { assert.ok(view.pausedAt, 'still paused'); assert.equal(view.ends, before.ends, 'a paused clock is not moved'); } },
-  knockout: { settings: { mode: 'knockout', category: 'mixed', count: 60, seconds: 15 }, step: 'question',
+  knockout: { settings: { mode: 'knockout', category: 'mixed', count: 60, seconds: 30 }, step: 'question',
     reach: async g => { assert.equal((await g.answer(g.keys[0], 0, await g.state())).status, 204); },
     kept: (view, mine) => assert.deepEqual([view.answered, mine.selection, mine.player.lives, view.remaining], [1, 0, 3, 4]),
-    then: line => line.phase === 'reveal', within: 19000 },
-  showdown: { settings: { mode: 'showdown', category: 'mixed', count: 5, seconds: 15, teamCount: 2 }, step: 'question',
+    // The clock closes the question, then the hearts move on to the answers by themselves too.
+    then: line => line.phase === 'hearts', within: 34000 },
+  'knockout (hearts)': { settings: { mode: 'knockout', category: 'mixed', count: 60, seconds: 0 }, step: 'hearts',
+    reach: async g => { const at = await g.state(); for (const [i, key] of g.keys.entries()) assert.equal((await g.answer(key, i % 2, at)).status, 204); if ((await g.state()).phase === 'question') assert.equal((await g.press()).status, 204); },
+    kept: (view, mine, before) => { assert.deepEqual(view.hearts, before.hearts, 'the same hearts'); assert.equal(view.question?.correct, undefined, 'the answer is still held back'); assert.equal(mine.answerCorrect, undefined); },
+    then: line => line.phase === 'reveal' && line.picks?.length > 1, within: 14000 },
+  showdown: { settings: { mode: 'showdown', category: 'mixed', count: 5, seconds: 30, teamCount: 2 }, step: 'question',
     reach: async g => { assert.equal((await g.answer(g.keys[0], 3, await g.state())).status, 204); },
     kept: (view, mine) => assert.deepEqual([view.answered, mine.selection, view.teams.map(team => team.size)], [1, 3, [2, 2]]),
-    then: line => line.phase === 'reveal', within: 19000 },
+    then: line => line.phase === 'reveal', within: 34000 },
   wheel: { settings: { mode: 'wheel', category: 'mixed', count: 5, seconds: 0 }, step: 'rolling', reach: roll,
     kept: (view, _mine, before) => assert.equal(view.motion.category, before.motion.category, 'the same spin'),
     then: line => line.phase === 'question', within: 6000 },
@@ -136,27 +142,29 @@ const cases = {
     },
     kept: (view, _mine, before) => assert.deepEqual([view.party.step, view.party.count, view.party.question.prompt], [before.party.step, before.party.count, before.party.question.prompt]),
     then: (line, before) => line.phase === 'catch-ready' && line.party.target === before.party.count, within: 9000 },
-  moreless: { settings: { mode: 'moreless', category: 'mixed', count: 3, seconds: 0, phaseTimers: { answer: 15 } }, step: 'moreless-vote',
+  moreless: { settings: { mode: 'moreless', category: 'mixed', count: 3, seconds: 0, phaseTimers: { answer: 30 } }, step: 'moreless-vote',
     reach: lockOne({ action: 'vote', option: 1 }),
     kept: (view, mine) => assert.deepEqual([view.party.count, mine.party.locked, mine.party.ownVote, mine.party.correct], [1, true, 1, undefined]),
-    then: line => line.phase === 'moreless-reveal' && line.party.counts[1] === 1, within: 19000 },
-  brain: { settings: { mode: 'brain', category: 'mixed', count: 5, seconds: 0, phaseTimers: { answer: 15 } }, step: 'brain-question',
+    then: line => line.phase === 'moreless-reveal' && line.party.counts[1] === 1, within: 34000 },
+  brain: { settings: { mode: 'brain', category: 'mixed', count: 5, seconds: 0, phaseTimers: { answer: 30 } }, step: 'brain-question',
     reach: lockOne({ action: 'answer', option: 2 }),
     kept: (view, mine) => assert.deepEqual([view.party.submissions, mine.party.answered, mine.party.ownAnswer, mine.party.ownLives], [1, true, 2, 2]),
-    then: line => line.phase === 'brain-reveal' && line.party.outcomes.length === 4, within: 19000 },
-  topanswers: { settings: { mode: 'topanswers', category: 'mixed', count: 3, seconds: 0, phaseTimers: { poll: 15, guess: 15 } }, step: 'top-poll',
+    then: line => line.phase === 'brain-reveal' && line.party.outcomes.length === 4, within: 34000 },
+  topanswers: { settings: { mode: 'topanswers', category: 'mixed', count: 3, seconds: 0, phaseTimers: { poll: 30, guess: 30 } }, step: 'top-poll',
     reach: lockOne({ action: 'poll', option: 3 }),
     kept: (view, mine) => assert.deepEqual([view.party.pollCount, mine.party.pollLocked, mine.party.ownPoll], [1, true, 3]),
     // The vote closes on its clock and the prediction step starts with a clock of its own.
-    then: line => line.phase === 'top-guess' && line.ends > line.now + 10_000, within: 19000 },
-  rare: { settings: { mode: 'rare', category: 'mixed', count: 3, seconds: 0, phaseTimers: { write: 15 } }, step: 'rare-write',
+    then: line => line.phase === 'top-guess' && line.ends > line.now + 10_000, within: 34000 },
+  rare: { settings: { mode: 'rare', category: 'mixed', count: 3, seconds: 0, phaseTimers: { write: 30 } }, step: 'rare-write',
     reach: lockOne({ action: 'write', text: 'Zxqv not on any list' }),
     kept: (view, mine) => { assert.deepEqual([view.party.submissions, mine.party.ownAnswer], [1, 'Zxqv not on any list']); assert.ok(!JSON.stringify(view).includes('Zxqv'), 'the TV still cannot read it'); },
-    then: line => line.phase === 'rare-review' && line.party.reviews.length === 1, within: 19000 },
-  spotlight: { settings: { mode: 'spotlight', category: 'mixed', count: 1, seconds: 0, phaseTimers: { advice: 15, answer: 15 } }, step: 'spotlight-expert',
+    then: line => line.phase === 'rare-review' && line.party.reviews.length === 1, within: 34000 },
+  spotlight: { settings: { mode: 'spotlight', category: 'mixed', count: 1, seconds: 0, phaseTimers: { advice: 30, answer: 30 } }, step: 'spotlight-expert',
+    // The phones come back too: a contestant who stays away is skipped after the grace, about when this clock ends.
+    phones: true,
     reach: async g => { assert.equal((await g.press()).status, 204); },
     kept: (view, _mine, before) => assert.deepEqual([view.party.contestant, view.party.expert, view.party.question.prompt, view.party.question.correct], [before.party.contestant, before.party.expert, before.party.question.prompt, undefined]),
-    then: line => line.phase === 'spotlight-answer' && line.ends > line.now + 10_000, within: 19000 },
+    then: line => line.phase === 'spotlight-answer' && line.ends > line.now + 10_000, within: 34000 },
   gridgambit: { settings: { mode: 'gridgambit', category: 'mixed', count: 36, seconds: 0 }, step: 'grid-question',
     reach: async g => {
       const at = await g.state();
@@ -221,11 +229,12 @@ describe('the sealed room copy, mid-step', { concurrency: true }, () => {
       // The TV reconnects, and the first player's phone reloads, as soon as the room is back.
       room.tv = room.g.live(room.host);
       room.mine = await room.g.state(room.keys[0]);
+      if (room.phones) room.phoneScreens = room.keys.map(key => room.g.live(key));
     }
     for (const room of rooms.values()) assert.equal(await room.tv.ready, 200, room.name);
   });
   after(async () => {
-    for (const room of rooms.values()) room.tv?.close();
+    for (const room of rooms.values()) for (const screen of [room.tv, ...room.phoneScreens ?? []]) screen?.close();
     await first?.stop();
     await second?.stop();
   });

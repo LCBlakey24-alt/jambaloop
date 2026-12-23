@@ -4,7 +4,7 @@ import { nightResultLimit, publicNightResults as projectNightResults, recordNigh
 import { gameNightRecapView } from '../public/game-night-recap.js';
 import { decodeRoom, encodeRoom } from '../room-handover.js';
 
-const player = (id, name = id) => ({ id, name, score: 9000, key: `private-key-${id}`, avatar: `/api/rooms/123456/avatar/${id}` });
+const player = (id, name = id) => ({ id, name, score: 9000, key: `private-key-${id}`, avatar: '/mascots/fox.svg' });
 const makeRoom = (names = ['Ada', 'Bo', 'Cal']) => ({
   code: '123456', game: 1, mode: 'classic', phase: 'finished',
   players: new Map(names.map((name, index) => [`secret-${index}`, player(`p${index}`, name)])), waiting: new Map(),
@@ -247,7 +247,7 @@ test('the public projection is a whitelist of awards and identities, never raw g
   const result = publicNightResults(room);
   const json = JSON.stringify(result);
   assert.doesNotMatch(json, /PRIVATE_|private-key|secret-|oracle|Oracle|score\"|ballots|answers|roles|customQuiz|deck/);
-  assert.equal(result.results[0].participants[0].avatar, '/api/rooms/123456/avatar/p0');
+  assert.equal(result.results[0].participants[0].avatar, '/mascots/fox.svg');
   assert.equal(result.results[0].participants[1].avatar, undefined);
   assert.equal(result.results[0].participants[2].avatar, undefined);
   assert.deepEqual(result.results[0].outcome, { kind: 'faction', names: ['Village'] });
@@ -261,7 +261,7 @@ test('the recap escapes names and team labels and leaves its dialog controls to 
   assert.doesNotMatch(html, /<img|<script|<dialog|<button/);
   assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
   assert.match(html, /&lt;script&gt;bad\(\)&lt;\/script&gt; win/);
-  assert.match(html, /data-room-avatar="\/api\/rooms\/123456\/avatar\/p0"/);
+  assert.match(html, /data-room-avatar="\/mascots\/fox\.svg"/);
 });
 
 test('a full 300-player, 24-game tied night stays compact on live updates and complete in the requested recap', () => {
@@ -269,7 +269,7 @@ test('a full 300-player, 24-game tied night stays compact on live updates and co
   // Use the actual token/name scale rather than unusually short fixture IDs.
   room.players = new Map([...room.players].map(([key, value], index) => {
     const id = `012345678901234567890123456789${String(index).padStart(3, '0')}`;
-    return [key, { ...value, id, avatar: `/api/rooms/${room.code}/avatar/${id}` }];
+    return [key, { ...value, id, avatar: '/mascots/pineapple.svg' }];
   }));
   const ranks = new Map([...room.players.values()].map(person => [person.id, 1]));
   for (let game = 1; game <= 24; game++) {

@@ -123,7 +123,7 @@ test('the fastest correct answer by server receipt strikes first; a photo finish
   state = bell({a:['granite-gran', 'sir-scone'], b:['polite-yeti']}, {bell:'relaxed'});
   state = answers(state, {a:5000, b:5900});
   assert.deepEqual(state.strike, ['b', 'a']);
-  assert.equal(TIMING.relaxed.bell, 30000);
+  assert.equal(TIMING.relaxed.bell, 45000);
   assert.equal(TIMING.standard.band, 250);
 });
 
@@ -495,7 +495,7 @@ test('TV reveal fit: names never break mid-word, text keeps the TV floor, and th
   const {readFileSync} = await import('node:fs');
   const css = readFileSync(new URL('../public/slam-deck.css', import.meta.url), 'utf8');
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  const tvBlock = css.slice(css.indexOf('@media (min-width: 900px) and (min-height: 560px)'));
+  const tvBlock = css.slice(css.indexOf('@media (min-width: 900px) and (min-height:520px)'));
   assert.ok(tvBlock.length > 0, 'a TV reveal block sized in --sd-u');
   // Names wrap only between words, and every reveal text size is at least 16u (the floor is 16px at 720p, 24px at 1080p).
   assert.match(tvBlock, /\.sd-card-title h3[^{]*\{[^}]*overflow-wrap: normal; word-break: keep-all; hyphens: none;/);

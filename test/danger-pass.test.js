@@ -112,11 +112,15 @@ describe('Pass on Danger on a real server', { concurrency: true }, () => {
     assert.equal(tv.lockIns[0].passed, undefined, 'the TV sees a lock-in, not a pass');
     assert.ok(!JSON.stringify(tv).includes('passed'), 'nothing on the TV says anyone passed');
     for (const key of others) assert.ok(!JSON.stringify(await g.state(key)).includes('passed'), 'nor on another phone');
-    // A repeated pass changes nothing and publishes nothing.
-    const revision = tv.revision;
-    assert.equal((await pass(g, leader, at)).status, 204);
-    await pause(250);
-    assert.equal((await g.state()).revision, revision, 'a duplicate pass publishes nothing');
+    // A repeated pass changes nothing and publishes nothing. The room's own presence check, every 3 seconds, may
+    // publish once in that quarter second (its first round always does), but never in two of them running.
+    const quietPass = async () => {
+      const { revision } = await g.state();
+      assert.equal((await pass(g, leader, at)).status, 204);
+      await pause(250);
+      return (await g.state()).revision === revision;
+    };
+    assert.ok(await quietPass() || await quietPass(), 'a duplicate pass publishes nothing');
     assert.equal((await g.state()).answered, 1);
     // An answer locks in on the first tap: once one is in, a pass is refused and the answer stands.
     // (A pass becoming an answer is covered by the handover test below.)

@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { rollKeys } from './wheel-spinners.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 await mkdir('browser-screenshots', { recursive: true });
@@ -34,7 +35,7 @@ async function room(mode, names = ['Ada', 'Bo', 'Cy']) {
       const s = await state();
       if (wanted(s)) return s;
       const body = { game: s.game, index: s.index };
-      if (s.phase === 'ready') { await api('/' + code + '/roll', { key: host, body }); await pause(3400); }
+      if (s.phase === 'ready') { for (const key of await rollKeys(site, code, host, keys, s)) await api('/' + code + '/roll', { key, body }); await pause(3400); }
       else if (s.phase === 'rolling') await pause(1200);
       else {
         // Everyone answers (each a different option), so Knockout takes lives and the game reaches its end.
@@ -62,7 +63,8 @@ async function open({ code }, key, { width, height, tv = false, host = false }) 
   return { page, errors, close: () => context.close() };
 }
 
-// 1. The host's finale: the standings label is one line, inside its panel, in games with different lettering.
+// 1. The host's finale: the night's standings are one line above the bottom bar, clear of the scores, the awards and the
+//    buttons, in games with different lettering.
 for (const mode of ['classic', 'knockout', 'wheel', 'dice']) {
   const game = await room(mode);
   await game.until(s => s.phase === 'finished');
@@ -74,15 +76,20 @@ for (const mode of ['classic', 'knockout', 'wheel', 'dice']) {
     await host.page.evaluate(() => document.fonts.ready);
     await host.page.waitForTimeout(500);
     const found = await label.evaluate(element => {
-      const style = getComputedStyle(element), box = element.getBoundingClientRect(), panel = element.closest('.night-panel').getBoundingClientRect();
+      const style = getComputedStyle(element), box = element.getBoundingClientRect(), strip = element.closest('.night-standings');
       const lines = Math.round(box.height / parseFloat(style.lineHeight));
       const out = [];
       if (lines > 1) out.push(`"${element.textContent}" is on ${lines} lines`);
-      if (box.bottom > panel.bottom + 1 || box.top < panel.top - 1) out.push('the label runs over the edge of its panel');
-      const list = element.closest('.night-standings').querySelector('ol').getBoundingClientRect();
+      const parts = [['the label', element], ...[...strip.querySelectorAll('li')].map(chip => ['a standing', chip])].map(([name, part]) => [name, part.getBoundingClientRect()]);
+      if (parts.some(([, at]) => at.top < 0 || at.left < 0 || at.right > innerWidth || at.bottom > innerHeight)) out.push('the standings run off the screen');
+      const shown = [...document.querySelectorAll('.host-screen .results h1, .host-screen .results > .ranking > li, .host-screen .awards-panel li, .host-screen .actions .button, .host-screen .room-code')]
+        .filter(other => !strip.contains(other) && other.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && other.getBoundingClientRect().width);
+      for (const [name, at] of parts) for (const other of shown) { const o = other.getBoundingClientRect();
+        if (at.left < o.right - 1 && at.right > o.left + 1 && at.top < o.bottom - 1 && at.bottom > o.top + 1) out.push(`${name} lies over "${other.textContent.trim().slice(0, 30)}"`); }
+      if (shown.length < 5) out.push('the scores and buttons were not there to compare with');
+      const list = strip.querySelector('ol').getBoundingClientRect();
       if (box.right > list.left + 1) out.push('the label runs into the standings');
-      for (const chip of element.closest('.night-standings').querySelectorAll('li')) { const c = chip.getBoundingClientRect(); if (c.bottom > panel.bottom + 1) { out.push('a standing runs over the edge of its panel'); break; } }
-      return out;
+      return [...new Set(out)];
     });
     const name = `${mode} finale, ${tv ? 'TV' : 'laptop'} ${width}x${height}`;
     if (host.errors.length) found.push('errors: ' + host.errors.join(' | ').slice(0, 300));

@@ -63,15 +63,16 @@ test('TV and controller load their own styles, reuse them on rematch and clear t
   const sources = () => [...links].map(link => link.href).sort();
   loadLiveArt(undefined, {head});
   assert.deepEqual(sources(), []);
+  // Every question game is played on the shared stage (23 December 2026), on the TV and on phones.
   loadLiveArt('wheel', {head});
-  assert.deepEqual(sources(), ['/live-art/trivia.css']);
+  assert.deepEqual(sources(), ['/live-art/stage.css']);
   const firstSheet = [...links][0];
   loadLiveArt('board', {head});
   assert.ok(links.has(firstSheet));
-  loadLiveArt('tracks', {head, controller:true});
+  loadLiveArt('punchline', {head, controller:true});
   assert.deepEqual(sources(), ['/live-art/controller.css', '/live-art/party.css']);
   loadLiveArt('rare', {head, controller:true});
-  assert.deepEqual(sources(), ['/live-art/controller.css', '/live-art/survey.css']);
+  assert.deepEqual(sources(), ['/live-art/stage.css'], 'a phone takes the stage’s own colours too');
   loadLiveArt(undefined, {head});
   assert.equal(links.size, 0);
 });

@@ -109,8 +109,8 @@
 @keyframes look-named { from { opacity:0; transform:translateY(10px); } }
 @keyframes look-land { 40% { scale:1.08; box-shadow:0 0 40px #fff; } }
 
-/* A test card doubles as the portrait for a player without a selfie. Room
-   photos replace the initial span with an img, so actual faces keep the frame. */
+/* A test card doubles as the portrait for a player whose mascot has not loaded.
+   Mascots replace the initial span with an img, so they keep the frame. */
 .game.host-screen[data-mode="dontlook"] :is(.look-team li,.look-picker-reel i) > .avatar-initial {
   color:#fff4cf; font-family:'Show DontLook','House Sans',sans-serif; font-style:normal;
   text-shadow:0 .045em #181123;

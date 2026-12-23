@@ -14,13 +14,16 @@
 import { prefersReducedMotion } from './motion.js';
 import { isEstimateShow } from './game-config.js';
 
-const DRUMROLL = 900;
-const DROP_GAP = 330;
-const FLARE = 150;
+// Owner, 23 December 2026: "give enough time for a dramatic reveal". Wrong answers go one at a time until two are
+// left; those two are held through the drum-roll, and then the last wrong one falls as the right one rises.
+const FIRST_OUT = 1500;
+const DROP_GAP = 800;
+const FINAL_TWO = 2600;
 let stageToken = 0;
 
-/** When the right answer appears; phones use the same clock as the TV. */
-export const flareDelay = wrongCount => DRUMROLL + wrongCount * DROP_GAP + FLARE;
+const outAt = order => FIRST_OUT + order * DROP_GAP;
+/** When the right answer appears; phones use the same clock as the TV. The drum-roll is 2.6 seconds long and ends here. */
+export const flareDelay = wrongCount => (wrongCount > 1 ? outAt(wrongCount - 2) + 200 : 0) + FINAL_TWO;
 
 /** A round with A–D style buttons the TV can choreograph. */
 export const stageable = s => s.phase === 'reveal' && !s.privateQuestions && !isEstimateShow(s.mode)
@@ -46,6 +49,22 @@ export function lockRail(s, escape, avatarView) {
   const revealed = s.phase === 'reveal';
   return `<div class="lock-rail" data-lock-rail aria-hidden="true"${revealed ? ' data-verdicts="hold"' : ''}>${s.lockIns
     .map((entry, order) => stamp(entry, order, revealed, escape, avatarView, false)).join('')}${more(s)}</div>`;
+}
+
+/** Everyone who was right, standing on the winning podium (TV reveal). The names behind the faces are read out below it. */
+export function stageCrowd(s, escape, avatarView, limit = 5) {
+  const right = (s.lockIns ?? []).filter(entry => entry.won);
+  return crowd(right, Math.max(s.lockRight ?? right.length, right.length), escape, avatarView, limit);
+}
+
+/** Knockout's answers page: everyone stands on the answer they picked, right or wrong. */
+export const pickCrowd = (pick, escape, avatarView, limit = 5) => pick ? crowd(pick.people, pick.count, escape, avatarView, limit) : '';
+
+function crowd(people, count, escape, avatarView, limit) {
+  if (!people.length) return '';
+  const extra = count - Math.min(people.length, limit);
+  return `<span class="stage-crowd" aria-hidden="true">${people.slice(0, limit).map((entry, order) =>
+    `<span class="stage-man" style="--order:${order}">${avatarView(entry, escape)}</span>`).join('')}${extra > 0 ? `<b class="stage-more">+${extra.toLocaleString()}</b>` : ''}</span>`;
 }
 
 /** Show the newest faces; only the ones that just arrived land with a bounce. */
@@ -79,7 +98,7 @@ const shuffle = items => items.map(item => [Math.random(), item]).sort((a, b) =>
  * Run the reveal on a freshly rendered screen. `enter` is true only on the
  * render that opened the reveal; later re-renders show the final state.
  */
-export function stageReveal(root, s, { host, enter, onFlare }) {
+export function stageReveal(root, s, { host, enter, onFlare, onDrop, onFinalTwo }) {
   const token = ++stageToken;
   const view = root.querySelector('.game');
   const rail = root.querySelector('[data-lock-rail]');
@@ -98,8 +117,9 @@ export function stageReveal(root, s, { host, enter, onFlare }) {
     // Hold back the highlight: without `.correct` nothing is dimmed or ringed yet.
     correct.classList.remove('correct');
     answers.dataset.stage = 'drumroll';
-    shuffle([...answers.querySelectorAll('.answer')].filter(button => button !== correct)).forEach((button, order) =>
-      after(DRUMROLL + order * DROP_GAP, () => button.classList.add('is-out')));
+    const wrong = shuffle([...answers.querySelectorAll('.answer')].filter(button => button !== correct));
+    wrong.slice(0, -1).forEach((button, order) => after(outAt(order), () => { button.classList.add('is-out'); onDrop?.(); }));
+    after(hold - FINAL_TWO, () => onFinalTwo?.());
     after(hold, () => {
       answers.dataset.stage = 'flare';
       answers.querySelectorAll('.is-out').forEach(button => button.classList.remove('is-out'));
@@ -151,10 +171,9 @@ export function reactionFor(s) {
     if (s.total >= 6 && s.index === Math.ceil(s.total / 2)) return 'halfway';
     return undefined;
   }
+  // Knockout calls a knockout while the hearts are up; the answers page after it has its own calls.
+  if (s.phase === 'hearts') return s.hearts?.outNowCount ? s.quickWin ? 'firstround' : 'knockedout' : undefined;
   if (s.phase !== 'reveal' || !Array.isArray(s.lockIns)) return undefined;
-  // Over in three questions: the fastest a Knockout can possibly end.
-  if (s.quickWin) return 'firstround';
-  if (s.knockout?.outNowCount ?? s.knockout?.out?.some(row => row.outNow)) return 'knockedout';
   // Totals come from the server; the list itself only holds recent faces.
   const answered = s.lockCount ?? s.lockIns.length;
   const right = s.lockRight ?? s.lockIns.filter(entry => entry.won).length;

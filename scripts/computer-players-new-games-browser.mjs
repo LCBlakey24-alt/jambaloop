@@ -78,7 +78,9 @@ try {
   for (const level of ['easy', 'medium', 'hard']) await api(path + '/computer', host, { game: 1, action: 'add', level });
   const tv = await screen(code, host, 'tv');
   const phone = await screen(code, ada, 'phone');
-  await tv.locator('.players .computer-tag').first().waitFor({ timeout: 20_000 });
+  // The ready screen names each computer player for what it is, with its level for a screen reader.
+  await tv.locator('.ready-tv .ready-faces li small', { hasText: 'Computer' }).nth(2).waitFor({ timeout: 20_000 });
+  assert.equal((await tv.locator(".ready-tv .ready-faces li small .sr-only").allTextContents()).filter(text => /player, \w/.test(text)).length, 3);
   const botIds = new Set((await api(path, host)).roster.filter(entry => entry.computer).map(entry => entry.id));
   assert.equal(botIds.size, 3);
 
@@ -229,7 +231,7 @@ try {
       assert.ok(await tv.locator('.me-results .computer-tag:visible').count(), 'final standings label computer seats');
     }
     assert.ok(tally.labelled, label + ': the TV labelled a computer player during the game or on its final standings');
-    assert.ok(await tv.locator('img.computer-avatar, [data-room-avatar="/computer-player.svg"]').count() > 0 || tally.labelled, label + ': robot faces on the TV');
+    assert.ok(await tv.locator('img.player-avatar[src*="/mascots/"]').count() > 0 || tally.labelled, label + ': mascots on the TV');
     console.log(`PASS: ${label}: a whole game with three computer players (Ada: ${tally.phone} phone taps, ${tally.request} requests)`);
   }
 

@@ -15,10 +15,9 @@ test('the arrow keys turn the room carousel for whoever may drive it', () => {
   assert.match(handler, /app\.querySelector\('\[data-action="picker-step"\]'\)/, 'only where this screen shows the arrows: the host, or the captain');
 });
 
-test('a TV remote, a dialog, a text field and the welcome show keep their own arrow keys', () => {
+test('a TV remote, a dialog and a text field keep their own arrow keys', () => {
   assert.match(handler, /isTvScreen\(\)/, 'a remote\u2019s arrows move the highlight (tv-remote.js)');
   assert.match(handler, /document\.querySelector\('dialog\[open\]'\)/);
   assert.match(handler, /input, textarea, select, \[contenteditable="true"\]/);
-  assert.match(handler, /welcome \|\| guide/);
   assert.match(handler, /event\.altKey \|\| event\.ctrlKey \|\| event\.metaKey/, 'Alt+Left is still the browser\u2019s Back');
 });

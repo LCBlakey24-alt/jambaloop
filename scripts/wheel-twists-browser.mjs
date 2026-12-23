@@ -1,8 +1,8 @@
 // Spin the Wheel's twists (6 December 2026), through a whole game in real browsers: a TV and three phones.
 // Start the server with TEST_WHEEL_TWISTS=double,straight,steal,danger,steal so every twist appears in five spins
 // (without it the draw is random and the per-twist checks below are skipped).
-// Checks: the TV lists the four twists before the spin; the captain spins without scrolling at 320×568, 390×844 and
-// 844×390; the landed twist appears on the TV and every phone (with no landing animation when motion is reduced);
+// Checks: the TV lists the four twists before the first spin; whoever's turn it is spins without scrolling at 320×568,
+// 390×844 and 844×390; the landed twist appears on the TV and every phone, or no card at all for Straight (no animation when motion is reduced);
 // Steal and Danger are explained on the TV after the reveal and never as a list on a phone; a phone's own outcome
 // line is its own (at most one phone is told it stole); no phone scrolls sideways. Screenshots in browser-screenshots/.
 // Pass on Danger (owner, 6 December 2026): only a Danger question shows a Pass button, at least 44px tall and inside
@@ -51,31 +51,36 @@ try {
   const cy = await screen(code, keys[2], false, { width: 844, height: 390 });
   const phones = [ada, bo, cy];
   let state = await call('/' + code, host);
-  assert.match(await tv.locator('.lobby').innerText(), /twist/i, 'the TV lobby names the twist rules');
+  assert.match(await tv.locator('.ready-how').innerText(), /a twist: Double, Steal, Danger or Straight/i, 'the TV lobby names the twists');
   await call('/' + code + '/advance', host, { game: state.game, phase: state.phase, index: state.index, lobbyVersion: state.lobbyVersion });
   const seen = new Set();
   for (let round = 0; ; round++) {
     await Promise.all([tv, ...phones].map(page => phase(page, 'ready')));
-    // The TV teaches the four twists while the wheel waits; the phones keep one action (the captain's spin).
-    assert.equal(await tv.locator('.twist-legend li').count(), 4, 'the TV lists all four twists before the spin');
+    // The TV teaches the four twists before the first spin; the phones keep one action (the spinner's).
+    assert.equal(await tv.locator('.twist-legend li').count(), round ? 0 : 4, 'the TV lists all four twists before the first spin only');
     for (const page of phones) assert.equal(await page.locator('.twist-legend').count(), 0, 'phones stay on their one action');
-    const spin = ada.locator('[data-action="roll"]');
+    const turns = await Promise.all(keys.map(async key => (await call('/' + code, key)).wheelTurn.mine));
+    const spinner = phones[turns.indexOf('now')];
+    assert.ok(spinner, 'one phone is asked to spin');
+    const usual = spinner.viewportSize();
+    const spin = spinner.locator('[data-action="roll"]');
     for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 568, height: 320 }, { width: 320, height: 568 }]) {
-      await ada.setViewportSize(viewport); await settle(ada);
+      await spinner.setViewportSize(viewport); await settle(spinner);
       assert.ok(await spin.evaluate(button => {
         const box = button.getBoundingClientRect();
         return box.width >= 44 && box.height >= 44 && box.top >= 0 && box.bottom <= innerHeight + 1
           && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
-      }), `the captain spins without scrolling at ${viewport.width}×${viewport.height}`);
-      await noSideScroll(ada, 'ready ' + viewport.width);
+      }), `the spinner spins without scrolling at ${viewport.width}×${viewport.height}`);
+      await noSideScroll(spinner, 'ready ' + viewport.width);
     }
+    await spinner.setViewportSize(usual); await settle(spinner);
     if (round === 0) { await calm(tv); await tv.screenshot({ path: `${shots}/wheel-twists-tv-legend-1280.png` }); }
-    // Bo prefers reduced motion: the twist card is there at once, with no landing animation.
+    // The topic and twist are uncovered when the wheel stops. Bo prefers reduced motion: they do not zoom in.
     const reduced = bo.waitForFunction(() => {
-      const card = document.querySelector('.twist-card.is-landing');
-      return card && getComputedStyle(card).animationName;
-    }, null, { timeout: 15000 }).then(result => result.jsonValue());
-    const landing = tv.waitForFunction(() => document.querySelector('.twist-card.is-landing') !== null, null, { timeout: 15000 });
+      const result = document.querySelector('.wheel-turn[data-landed] .wheel-result');
+      return result?.querySelector('.twist-card') && getComputedStyle(result).animationName;
+    }, null, { timeout: 20000 }).then(result => result.jsonValue());
+    const landing = tv.locator('.wheel-turn[data-landed] .twist-card').waitFor({ timeout: 20000 });
     await spin.tap();
     assert.equal(await reduced, 'none', 'no landing animation when motion is reduced');
     await landing;
@@ -85,13 +90,18 @@ try {
     assert.ok(names[twist], 'the server chose a twist: ' + twist);
     const firstOfKind = !seen.has(twist);
     seen.add(twist);
-    for (const page of [tv, ...phones]) assert.match(await page.locator('.twist-card').innerText(), names[twist], 'every screen shows the landed twist');
+    // Straight changes nothing, so its question carries no card.
+    for (const page of [tv, ...phones]) {
+      if (twist === 'straight') assert.equal(await page.locator('.twist-card').count(), 0, 'a straight question has no twist card');
+      else assert.match(await page.locator('.twist-card').innerText(), names[twist], 'every screen shows the landed twist');
+    }
     if (twist === 'danger') assert.match(await ada.locator('.twist-card').innerText(), /wrong answer costs/i);
     if (round === 0) { await ada.screenshot({ path: `${shots}/wheel-twists-captain-question-320.png` }); await cy.screenshot({ path: `${shots}/wheel-twists-question-landscape-844.png` }); }
     // Pass on Danger: the button is there on a Danger question only, and fits each phone.
     for (const page of phones) assert.equal(await page.locator('[data-action="danger-pass"]').count(), twist === 'danger' ? 1 : 0, 'Pass only on Danger');
     assert.equal(await tv.locator('[data-action="danger-pass"]').count(), 0, 'never on the TV');
     if (twist === 'danger') {
+      await ada.screenshot({ path: `${shots}/danger-pass-phone-320.png` });
       for (const [page, label] of [[ada, '320'], [bo, '390'], [cy, '844']]) {
         const passButton = page.locator('[data-action="danger-pass"]');
         await passButton.scrollIntoViewIfNeeded();
@@ -103,7 +113,6 @@ try {
         assert.match(await passButton.innerText(), /^Pass/);
         await noSideScroll(page, 'danger pass ' + label);
       }
-      await ada.screenshot({ path: `${shots}/danger-pass-phone-320.png`, fullPage: true });
       await bo.screenshot({ path: `${shots}/danger-pass-phone-390.png` });
       // Ada passes and stays passed; Bo passes, then answers instead.
       await ada.locator('[data-action="danger-pass"]').tap();
@@ -159,7 +168,7 @@ try {
   await Promise.all([tv, ada].map(page => phase(page, 'finished')));
   await tv.screenshot({ path: `${shots}/wheel-twists-tv-finished-1920.png` });
   for (const page of [tv, ...phones]) assert.deepEqual(page.errors, [], 'no page errors');
-  console.log(`Spin the Wheel twists: five spins (${[...seen].join(', ')}); the TV teaches and explains them, every phone sees the landed twist, and the captain's spin fits on every phone size.`);
+  console.log(`Spin the Wheel twists: five spins (${[...seen].join(', ')}); the TV teaches and explains them, every phone sees the landed twist, and the spinner's button fits on every phone size.`);
 } finally {
   await browser.close();
 }

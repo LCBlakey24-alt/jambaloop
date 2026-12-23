@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
+import { quickWheel } from './wheel-helpers.js';
 
 async function withServer(run) {
   const child=spawn(process.execPath,['server.js'],{
-    env:{...process.env,PORT:'0',PUBLIC_URL:''},
+    env:{...process.env,...quickWheel,PORT:'0',PUBLIC_URL:''},
     stdio:['ignore','pipe','pipe'],
   });
   try{
@@ -164,7 +165,7 @@ test('Board Race corners: each gives a different power-up, collected by landing 
 test('Board Race power-ups: any teammate can play one at any time, and each does what it says',async()=>{
   const {spawn}=await import('node:child_process');
   const {once}=await import('node:events');
-  const server=spawn(process.execPath,['server.js'],{env:{...process.env,PORT:'0',PUBLIC_URL:'',BOARD_START_POWERS:'1'},stdio:['ignore','pipe','inherit']});
+  const server=spawn(process.execPath,['server.js'],{env:{...process.env,...quickWheel,PORT:'0',PUBLIC_URL:'',BOARD_START_POWERS:'1'},stdio:['ignore','pipe','inherit']});
   try{
     const [output]=await once(server.stdout,'data');
     const origin=String(output).match(/http:\/\/localhost:\d+/)[0];
@@ -247,7 +248,7 @@ test('Board Race power-ups: any teammate can play one at any time, and each does
 test('Board Race power-ups work everyone-against-everyone (up to 8) and with 2 to 8 teams',async()=>{
   const {spawn}=await import('node:child_process');
   const {once}=await import('node:events');
-  const server=spawn(process.execPath,['server.js'],{env:{...process.env,PORT:'0',PUBLIC_URL:'',BOARD_START_POWERS:'1',ROOMS_PER_MINUTE:'5000'},stdio:['ignore','pipe','inherit']});
+  const server=spawn(process.execPath,['server.js'],{env:{...process.env,...quickWheel,PORT:'0',PUBLIC_URL:'',BOARD_START_POWERS:'1',ROOMS_PER_MINUTE:'5000'},stdio:['ignore','pipe','inherit']});
   try{
     const [output]=await once(server.stdout,'data');
     const origin=String(output).match(/http:\/\/localhost:\d+/)[0];

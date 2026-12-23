@@ -7,7 +7,7 @@ function ladderRail(total,index,ended) {
   const steps=Array.from({length:total},(_,i)=>total-i);
   return '<ol class="brain-steps" style="--brain-rows:'+total+'" aria-label="Reasoning levels">'+steps.map(step=>{
     const state=step<index+1?'is-cleared':step===index+1?(ended?'is-cleared':'is-current'):'is-locked';
-    return '<li class="'+state+'"><span>LEVEL '+String(step).padStart(2,'0')+'</span>'+
+    return '<li class="'+state+'"><span><em>LEVEL </em>'+step+'</span>'+
       '<span class="brain-step-mark" aria-hidden="true">'+(step<index+1||(ended&&step===index+1)?'✓':step===index+1?'◆':'·')+'</span></li>';
   }).join('')+'</ol>';
 }
@@ -78,7 +78,7 @@ export function brainLadderView(state,{host,canControl,escape,icons}) {
   } else {
     const answered=party.answered;
     const yourTurn=party.canAnswer;
-    const response=host?'<p class="brain-status" role="status">'+party.submissions+' of '+party.responseTarget+' answers locked. Private answers reveal together.</p>'
+    const response=host?'<p class="brain-status" role="status">'+party.submissions+' of '+party.responseTarget+' answers locked</p>'
       : yourTurn?(answered?'<p class="brain-status brain-locked" role="status">Answer locked · '+('ABCD'.charAt(party.ownAnswer ?? -1) || 'Watch the TV')+'</p>'
         :'<p class="brain-status">A wrong answer costs one life.</p>')
       :'<p class="brain-status brain-spectator" role="status">You’re watching the climb.</p>';
@@ -88,7 +88,7 @@ export function brainLadderView(state,{host,canControl,escape,icons}) {
       '<span>'+party.outcomes.filter(result=>result.correct).length+' correct answers · '+
       party.outcomes.filter(result=>result.eliminated).length+' eliminated this step</span></div>'+
       freeMissTvNote(party.outcomes.filter(result=>result.freeMiss).map(result=>result.name),escape):ownVerdict(party,state.player)):'';
-    const micro=host?(reveal?'ANSWER REVEALED':'YOUR NEXT CHALLENGE'):(reveal?'ANSWER REVEALED':livesLabel(party.ownLives));
+    const micro=host?(reveal?'ANSWER REVEALED':''):(reveal?'ANSWER REVEALED':livesLabel(party.ownLives));
     const prompt=reveal&&!host?
       '<details class="brain-review"><summary>Review the puzzle</summary><p>'+escape(question.prompt)+'</p></details>':
       '<h1>'+escape(question.prompt)+'</h1>';
@@ -103,7 +103,7 @@ export function brainLadderView(state,{host,canControl,escape,icons}) {
   return '<section class="game-panel brain-game" data-brain-phase="'+phase+'">'+
     '<header class="brain-head"><span class="brain-brand">BRAIN<span>LADDER</span></span>'+
     '<span class="brain-round">LEVEL '+Math.min(index+1,total)+' / '+total+'</span>'+
-    '<span class="brain-live">'+(finished?'COMPLETE':reveal?'SOLUTION':host?'THINK CAREFULLY':party.remaining+' still climbing')+'</span>'+
+    (host&&!finished&&!reveal?'':'<span class="brain-live">'+(finished?'COMPLETE':reveal?'SOLUTION':party.remaining+' still climbing')+'</span>')+
     (host||finished?'':'<span class="brain-phone-steps" aria-hidden="true">'+
       Array.from({length:total},(_,i)=>'<i class="'+(i===index?'current':i<index?'past':'')+'"></i>').join('')+'</span>')+
     '</header>'+

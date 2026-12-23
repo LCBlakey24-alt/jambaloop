@@ -1,6 +1,6 @@
 // Show moments end to end: lock-in stamps land on the TV as phones lock in;
 // the reveal holds the answer through a drum-roll on the TV and the phones,
-// drops the wrong answers, then flares the right one; leaderboard rows slide
+// drops the wrong answers until two are left standing, then flares the right one; leaderboard rows slide
 // with their gains; the last five seconds get a heartbeat; reduced motion
 // shows the final state at once.
 import assert from 'node:assert/strict';
@@ -91,29 +91,38 @@ try{
   assert.equal(await tv.locator('.answers[data-stage="drumroll"]').count(),1,'TV drum-roll');
   assert.equal(await tv.locator('.answers .answer.correct').count(),0,'TV holds the right answer back');
   assert.equal(await tv.locator('.lock-rail[data-verdicts="hold"]').count(),1,'stamps hold their verdicts');
+  assert.equal(await tv.locator('.answers .stage-crowd:visible').count(),0,'nobody stands on the right answer before it is shown');
   assert.equal(await phone.locator('.game[data-verdict-hold]').count(),1,'phone holds its verdict');
   assert.equal(await phone.locator('.answers .answer.correct').count(),0,'phone holds the right answer back');
   await tv.screenshot({path:'browser-screenshots/moments-2-drumroll.png'});
   const wrongCount = await tv.locator('.answers .answer').count() - 1;
   const observed = [];
+  let marked = 0;
   for (let elapsed = 0; elapsed < 3500; elapsed += 100) {
     await Promise.all(screens.map(page => page.clock.runFor(100)));
     const dropped = await tv.locator('.answers .answer.is-out').count();
+    if (dropped === wrongCount - 1 && !await tv.locator('.answers .answer.is-flare').count()) marked += await tv.locator('.answers .answer:not(.is-out):is(.correct,[aria-label*="correct" i])').count();
     if (dropped > 0 && dropped !== observed.at(-1)) {
       observed.push(dropped);
       if (dropped === 1) await tv.screenshot({path:'browser-screenshots/moments-3-dropping.png'});
     }
     if (await tv.locator('.answers .answer.correct.is-flare').count()) break;
   }
-  assert.deepEqual(observed, Array.from({length:wrongCount}, (_, i) => i + 1), 'each wrong answer drops separately before the flare');
+  // The last wrong answer stays up beside the right one, unmarked, until the flare: the final two.
+  assert.deepEqual(observed, Array.from({length:wrongCount - 1}, (_, i) => i + 1), 'wrong answers drop one at a time, down to the last two');
+  assert.equal(marked, 0, 'neither of the last two is marked while they stand together');
   await Promise.all(screens.map(page => page.clock.resume()));
   await tv.locator('.answers .answer.correct.is-flare').waitFor({timeout:3000});
   await phone.waitForFunction(()=>!document.querySelector('.game[data-verdict-hold]'),null,{timeout:3000});
   assert.equal(await phone.locator('.answers .answer.correct').count(),1,'phone shows the right answer after the beat');
   await pause(400);
   await tv.screenshot({path:'browser-screenshots/moments-4-flare.png'});
-  await tv.locator('.lock-rail[data-verdicts="on"]').waitFor({timeout:3000});
+  // On the stage the stamps give way to the people themselves: whoever was right stands on the right answer, and nobody else.
+  await tv.locator('.lock-rail[data-verdicts="on"]').waitFor({state:'attached',timeout:3000});
   assert.equal(await tv.locator('.lock-stamp[data-verdict]').count(),3,'every stamp gets a verdict');
+  const right=await tv.locator('.lock-stamp[data-verdict="won"]').evaluateAll(stamps=>stamps.length);
+  assert.equal(await tv.locator('.answers .answer.correct .stage-crowd .stage-man:visible').count(),right,'everyone who was right stands on the right answer');
+  assert.equal(await tv.locator('.answers .answer:not(.correct) .stage-crowd').count(),0,'nobody stands on a wrong answer');
   await pause(1500);
   await tv.screenshot({path:'browser-screenshots/moments-5-standings.png'});
   await phone.screenshot({path:'browser-screenshots/moments-phone-verdict.png'});

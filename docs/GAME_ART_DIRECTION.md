@@ -22,7 +22,7 @@ A good cover tells you what you will do in the game before you read the title. A
 | Waiting | Show what matters to this player, using public state or their own authorised view | Refresh, rotate, switch roles, check a slow connection |
 | Motion | Animate a decision once, keep the final state legible without animation | Reconnecting or updating presence must not retrigger it |
 
-New arcade shelf pairs follow the Pinfall Party example in `public/covers`. The 410×410 WebP stays within 56 KiB and its 192×192 companion within 13 KiB. Card-table posters retain their own export sizes. See `test/show-scenes.test.js`. A phone should load its own light scene and only the small illustration when needed. Keep TV backdrops and 3D scenes off the controller unless the game actually requires that view.
+A new game's tile is one flat symbol in two or three of its own colours, added to `scripts/build-tile-covers.mjs` (owner, 23 December 2026: one minimal design for every game). It has no texture, glow, frame or lettering: the page sets the name in the game's typeface. See `test/game-tiles.test.js` and `scripts/game-tiles-browser.mjs`. A phone should load only its own light scene. Keep TV backdrops and 3D scenes off the controller unless the game actually requires that view.
 
 ## Before review
 

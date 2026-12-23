@@ -30,21 +30,6 @@ export function requestBudget(limit, windowMs = 60_000, bucketLimit = 4096) {
   return {retryIn, sweep, size: () => buckets.size};
 }
 
-export const AVATAR_MAX_LENGTH = 64_000;
-
-export function readAvatar(value) {
-  // A 320 x 320 selfie (public/selfie.js) is about 25 KB as a data URL; a very busy photo stays well under this.
-  if (typeof value !== 'string' || value.length > AVATAR_MAX_LENGTH) return;
-  const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
-  if (!match) return;
-  const bytes = Buffer.from(match[1], 'base64');
-  if (bytes.length < 8 || bytes.toString('base64') !== match[1]) return;
-  // The phone converts portraits to JPEG. Check the JPEG start/end markers
-  // rather than trusting a caller-supplied MIME label.
-  if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff || bytes.readUInt16BE(bytes.length - 2) !== 0xffd9) return;
-  return bytes;
-}
-
 export function isRoomMember(room, key) {
   return key === room.host || room.players.has(key) || room.waiting.has(key);
 }

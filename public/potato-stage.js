@@ -1,8 +1,10 @@
-// Hot Potato on the TV: everyone sits in a circle (their selfie, or an initial)
+// Hot Potato on the TV: everyone sits in a circle (their mascot, or an initial)
 // and a pulsing, ticking potato sits in front of whoever holds it. When the
 // holder answers correctly the server picks the next holder; the potato then
 // arcs across the circle to them. Presentation only: the server decides who
 // holds the potato, and only the holder's phone ever receives the question.
+
+import { tileLabel, tileMarkup, tileName } from './race-symbols.js';
 
 /** Seat centres (percent of the ring box), clockwise from the top. */
 export function seatPositions(count, radiusX = 43, radiusY = 39) {
@@ -66,6 +68,36 @@ export function potatoCircleView(party, escape, avatarView) {
     </div>
     <div class="hot-potato" data-potato-holder="${escape(party.holder.id)}" style="--x:${percent(spot.x)};--y:${percent(spot.y)}"><div class="hot-potato-pulse">${potatoArt}</div></div>
   </div>`;
+}
+
+/**
+ * Find the symbol, on the holder's phone only: the symbol to look for, named and drawn, above a grid that has it once.
+ * After a wrong tap the new grid stays covered until the server takes taps again (`frozenFor`, in milliseconds).
+ */
+export function potatoSymbolsView(party, escape) {
+  const { target, tiles } = party.symbols;
+  const frozen = party.frozenFor > 0;
+  return `<div class="potato-question potato-find"${frozen ? ' data-frozen' : ''}>
+    <h2 class="potato-find-target" aria-label="Find the ${escape(tileName(target))}"><span aria-hidden="true">Find the ${escape(tileLabel(target))}</span>${tileMarkup(target)}</h2>
+    <div class="potato-find-board">
+      <div class="potato-find-grid" data-size="${tiles.length}">${tiles.map((tile, index) =>
+        `<button type="button" class="potato-tile" data-action="potato-answer" data-option="${index}" aria-label="${escape(tileName(tile))}"${frozen ? ' disabled' : ''}>${tileMarkup(tile)}</button>`).join('')}</div>
+      ${frozen ? '<p class="potato-find-frozen" role="status"><strong>Wrong symbol!</strong> You still have the potato.</p>' : ''}
+    </div></div>`;
+}
+
+/** Uncover the grid when the freeze ends. A keyboard player carries on from its first square. */
+export function thawPotato(root, wait) {
+  const find = root?.querySelector('.potato-find[data-frozen]');
+  if (!find) return;
+  setTimeout(() => {
+    if (!find.isConnected) return;
+    delete find.dataset.frozen;
+    find.querySelector('.potato-find-frozen')?.remove();
+    const tiles = [...find.querySelectorAll('.potato-tile')];
+    for (const tile of tiles) tile.disabled = false;
+    if (document.activeElement === document.body) tiles[0]?.focus({ preventScroll: true });
+  }, Math.max(0, wait) + 60);
 }
 
 let last;

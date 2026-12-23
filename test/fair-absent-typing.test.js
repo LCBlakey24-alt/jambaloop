@@ -33,7 +33,7 @@ test('the count line reads plainly and the app draws it on the phone', () => {
   assert.equal(typingProgress(writing('samepage', 1), false), '<p class="party-live-count" data-party-progress>1 of 4 players have answered</p>');
   assert.equal(typingProgress(writing('samepage', 1), true), '');
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.match(app, /withoutReplyCounts\(raceStable, current\.host\)/, 'the redraw check leaves the counts out');
+  assert.match(app, /withoutReplyCounts\(raceStable, current\.host, Boolean\(app\.querySelector\('\.fork-pick\[data-writing\]'\)\)\)/, 'the redraw check leaves the counts out, and a Fork team\'s votes while this phone is writing');
   assert.match(app, /updateTypingProgress\(app, next, current\.host\)/, 'and updates the line in place');
 });
 

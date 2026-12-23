@@ -92,6 +92,7 @@ for (const edition of editions) {
     const other = forkSentenceDecks[edition.afterDark ? 'family' : 'afterDark'];
     try {
       startForkRound(room,() => {});
+      advanceFork(room,() => {}); // the teams first
       for (let step=0; step<forkSentenceStages.length; step++) {
         const kind=forkSentenceStages[step].kind;
         assert.equal(room.party.step,step);
@@ -107,7 +108,7 @@ for (const edition of editions) {
           const wire=JSON.stringify(publicFork(room,key));
           for (const card of room.party.hands[1-player.team]) assert.ok(!wire.includes(card),'rival hand stays private');
         }
-        if(step<2){advanceFork(room,() => {});advanceFork(room,() => {});}
+        if(step<2)for(let press=0;press<3;press++)advanceFork(room,() => {}); // close the vote, then one prompt at a time
       }
     } finally {clearTimeout(room.forkTimer);}
   });

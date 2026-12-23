@@ -205,7 +205,7 @@ GAME = {
 
 @lru_cache(maxsize=36)
 def cover(mode, width):
-    with Image.open(ROOT / "public/covers" / (mode + ".webp")) as src:
+    with Image.open(ROOT / "scripts/film-covers" / (mode + ".webp")) as src:
         return ImageOps.fit(src.convert("RGB"), (width, width), method=Image.Resampling.LANCZOS)
 
 
@@ -354,7 +354,7 @@ def join(s):
     txt(im,(72,169),"Scan or type",67,PAPER,670,font="bricolagegrotesque")
     txt(im,(74,241),"the six digits.",64,PAPER,660,font="bricolagegrotesque")
     txt(im,(76,337),"Enter your player name.",34,WHITE,635,font="dmsans")
-    txt(im,(76,392),"Add a selfie if you like.",30,MUTED,625,font="dmsans")
+    txt(im,(76,392),"Pick your mascot.",30,MUTED,625,font="dmsans")
     button(im,(76,458,283,63),"Join the room",size=29)
     arrow(im,(391,490),(735,361),s)
     d.rounded_rectangle((804,184,1124,573),26,fill=INK,outline=GOLD,width=3)

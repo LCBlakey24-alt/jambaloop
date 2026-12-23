@@ -139,7 +139,7 @@ for (const [width, height] of sizes) {
   await page.locator('.brand-intro').waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
   assert.ok(await page.evaluate(() => document.documentElement.classList.contains('tv-screen')), 'the screen is the TV');
   await check(page, 'home shelf', width, height, { root: 'body', noScroll: true,
-    controls: [...homeControls, '.carousel-arrow', '.carousel-info .carousel-kind', '.carousel-info .carousel-name', '.carousel-info .carousel-actions .button.primary', '.carousel-info [data-action="preview-mode"]', '.carousel-info [data-action="carousel-voice"]', '.mode-filters [data-group="party"]'] });
+    controls: [...homeControls, '.carousel-arrow', '.carousel-info .carousel-kind', '.carousel-info .carousel-name', '.carousel-info .carousel-actions .button.primary', '.carousel-info [data-action="preview-mode"]', '.mode-filters [data-group="party"]'] });
   // The shelf still turns with the arrow keys.
   const centre = () => page.evaluate(() => document.querySelector('.carousel-card[aria-current="true"]')?.dataset.mode);
   const first = await centre();
@@ -159,11 +159,11 @@ for (const [width, height] of sizes) {
     const mode = await centre();
     assert.ok(expectedModes.includes(mode) && !visited.has(mode), 'each shelf visit is a different registered game');
     visited.add(mode);
-    // A Coming Soon game (Turnbuckle Tussle) has no play or voice button, only its full details.
+    // A Coming Soon game (Turnbuckle Tussle) has no play button, only its full details.
     const required = mode === 'marble'
       ? ['.carousel-info [data-launcher-route]', '.carousel-info [data-launcher-practice]']
       : await page.evaluate(() => Boolean(document.querySelector('meta[name="jambaloop-coming-soon"][content="on"]'))) && mode === 'slamdeck' ? ['.carousel-info [data-action="preview-mode"]']
-      : ['.carousel-info .button.primary', '.carousel-info [data-action="preview-mode"]', '.carousel-info [data-action="carousel-voice"]'];
+      : ['.carousel-info .button.primary', '.carousel-info [data-action="preview-mode"]'];
     const result = await inspect(page, { root: '.carousel-info', noScroll: true,
       controls: ['.carousel-info .carousel-kind', '.carousel-info .carousel-name', ...required] });
     if (result.found.length) problems.push({ label: `${mode} shelf at ${width}x${height}`, found: result.found });
@@ -180,7 +180,7 @@ for (const [width, height] of sizes) {
   await check(page, 'home tiles', width, height, { root: 'body', noScroll: true, controls: [...homeControls, ...expectedModes.map(mode => '#mode-list .game-tile[data-mode="' + mode + '"]'), '.carousel-view-toggle'] });
   await page.locator('#mode-list .game-tile').first().click();
   await page.locator('#game-preview:not([hidden])').waitFor();
-  await check(page, 'home game details', width, height, { root: 'body', noScroll: true, controls: ['#game-preview .preview-actions [data-action="party"]', '#game-preview [data-action="close-preview"]', '#game-preview [data-action="narrator-toggle"]'] });
+  await check(page, 'home game details', width, height, { root: 'body', noScroll: true, controls: ['#game-preview .preview-actions [data-action="party"]', '#game-preview [data-action="close-preview"]'] });
   await page.locator('#game-preview [data-action="close-preview"]').click();
   await page.locator('.home-tab[data-tab="topics"]').click();
   await page.locator('#category-list .card').first().waitFor();

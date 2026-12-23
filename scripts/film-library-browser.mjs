@@ -1,3 +1,5 @@
+// The films are not used since 23 December 2026 (owner: no explanation videos), so this check has nothing to open and is
+// out of the browser workflow. It is kept for the day they come back. site-guide-browser.mjs checks the written steps.
 // Serve the app first. SITE and CHROME_BIN select the server and Chromium binary.
 // FILM_MODES=tracks,rare runs a preview; omit it to require the whole catalogue,
 // and exercise native captions and lazy playback on both screen sizes.

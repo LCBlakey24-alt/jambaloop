@@ -1,3 +1,5 @@
+// The voices are off since 23 December 2026 (owner: no voice-overs), so this check has nothing to hear and is out of the
+// browser workflow. It is for when voicesOn in public/voices.js is true again. sound-check-browser.mjs checks the sound.
 // Stale narration (13 December 2026): Spot the Bluff's lobby introduction ("MAX: They are bluffing…") stayed on the
 // TV after the room had moved on to Grid Gambit and then So Close, where its caption sat over Reveal answer.
 // A host line ends with the screen it was spoken for, and a caption never covers a TV control.

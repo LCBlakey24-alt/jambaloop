@@ -1,3 +1,5 @@
+// The voices are off since 23 December 2026 (owner: no voice-overs), so this check has nothing to hear and is out of the
+// browser workflow. It is for when voicesOn in public/voices.js is true again. sound-check-browser.mjs checks the sound.
 // Subtitles are off by default with an accessibility toggle (22 December 2026): the hosts speak without words on
 // the TV, one press shows them at once, and the choice is kept for every later line, film and visit on that screen.
 import assert from 'node:assert/strict';

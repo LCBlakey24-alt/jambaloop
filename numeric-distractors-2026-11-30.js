@@ -305,9 +305,36 @@ export const numericDistractorRevisions = Object.freeze([
 ].map(([prompt, answer, previous, revised]) =>
   Object.freeze({prompt, answer, previous: Object.freeze(previous), revised: Object.freeze(revised)})));
 
+// 23 December 2026: taking unfit questions out of the draw left the correct value
+// as the largest of the four a little too often, so nine more rows were rebalanced
+// in the same way.
+export const numericDistractorRevisionsDecember23 = Object.freeze([
+  // Now the smallest value offered (4)
+  ['How many medals did Michael Phelps win at the Athens Olympics in 2004?',
+    'Eight', ['Five', 'Six', 'Seven'], ['Nine', 'Ten', 'Twelve']],
+  ['How many semitones are there in one octave?',
+    'Twelve', ['Eight', 'Seven', 'Ten'], ['Thirteen', 'Fifteen', 'Sixteen']],
+  ['Under the Rules of Golf, what is the maximum number of clubs a player may start a round with?',
+    '14', ['10', '12', '13'], ['15', '16', '18']],
+  ['How many layers does the James Webb Space Telescope’s sunshield have?',
+    'Five', ['One', 'Three', 'Four'], ['Six', 'Seven', 'Nine']],
+  // Now the second smallest (5)
+  ['In 2012, cyclist Lance Armstrong was stripped of how many Tour de France titles?',
+    'Seven', ['Three', 'Five', 'Six'], ['Five', 'Eight', 'Nine']],
+  ['How many Oscars did Ben-Hur win at the 1960 ceremony?',
+    '11', ['5', '7', '9'], ['8', '12', '14']],
+  ['In which year did Blizzard Entertainment release World of Warcraft?',
+    '2004', ['1996', '1999', '2001'], ['2001', '2006', '2010']],
+  ['How many different monsters could players collect in the first Pokémon games, Red and Green?',
+    '151', ['99', '120', '135'], ['120', '175', '200']],
+  ['How many times does the International Space Station orbit Earth in 24 hours?',
+    '16', ['4', '6', '10'], ['12', '19', '24']],
+].map(([prompt, answer, previous, revised]) =>
+  Object.freeze({prompt, answer, previous: Object.freeze(previous), revised: Object.freeze(revised)})));
+
 const revisionKey = (prompt, answer, distractors) =>
   [prompt, answer, ...[...distractors].sort()].join('\u0000');
-const revisions = new Map(numericDistractorRevisions.map(({prompt, answer, previous, revised}) =>
+const revisions = new Map([...numericDistractorRevisions, ...numericDistractorRevisionsDecember23].map(({prompt, answer, previous, revised}) =>
   [revisionKey(prompt, answer, previous), revised]));
 
 // The wrong answers to serve for an authored multiple-choice row.

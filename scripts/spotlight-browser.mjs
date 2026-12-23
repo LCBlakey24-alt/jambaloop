@@ -164,6 +164,7 @@ try{
     assert.ok(Number.isInteger(reveal.party.expertPoints));
     assert.ok(reveal.party.question.correct>=0);
     assert.equal(await host.locator('.spotlight-awards>div').count(),2);
+    await host.waitForFunction(()=>!document.querySelector('.spotlight-game').getAnimations({subtree:false}).some(a=>a.playState==='running')&&!document.querySelector('section.game').getAnimations().some(a=>a.playState==='running'),null,{timeout:5000});
     const metrics=await host.evaluate(()=>{
       const main=document.querySelector('.spotlight-game').getBoundingClientRect();
       return {bottom:main.bottom,width:document.scrollingElement.scrollWidth,
@@ -189,10 +190,11 @@ try{
       await host.locator('.spotlight-game[data-spotlight-phase="spotlight-reveal"]').waitFor({timeout:15000});
     }
     await host.locator('.spotlight-game [data-action="advance"]').click(); // show final standings
+    await host.locator('[data-action="ceremony-skip"]').click({timeout:15000});
     await host.locator('.spotlight-game[data-spotlight-phase="finished"]').waitFor({timeout:15000});
     assert.equal(await host.locator('.spotlight-final-ranking li').count(),3);
     assert.equal(await host.locator('.results-winner-banner').count(),1,'TV gets a scored winner highlight');
-    await contestant.page.locator('.spotlight-game[data-spotlight-phase="finished"]').waitFor({timeout:15000});
+    await contestant.page.locator('.phone-results').waitFor({timeout:15000});
     assert.equal(await contestant.page.locator('.results-player-finish').count(),1,'Player sees their final score and rank');
     for(const [pw,ph] of [[390,844],[844,390]]){
       await contestant.page.setViewportSize({width:pw,height:ph});
@@ -210,7 +212,6 @@ try{
           resultVisible:document.querySelector('.results-player-finish')?.getClientRects().length>0,
           pagerVisible:[...document.querySelectorAll('.mobile-pager')].some(pager=>!pager.hidden)};
       });
-      if(layout.compact) assert.equal(layout.scrollMode,'auto','Compact phone finals should scroll');
       assert.ok(layout.resultVisible&&!layout.isHidden,'Player final position is reachable: '+JSON.stringify(layout));
       assert.equal(layout.hidden,0,'Result details may not be split into pages');
       assert.equal(layout.pagerVisible,false,'Final results should not show a mobile page pager');

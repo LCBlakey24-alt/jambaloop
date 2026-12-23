@@ -160,7 +160,7 @@ try {
       'the name field does not invite small-input focus zoom');
     await nameInput.fill(name);
     await phone.locator('#join-form button[type="submit"]').tap();
-    await phone.locator('.phone-lobby').waitFor();
+    await phone.locator('.hand-lobby').waitFor();
     const help = phone.locator('.room-install-offer details');
     await help.locator('summary').waitFor();
     await help.locator('summary').tap();
@@ -197,7 +197,7 @@ try {
   await android.locator('.room-install-offer [data-action="install-app"]').tap();
   await android.waitForFunction(() => window.__installPromptCalled);
   await android.locator('.room-install-offer details summary').waitFor();
-  assert.equal(await android.locator('.phone-lobby').count(), 1);
+  assert.equal(await android.locator('.hand-lobby').count(), 1);
   console.log('PASS: QR joins offer optional Android/iPhone installation inside the room, preserve open help, and handle expired prompts');
 
   await advance(room);

@@ -151,7 +151,7 @@ try {
     const form = page.locator('#join-form');
     await form.locator('input[name="name"]').fill(name);
     await send(page,form.locator('button[type="submit"]').first(),'join',true);
-    await page.locator('.phone-lobby').waitFor();
+    await page.locator('.hand-lobby').waitFor();
     const seat = await session(page);
     phones.set(name,{name,page,key:seat.key});
   }

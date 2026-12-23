@@ -105,10 +105,10 @@ try {
   for (let press = 0; press < 8 && !reached; press++) {
     await tv.keyboard.press('ArrowDown');
     await tv.waitForTimeout(120);
-    reached = Boolean(await focused());
+    reached = await tv.evaluate(() => Boolean(document.activeElement?.closest('.computer-add')));
   }
   assert.ok(reached, 'an add-computer button is reachable with the D-pad');
-  for (let press = 0; press < 4 && await focused() !== 'medium'; press++) { await tv.keyboard.press(await focused() === 'hard' ? 'ArrowLeft' : 'ArrowRight'); await tv.waitForTimeout(90); }
+  for (let press = 0; press < 4 && await focused() !== 'medium'; press++) { await tv.keyboard.press(await focused() === 'easy' ? 'ArrowRight' : 'ArrowLeft'); await tv.waitForTimeout(90); }
   assert.equal(await focused(), 'medium', 'the remote can move to + Medium');
   await tv.keyboard.press('Enter');
   await until(async () => (await api(path, host)).computers.players.length === 1, 'the first bot');
@@ -121,7 +121,7 @@ try {
   assert.match(await tv.locator('.more-players .computer-players').innerText(), /2 of \d+ · never earn Game Night stars/);
   await noSideScroll(tv, 'TV More page');
   await closeMore(tv);
-  assert.equal(await tv.locator('.ready-faces img.player-avatar').count(), 2, 'the TV shows two computer players with mascots');
+  assert.equal(await tv.locator('.ready-faces img.player-avatar').count(), 3, 'the TV shows Ada and two computer players with mascots');
   assert.equal(await tv.locator('.ready-faces li small', { hasText: 'Computer' }).count(), 2, 'and labels them');
   await noSideScroll(tv, 'TV lobby');
   await tv.screenshot({ path: `${output}/computer-players-tv-lobby.png`, animations: 'disabled' });
@@ -162,7 +162,10 @@ try {
   assert.equal(tvState.players.filter(player => player.computer).length, 2, 'both bots are in the final standings');
   for (const award of tvState.awards) assert.deepEqual(award.names, ['Ada'], 'awards are for the person only');
   await phone.locator('[data-phase="finished"]').waitFor({ timeout: 15_000 });
-  await phone.locator('.computer-tag').first().waitFor({ timeout: 15_000 });
+  await phone.locator('.hand-top .computer-tag').first().waitFor({ timeout: 15_000 });
+  // The person's own awards come up one at a time; each is closed before the standings can be opened.
+  for (let n = 0; n < 6 && await phone.locator('#award-moment[open]').count(); n++) { await phone.locator('#award-moment [data-award-close]').click(); await phone.waitForTimeout(500); }
+  await phone.locator('[data-action="phone-results"]').click();
   assert.ok(await phone.locator('.ranking .computer-tag').count() >= 2, 'the phone\'s standings label both bots');
   await tv.screenshot({ path: `${output}/computer-players-tv-classic-results.png`, animations: 'disabled' });
   await phone.screenshot({ path: `${output}/computer-players-phone-classic-results-320.png`, animations: 'disabled' });

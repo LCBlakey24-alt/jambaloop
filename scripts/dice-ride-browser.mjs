@@ -7,7 +7,6 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { openMore, closeMore } from './settings-helpers.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32032';
 const shots = 'browser-screenshots';
@@ -47,9 +46,7 @@ try {
   const bo = await screen(code, keys[1], false, { width: 390, height: 844 }, 'reduce');
   const cy = await screen(code, keys[2], false, { width: 844, height: 390 });
   let state = await call('/' + code, host);
-  await openMore(tv);
-  assert.match(await tv.locator('.more-tv').innerText(), /Bank or ride/);
-  await closeMore(tv);
+  assert.match(await tv.locator('.ready-how').innerText(), /Bank a safe ×1 or ride two dice/i);
   await call('/' + code + '/advance', host, { game: state.game, phase: state.phase, index: state.index, lobbyVersion: state.lobbyVersion });
   for (let round = 0; ; round++) {
     await Promise.all([tv, ada, bo, cy].map(page => phase(page, 'ready')));

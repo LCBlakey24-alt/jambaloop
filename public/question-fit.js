@@ -57,16 +57,21 @@ function shrink(panel, name, boxes, floor) {
   while (size > floor && boxes.some(spills)) panel.style.setProperty(name, (size = Math.max(floor, size - .06)).toFixed(2));
   return size;
 }
+// Every question game's plate and answers: the shared question page first, then the games with a page of their own.
+const plates = ':scope > h2, :scope.moreless-stage > h1, .catch-question, .brain-readout > h1, .rare-prompt > h1, .spotlight-question > h2, .so-close-reveal-prompt, .gg-questionset > h1, .edge-question';
+const podiums = '.answers > .answer, .catch-options > li, .moreless-option, .spotlight-choice, .brain-answer, .edge-options > li';
 export function fitStage(panel) {
   if (!panel) return;
   panel.classList.add('fit-measuring');
-  shrink(panel, '--fit-q', [...panel.querySelectorAll(':scope > h2')], .4);
-  shrink(panel, '--fit-a', [...panel.querySelectorAll('.answers > .answer')], .36);
+  shrink(panel, '--fit-q', [...panel.querySelectorAll(plates)], .4);
+  shrink(panel, '--fit-a', [...panel.querySelectorAll(podiums)], .36);
   panel.classList.remove('fit-measuring');
 }
 
 export function fitHostQuestion(root) {
   const stage = root?.querySelector?.('.stage-set.host-screen .tv-round > .question-panel');
   if (stage) { fitStage(stage); return 0; }
+  const own = root?.querySelector?.('.stage-set.host-screen > :is(.moreless-stage,.catch-game,.spotlight-game,.brain-game,.rare-game,.so-close-broadcast,.gg-stage,.edge-game)');
+  if (own) { fitStage(own); return 0; }
   return fitQuestionPanel(root?.querySelector?.('.host-screen.immersive .tv-round > .question-panel'));
 }

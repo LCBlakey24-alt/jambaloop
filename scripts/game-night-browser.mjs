@@ -89,12 +89,17 @@ async function recapLayout(page,width,height,label){
 }
 
 async function openRecap(page,expectedParticipants,{keyboard=false}={}){
-  const opener=page.locator('[data-action="night-recap"]').first();
-  await opener.waitFor();
-  await opener.scrollIntoViewIfNeeded();
+  // A phone's results are one screen; the recap is under "All results".
+  const phone=await page.locator('.phone-results').count()>0;
+  const recap=page.locator((phone?'#dialog ':'')+'[data-action="night-recap"]').first();
+  const all=page.locator('[data-action="phone-results"]').first();
+  if(phone){await all.focus();await page.keyboard.press('Enter');}
+  const opener=phone?all:recap;
+  await recap.waitFor();
+  await recap.scrollIntoViewIfNeeded();
   const loaded=page.waitForResponse(response=>response.url().endsWith('/recap')&&response.request().method()==='GET');
-  if(keyboard){await opener.focus();await page.keyboard.press('Enter');}
-  else await opener.click();
+  if(keyboard){await recap.focus();await page.keyboard.press('Enter');}
+  else await recap.click();
   assert.equal((await loaded).status(),200,'the recap loads through its authenticated endpoint');
   await page.locator('.night-recap-person').last().waitFor();
   assert.equal(await page.locator('.night-recap-person').count(),expectedParticipants);
@@ -144,7 +149,7 @@ async function expandedNightChecks(errors){
     assert.equal(snapshot.night.standings.length,8);
     assert.ok(snapshot.night.standings.every(row=>row.stars===3&&row.wins===1&&row.rank===1),'all eight equal results share the existing first-place stars');
     await tv.locator('[data-action="night-recap"]').first().waitFor();
-    await phone.locator('[data-action="night-recap"]').first().waitFor();
+    await phone.locator('.phone-results').waitFor();
 
     // All three compact podium slots are joint winners. Their order must not make two look like runners-up.
     assert.equal(await tv.locator('.podium-place.place-1').count(),3);
@@ -184,7 +189,7 @@ async function expandedNightChecks(errors){
     assert.equal(await opener.evaluate(node=>node===document.activeElement),true,'Escape returns ordinary-phone focus to the opener');
     const beforeRefresh=await state();
     await phone.reload({waitUntil:'domcontentloaded'});
-    await phone.locator('[data-action="night-recap"]').first().waitFor();
+    await phone.locator('.phone-results').waitFor();
     await openRecap(phone,9);
     const afterRefresh=await state();
     assert.deepEqual(afterRefresh.night.standings,beforeRefresh.night.standings,'phone refresh and stream reconnect do not award more stars');
@@ -337,9 +342,10 @@ try{
   tv.on('pageerror',error=>errors.push(error.message));
   await tv.goto(site,{waitUntil:'domcontentloaded',timeout:30000});
   await tv.locator('.ready-tv').waitFor({timeout:15000});
-  const lobbyPhoto=tv.locator('img.player-avatar').first();
-  await lobbyPhoto.waitFor({timeout:10000});
-  assert.ok(await lobbyPhoto.evaluate(node=>node.src.startsWith('blob:')&&node.complete&&node.naturalWidth>0));
+  // Everyone has a mascot; a photo sent by an old page is not kept (owner, 23 December 2026).
+  const lobbyFace=tv.locator('img.player-avatar').first();
+  await lobbyFace.waitFor({timeout:10000});
+  assert.ok(await lobbyFace.evaluate(async node=>{await node.decode();return !node.src.startsWith('blob:')&&node.naturalWidth>0;}));
   let snapshot=await state();
   let response=await context.request.post(site+'/api/rooms/'+code+'/advance',{headers:{'x-game-key':host},data:{game:1,index:0,phase:'lobby'}});
   assert.equal(response.status(),204,await response.text());
@@ -352,12 +358,12 @@ try{
   assert.equal(response.status(),204,await response.text());
   response=await context.request.post(site+'/api/rooms/'+code+'/advance',{headers:{'x-game-key':host},data:{game:1,index:0,phase:'reveal'}});
   assert.equal(response.status(),204,await response.text());
+  await tv.locator('[data-action="ceremony-skip"]').click({timeout:10000});
   await tv.locator('.night-standings').waitFor({timeout:15000});
   const standings=await tv.locator('.night-standings').innerText();
   assert.match(standings,/Alex[\s\S]*3 ★/);
   assert.match(standings,/Bailey[\s\S]*2 ★/);
-  const anonymous=await context.request.get(new URL((await state()).players.find(player=>player.name==='Alex').avatar,site).href);
-  assert.equal(anonymous.status(),403);
+  assert.match((await state()).players.find(player=>player.name==='Alex').avatar,/mascot/,'the photo that was sent is replaced by a mascot');
   const bounds=await tv.evaluate(()=>({height:document.scrollingElement.scrollHeight,width:document.scrollingElement.scrollWidth}));
   assert.ok(bounds.width<=1282,'TV results overflow horizontally: '+JSON.stringify(bounds));
   await tv.screenshot({path:'browser-screenshots/game-night-standings-1280x720.png'});
@@ -367,7 +373,7 @@ try{
   const phone=await mobile.newPage();
   phone.on('pageerror',error=>errors.push(error.message));
   await phone.goto(site,{waitUntil:'domcontentloaded',timeout:30000});
-  await phone.locator('.results').waitFor({timeout:15000});
+  await phone.locator('.phone-results').waitFor({timeout:15000});
   assert.ok((await phone.evaluate(()=>document.scrollingElement.scrollWidth))<=392);
   await phone.screenshot({path:'browser-screenshots/game-night-phone-390x844.png'});
   // Way Off used to queue successfully but fail when loaded. Exercise the
@@ -383,13 +389,13 @@ try{
   await poster.evaluate(img => img.decode());
   assert.match(await poster.getAttribute('src'), /wayoff-small\.webp/);
   assert.equal(await phone.locator('.night-cover').count(),0);
-  await tv.locator('.night-panel').screenshot({path:'browser-screenshots/broadcast-next.png'});
+  await tv.screenshot({path:'browser-screenshots/broadcast-next.png'});
   const loaded = tv.waitForResponse(r => r.url().endsWith('/playlist/next') && r.request().method() === 'POST');
   await load.click();
   const nextResponse = await loaded;
   assert.equal(nextResponse.status(), 204, 'next queued game loads');
   await tv.locator('.host-screen[data-mode="wayoff"][data-phase="lobby"]').waitFor();
-  await phone.locator('.player-only[data-mode="wayoff"] .phone-lobby').waitFor();
+  await phone.locator('.player-only[data-mode="wayoff"] .hand-lobby').waitFor();
   const after = await state();
   assert.equal(after.game, before.game + 1);
   assert.equal(after.night.played, before.night.played + 1);
@@ -401,7 +407,7 @@ try{
   assert.deepEqual(errors,[]);
   await mobile.close();
   await context.close();
-  console.log('PASS: protected avatars and normalized game-night standings at 1280x720 and 390x844');
+  console.log('PASS: mascots and normalized game-night standings at 1280x720 and 390x844');
   await expandedNightChecks(errors);
   const unexpected=errors.filter(error=>!(error?.kind==='console'
     &&/^Failed to load resource: the server responded with a status of 404\b/.test(error.message)

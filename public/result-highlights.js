@@ -1,3 +1,5 @@
+import { computerTag } from './player-face.js';
+
 // Static decoration only. The stylesheet loads the rendered turn when a cup is actually shown.
 export const nightCup = '<span class="night-cup" aria-hidden="true"></span>';
 
@@ -87,7 +89,7 @@ export function phoneResults(state, { escape, avatarView, awards = '', canContro
   return `<section class="game-panel phone-results"><h1 role="status">${state.rank === 1 && !state.teams?.length ? 'You won!' : winnerLine(state, escape, place)}</h1>
     ${playerFinish(state, escape)}${awards}
     <ol class="hand-top" aria-label="Top ${top.length}">${top.map(player => `<li${player.id === state.player?.id ? ' data-you' : ''}><b>${place(player)}</b>${avatarView(player, escape)}
-      <span>${escape(player.name)}</span><strong>${player.finish ?? player.score.toLocaleString('en-GB')}</strong></li>`).join('')}</ol>
+      <span>${escape(player.name)}${computerTag(player)}</span><strong>${player.finish ?? player.score.toLocaleString('en-GB')}</strong></li>`).join('')}</ol>
     <div class="hand-after">${canControl ? `<div class="actions">${nextGame}${replay}</div>` : `<p class="status">${state.captainName ? escape(state.captainName) + ' is choosing' : 'The captain is choosing'} what’s next…</p>`}
       <button type="button" class="hand-all" data-action="phone-results">All results</button></div></section>`;
 }

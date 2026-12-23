@@ -15,9 +15,11 @@ export function nextInDirection(from, direction, boxes) {
   boxes.forEach((box, index) => {
     const [cx, cy] = centre(box);
     const along = direction === 'right' ? cx - fx : direction === 'left' ? fx - cx : direction === 'down' ? cy - fy : fy - cy;
-    const across = direction === 'left' || direction === 'right' ? Math.abs(cy - fy) : Math.abs(cx - fx);
     if (along <= 4) return;
-    const score = along + across * 2.5;
+    // Up and down: anything partly under (or over) this button is in line with it, however its middle lies.
+    const sideways = direction === 'left' || direction === 'right', offset = sideways ? Math.abs(cy - fy) : Math.abs(cx - fx);
+    const apart = Math.max(0, offset - (from.width + box.width) / 2);
+    const score = along + (sideways ? offset * 2.5 : Math.min(offset * 2.5, apart * 2.5 + offset * .5));
     if (score < bestScore) { bestScore = score; best = index; }
   });
   return best;

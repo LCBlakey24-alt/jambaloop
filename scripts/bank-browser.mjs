@@ -212,7 +212,7 @@ try {
     const form=page.locator('#join-form');
     await form.locator('input[name="name"]').fill(name);
     await send(page,form.locator('button[type="submit"]').first(),'join',true);
-    await page.locator('.phone-lobby').waitFor();
+    await page.locator('.hand-lobby').waitFor();
     const seat=await session(page);
     const personal=await snapshot(seat.key);
     phones.push({name,page,key:seat.key,id:personal.player.id,isCaptain:personal.isCaptain});

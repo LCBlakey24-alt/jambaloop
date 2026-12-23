@@ -20,7 +20,7 @@ export const publicNightSettingFields = Object.freeze([
   'mode', 'theme', 'format', 'category', 'count', 'seconds', 'autoReveal', 'includeChristmas',
   'teamCount', 'boardLength', 'playStyle', 'privateQuestions', 'phoneView', 'difficulty',
   'scoring', 'boardSpeed', 'scoreInterval', 'raceLength', 'raceTrack', 'raceDifficulty',
-  'raceLeague', 'raceStyle', 'afterDark', 'bluffDiscussion', 'classicRules', 'potatoRounds', 'potatoSeconds',
+  'raceLeague', 'raceStyle', 'afterDark', 'bluffDiscussion', 'classicRules', 'potatoRounds', 'potatoSeconds', 'potatoStyle',
   'moreLessStyle', 'moreLessDifficulty', 'rareScoring', 'edgeStyle', 'bankTarget', 'bankJokerCount', 'relicBattle', 'relicFights', 'slamMatch', 'slamBell',
   'phaseTimers', 'questionDifficulty', 'sketchDifficulty', 'raceQuestionSeconds', 'strikeFrames', 'offerRules',
   'strikeMode', 'strikeTeams', 'strikeTarget',
@@ -202,11 +202,11 @@ export function nightSettingsSummary(entry, pace = 'game') {
   else if (mode === 'offer') parts.push(offerSummary(settings.offerRules).split(' · ').slice(0, 3).join(' · '));
   else if (mode === 'bank') parts.push(`Target ${settings.bankTarget}`, `${settings.bankJokerCount} ${settings.bankJokerCount === 1 ? 'Joker' : 'Jokers'}`);
   else if (mode === 'slamdeck') parts.push(settings.slamMatch === 'title' ? 'Title match' : 'Timed match · 15 bouts', settings.slamBell === 'relaxed' ? 'Relaxed 45s bell' : '30s bell');
-  else if (mode === 'potato') parts.push(`${settings.potatoRounds ?? 1} ${settings.potatoRounds === 1 || !settings.potatoRounds ? 'potato' : 'potatoes'}`, settings.potatoSeconds === 0 ? 'Untimed practice' : `${clockWords(settings.potatoSeconds ?? defaultPotatoSeconds)} each`);
+  else if (mode === 'potato') parts.push(`${settings.potatoRounds ?? 1} ${settings.potatoRounds === 1 || !settings.potatoRounds ? 'potato' : 'potatoes'}`, settings.potatoSeconds === 0 ? 'Untimed practice' : `${clockWords(settings.potatoSeconds ?? defaultPotatoSeconds)} each`, ...(settings.potatoStyle === 'symbols' ? ['Find the symbol'] : []));
   else if (mode === 'quizrace') parts.push(`${settings.raceLength ?? 'medium'} race`, settings.raceLeague ? '3-race league' : 'Single race');
   else if (entry?.hasQuiz || settings.customQuiz) parts.push(entry.quizTitle || settings.customQuiz?.title || 'Saved quiz');
   else if (settings.count) parts.push(mode === 'board' ? `${settings.count} turns max` : mode === 'brain' ? `${settings.count} levels` : mode === 'spotlight' ? `${settings.count} turns each` : `${settings.count} rounds`);
-  if (gradedModes.includes(mode) && !entry?.hasQuiz && !settings.customQuiz) {
+  if (gradedModes.includes(mode) && !entry?.hasQuiz && !settings.customQuiz && !(mode === 'potato' && settings.potatoStyle === 'symbols')) {
     const band = settings.questionDifficulty ?? 'mixed';
     parts.push(`${band[0].toUpperCase() + band.slice(1)} difficulty`);
   }

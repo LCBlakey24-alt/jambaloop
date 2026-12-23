@@ -120,6 +120,7 @@ const moments = {
     then: 'blood-dawn',
     check: tv => { assert.ok(tv.party.dawn.victim, 'the bite chosen before the restart lands'); assert.equal(tv.party.aliveCount, 4); } },
   'Hot Potato, mid-potato': { settings: { ...base('potato'), potatoRounds: 3, potatoSeconds: 60 }, players: 3, clock: 'long', reach: () => {} },
+  'Hot Potato, finding a symbol': { settings: { ...base('potato'), potatoStyle: 'symbols', potatoRounds: 3, potatoSeconds: 60 }, players: 3, clock: 'long', reach: () => {} },
   'Shade, the first clue': { settings: { ...base('shade'), phaseTimers: { clue: 15 } }, players: 3,
     reach: async g => { const guesser = await g.who(view => !view.party.giving); await g.ok(guesser, { action: 'guess', step: 1, square: [4, 4] }); }, then: 'shade-clue2',
     check: tv => assert.deepEqual(tv.party.guesses.map(row => row.squares), [[[4, 4]]], 'the guess placed before the restart is still on the board') },
@@ -215,7 +216,9 @@ test('every party game comes back mid-phase from the TV\'s copy after a crash, w
     if (room.moment.clock === 'long') {
       assert.deepEqual([tv.phase, tv.party.step, tv.party.holder.id], ['party-potato', room.before.party.step, room.before.party.holder.id], 'Hot Potato: same holder and question');
       const holder = (await Promise.all(room.g.keys.map(async key => (await second.call(room.g.path, key)).body))).find(view => view.party.holding);
-      assert.equal(holder.party.question.prompt, room.views.find(view => view.party.holding).party.question.prompt);
+      const held = room.views.find(view => view.party.holding).party;
+      assert.ok(held.question ?? held.symbols);
+      assert.deepEqual([holder.party.question?.prompt, holder.party.symbols], [held.question?.prompt, held.symbols], 'and the same grid when finding symbols');
       assert.ok(tv.ends > tv.now, 'Hot Potato: the potato is still live');
     } else assert.deepEqual(tv.players.map(player => player.score), room.tv.last().players.map(player => player.score), room.name + ': scores are final');
   }

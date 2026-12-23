@@ -14,6 +14,11 @@ export const symbolDurations = Object.freeze([4, 8, 12, 15, 20, ...answerDuratio
 /** Hot Potato: seconds on the shared clock. Five minutes unless the host picks another time (owner, 22 December 2026; it was two). */
 export const potatoDurations = Object.freeze([60, 90, 120, 180, 300]);
 export const defaultPotatoSeconds = 300;
+/** Hot Potato: what the holder does to pass it (owner, 22 December 2026). A room or saved setup without the field asks questions. */
+export const potatoStyles = Object.freeze([['questions', 'Answer a question'], ['symbols', 'Find the symbol']]);
+export const defaultPotatoStyle = 'questions';
+/** Find the symbol: squares on the holder's phone. It grows with this potato's passes, so a long one stays tense. */
+export const potatoGridSize = passes => passes >= 10 ? 12 : passes >= 4 ? 9 : 6;
 /** A longer clock in words: 90 seconds, 1 minute, 5 minutes. */
 export const clockWords = seconds => seconds % 60 ? `${seconds} seconds` : seconds === 60 ? '1 minute' : `${seconds / 60} minutes`;
 export const turnDurations = Object.freeze([15, 20, 30, 45, 60, 90, 120, 150, 180]);
@@ -120,3 +125,5 @@ export const symbolGridChoices = Object.freeze([
 // fifteen, and nobody answers anything, so a call that counts to three or five or talks about answers is skipped.
 const questionCall = /\b(three|five)\b|\banswers?\b|knows their stuff/i;
 export const raceCallsAllowed = (lines, style) => lines.map(([, text]) => style !== offeredRaceStyle || !questionCall.test(text));
+/** Hot Potato's calls say "answer fast": skipped when the holder is finding a symbol. */
+export const potatoCallsAllowed = (lines, style) => lines.map(take => style !== 'symbols' || !questionCall.test(JSON.stringify(take)));

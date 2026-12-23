@@ -39,6 +39,8 @@ playthrough script (`scripts/potato-bluff-pacing-browser.mjs`) is in the Hot Pot
 | Reconnect-safe timer and rescue; no duplicate expiry or points | **Done** | Deadline re-armed by `resumeTimers` (`test/reliability-party-handover.test.js` "Hot Potato, mid-potato"); rescue only after the 18 s grace, TV or covering captain (`test/stuck-rooms-cover.test.js`, `scripts/legacy-party-browser.mjs`); break hold (`test/reliability-party.test.js`); phase-guarded expiry | Unchanged; new tests pin a sleeping holder being caught once and a rescued potato counting against its new holder |
 | Clear countdown, next potato, catches and standings on phone and TV | **Partly** | Countdown clear on both. TV standings only at the break; during play the circle showed no catches. Phones showed only "You have N catches". The break never said what came next. With 8 players the tied names were folded into a `<details>` the TV cannot open | **Built:** see section 3 |
 
+Added 22 December 2026 (creator's request): **How to pass** can be **Find the symbol** instead of questions, and the TV music speeds up and climbs as each potato's time runs out. The server deals the grid, checks the tap against the holder and step, enforces the 1.5-second freeze after a wrong tap, and never sends which square is right (`party-games.js`; `test/potato-symbols.test.js`, `test/potato-symbols-http.test.js`, `test/music-pace.test.js`, `scripts/potato-symbols-browser.mjs`). Not yet played by a real group.
+
 ### Spot the Bluff
 
 | #40 bullet | Before | Evidence | Now |

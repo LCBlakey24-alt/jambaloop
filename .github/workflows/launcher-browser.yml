@@ -182,6 +182,7 @@ on:
       - 'public/player-live.css'
       - 'scripts/legacy-party-browser.mjs'
       - 'scripts/potato-match-browser.mjs'
+      - 'scripts/potato-symbols-browser.mjs'
       - 'scripts/party-cards-browser.mjs'
       - 'scripts/bluff-browser.mjs'
       - 'scripts/bloodmoon*.mjs'
@@ -374,7 +375,7 @@ jobs:
           - group: New games
             suites: controller-fit the-offer over-the-edge strike-night strike-stage2 table-finals big-groups-cards slam-deck
           - group: Party
-            suites: fork party-reconnect same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match party-cards bluff phone-ballot party-phone-quick-actions after-hours sketch bloodmoon bloodmoon-glance
+            suites: fork party-reconnect same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match potato-symbols party-cards bluff phone-ballot party-phone-quick-actions after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
             suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller wheel-turns more-less screen-transitions so-close so-close-ruler so-close-short-phone question-types question-level knockout live-guesses shade dont-look catch-up host-question-fit host-pause-mouse
           - group: Racing

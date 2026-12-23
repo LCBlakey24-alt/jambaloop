@@ -56,7 +56,7 @@ const identities = {
   cards:     {lines:['FILL THE','BLANK'], strap:'COMPLETE THE CHAOS', kind:'PARTY', steps:['Choose 3, 5 or 7 rounds and receive a private hand of phrase cards.','Pick the funniest way to finish the prompt.','Compare picks, vote anonymously, and score throughout the match.']},
   tracks:    {lines:['FORK IN','THE TRACKS'], strap:'DEFEND YOUR TRACK', kind:'TEAMS', steps:['One player drives and everyone else splits into two teams. Everyone gets one turn at the lever.','Choose one of three cards on your phone each time. Defend your track, sabotage the other track, then defend yours again.','Make your case. The Driver pulls the lever to choose which track gets hit. The other track is spared.']},
   bluff:     {lines:['SPOT THE','BLUFF'], strap:'TRUST NO ONE', kind:'PARTY', steps:['Choose 3, 5 or 7 rounds. The secret bluff role rotates.','Everyone submits a private answer — one person never sees the prompt. Vote privately for the bluffer.','A correct vote earns 100 points. The bluffer earns 50 per fooled voter, up to 150, plus 100 for escaping. Most points wins.']},
-  potato:    {lines:['HOT','POTATO'], strap:'PASS THE PRESSURE', kind:'PARTY', steps:['Choose one, three or five potatoes. Only the holder receives questions.','A correct answer passes to another connected player, favouring those with fewer turns. Wrong answers or skips keep it with you.','The holder at zero gets a catch. Fewest catches wins the match, including ties. Practice can run without a timer.']},
+  potato:    {lines:['HOT','POTATO'], strap:'PASS THE PRESSURE', kind:'PARTY', steps:['Choose one, three or five potatoes. Only the holder receives questions. In settings, you can find a symbol instead.','A correct answer passes to another connected player, favouring those with fewer turns. Wrong answers or skips keep it with you.','The holder at zero gets a catch. Fewest catches wins the match, including ties. Practice can run without a timer.']},
   quizrace:  {lines:['SYMBOL','DASH'], strap:'MATCH FAST. DRIVE FASTER.', kind:'RACING', steps:['Everyone races together. Your phone names a symbol: tap the match on your grid.','A quick match speeds you up; the wrong symbol slows you down. Arm Boost, then hit the next match for double the speed.','Ten in a row earns another Boost; fifteen sets your kart on fire. Shove a nearby rival to spin and slow them; a Shield blocks it. First to finish wins, or score league points across three races.']},
   showdown:  {lines:['TEAM','SHOWDOWN'], strap:'BETTER TOGETHER', kind:'TEAMS', steps:['Split into two to four teams.','Answer the team questions on phones.','The best average wins one point. Ties earn none.']},
   samepage:  {lines:['SAME','PAGE'], strap:'THINK ALIKE. SCORE TOGETHER.', kind:'PARTY', steps:['Everyone privately types an answer to the same creative prompt.','Answers are grouped on the big screen after everyone locks in.','Earn 100 points for each other person whose answer matches yours.']},
@@ -197,6 +197,10 @@ export function launcherSetupArtwork(id) {
   return `<span class="tile-setup-art" style="${modeVariables(id)}">${tileArt(id,true)}</span>`;
 }
 
+/** Hot Potato when the host picks Find the symbol. */
+export const findSymbolSteps = Object.freeze(['The holder’s phone names a symbol above a grid of symbols. Tap the match to pass the potato.',
+  'A wrong tap freezes the grid for a moment. The grid grows from 6 symbols to 9, then 12, as the potato is passed.',
+  'The holder at zero gets a catch. Fewest catches wins the match, including ties.']);
 // The same concise, original game instructions power preview cards and player lobbies.
 export function launcherSteps(id) { return [...identity(id).steps]; }
 

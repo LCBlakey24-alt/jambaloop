@@ -127,7 +127,8 @@ test('a restart in the lobby keeps the carousel, captain, ready marks, playlist 
   const beforeVal = await view(first, room, val);
   assert.equal(before.afterHoursNight, true);
   assert.equal(before.picker.mode, 'punchline');
-  assert.equal(before.readyCount, 1);
+  // Val said so on their phone; Jo, the captain, is ready by being the one who presses Start.
+  assert.equal(before.readyCount, 2);
 
   const { next, restored } = await restart(t, first, room);
   assert.equal(restored.status, 201, 'the group already declared After Hours, so the TV is not asked again: ' + JSON.stringify(restored.body));
@@ -139,7 +140,7 @@ test('a restart in the lobby keeps the carousel, captain, ready marks, playlist 
   assert.deepEqual(after.night.queue, ['bank', 'punchline']);
   assert.equal(after.night.pace, 'relaxed');
   assert.equal(after.night.version, before.night.version);
-  assert.equal(after.readyCount, 1, 'ready marks are kept');
+  assert.equal(after.readyCount, 2, 'ready marks are kept');
   assert.deepEqual(after.roster.map(entry => entry.name), room.names, 'names are kept, in order');
   assert.equal(after.connected, 3, 'nobody is counted as gone while phones find the new server');
   // An old phone key is still that player, and still not the TV.

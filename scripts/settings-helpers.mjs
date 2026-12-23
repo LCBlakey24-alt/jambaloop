@@ -28,6 +28,13 @@ export async function showMoreOptions(page) {
   if (await more.getAttribute('aria-expanded') !== 'true') await more.click();
 }
 
+/** "Host game night" opens a waiting room. The party can start once somebody is in it: "Start the party" on the TV. */
+export async function startParty(tv) {
+  await tv.locator('[data-gather-tv]').waitFor({ timeout: 15000 });
+  await tv.locator('[data-gather-tv] [data-action="party-start"]:not([disabled])').click({ timeout: 15000 });
+  await tv.locator('[data-gather-tv]').waitFor({ state: 'detached', timeout: 15000 });
+}
+
 // The TV's ready screen has two pages: the game itself, and More (practice, captain, computer players, the join link
 // and Game Night). "Back" on More returns to the ready screen.
 export async function openMore(tv) {

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
-import {settingsPage,showMoreOptions} from './settings-helpers.mjs';
+import {settingsPage,showMoreOptions,startParty} from './settings-helpers.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,
@@ -63,20 +63,21 @@ try{
   await form.locator('#format-field label',{hasText:'Put in order'}).click();
   assert.equal(await form.locator('input[name="format"]').inputValue(),'choice+boolean');
   await form.locator('button[type="submit"]').click();
-  await setup.locator('[data-action="party-skip"]').click();
-  // The TV chooses the game with those settings once the party has started.
-  await setup.locator('[data-action="configure"]').waitFor({timeout:15000});
+  await setup.locator('[data-gather-tv]').waitFor({timeout:15000});
   await setup.waitForFunction(()=>sessionStorage.getItem('quizmas-session'),null,{timeout:15000});
   const {code,key:hostKey}=JSON.parse(await setup.evaluate(()=>sessionStorage.getItem('quizmas-session')));
   const api=await browser.newContext();
   const snap=async key=>(await api.request.get(site+'/api/rooms/'+code,{headers:{'x-game-key':key}})).json();
+  const joined=await api.request.post(site+'/api/rooms/'+code+'/join',{data:{name:'Cap'}});
+  assert.equal(joined.status(),201);
+  const captain=await joined.json();
+  // The TV chooses the game with those settings once the party has started.
+  await startParty(setup);
+  await setup.locator('[data-action="configure"]').waitFor({timeout:15000});
   assert.equal((await snap(hostKey)).format,'choice+boolean');
   console.log('PASS: TV host ticks question types');
 
   // 2. Captain's phone: the first player is captain and can change the ticks from the lobby.
-  const joined=await api.request.post(site+'/api/rooms/'+code+'/join',{data:{name:'Cap'}});
-  assert.equal(joined.status(),201);
-  const captain=await joined.json();
   await api.request.post(site+'/api/rooms/'+code+'/join',{data:{name:'Pip'}});
   const phone=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   await phone.addInitScript(({code,key})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:false})),{code,key:captain.key});

@@ -117,7 +117,8 @@ try{
  for(const [raceDifficulty,tiles] of [['easy',6],['expert',16]]){
   const race=await roomFor({...queuedSettings('quizrace','club'),raceQuestionSeconds:0,raceDifficulty});
   await race.advance();
-  await race.phone.locator('[data-action="race-pass"]').waitFor({timeout:15000});
+  // Pass keeps its place during the countdown, greyed out, and works once the first symbol is up.
+  await race.phone.locator('[data-action="race-pass"]:enabled').waitFor({timeout:15000});
   const view=await api(race.path,race.seats[0].key);
   assert.equal(view.race.own.question.deadline,0);
   assert.equal(view.race.own.question.symbols.tiles.length,tiles);

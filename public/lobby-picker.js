@@ -101,13 +101,16 @@ function roomFaces(state, escape, strip = false) {
 const playable = ids.filter(id => !isComingSoon(id)), waiting = ids.length - playable.length;
 const tileLabel = (mode, count) => `${info(mode)[1]}. ${groupLabel(mode, count)}. Choose this game.`;
 
-/** Every game that can be played, as tiles in `cols` columns, with the rest counted in what is left of the last row. */
+/**
+ * Every game that can be played, as tiles in `cols` columns, with the rest counted in what is left of the last row.
+ * A phone held sideways has little height, so there the wall takes a column more and a row less.
+ */
 function pickerWall(chosen, count, canDrive, escape, cols) {
-  const spare = (cols - playable.length % cols) % cols;
-  return `<div class="picker-wall" data-centre="${chosen}" data-players="${count}" data-cols="${cols}" style="--cols:${cols};--rows:${Math.ceil(playable.length / cols)}" role="group" aria-label="Choose a game">
+  const spare = (cols - playable.length % cols) % cols, wide = cols + 1, spareWide = (wide - playable.length % wide) % wide;
+  return `<div class="picker-wall" data-centre="${chosen}" data-players="${count}" data-cols="${cols}" style="--cols:${cols};--rows:${Math.ceil(playable.length / cols)};--cols-wide:${wide};--rows-wide:${Math.ceil(playable.length / wide)}" role="group" aria-label="Choose a game">
       ${playable.map(id => `<button type="button" class="picker-tile" data-action="picker-tile" data-mode="${id}" style="${launcherVariables(id)}"
         aria-current="${id === chosen}" aria-label="${escape(tileLabel(id, count))}"${groupIssue(id, count) ? ' data-short' : ''}${canDrive ? '' : ' disabled'}>${tileArt(id)}</button>`).join('')}
-      ${waiting && spare ? `<p class="picker-soon" style="grid-column:span ${spare}"><strong>${waiting}</strong> more games coming soon</p>` : ''}
+      ${waiting && (spare || spareWide) ? `<p class="picker-soon" data-spare="${spare}" data-spare-wide="${spareWide}" style="--spare:${spare || 1};--spare-wide:${spareWide || 1}"><strong>${waiting}</strong> more games coming soon</p>` : ''}
     </div>`;
 }
 

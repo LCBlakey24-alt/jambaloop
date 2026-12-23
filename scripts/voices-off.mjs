@@ -8,7 +8,7 @@ import { voicesOn } from '../public/voices.js';
 import { modes } from '../public/game-config.js';
 import { launcherCopy } from '../public/home-launcher.js';
 import { keepTestSeatsOnline } from './keep-test-seats.mjs';
-import { chooseGame, closeMore, openMore, startParty } from './settings-helpers.mjs';
+import { chooseGame, closeMore, openMore, showShelf, startParty } from './settings-helpers.mjs';
 import { soundOn } from './sound-on.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
@@ -170,7 +170,7 @@ const checks = {
   // Subtitles were a switch on every TV page. There is nothing to write out, so there is no switch.
   async subtitles(s) {
     const home = await s.open('/');
-    await home.locator('.carousel-card').first().waitFor();
+    await showShelf(home);
     await s.quiet(home, 'the home page');
     assert.doesNotMatch(await home.locator('body').innerText(), /subtitles|captions/i);
     const r = await s.room({ mode: 'classic', category: 'mixed', format: 'choice', count: 5, seconds: 30 });
@@ -252,7 +252,7 @@ const checks = {
   async 'film-library'(s) {
     for (const [name, size, tv] of [['TV', { width: 1280, height: 720 }, true], ['phone', { width: 390, height: 844 }, false]]) {
       const page = await s.open('/', { ...size, tv, reducedMotion: 'reduce' });
-      if (tv) { await page.locator('[data-action="carousel-view"]').click(); } else await page.locator('[data-action="phone-browse"]').tap();
+      if (tv) { await showShelf(page); await page.locator('[data-action="carousel-view"]').click(); } else await page.locator('[data-action="phone-browse"]').tap();
       const seen = new Set();
       for (let turn = 0; turn < 40 && seen.size < modes.length; turn++) {
         await page.locator('.game-tile').first().waitFor();
@@ -279,7 +279,7 @@ const checks = {
   // The films had still pictures of their own; the shelf's moving cards must not fetch those either.
   async 'film-picture'(s) {
     const page = await s.open('/');
-    await page.locator('.carousel-card[aria-current="true"]').waitFor();
+    await showShelf(page);
     const at = () => page.locator('.carousel-card[aria-current="true"]').getAttribute('data-mode');
     const first = await at(), seen = new Set([first]);
     for (let i = 0; i < modes.length + 2 && seen.size < modes.length; i++) {
@@ -298,7 +298,7 @@ const checks = {
   async trailer(s) {
     for (const [name, size, tv] of [['TV', { width: 1280, height: 720 }, true], ['tablet', { width: 1024, height: 768 }, true], ['phone', { width: 390, height: 844 }, false], ['small phone', { width: 320, height: 568 }, false]]) {
       const page = await s.open('/', { ...size, tv });
-      const help = page.locator((tv ? '.header' : '.phone-home') + ' [data-action="help"]');
+      const help = page.locator((tv ? '.tv-home' : '.phone-home') + ' [data-action="help"]');
       await help.waitFor();
       await page.locator('.brand-intro').waitFor({ state: 'detached' });
       await help.click();

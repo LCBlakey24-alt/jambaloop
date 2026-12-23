@@ -273,7 +273,7 @@ try {
   const own = JSON.parse(await home.evaluate(() => sessionStorage.getItem('quizmas-session')));
   await call('/' + own.code + '/join', { name: 'Kit' });
   await startParty(home);
-  await home.locator('.ready-settings', { hasText: /7/ }).waitFor({ timeout: 20000 });
+  await home.locator('.lobby-settings-line', { hasText: /7/ }).waitFor({ timeout: 20000 });
   const opened = await call('/' + own.code, undefined, own.key);
   assert.deepEqual([opened.picker ?? null, opened.mode, opened.total], [null, 'brain', 7], 'the room opens on the game and settings from the tile');
   await home.context().close();

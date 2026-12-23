@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { gameNightView } from '../public/game-night.js';
 import { lobbyView } from '../public/game-views.js';
 import { modes } from '../public/game-config.js';
+import { homeQuestion, homeWay } from '../public/captain-cover-view.js';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const app = read('public/app.js');
@@ -112,8 +113,26 @@ test('the phone lobby and end screen leave out what belongs on the TV', () => {
   assert.match(css, /\[data-phase="finished"\] \.actions > \[data-action="leave"\] \{ display: none; \}/);
 });
 
-test('a player leaving mid-game is asked first; the phone bar names the game', () => {
-  assert.match(app, /if \(action === 'leave'\) \{\n\s+if \(session && !session\.host && state && !\['lobby', 'finished', 'waiting'\]\.includes\(state\.phase\) && !confirm\(/);
+test('Home leads the party back to the games, and asks before anyone leaves; the phone bar names the game', () => {
+  const at = (phase, more = {}) => ({ phase, code: '123456', playerCount: 3, captainName: 'Ada <b>', ...more });
+  // Playing: the TV and the captain stop the game for everybody; anybody else is asked before they leave.
+  assert.equal(homeWay(at('question'), { host: true }), 'stop');
+  assert.equal(homeWay(at('question', { isCaptain: true })), 'stop');
+  assert.equal(homeWay(at('question')), 'leave');
+  // Between games: straight to the wall, and only the wall leads out.
+  for (const state of [at('finished', { isCaptain: true }), at('lobby', { isCaptain: true })]) assert.equal(homeWay(state), 'games');
+  assert.equal(homeWay(at('lobby'), { host: true }), 'games');
+  assert.equal(homeWay(at('lobby', { picker: { mode: 'classic' } }), { host: true }), 'leave');
+  assert.equal(homeWay(at('lobby', { picker: { mode: 'classic' }, gathering: true, isCaptain: true })), 'leave');
+  assert.equal(homeWay(at('lobby', { picker: { mode: 'classic' }, playerCount: 0 }), { host: true }), 'out', 'a TV nobody joined just closes');
+  for (const phase of ['lobby', 'finished', 'waiting']) assert.equal(homeWay(at(phase)), 'leave');
+  const ask = (state, options = {}) => homeQuestion(state, { escape: text => String(text).replace(/</g, '&lt;'), ...options });
+  const stop = ask(at('question', { isCaptain: true, cup: { status: 'active' } }));
+  assert.match(stop, /Stop this game\?[\s\S]*Nobody leaves the room[\s\S]*ends the cup too[\s\S]*data-action="home-games">Back to the games[\s\S]*data-home-stay>Keep playing[\s\S]*data-action="leave-now"/);
+  const player = ask(at('question'));
+  assert.doesNotMatch(player, /home-games/, 'a player is not offered to stop it for everybody');
+  assert.match(player, /room <strong>123456<\/strong>[\s\S]*Only the TV or Ada &lt;b> can stop the game/);
+  assert.match(app, /if \(way === 'out'\) return leave\(\);\n\s+if \(way === 'games'\) return backToGames\(\)/);
   assert.match(app, /(s\.mode === 'classic' && host|host && s\.mode === 'classic') \? categoryName\(s\.category\) : modeName\(s\.mode\)/);
 });
 

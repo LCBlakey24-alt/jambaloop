@@ -1,6 +1,6 @@
 import { captureLiveControls, restoreLiveControls } from './live-control-state.js';
 import {captainMayMove, tvStepNote, tvStepWithFallback} from './captain-controls.js';
-import {awaySeatsView, captainPassButton, captainPassView, captainCoverView, captainEndGameView, captainNoticeView, endGameView, endedEarlyView, roomToolsView} from './captain-cover-view.js';
+import {awaySeatsView, captainPassButton, captainPassView, captainCoverView, captainEndGameView, captainNoticeView, endGameView, endedEarlyView, homeQuestion, homeWay, roomToolsView} from './captain-cover-view.js';
 import {STANDARD_QUESTION_SECONDS,defaultCommonAnswerSeconds,defaultRaceAnswerSeconds,answerDurations,symbolDurations,questionTime,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor,offeredRaceSettings,offeredRaceStyle,raceCallsAllowed,symbolGridChoices,potatoDurations,defaultPotatoSeconds,potatoStyles,defaultPotatoStyle,potatoCallsAllowed,clockWords} from './play-controls.js';
 import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
 import { showdownCall } from './showdown.js';
@@ -1385,6 +1385,8 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
     content.innerHTML = onDemand.module('rejoin').rejoinView(rejoin, { escape });
   } else if (mode === 'captain-pass') {
     content.innerHTML = captainPassView(state, {escape});
+  } else if (mode === 'home') {
+    content.innerHTML = homeQuestion(state, { escape, host: session.host });
   } else if (mode === 'phone-results') {
     content.innerHTML = allResultsView(state);
   } else if (mode === 'help') {
@@ -1397,6 +1399,7 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
     dialogOpener = app.contains(document.activeElement) ? document.activeElement : undefined;
     dialog.showModal();
   }
+  if (mode === 'home') content.querySelector('[data-home-stay]').focus({ preventScroll: true });
   if (mode === 'join') {
     const form = content.querySelector('#join-form');
     showChosenMascot(form);
@@ -1576,6 +1579,15 @@ function startSession(next) {
     <button class="button outline" data-action="leave">Cancel</button>
   </div></section>`;
   connect();
+}
+
+/** The whole party to the game wall, from wherever the room is. The scores of the night carry on. */
+async function backToGames() {
+  const { code } = session, { game, phase } = state;
+  if (phase === 'lobby') await api('/' + code + '/browse', { open: true, game });
+  else if (phase === 'finished') await api('/' + code + '/rematch', { game, sameGame: true, picker: true });
+  else await api('/' + code + '/end-game', { game, confirm: true });
+  await refresh();
 }
 
 function leave() {
@@ -2408,6 +2420,8 @@ function render(s) {
   const lobbyAction = !enter && s.phase === 'lobby' && app.contains(focused) && focused.matches('button[data-action]') ? focused.dataset.action : undefined;
   // The computer players' add buttons share one action: keep the remote on the same level after a press.
   const lobbyLevel = lobbyAction === 'computer-add' ? focused.dataset.level : undefined;
+  // The remote keeps its place on the TV's top bar when a phone's answer, or the next page, draws the screen again.
+  const barAction = host && app.contains(focused) && focused.matches('.game-top button[data-action]') ? focused.dataset.action : undefined;
   const punchlineFocus = !enter && app.contains(focused) && focused.matches('[data-action="punchline-show"]')
     ? focused.dataset.showAction : undefined;
   const captainSelect = !enter && focused?.matches('#captain-form select') ? focused.value : undefined;
@@ -2608,6 +2622,7 @@ function render(s) {
   if (lobbyAction) (lobbyLevel && app.querySelector(`button[data-action="computer-add"][data-level="${CSS.escape(lobbyLevel)}"]:enabled`)
     || app.querySelector(`button[data-action="${CSS.escape(lobbyAction)}"]:enabled`))?.focus({preventScroll:true});
   restoreLiveControls(app, liveControls);
+  if (barAction && document.activeElement === document.body) app.querySelector(`.game-top button[data-action="${CSS.escape(barAction)}"]:enabled`)?.focus({preventScroll:true});
   if (punchlineFocus) {
     const control = app.querySelector(`[data-action="punchline-show"][data-show-action="${CSS.escape(punchlineFocus)}"]:enabled`)
       ?? app.querySelector('[data-action="punchline-show"]:enabled, [data-action="advance"]:enabled');
@@ -4456,11 +4471,14 @@ document.addEventListener('click', async event => {
   if (action === 'install-app') return promptInstall();
   if (action === 'view-retry') return retryGameView();
   if (action === 'view-reload') return location.reload();
-  // A player leaving mid-game is asked first: the Home button sits beside the timer.
+  // Home leads back to the games with everybody still in the room, and asks before anyone leaves (captain-cover-view.js).
   if (action === 'leave') {
-    if (session && !session.host && state && !['lobby', 'finished', 'waiting'].includes(state.phase) && !confirm('Leave this game? You can join again with the room code.')) return;
-    return leave();
+    const way = session && state ? homeWay(state, session) : 'out';
+    if (way === 'out') return leave();
+    if (way === 'games') return backToGames().catch(showGameError);
+    return openDialog('home');
   }
+  if (action === 'leave-now') { dialog.close(); return leave(); }
   if (action === 'party-start' && session && state?.gathering) { button.disabled = true; return api('/' + session.code + '/welcome', { action: 'party', game: state.game }).catch(error => { button.disabled = false; showGameError(error); }); }
   if (action === 'picker-open' && session && state?.phase === 'lobby') {
     return api('/' + session.code + '/browse', { open: true, game: state.game }).catch(error => showGameError(error));
@@ -4596,9 +4614,16 @@ document.addEventListener('click', async event => {
       await api('/' + current.code + '/rematch', { game: state.game, sameGame: true });
       await refresh();
     } else if (action === 'choose-game') {
-      // Back to the carousel with the same group; the scores of the night carry on.
-      await api('/' + current.code + '/rematch', { game: state.game, sameGame: true, picker: true });
-      await refresh();
+      await backToGames();
+    } else if (action === 'home-games') {
+      try {
+        await backToGames();
+        if (session === current) dialog.close();
+      } catch (error) {
+        const note = dialog.querySelector('.home-choice .error');
+        if (!note) throw error;
+        note.textContent = error.message;
+      }
     } else if (action === 'remove-seat') {
       if (state.phase !== 'lobby') return;
       await api('/' + current.code + '/remove-seat', { game: state.game, player: button.dataset.player });

@@ -29,3 +29,21 @@ A logo and one button, **Start a party**. "See the games" opens the full shelf f
 - Text only, no voice. Loop never covers a button, never holds the game up and stays still with reduced motion. When
   the page draws again (somebody joins or is ready), Loop carries on from the same word.
 - A game that is opened needs its own lines: `test/loop.test.js` fails without them.
+
+## Home takes the party back to the games
+
+Owner, 23 December 2026: "We need a way to quit a game for the party early as well. So clicking home should take you back
+to the games options as well without leaving the lobby."
+
+| Where the room is | The TV or the captain presses Home | Anybody else presses Home |
+| --- | --- | --- |
+| In a game | "Stop this game?" Back to the games, Keep playing, or Leave the room | "Leave this game?" and who can stop it for everybody |
+| Ready page or results | Straight to the game wall | "Leave the party?" |
+| Game wall or waiting room | "Leave the party?" (a TV nobody has joined closes at once) | "Leave the party?" |
+
+- The captain may now end a game at any time. Before, only the TV could, or the captain while the TV was away.
+- A stopped game gives no Game Night points and shows nothing secret, as before. It ends a running cup, and says so first.
+- The answer that changes nothing has the focus, so a second press of OK on a remote does no harm.
+- The remote keeps its place on the TV's top bar when a phone's answer draws the screen again. Before, it could be lost.
+- Rules: `homeWay` and `homeQuestion` in `public/captain-cover-view.js`. Checks: `scripts/home-button-browser.mjs`,
+  `test/stuck-rooms-end.test.js`, `test/phone-simple.test.js`.

@@ -65,6 +65,10 @@ try {
   await page.locator('dialog[open]').waitFor({ state: 'detached' });
   // The app keeps its room through a reload, so go home with the button. The front page can now take it back up.
   await page.locator('[data-action="leave"]').first().click();
+  // Two people have joined, so it asks first, with the remote on the safe answer; one press down is "Leave the room".
+  await page.locator('dialog[open] [data-home-stay]:focus').waitFor();
+  await press('ArrowDown');
+  await page.keyboard.press('Enter');
 
   // "See the games" shows the shelf, with its centre game highlighted.
   await page.locator('.tv-home').waitFor();

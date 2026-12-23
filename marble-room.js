@@ -3,7 +3,7 @@
 import { attachHeatWorld, createHeatWorld, heatClock, houseMarbles, marbles, resolveCourse, standings } from './public/marble-preview/heat.js';
 import { isCourseChoice } from './public/marble-preview/courses.js';
 import { marbleRaceCapacity, minimumMarblePicks } from './public/marble-preview/layout.js';
-import { captainCovers, isConnected, longAway } from './room-presence.js';
+import { isConnected, longAway } from './room-presence.js';
 
 const controls = (room, key) => key === room.host || (room.captain !== undefined && key === room.captain);
 
@@ -112,8 +112,8 @@ export function marbleSnapshot(room, key, now = performance.now(), wall = Date.n
       return visible;
     }),
     picks, own, canControl:controls(room,key),
-    // End a heat mid-race (stuck rooms, 5 December 2026): the TV, or the captain while the TV is gone.
-    canEndEarly:race.phase === 'racing' && (key === room.host || captainCovers(room, key)),
+    // End a heat mid-race (stuck rooms, 5 December 2026): the TV or, since 23 December 2026, the captain at any time.
+    canEndEarly:race.phase === 'racing' && controls(room, key),
     playerName:room.players.get(key)?.name ?? null, playerCount:room.players.size,
   };
 }

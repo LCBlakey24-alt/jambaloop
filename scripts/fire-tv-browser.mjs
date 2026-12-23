@@ -186,7 +186,9 @@ try{
   await after.locator('.host-screen',{hasText:'Ada'}).first().waitFor({timeout:10000});
   assert.match(await after.evaluate(()=>localStorage.getItem('jambaloop-page-loads')),/"reason":"engine"/,'the TV notes why the page reloaded');
   await after.screenshot({path:'browser-screenshots/fire-tv-app-back-in-room.png'});
+  // Home at the wall asks first, because somebody has joined.
   await after.locator('[data-action="leave"]').first().click();
+  await after.locator('dialog[open] [data-action="leave-now"]').click();
   await after.locator('.tv-home-go').waitFor({timeout:15000});
   await after.close();
   const fresh=await tvApp.newPage();

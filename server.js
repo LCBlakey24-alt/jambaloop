@@ -1112,7 +1112,16 @@ function sendState(room, key, client, ranked, counts) {
   client.write(JSON.stringify(roomState(room, key, ranked, counts)) + '\n');
 }
 
+/** Times the end-of-game show, so the TV and every phone are at the same place in it. Games with an engine of their own only say that it has begun. */
+function timeFinale(room) {
+  if (room.phase !== 'finished' || !room.ceremony || room.ceremony.steps) return;
+  const { starts, skipped } = room.ceremony, ranked = rankings(room), ranks = finishRanks(room, ranked, comparePlayers);
+  room.ceremony = { ...openCeremony(room.mode === 'showdown' ? showdownFrames(room.teams, room.awards)
+    : revealFrames(ranked.map(player => ({ id: player.id, score: player.score, lives: player.lives, rank: ranks.get(player.id) })), room.awards), starts), skipped };
+}
+
 function publish(room, hostOnly = false) {
+  timeFinale(room);
   syncPartyTimer(room,publish);
   recordNightResult(room);
   room.revision++;
@@ -2078,6 +2087,8 @@ app.post('/api/rooms/:code/advance', (req, res) => {
   if (room.mode === 'punchline' && (room.party?.show?.enabled || room.party?.show?.version > 0)
       && req.body?.punchlineVersion !== room.party.show.version) return res.sendStatus(204);
   if(req.body?.clockVersion!==undefined && req.body.clockVersion!==room.clockVersion)return res.sendStatus(204);
+  // Fork in the Tracks shows one new prompt at a time: a second tap on Track A's must not skip Track B's.
+  if(room.mode==='tracks' && req.body?.showing!==undefined && req.body.showing!==room.party?.showing)return res.sendStatus(204);
   // The captain's phone is the remote control: it moves every step on that the TV can, except the few
   // listed in public/captain-controls.js. Checked after the stale-request guard above, so a tap that
   // arrives just after the game has moved on into one of those steps is ignored, not refused.
@@ -2144,9 +2155,7 @@ app.post('/api/rooms/:code/advance', (req, res) => {
       room.phase = 'finished';
       // Awards are for people: computer players never take Quick Draw, On a Roll or any other award.
       room.awards = deskAwards([...room.players.values()].filter(player => !isComputer(player)));
-      const ranked = rankings(room), ranks = finishRanks(room, ranked, comparePlayers);
-      room.ceremony = openCeremony(room.mode === 'showdown' ? showdownFrames(room.teams, room.awards)
-        : revealFrames(ranked.map(player => ({ id: player.id, score: player.score, lives: player.lives, rank: ranks.get(player.id) })), room.awards));
+      room.ceremony = { starts: Date.now(), skipped: false };
       publish(room);
     } else if (scoreCheckpointDue(room)) {
       openScoreBreak(room);
@@ -2976,6 +2985,7 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
 }
 
 function resumeTimers(room, now = Date.now()) {
+  timeFinale(room); // a room kept by a server from before the shared running order
   const live = !['lobby', 'finished'].includes(room.phase);
   if (room.ends && !room.pausedAt && live && (room.phase === 'question' || partyModes.includes(room.mode)))
     watchDeadline(room, () => room.phase === 'question' ? reveal(room) : expireParty(room, publish));

@@ -13,7 +13,7 @@ const tvOnlySteps = Object.freeze({
   // Stuck rooms (owner, 5 December 2026): once the TV has been gone for longer than the reconnect grace
   // (`whenTvGone`), the captain may close the vote, so a connected player who never votes cannot hold the room.
   tracks: Object.freeze({ phases: Object.freeze(['party-build']), whenTvGone: true,
-    note: 'The vote closes by itself once both teams have chosen. Only the TV host can close it early.' }),
+    note: 'This moves on when everyone has chosen. Only the TV host can close it early.' }),
   // Floor Time: the captain is usually one of the two speakers or a voter, so ending a speech early, closing
   // the audience vote or moving past the verdict would let a contestant cut the other side's time or ballot.
   // The phone shows no button at these steps; the speeches end on their own clock.

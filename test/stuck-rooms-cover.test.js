@@ -81,6 +81,9 @@ const scenes = {
     setup: async server => {
       const room = await lobby(server, { mode: 'tracks', format: 'mixed', count: 3, playStyle: 'teams', teamCount: 2 }, 4);
       await start(room);
+      const s = await room.view();
+      assert.equal(s.phase, 'party-teams');
+      await room.server.ok(room.path + '/advance', room.host, { game: s.game, phase: s.phase, index: s.index, clockVersion: s.clockVersion });
       return { room, absent: [] };
     },
     cover: 'advance',
@@ -92,7 +95,7 @@ const scenes = {
     setup: async server => {
       const room = await lobby(server, { mode: 'tracks', format: 'mixed', count: 3, playStyle: 'teams', teamCount: 2 }, 4, { captainIndex: 1 });
       await start(room);
-      for (let step = 0; step < 6; step++) {
+      for (let step = 0; step < 10; step++) { // the teams, then three times: close the vote, Track A's prompt, Track B's
         const s = await room.view();
         await room.server.ok(room.path + '/advance', room.host, { game: s.game, phase: s.phase, index: s.index, clockVersion: s.clockVersion });
       }

@@ -157,7 +157,7 @@
 @media(hover:hover) {.bank-choice:enabled:hover,.bank-replace:enabled:hover {background:#304d66;border-color:var(--bank-gold)}.bank-save:enabled:hover,.bank-next:enabled:hover {background:#ffdb9a}}
 @media(prefers-reduced-motion:no-preference) {.bank-choice:enabled:active,.bank-save:enabled:active {transform:translateY(1px)}}
 @media(prefers-reduced-motion:reduce) {.bank-stage * {animation:none!important;transition:none!important}}
-@media(min-width:761px) and (min-height:560px) {
+@media(min-width:761px) and (min-height:520px) {
   body.playing .game.host-screen[data-mode="bank"] > .bank-stage {flex:1 1 auto;min-height:0}
   .bank-tv .bank-body {background-image:linear-gradient(90deg,#0c19288c,#102137e8 45%),url('/live-art/bank-set.webp');background-size:cover;background-position:center}
   /* The introduction captions get their own band, above the live decisions. */

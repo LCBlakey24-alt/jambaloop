@@ -1591,7 +1591,7 @@ document.addEventListener('submit', async event => {
   }
   if (form.id === 'bluff-form') {
     event.preventDefault();
-    if (await sendParty({ action: 'write', text: form.elements.reply.value }, form.querySelector('button'))) dropReplyDraft();
+    if (await sendParty({ action: 'write', text: form.elements.reply.value, ...(state.party.type === 'fork' ? { step: state.party.step } : {}) }, form.querySelector('button'))) dropReplyDraft();
     return;
   }
   if (form.id === 'captain-form') {
@@ -1781,13 +1781,14 @@ function phaseCaption(s) {
     reveal: 'Answer revealed',
     hearts: 'Checking the hearts',
     'score-break': 'Leaderboard checkpoint',
+    'party-teams': 'Find your team',
     'party-build': 'Build your track',
-    'party-placed': 'Cards revealed on the tracks',
+    'party-placed': 'A new prompt on the track',
     'party-judge': 'Driver chooses track',
     'party-write': s.mode === 'cards' ? 'Choose a card' : s.mode === 'samepage' ? 'Write your matching answer' : 'Write a reply',
     'bluff-discuss': 'Discuss the replies',
     'party-vote': 'Voting open',
-    'party-reveal': s.mode === 'samepage' ? 'Matching answers revealed' : s.mode === 'bluff' ? 'The bluff is revealed' : 'Votes revealed',
+    'party-reveal': s.mode === 'tracks' ? 'The trolley has gone' : s.mode === 'samepage' ? 'Matching answers revealed' : s.mode === 'bluff' ? 'The bluff is revealed' : 'Votes revealed',
     'spotlight-ready': 'Contestant enters the spotlight',
     'spotlight-expert': 'Expert advice in progress',
     'spotlight-answer': 'Contestant final answer',
@@ -2218,7 +2219,7 @@ function render(s) {
   } else if (s.cup && ['lobby', 'waiting'].includes(s.phase)) {
     body += cupView(s, {canControl:canControl && s.phase === 'lobby',escape});
   } else if (['lobby', 'waiting'].includes(s.phase) && !s.picker && host) body += gameNightView(s, { canControl, escape, icons, host });
-  const phaseKey = `${s.code}/${s.game}/${s.index}/${s.phase}${replayPlaying(s) ? '/replay' + s.raceReplay.id : ''}${s.pausedAt ? '/paused' : ''}${s.party?.holding || s.party?.type === 'fork' ? '/' + s.party.step : ''}`;
+  const phaseKey = `${s.code}/${s.game}/${s.index}/${s.phase}${replayPlaying(s) ? '/replay' + s.raceReplay.id : ''}${s.pausedAt ? '/paused' : ''}${s.party?.holding || s.party?.type === 'fork' ? '/' + s.party.step : ''}${s.party?.showing === undefined ? '' : '/' + s.party.showing}`;
   const enter = renderedPhase !== phaseKey;
   // TV broadcast stings: the show's title card at kick-off, a band before the last round.
   const stingKind = enter ? stingFor(renderedPhase, s, host) : null;
@@ -2273,7 +2274,7 @@ function render(s) {
   const captainSelect = !enter && focused?.matches('#captain-form select') ? focused.value : undefined;
   const writing = !enter && focused?.matches('#bluff-form textarea')
     ? [focused.selectionStart, focused.selectionEnd] : undefined;
-  const showProgress = ['sketch-draw','sketch-reveal','ready', 'rolling', 'question', 'hearts', 'reveal', 'score-break', 'party-build', 'party-placed', 'party-judge', 'party-write', 'party-vote', 'party-reveal', 'spotlight-ready', 'spotlight-expert', 'spotlight-answer', 'spotlight-reveal', 'brain-question', 'brain-reveal', 'top-poll', 'top-guess', 'top-reveal', 'rare-write', 'rare-review', 'rare-reveal'].includes(s.phase) && s.total > 1;
+  const showProgress = ['sketch-draw','sketch-reveal','ready', 'rolling', 'question', 'hearts', 'reveal', 'score-break', 'party-teams', 'party-build', 'party-placed', 'party-judge', 'party-write', 'party-vote', 'party-reveal', 'spotlight-ready', 'spotlight-expert', 'spotlight-answer', 'spotlight-reveal', 'brain-question', 'brain-reveal', 'top-poll', 'top-guess', 'top-reveal', 'rare-write', 'rare-review', 'rare-reveal'].includes(s.phase) && s.total > 1;
   const caption = phaseCaption(s);
   const boost = s.boost > 1 && ['ready', 'rolling', 'question', 'reveal'].includes(s.phase)
     ? `<span class="score-boost">${icons('zap')} Double points</span>` : '';
@@ -2756,7 +2757,7 @@ function receive(next, current) {
   if (current.host) finishLaunch(next, current);
   if (dialog.open && dialog.classList.contains('relic-guide-dialog') && (next.mode !== 'relicriot' || next.phase !== 'card-table' || state?.cardTable?.phase !== next.cardTable?.phase)) dialog.close();
   refreshPlaylistSize(next);
-  if (state?.game !== next.game || state?.index !== next.index || next.phase === 'lobby') partyReply = '';
+  if (state?.game !== next.game || state?.index !== next.index || next.phase === 'lobby' || next.party?.type === 'fork' && state?.party?.step !== next.party.step) partyReply = '';
   syncReplyDraft(next);
   // A game chosen from the lobby carousel: the TV introduces it out loud.
   const introduce = current.host && state?.phase === 'lobby' && state.picker && !next.picker && next.phase === 'lobby'
@@ -2809,7 +2810,7 @@ function receive(next, current) {
     raceStable.party={...raceStable.party,strokes:undefined};
   }
   // A phone that may be typing a reply is not redrawn when someone else replies (typing-progress.js).
-  const nextSignature = JSON.stringify({ ...withoutReplyCounts(raceStable, current.host), raceSignature, lobbyStatus,
+  const nextSignature = JSON.stringify({ ...withoutReplyCounts(raceStable, current.host, Boolean(app.querySelector('.fork-pick[data-writing]'))), raceSignature, lobbyStatus,
     prediction: next.phase === 'ready' && current.host ? undefined : next.prediction });
   if (signature !== nextSignature) {
     signature = nextSignature;
@@ -4174,6 +4175,13 @@ document.addEventListener('click', async event => {
     return;
   }
   if (action === 'fork-card') return sendParty({ action: 'card', step: Number(button.dataset.forkStep), option: Number(button.dataset.option) }, button);
+  if (action === 'fork-own') {
+    // Between the cards and "write your own": the page keeps which one is open, and the redraw reads it back.
+    button.closest('.fork-pick')?.toggleAttribute('data-writing');
+    render(state);
+    app.querySelector('#bluff-form textarea')?.focus({ preventScroll: true });
+    return;
+  }
   if (action === 'fork-judge') return sendParty({ action: 'judge', track: Number(button.dataset.track) }, button);
   if (action === 'rare-review-approve' || action === 'rare-review-reject') return sendParty({
     action:'review',decision:action === 'rare-review-approve'?'approve':'reject',
@@ -4599,6 +4607,7 @@ document.addEventListener('click', async event => {
     } else if (action === 'advance') {
       await api('/' + current.code + '/advance', { phase: state.phase, index: state.index, game: state.game, lobbyVersion: state.lobbyVersion, clockVersion:state.clockVersion,
         ...(state.mode === 'punchline' ? {punchlineVersion:state.party?.show?.version} : {}),
+        ...(state.party?.showing === undefined ? {} : { showing: state.party.showing }),
       });
       await refresh();
     } else if (['answer', 'submit-special'].includes(action) && !answerIsPending(state) && state.phase === 'question' && state.selection === undefined) {

@@ -48,7 +48,7 @@ const voting = () => field('vote','Voting timer',['party-vote']);
 export const phaseTimerFields = Object.freeze({
   punchline:[writing(),voting()], cards:[writing(),voting()], samepage:[writing()],
   bluff:[writing(),field('discussion','Discussion timer',['bluff-discuss']),voting()],
-  tracks:[field('choose','Team card choice timer',['party-build'])],
+  tracks:[field('teams','Time to find your team',['party-teams'],30),field('choose','Team card choice timer',['party-build'])],
   topanswers:[question('poll','Favourite-choice timer',['top-poll']),question('guess','Prediction timer',['top-guess'])],
   rare:[question('write','Answer timer',['rare-write'])],
   moreless:[question('answer','Answer timer',['moreless-vote'])],

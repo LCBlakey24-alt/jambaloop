@@ -255,7 +255,7 @@
    name, and the name has the card's full width. Two to four cards stand in one row with their stat bars; five or more
    stand in two rows (three or four a row) without them. When a bout's notes would still push the ring past the screen,
    fitSlamReveal() (slam-deck-view.js) drops secondary details one step at a time (data-sd-fit). */
-@media (min-width: 900px) and (min-height: 560px) {
+@media (min-width: 900px) and (min-height:520px) {
   /* Never smaller than the legibility floor allows (16u ≥ the floor), so a 4:3 host screen keeps whole names too. */
   .sd-stage.is-tv { --sd-u: max(min(calc(100vh / 720), calc(100vw / 1280)), calc(min(40px, max(16px, 2.2vh)) / 16)); }
   .sd-stage.is-tv .sd-ring:has(.sd-reveal) { padding: calc(30 * var(--sd-u)) calc(16 * var(--sd-u)) calc(12 * var(--sd-u)); align-content: start; }

@@ -48,7 +48,8 @@ export function nextCeremonyStep(ceremony, now = Date.now()) {
 
 /** What one phone needs: when its own place and its own awards come up on the TV. Never anyone else's. */
 export function ownFinale(room, player) {
-  const ceremony = room.ceremony, won = (room.awards ?? []).filter(award => award.winners.includes(player.id));
+  // Without a running order (a room kept from before there was one) the phone simply shows the results.
+  const ceremony = room.ceremony?.places ? room.ceremony : undefined, won = (room.awards ?? []).filter(award => award.winners.includes(player.id));
   return {
     finale: ceremony ? { starts: ceremony.starts, skipped: ceremony.skipped, scores: ceremony.scores,
       // A team game tells its players when the TV names the winners; Showdown counts its captains' teams down too.

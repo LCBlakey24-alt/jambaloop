@@ -76,7 +76,7 @@
 .bank-card-pocket::after {transform:translate(-10%,-1%) rotate(-6deg);}
 .bank-card-pocket img {z-index:1;}
 /* The host gets the full illustration; the handset has a smaller printed panel. */
-@media (min-width:761px) and (min-height:560px) {
+@media (min-width:761px) and (min-height:520px) {
   .bank-tv .bank-body {background:linear-gradient(115deg,#102638,#0b1a27 78%);}
   .bank-tv .bank-table {grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);gap:clamp(22px,3vw,62px);}
   .bank-tv .bank-table-card {

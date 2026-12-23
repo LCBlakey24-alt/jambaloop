@@ -99,7 +99,7 @@
 .so-close-static-guesses span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .so-close-static-guesses i {font-style:normal;opacity:.85;white-space:nowrap;}
 .so-close-final-copy {display:flex;flex-direction:column;justify-content:center;gap:clamp(6px,1.3dvh,15px);min-width:0;min-height:0;}
-@media(min-width:900px) and (min-height:560px) {
+@media(min-width:900px) and (min-height:520px) {
   .game.host-screen #so-close-frame[data-frame^="winner/"] {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(220px,.9fr);grid-template-rows:minmax(0,1fr) auto;align-items:center;gap:12px 18px;}
   .game.host-screen #so-close-frame[data-frame^="winner/"] > .so-close-guesses {max-height:100%;align-self:stretch;grid-template-columns:1fr;align-content:start;overflow:auto;}
   .game.host-screen #so-close-frame[data-frame^="winner/"] > .question-source {grid-column:1/-1;justify-self:center;}
@@ -238,7 +238,7 @@
    the locked-in guesses, the answer source and the Next button were 11px to 16px, too small to read across a
    room (the floor is 16px on a 720p TV and 24px at 1080p). They now scale with the screen. So Close and Way Off
    share these screens. */
-@media (min-width: 900px) and (min-height: 560px) {
+@media (min-width: 900px) and (min-height:520px) {
   body.playing .game.host-screen :is(.so-close-reveal-head .eyebrow, .so-close-static-guesses, .so-close-round-winner p, .so-close-guesses li strong) { font-size: clamp(16px, 2.3dvh, 30px); }
   .game.host-screen :is(#so-close-frame, .so-close-broadcast) .question-source { font-size: clamp(16px, 2.3dvh, 28px); }
   .game.host-screen .so-close-reveal-actions .button { font-size: clamp(16px, 2.3dvh, 28px); }
@@ -288,7 +288,7 @@
 /* Read the numbers from the sofa. 22% lane separation leaves room for 19%
    labels, rather than asking a large group to read tiny digits. The results
    list still contains the full exact guess if an exceptional label truncates. */
-@media (min-width:900px) and (min-height:560px) {
+@media (min-width:900px) and (min-height:520px) {
   body.playing .game.host-screen .so-close-broadcast .ruler-label {
     font-size:clamp(16px,2.2dvh,22px);
     line-height:1;

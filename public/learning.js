@@ -21,7 +21,7 @@ const summaries = {
   dice: 'Before each roll, everyone privately chooses on their phone: Bank a safe ×1, or Ride the dice. Riders score ×2 on a total of 7–10, ×3 on 11–12, and nothing on 2–6. Nobody else sees your choice until the answer is revealed; no choice means Bank. Only a right answer cashes in your stake. The host can switch to Classic rules, where the roll sets everyone’s multiplier: 2–6 ×1, 7–10 ×2, 11–12 ×3.',
   punchline: 'Choose 3, 5 or 7 rounds. Write a short funny reply, then vote for anonymous entries. Each vote earns its writer 100 points, or 200 in the final round.' ,
   cards: 'Choose 3, 5 or 7 rounds. Pick a phrase from your private hand, then vote on anonymous entries to award points.',
-  tracks: 'Persuade the Trolley Driver to spare your track. Each player on the spared team earns 100 points and keeps them when the teams change.',
+  tracks: 'Find your team, then pick prompts or write your own to save your track and ruin the other one. Persuade the Trolley Driver to spare yours. Each player on the spared team earns 100 points and keeps them when the teams change.',
   bluff: 'Play 3, 5 or 7 rounds. One player per round gets no prompt and must fake a believable reply. A correct vote earns 100 points. The bluffer earns 50 per voter fooled (up to 150) and 100 more for escaping; their own vote is not counted. Roles rotate and scores carry into the finale.',
   bloodmoon: 'Everyone gets a secret role. One to six vampires, depending on the group size (one more for every five seats), hide among the villagers, with one Oracle and one Warden. Vampires bite by night; by day the village votes to banish someone. Night Cipher is optional. While night lasts, anyone still in can try one pattern. If at least half your side’s living, connected players at nightfall solve it, everyone on your side earns 5 points at the finale, including fallen teammates. Both sides can earn this bonus, up to 15 points per player across the game.',
   potato: 'One phone at a time has the potato. Get a question right to pass it, or find the matching symbol if the host picks that. Each time the shared timer ends, the holder gets a catch. In a match, fewest catches wins.',
@@ -142,8 +142,8 @@ const demonstrations = {
     ['Vote locked in', 'Votes earn points for the player who submitted the entry; final-round votes are worth double.', []],
   ],
   tracks: [
-    ['Defend your track', 'Your team picks a good card for its own track.', ['A parade with floats made of cake', 'A silent disco in the supermarket']],
-    ['The Driver decides', 'In a real round, each team also plays one sabotage card and one final defence card. The Trolley Driver chooses which track gets hit. Each player on the spared team earns 100 points.', []],
+    ['Save your track', 'Your team picks a good prompt for its own track, or writes one.', ['A parade with floats made of cake', 'A silent disco in the supermarket']],
+    ['The Driver decides', 'In a real round, each team then ruins the other track and gets one last chance to save its own. The Trolley Driver chooses which track gets hit. Each player on the spared team earns 100 points.', []],
   ],
   debate: [
     ['Take the floor','Choose a side for a practice debate.', ['A beach holiday','A city break']],

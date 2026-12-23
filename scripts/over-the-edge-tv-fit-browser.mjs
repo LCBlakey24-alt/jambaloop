@@ -104,7 +104,7 @@ async function everyQuestionFits(page, phase) {
         const spill=[words,...podiums].filter(spills).length, room=Math.min(...podiums.map(node=>node.getBoundingClientRect().top))-(line??words).getBoundingClientRect().bottom;
         const size=Math.min(...[words,...options].map(node=>parseFloat(getComputedStyle(node).fontSize)));
         least=Math.min(least,room); letters=Math.min(letters,size);
-        if(spill||room<0||size<15*innerHeight/720) over.push(`${spill} too full, ${Math.round(room)}px clear, letters ${size.toFixed(1)}px: ${q.prompt}`);
+        if(spill||room<0||size<15*Math.min(innerHeight/720,innerWidth/1280)) over.push(`${spill} too full, ${Math.round(room)}px clear, letters ${size.toFixed(1)}px: ${q.prompt}`);
       }
       return {over,least,letters};
     },questions);

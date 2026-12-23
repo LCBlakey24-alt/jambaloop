@@ -232,6 +232,13 @@
   body.playing .host-screen[data-phase="lobby"] .lobby .join-panel { grid-template-columns: 1fr; }
   body.playing .host-screen[data-phase="lobby"] .lobby .join-qr-frame { justify-self: center; }
 }
+@media (min-width: 1001px) and (max-width: 1180px) {
+  /* The lobby's bar has the most buttons, and on a TV their words are larger: on a 4:3 screen (1024 px) they left
+     the screen's own name a column one letter wide, which pushed the room code and Start off the screen. */
+  body.playing .host-screen[data-phase="lobby"] .game-controls .button:not(:focus-visible) span { display: none; }
+  body.playing .host-screen[data-phase="lobby"] .game-controls .button .host-compact-icon { display: inline-block; }
+  body.playing .host-screen[data-phase="lobby"] .game-controls .button { min-width: 44px; justify-content: center; }
+}
 
 /* The full phone join URL is also shown, so the host can diagnose a bad QR link. */
 .game .join-network { min-width: 0; display: grid; gap: 7px; }

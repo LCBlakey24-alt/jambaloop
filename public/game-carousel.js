@@ -68,7 +68,7 @@ export const shelfSteps = {
   wayoff: ['Everyone guesses the same number.', 'The furthest guess is out.', 'Last one left wins.'],
   punchline: ['Read a ridiculous prompt.', 'Write your funniest reply.', 'Vote for the best one.'],
   cards: ['Get a private hand of phrase cards.', 'Pick the funniest way to finish the prompt.', 'Vote for the best one.'],
-  tracks: ['One player drives; the rest form two teams.', 'Pick a prompt or write your own, to save your track or ruin theirs.', 'Argue your case. The Driver pulls the lever.'],
+  tracks: ['One player drives; the rest form two teams.', 'Pick or write prompts that save you or ruin them.', 'Argue your case. The Driver pulls the lever.'],
   bluff: ['One player never sees the secret prompt.', 'Everyone answers privately.', 'Vote to catch the bluffer.'],
   bloodmoon: ['Peek at your secret role on your phone.', 'By night, the vampires bite.', 'By day, talk and vote to banish someone.'],
   potato: ['Someone starts with the hot potato.', 'Answer right, or find the symbol, to pass it on.', 'Do not be holding it at the end.'],

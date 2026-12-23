@@ -27,6 +27,11 @@ on:
 permissions:
   contents: read
 
+# Marble Race is a locked Coming Soon game (22 December 2026). These checks open it, and its 3D view, on their own
+# private server with the same switch an operator uses.
+env:
+  JAMBALOOP_TURNBUCKLE_PREVIEW: "on"
+
 jobs:
   play-races:
     name: ${{ matrix.surface }} browser race

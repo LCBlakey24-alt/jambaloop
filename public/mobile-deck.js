@@ -8,6 +8,10 @@ const mobileQuery = '(max-width: 680px), (pointer: coarse) and (max-width: 950px
 
 /** Smaller than this and the words are too small to read; a page that still does not fit may then be scrolled. */
 const SMALLEST = .74;
+/** What a thumb presses keeps this height on the glass however small the page around it is drawn. */
+const THUMB = 44;
+/** Buttons, and the answers that stop being buttons once one is locked in: they keep the size they were pressed at. */
+const THUMBS = 'button, .answers > .answer, .brain-answer, .moreless-option, .spotlight-choice';
 let watched, watcher, fitting;
 
 /** Draw a one-screen phone page at the largest size at which all of it is on the screen. */
@@ -19,13 +23,31 @@ export function fitPhone() {
   page.style.removeProperty('--fit');
   delete page.dataset.fit;
   const fits = () => page.scrollHeight <= page.clientHeight + 1;
-  const draw = size => { page.style.setProperty('--fit', String(size)); return fits(); };
+  for (const button of page.querySelectorAll('[data-thumb]')) { button.style.removeProperty('min-height'); delete button.dataset.thumb; }
   if (!fits()) {
+    // Those that are thumb-high at full size but would not be at the smallest: each grows as the page shrinks.
+    let thumbs = [...page.querySelectorAll(THUMBS)].map(button => [button, button.offsetHeight]).filter(([, height]) => height >= THUMB - 1 && height * SMALLEST < THUMB);
+    for (const [button] of thumbs) button.dataset.thumb = '';
+    const draw = size => {
+      page.style.setProperty('--fit', String(size));
+      for (const [button, height] of thumbs) {
+        if (height * size < THUMB) button.style.setProperty('min-height', `${Math.ceil(THUMB / size)}px`, 'important');
+        else button.style.removeProperty('min-height');
+      }
+      return fits();
+    };
     page.dataset.fit = 'smaller';
-    if (!draw(SMALLEST)) page.dataset.fit = 'scroll';
+    let good = draw(SMALLEST) ? SMALLEST : 0;
+    if (!good && thumbs.length) {
+      // Everything on the screen comes first: on the shortest screens the buttons shrink with the page after all.
+      for (const [button] of thumbs) button.style.removeProperty('min-height');
+      thumbs = [];
+      if (draw(SMALLEST)) good = SMALLEST;
+    }
+    if (!good) page.dataset.fit = 'scroll';
     else {
       // Close in on the largest size that fits: half the gap each time.
-      let good = SMALLEST, bad = 1;
+      let bad = 1;
       while (bad - good > .015) {
         const size = Math.round((good + bad) * 500) / 1000;
         if (draw(size)) good = size; else bad = size;

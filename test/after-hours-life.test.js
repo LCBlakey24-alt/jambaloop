@@ -142,6 +142,10 @@ test('Fork deals all three sentence stages from the selected edition and keeps h
     const other = forkSentenceDecks[afterDark ? 'family' : 'afterDark'];
     try {
       startForkRound(room, () => {});
+      // Teams first: nobody is shown a hand until everyone has gone to sit with their team.
+      assert.equal(room.phase, 'party-teams');
+      for (const key of keys) assert.equal(publicFork(room, key).hand, undefined);
+      advanceFork(room, () => {});
       for (let step = 0; step < forkSentenceStages.length; step++) {
         assert.equal(room.party.step, step);
         assert.equal(room.party.stage, undefined);
@@ -157,7 +161,8 @@ test('Fork deals all three sentence stages from the selected edition and keeps h
         for (const key of keys.filter(key => key !== room.party.driverKey)) {
           assert.deepEqual(publicFork(room, key).hand, room.party.hands[room.players.get(key).team]);
         }
-        if (step < 2) { advanceFork(room, () => {}); advanceFork(room, () => {}); }
+        // Lock the picks, then Track A's new prompt, then Track B's.
+        if (step < 2) for (let press = 0; press < 3; press++) advanceFork(room, () => {});
       }
     } finally { clearTimeout(room.forkTimer); }
   }

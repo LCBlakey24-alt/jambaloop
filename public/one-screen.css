@@ -141,6 +141,7 @@ html.mobile-deck #app .one-screen .spotlight-nameplate strong { max-width:100%; 
 /* ------------------------------------------------------- held sideways -- */
 @media (orientation:landscape) and (max-height:500px) {
   html.mobile-deck body.playing #app > .game.one-screen.player-only { max-width:none; }
+  html.mobile-deck #app .game-top .captain-pass-open { min-height:44px; }
   .hand-lobby[data-page="ready"] { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); align-content:center; gap:10px 18px; }
   .hand-lobby[data-page="ready"] > * { grid-column:1; } .hand-lobby[data-page="ready"] > :is(.hand-ready,.hand-tools) { grid-column:2; }
   .hand-lobby[data-page="ready"] > .hand-ready { grid-row:1/4; align-self:end; } .hand-lobby[data-page="ready"] > .hand-tools { grid-row:4/8; align-self:start; }

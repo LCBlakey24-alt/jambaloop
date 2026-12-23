@@ -8,6 +8,7 @@ import {questionHistoryId} from '../public/question-history.js';
 import {factsCheckedOn} from '../public/content-date.js';
 import {verifiedChoiceQuestions} from '../verified-questions.js';
 import {buildLedger} from '../scripts/fact-check-ledger.mjs';
+import {servedRows} from './served-question-helpers.js';
 
 // The Family and Challenge mixes are whole pools of their own: a room on
 // either mix is served nothing else. These floors only go up.
@@ -15,6 +16,8 @@ const floors = {family: 98, challenge: 65};
 const added = {family: 66, challenge: 37};
 const levels = {family: [1, 2, 3], challenge: [4, 5]};
 const all = Object.values(mixDepthDecember9).flat();
+// The rows still in each mix, at their level on the scale of 23 December 2026.
+const served = mix => mixDepthDecember9[mix].flatMap(row => servedRows(row.category, [row], undefined, mix));
 const normalise = text => text.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 const draw = (mix, seen = new Set(), count = Infinity) => makeQuestions('mixed', count, seen, 'choice', true, mix);
 
@@ -73,7 +76,8 @@ test('every record is served by its own mix, and only that mix, with its answer 
     const dealt = new Map(draw(mix).map(question => [question.prompt, question]));
     const other = new Set(draw(mix === 'family' ? 'challenge' : 'family').map(question => question.prompt));
     const standard = new Set(questionCategories.flatMap(category => makeQuestions(category, Infinity, new Set(), 'choice', true).map(question => question.prompt)));
-    for (const row of rows) {
+    assert.ok(served(mix).length >= rows.length - 1, mix);
+    for (const row of served(mix)) {
       const question = dealt.get(row.prompt);
       assert.ok(question, `${row.id} reaches the ${mix} mix`);
       assert.equal(question.category, row.category, row.id);
@@ -141,7 +145,7 @@ test('Board Race serves its growing level-6 pool before repeating, and Quiz Race
   for (const category of new Set(all.map(row => row.category))) {
     const expected = new Set([
       ...(levelled[category]?.choice?.[6] ?? []).map(([prompt]) => triviaFactId(prompt)),
-      ...(verifiedChoiceQuestions[category] ?? []).filter(row => row.difficulty === 6).map(row => triviaFactId(row.prompt)),
+      ...servedRows(category, verifiedChoiceQuestions[category] ?? []).filter(row => row.difficulty === 6).map(row => triviaFactId(row.prompt)),
     ]);
     // A new hard question must not be downgraded to satisfy an old size cap.
     const bound = makeQuestions(category, Infinity, new Set(), 'choice').length + difficultyQuestions.challenge.length + 1;
@@ -157,12 +161,14 @@ test('Board Race serves its growing level-6 pool before repeating, and Quiz Race
     assert.ok(exhausted, `${category}: a finite tier must eventually repeat`);
     assert.ok([...expected].every(id => seen.has(id)), `${category}: all authored/reviewed level-6 facts must precede repetition`);
   }
-  for (const [mix, band] of [['family', 'easy'], ['challenge', 'hard']]) {
-    const row = mixDepthDecember9[mix].find(item => item.difficulty === (mix === 'family' ? 1 : 5));
-    const pool = new Set();
-    for (let pass = 0; pass < 6; pass++) for (const question of makeRaceQuestions(row.category, band, true, pool)) pool.add(question.prompt);
-    assert.ok(pool.has(row.prompt), `${row.id} reaches Quiz Race ${band}`);
-  }
+  // Challenge rows join Quiz Race. Family rows are graded for ages 8+, so since
+  // 23 December 2026 they are kept for the Family mix.
+  const raceRow = served('challenge').find(item => item.difficulty === 5);
+  const racePool = new Set();
+  for (let pass = 0; pass < 6; pass++) for (const question of makeRaceQuestions(raceRow.category, 'hard', true, racePool)) racePool.add(question.prompt);
+  assert.ok(racePool.has(raceRow.prompt), `${raceRow.id} reaches Quiz Race hard`);
+  const familyRow = served('family').find(item => item.difficulty === 1);
+  assert.ok(makeRaceQuestions(familyRow.category, 'easy', true).every(question => question.prompt !== familyRow.prompt));
 });
 
 test('the fact-check ledger classes every new row as checked against an official page', () => {

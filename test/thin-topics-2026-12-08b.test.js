@@ -6,6 +6,8 @@ import {questionAudit, verifiedChoiceQuestions} from '../verified-questions.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {inQuestionBand} from '../public/play-controls.js';
 import {factsCheckedOn} from '../public/content-date.js';
+import {servedRows} from './served-question-helpers.js';
+import {reviewedDistractors} from '../numeric-distractors-2026-11-30.js';
 
 // Floors for the multiple-choice rows each deepened topic offers, counted the
 // way the content audit counts them (choiceRowsForAudit). They only go up.
@@ -79,12 +81,14 @@ test('every record reaches its band in the live draw with its answer, level and 
       dealt[band] = new Map(makeQuestions(category, Infinity, new Set(), 'choice', true, 'standard', band)
         .map(question => [question.prompt, question]));
     }
-    for (const row of entries) {
+    const served = servedRows(category, entries);
+    assert.ok(served.length >= entries.length * 0.5, `${category}: ${served.length} of ${entries.length} still drawn`);
+    for (const row of served) {
       const question = dealt[bandOf(row.difficulty)].get(row.prompt);
       assert.ok(question, `${row.id} reaches ${category}/${bandOf(row.difficulty)}`);
       assert.equal(question.difficulty, row.difficulty, row.id);
       assert.equal(question.options[question.correct], row.answer, row.id);
-      assert.deepEqual([...question.options].sort(), [row.answer, ...row.distractors].sort(), row.id);
+      assert.deepEqual([...question.options].sort(), [row.answer, ...reviewedDistractors(row.prompt, row.answer, row.distractors)].sort(), row.id);
       assert.equal(verifiedSourceFor(row.prompt), row.source, row.id);
     }
   }
@@ -106,18 +110,18 @@ test('no record repeats a prompt already in any bank', () => {
   for (const row of rows) assert.ok(!others.has(questionHistoryId(row.prompt)), `${row.id} duplicates an existing prompt`);
 });
 
-test('Board Race level 1 and level 6 pools still fit inside one twelve-question board', () => {
-  // New rows stay on levels 2-5, so the level-1 and level-6 pools are unchanged.
-  assert.ok(rows.every(row => row.difficulty > 1 && row.difficulty < 6));
+test('Board Race level 1 and level 6 pools fill a twelve-question board without a repeat', () => {
+  // Until 23 December 2026 these pools were kept to twelve or fewer. The level
+  // scale filled them out, so a board no longer has to show a whole pool.
   for (const category of Object.keys(reviewedThinTopicsDecember8B)) {
     for (const level of [1, 6]) {
       const seen = new Set();
-      for (let draw = 0; draw < 40; draw++) {
-        const {prompt} = boardQuestion(category, 'choice', level, seen);
-        if (seen.has(prompt)) break;
+      for (let draw = 0; draw < 12; draw++) {
+        const {prompt, difficulty} = boardQuestion(category, 'choice', level, seen);
+        assert.equal(difficulty, level, prompt);
+        assert.ok(!seen.has(prompt), `${category} level ${level} repeats after ${seen.size}: ${prompt}`);
         seen.add(prompt);
       }
-      assert.ok(seen.size <= 12, `${category} level ${level}: ${seen.size} distinct rows`);
     }
   }
 });

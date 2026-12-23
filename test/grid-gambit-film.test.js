@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gridQuestionCatalogue } from '../grid-gambit-bank.js';
+import { authoredRowsForAudit } from '../questions.js';
 import { categories } from '../public/game-config.js';
 import { hosts, spoken } from '../public/duo-scripts.js';
 import { gameGuides } from '../public/guide-scripts.js';
 
-test('the guide shows six playable topics and an actual level-one tile from the board', () => {
+test('the guide shows six playable topics and a real authored level-one question', () => {
   const { topics, question } = JSON.parse(readFileSync(new URL('../scripts/show-films/grid-gambit-example.json', import.meta.url)));
   assert.equal(new Set(topics.map(([topic]) => topic)).size, 6);
   for (const [topic, name] of topics) {
@@ -14,11 +15,15 @@ test('the guide shows six playable topics and an actual level-one tile from the 
     const levels = gridQuestionCatalogue.filter(row => row.category === topic).map(row => row.difficulty);
     assert.deepEqual([...new Set(levels)].sort(), [1, 2, 3, 4, 5, 6]);
   }
-  const row = gridQuestionCatalogue.find(item => item.category === question.topic && item.prompt === question.lines.join(' '));
-  assert.ok(row);
-  assert.equal(row.difficulty, question.level);
-  assert.equal(row.answer, question.answer);
-  assert.deepEqual(new Set([row.answer, ...row.distractors]), new Set(question.options));
+  // The recorded film shows an authored question that left the draw as too easy on
+  // 23 December 2026, so it is looked up in the authored bank, not on a live board.
+  const found = authoredRowsForAudit().find(item => item.format === 'choice' && item.category === question.topic
+    && item.row[0] === question.lines.join(' '));
+  assert.ok(found);
+  assert.equal(found.authoredLevel, question.level);
+  const [, answer, ...distractors] = found.row;
+  assert.equal(answer, question.answer);
+  assert.equal(new Set([answer, ...distractors]).size, 4);
 });
 
 test('Grid Gambit film captions contain every spoken word once and in order', () => {

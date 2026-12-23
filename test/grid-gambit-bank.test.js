@@ -92,8 +92,8 @@ test('sourced top-ups record exact evidence and the corrected football rule keep
   const byId = new Map(gridQuestionCatalogue.map(row => [row.id, row]));
   assert.equal(byId.get('grid-met-william-animal').answer, 'A hippopotamus');
   assert.equal(byId.get('grid-eu-2024-elected-house').answer, 'Parliament');
-  assert.equal(byId.get('grid-wca-2026-fewest-moves-maximum').answer, '80 moves');
-  assert.match(byId.get('grid-wca-2026-fewest-moves-maximum').source, /#L778$/);
+  // An exact regulation number only a competitor would know, so it left the draw on 23 December 2026.
+  assert.equal(byId.get('grid-wca-2026-fewest-moves-maximum'), undefined);
   const football = byId.get('grid-ifab-maximum-side');
   assert.equal(football.answer, 'Eleven');
   assert.equal(football.difficulty, 1);
@@ -111,22 +111,23 @@ test('when a documented question is fresh it leads its tier ahead of a fresh edi
 });
 
 
-test('a differently worded chess clue from a phone or older room is already played on the grid', () => {
-  const retired = 'In chess, which piece can move diagonally any number of unobstructed squares?';
-  const bishop = gridQuestionCatalogue.find(row => row.prompt === 'Which chess piece can only ever move diagonally?');
-  const castle = gridQuestionCatalogue.find(row => row.prompt === 'What is the chess move called in which the king and a rook move in the same turn?');
-  assert.equal(bishop.historyId, triviaFactId(retired));
-  assert.equal(castle.historyId, triviaFactId('In chess, what is the special move involving the king and a rook called?'));
-  const other = gridQuestionCatalogue.find(row => row.category === 'games' && row.difficulty === bishop.difficulty && row.historyId !== bishop.historyId);
+test('a differently worded clue from a phone or older room is already played on the grid', () => {
+  // The two chess rewordings this test used left the draw as repeats on 23 December
+  // 2026. Their saved IDs still name one fact, and the football rule shows the grid side.
+  assert.equal(triviaFactId('Which chess piece can only ever move diagonally?'),
+    triviaFactId('In chess, which piece can move diagonally any number of unobstructed squares?'));
+  const football = gridQuestionCatalogue.find(row => row.id === 'grid-ifab-maximum-side');
+  assert.equal(football.historyId, triviaFactId(football.replaces));
+  const other = gridQuestionCatalogue.find(row => row.category === 'sports' && row.difficulty === football.difficulty && row.historyId !== football.historyId);
   assert.ok(other);
-  for (const prior of [retired, questionHistoryId(retired), bishop.historyId]) {
-    const seen = othersSeen(['games', 'art', 'books', 'maths', 'language', 'animals']);
+  for (const prior of [football.replaces, questionHistoryId(football.replaces), football.historyId]) {
+    const seen = othersSeen(['sports', 'art', 'books', 'maths', 'language', 'animals']);
     seen.add(prior);
     for (const row of gridQuestionCatalogue) {
-      if (row.category === 'games' && row.difficulty === bishop.difficulty &&
-          row.historyId !== bishop.historyId && row.historyId !== other.historyId) seen.add(row.historyId);
+      if (row.category === 'sports' && row.difficulty === football.difficulty &&
+          row.historyId !== football.historyId && row.historyId !== other.historyId) seen.add(row.historyId);
     }
-    const games = makeGridBoard(seen).find(col => col.category === 'games');
-    assert.equal(games.questions[bishop.difficulty - 1].historyId, other.historyId);
+    const sportsColumn = makeGridBoard(seen).find(col => col.category === 'sports');
+    assert.equal(sportsColumn.questions[football.difficulty - 1].historyId, other.historyId);
   }
 });

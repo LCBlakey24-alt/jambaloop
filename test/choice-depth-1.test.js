@@ -8,6 +8,7 @@ import {questionHistoryId} from '../public/question-history.js';
 import {triviaFactId} from '../related-trivia-facts.js';
 import {difficultyQuestions} from '../difficulty-questions.js';
 import {inQuestionBand} from '../public/play-controls.js';
+import {servedPack, servedRows} from './served-question-helpers.js';
 
 const topics = ['general', 'history', 'news', 'christmas', 'entertainment', 'geography', 'science', 'food', 'music'];
 const bands = ['easy', 'medium', 'hard'];
@@ -93,7 +94,7 @@ test('true/false statements are plain statements with a balanced mix of answers 
 });
 
 test('every record reaches its band in the live draw with its answer, level and citation', () => {
-  for (const [category, entries] of Object.entries(reviewedChoiceDepthOne)) {
+  for (const [category, entries] of Object.entries(servedPack(reviewedChoiceDepthOne))) {
     const dealt = {};
     for (const format of ['choice', 'boolean']) for (const band of bands) {
       dealt[format + band] = new Map(makeQuestions(category, Infinity, new Set(), format, true, 'standard', band)
@@ -131,9 +132,10 @@ test('no record repeats or rewords a prompt already in any bank', () => {
 });
 
 test('Board Race serves every reviewed level 1 and 6 fact before repeating as its pools grow', () => {
+  const served = servedPack(reviewedChoiceDepthOne);
   for (const category of Object.keys(reviewedChoiceDepthOne).filter(id => id !== 'news')) {
     for (const format of ['choice', 'boolean']) for (const level of [1, 6]) {
-      const expected = new Set((format === 'choice' ? verifiedChoiceQuestions[category] : reviewedChoiceDepthOne[category])
+      const expected = new Set((format === 'choice' ? servedRows(category, verifiedChoiceQuestions[category]) : served[category])
         .filter(row => (row.type ?? 'choice') === format && row.difficulty === level).map(row => triviaFactId(row.prompt)));
       // The shared topic bank plus all challenge rows and the expert fallback
       // bound the draw without imposing a permanent twelve-question content cap.

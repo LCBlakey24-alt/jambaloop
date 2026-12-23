@@ -4,6 +4,8 @@ import { verifiedNovember28 } from '../verified-pack-2026-11-28.js';
 import { verifiedChoiceQuestions, questionAudit } from '../verified-questions.js';
 import { makeQuestions, boardQuestion, verifiedSourceFor } from '../questions.js';
 import { questionHistoryId } from '../public/question-history.js';
+import { boardExpert } from '../board-questions.js';
+import {servedRows} from './served-question-helpers.js';
 
 test('the November collection has a complete review record for each new question', () => {
   assert.deepEqual(questionAudit(), []);
@@ -28,8 +30,10 @@ test('the November collection has a complete review record for each new question
 
 test('each reviewed fact can be the unseen quiz or board draw, with the reviewed scoring key and citation', () => {
   for (const [category, entries] of Object.entries(verifiedNovember28)) {
-    const topic = makeQuestions(category, 10000, new Set(), 'choice');
-    for (const entry of entries) {
+    // The Challenge mix and the board's closing question share the Board Race draw.
+    const topic = [...makeQuestions(category, 10000, new Set(), 'choice'), {prompt: boardExpert[category].choice[0]},
+      ...makeQuestions('mixed', 10000, new Set(), 'choice', true, 'challenge')];
+    for (const entry of servedRows(category, entries)) {
       const seen = new Set(topic.filter(q => q.prompt !== entry.prompt).map(q => questionHistoryId(q.prompt)));
       const [quiz] = makeQuestions(category, 1, seen, 'choice');
       const board = boardQuestion(category, 'choice', entry.difficulty, seen);

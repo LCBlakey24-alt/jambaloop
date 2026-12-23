@@ -6,6 +6,7 @@ import {makeQuestions, questionCategories, questionLevelAudit, verifiedSourceFor
 import {verifiedChoiceQuestions, questionAudit} from '../verified-questions.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {inQuestionBand} from '../public/play-controls.js';
+import {servedRows} from './served-question-helpers.js';
 
 // Multiple-choice and true/false depth, pack 2 (1 December 2026). Supply is
 // read live through the real selectors, so later packs only ever add to it.
@@ -99,7 +100,7 @@ test('each record is served by the real selector in its own band, with its answe
       for (const band of bands) {
         const dealt = makeQuestions(topic, Infinity, new Set(), format, false, 'standard', band);
         const byPrompt = new Map(dealt.map(question => [question.prompt, question]));
-        for (const row of reviewedChoiceDepth2[topic].filter(item => item.type === format && inQuestionBand(item.difficulty, band))) {
+        for (const row of servedRows(topic, reviewedChoiceDepth2[topic]).filter(item => item.type === format && inQuestionBand(item.difficulty, band))) {
           const question = byPrompt.get(row.prompt);
           assert.ok(question, `${row.id} reaches ${topic}/${format}/${band}`);
           assert.equal(question.difficulty, row.difficulty, row.id);

@@ -1795,11 +1795,18 @@ export const retiredQuestions = {
   },
 };
 
-// Rows of the Challenge edition only.
+// Rows of the Family and Challenge editions, and rows only Grid Gambit had.
 export const retiredEditionQuestions = {
   family: {},
+  grid: {
+    games: { exactNumber: ['Under the April 2026 WCA rules, what is the maximum written solution length for 3×3×3 Fewest Moves, counting rotations?'] },
+  },
   challenge: {
     science: { specialist: ['What is the SI unit of catalytic activity?'] },
     animals: { specialist: ['Which group of animals includes the tuatara?'] },
+    music: { specialist: ['Who composed the opera Wozzeck?'] },
+    food: { specialist: ['Which fungus traditionally ferments soybeans to make tempeh?'] },
+    technology: { specialist: ['Which lossless data format uses a compression method called DEFLATE?'] },
+    art: { specialist: ['Holbein’s The Ambassadors of 1533 is painted in oil on which wood?'] },
   },
 };

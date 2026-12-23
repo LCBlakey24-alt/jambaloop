@@ -197,7 +197,6 @@ export const levelMovesEditions = {
     art: {
       '5 to 6': [
         'Which French king awarded Constable a gold medal after The Hay Wain was shown in Paris in 1824?',
-        'Holbein’s The Ambassadors of 1533 is painted in oil on which wood?',
       ],
       '6 to 5': [
         'Which architect designed the Villa Savoye?',

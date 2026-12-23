@@ -314,8 +314,8 @@ export const numericDistractorRevisionsDecember23 = Object.freeze([
     'Eight', ['Five', 'Six', 'Seven'], ['Nine', 'Ten', 'Twelve']],
   ['How many semitones are there in one octave?',
     'Twelve', ['Eight', 'Seven', 'Ten'], ['Thirteen', 'Fifteen', 'Sixteen']],
-  ['Under the Rules of Golf, what is the maximum number of clubs a player may start a round with?',
-    '14', ['10', '12', '13'], ['15', '16', '18']],
+  ['How many paintings make up William Hogarth’s satirical series Marriage A-la-Mode?',
+    'Six', ['Two', 'Three', 'Four'], ['Eight', 'Ten', 'Twelve']],
   ['How many layers does the James Webb Space Telescope’s sunshield have?',
     'Five', ['One', 'Three', 'Four'], ['Six', 'Seven', 'Nine']],
   // Now the second smallest (5)

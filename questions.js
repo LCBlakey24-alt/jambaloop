@@ -561,7 +561,7 @@ for (const pack of [sportChoice, screenChoice, topupChoice]) addPack(banks, pack
 for (const pack of [sportBoolean, screenBoolean, topupBoolean]) addPack(trueFalse, pack);
 // Levelled packs (27 November 2026): every row knows its difficulty, 1 (easy) to 6 (expert).
 // They join the everyday banks, and Board Race and Knockout draw from them by level.
-const authoredTiers = Object.assign({}, levels1, levels2, levels3, levels4, levels5, levels6, levels7, levels8);
+export const authoredTiers = Object.assign({}, levels1, levels2, levels3, levels4, levels5, levels6, levels7, levels8);
 for (const [category, formats] of Object.entries(authoredTiers)) {
   for (const [type, bank] of [['choice', banks], ['boolean', trueFalse]]) {
     for (const [level, rows] of Object.entries(formats[type])) {

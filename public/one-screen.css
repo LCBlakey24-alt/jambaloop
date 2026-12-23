@@ -15,6 +15,10 @@ html.mobile-deck body.playing #app > .one-screen > * { flex:0 0 auto; }
 html.mobile-deck body.playing #app > .one-screen > .scene-backdrop { flex:none; }
 html.mobile-deck body.playing #app > .one-screen > .game-top { position:static; margin-bottom:0; }
 html.mobile-deck body.playing #app > .one-screen > .error:empty { display:none; }
+/* A phone on its side has little height, so the page shrinks: the answers keep a comfortable size on the glass. */
+@media (orientation:landscape) and (min-height:360px) {
+  html.mobile-deck body.playing #app > .one-screen .question-panel .answers > .answer { min-height:max(60px, calc(56px / var(--fit,1))); }
+}
 /* The page's main panel: the last one, after any notice above it. */
 html.mobile-deck body.playing #app > .one-screen > :is(.game-panel,.tv-round):not(.night-panel,.cup-panel) { flex:1 0 auto; box-sizing:border-box; margin-bottom:0; }
 

@@ -1,4 +1,4 @@
-import {openMore, closeMore} from './settings-helpers.mjs';
+import {openMore, closeMore, fullResults} from './settings-helpers.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
@@ -87,6 +87,13 @@ async function recapLayout(page,width,height,label){
   assert.ok(contentFit,`${label}: expanded per-game results overflow horizontally`);
   await page.locator('#dialog-content').evaluate(node=>{node.scrollTop=0;});
   await page.screenshot({path:`browser-screenshots/game-night-recap-${label}.png`});
+}
+
+/** A closed dialog gives the focus back in its close event, which can come just after it leaves the screen. */
+async function backOn(opener,why){
+  let back=false;
+  for(let i=0;i<20&&!(back=await opener.evaluate(node=>node===document.activeElement));i++)await new Promise(done=>setTimeout(done,50));
+  assert.ok(back,why);
 }
 
 async function openRecap(page,expectedParticipants,{keyboard=false}={}){
@@ -184,7 +191,7 @@ async function expandedNightChecks(errors){
     await recapLayout(tv,1920,1080,'tv-1920x1080');
     await tv.keyboard.press('Escape');
     await tv.locator('#dialog').waitFor({state:'hidden'});
-    assert.equal(await opener.evaluate(node=>node===document.activeElement),true,'Escape returns TV focus to the recap opener');
+    await backOn(opener,'Escape returns TV focus to the recap opener');
 
     opener=await openRecap(phone,9,{keyboard:true});
     for(let orientation=0;orientation<2;orientation++){
@@ -193,7 +200,7 @@ async function expandedNightChecks(errors){
     }
     await phone.keyboard.press('Escape');
     await phone.locator('#dialog').waitFor({state:'hidden'});
-    assert.equal(await opener.evaluate(node=>node===document.activeElement),true,'Escape returns ordinary-phone focus to the opener');
+    await backOn(opener,'Escape returns ordinary-phone focus to the opener');
     const beforeRefresh=await state();
     await phone.reload({waitUntil:'domcontentloaded'});
     await phone.locator('.phone-results').waitFor();
@@ -317,9 +324,16 @@ async function expandedNightChecks(errors){
     assert.doesNotMatch(await tv.locator('.night-panel').innerText(), /lineup is complete/i);
     await closeMore(tv);
     await finishQuiz(tvContext,room,[]);
-    await tv.locator('.night-panel[data-night-champions]').waitFor();
-    assert.match(await tv.locator('.night-main').innerText(), /8 players tied/);
-    await tv.locator('.night-panel').screenshot({path:'browser-screenshots/broadcast-champions.png'});
+    // The last page keeps the evening to one line of stars above its buttons; the recap crowns whoever won the night.
+    await fullResults(tv);
+    await tv.locator('.night-panel[data-night-champions]').waitFor({state:'attached'});
+    assert.deepEqual(await tv.locator('.night-panel .night-standings li').evaluateAll(rows=>rows.map(row=>row.innerText.replace(/\s+/g,' ').trim()).map(row=>/^1 .+ 9/.test(row))),
+      Array(5).fill(true),'the five shown are level at the top on nine stars');
+    assert.ok(await tv.locator('.night-panel .night-standings').isVisible(),'the evening’s stars are on the last page');
+    await tv.screenshot({path:'browser-screenshots/broadcast-champions.png'});
+    await openRecap(tv,9);
+    assert.match(await tv.locator('#dialog .night-honours').innerText(), /8 players tied/);
+    await tv.keyboard.press('Escape');
     console.log('PASS: duplicate Classic entries keep distinct settings and private quiz sources through editing, reorder, save, reopen and loading');
   }finally{await phoneContext.close();await tvContext.close();}
 }
@@ -397,7 +411,7 @@ try{
   await load.waitFor();
   const poster = tv.locator('.night-panel img.night-cover');
   await poster.evaluate(img => img.decode());
-  assert.match(await poster.getAttribute('src'), /wayoff-small\.webp/);
+  assert.match(await poster.getAttribute('src'), /^\/covers\/wayoff\.svg(\?|$)/, 'the drawn cover, not a painted one');
   assert.equal(await phone.locator('.night-cover').count(),0);
   await tv.screenshot({path:'browser-screenshots/broadcast-next.png'});
   const loaded = tv.waitForResponse(r => r.url().endsWith('/playlist/next') && r.request().method() === 'POST');

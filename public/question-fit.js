@@ -59,7 +59,7 @@ function shrink(panel, name, boxes, floor) {
 }
 // Every question game's plate and answers: the shared question page first, then the games with a page of their own.
 const plates = ':scope > h2, :scope.moreless-stage > h1, .catch-question, .brain-readout > h1, .rare-prompt > h1, .spotlight-question > h2, .so-close-reveal-prompt, .gg-questionset > h1, .edge-question';
-const podiums = '.answers > .answer, .catch-options > li, .moreless-option, .spotlight-choice, .brain-answer, .edge-options > li';
+const podiums = '.answers > .answer, .catch-options > li, .moreless-option, .spotlight-choice, .brain-answer, .edge-options > li, .gg-answer';
 export function fitStage(panel) {
   if (!panel) return;
   panel.classList.add('fit-measuring');

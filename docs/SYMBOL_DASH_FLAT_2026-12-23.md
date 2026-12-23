@@ -21,6 +21,18 @@ and still Coming Soon** until the owner has seen it. Not yet played by a real gr
   otherwise keep the 3D race, so its checks still run.
 - `test/dash-lanes.test.js` covers the lanes, the crowd, the pages and that nothing measures the page mid-race.
 
+## What it saves
+
+The same 12-player race on a 1280 × 720 TV page, measured on the build computer, which draws 3D without a graphics chip.
+A real TV will show a smaller gap in frames; this has not been measured on a Fire TV Stick.
+
+| | Flat | 3D |
+|---|---|---|
+| Frames a second | 60 | 13 |
+| Page work in each second | 80 ms | 999 ms |
+| Memory in use by the page | 3 MB | 13 MB |
+| Downloaded up to the race | 2.8 MB | 6.5 MB |
+
 ## Next in two dimensions
 
 1. **Pinfall Party:** the server already decides every ball. A flat top-down lane with ten pins needs the ball's path

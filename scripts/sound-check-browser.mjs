@@ -159,7 +159,8 @@ const games = {
     return c.next();
   } },
   brain: { act: async c => c.s.phase === 'brain-question' ? submit(c, p => p.party.canAnswer && !p.party.answered, (p, seat) => ({ action: 'answer', option: (seat + c.s.index) % 4 })) : pause(2500).then(() => c.next()) },
-  catchup: { async act(c) {
+  // With a turn for each side, the second is also the last.
+  catchup: { unheard: ['next-round'], async act(c) {
     const { s, ps } = c;
     if (s.phase !== 'catch-leg') return pause(1500).then(() => c.next());
     const leg = 'leg' + s.party.leg;
@@ -344,15 +345,15 @@ function summarise({ mode, led, sounds, files, levels }) {
   const silent = Object.keys(gameMoments).filter(moment => {
     const { none, by, sounds: planned } = tableEntry(mode, moment);
     if (none) return false;
-    if (by === 'createRaceSound') return ![...names].some(name => /^~quizRace/i.test(name));
+    if (by === 'createRaceSound') return !names.has('~tone');
     // The alley's sounds are recordings that the picture times (bowling-sound.js).
     if (by === 'playBowling') return ![...names].some(name => name?.startsWith('bowl-'));
     return !(by ? names.has('~' + by) : planned.length && names.has(planned.at(-1)[0]));
   });
   lines.push('  not heard in this game: ' + (silent.join(', ') || 'nothing'));
   const always = ['picked', 'all-ready', 'start', 'next-round', 'lock-in', 'build-up', 'reveal', 'finish', 'podium', 'winner', 'award', ...(led ? ['lead', 'answers-in'] : []), ...(quick ? [] : ['clock-10', 'clock-5'])];
-  // When three or more share first place, each gets the winner's fanfare and no lower step is left to climb.
-  if (sounds.filter(sound => sound.name === '@winner').length >= 3) silent.splice(silent.indexOf('podium') >>> 0, 1);
+  // When three or more share first place, or everybody does, each gets the winner's fanfare and no lower step is left to climb.
+  if (sounds.filter(sound => sound.name === '@winner').length >= Math.min(3, games[mode].players ?? 4)) silent.splice(silent.indexOf('podium') >>> 0, 1);
   // One person answers in Spotlight and Grid Gambit, so their answer is also the last one in.
   for (const moment of silent.filter(moment => always.includes(moment) && !games[mode].unheard?.includes(moment) && !(moment === 'lock-in' && names.has('@allin')))) wrong.push(`${mode}: ${gameMoments[moment].toLowerCase()} was silent`);
   // Quieter than this and nobody in a living room hears it.

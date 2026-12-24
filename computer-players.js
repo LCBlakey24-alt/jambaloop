@@ -388,7 +388,7 @@ export function bowlView(view, playerId) {
     // Last Pin Standing: straight at the one pin.
     const target = view.mode === 'lastpin' && volley.pins?.length ? volley.pins[0].x : volley.spot * 0.3;
     return { throwId: volley.throwId, spot: volley.spot, zoneCentre: volley.zoneCentre, spread, target,
-      pins: view.mode === 'lastpin' ? volley.pins : stormRack() };
+      pins: view.mode === 'lastpin' ? volley.pins : stormRack(view.lane) };
   }
   const active = view.active;
   if (!active || active.id !== playerId || !active.throwId) return undefined;

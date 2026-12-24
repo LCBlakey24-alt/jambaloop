@@ -2,8 +2,7 @@
    Stage transitions never gate the answer controls or game clock. */
 .game { --journey-glow: color-mix(in srgb,var(--game-accent,#79decf) 22%,transparent); }
 .game.phase-enter[data-phase="question"] .question-panel,
-.game.phase-enter[data-phase="ready"] .game-panel,
-.game.phase-enter[data-phase="race"] .race-track-wrap {
+.game.phase-enter[data-phase="ready"] .game-panel {
   animation: journey-stage-in .38s cubic-bezier(.18,.67,.2,1) both;
 }
 .game.phase-enter[data-phase="reveal"] .question-panel,
@@ -45,7 +44,7 @@
   .game.host-screen.phase-enter[data-phase="finished"]::after {top:58px;font-size:11px;padding:6px 10px;}
 }
 @media(prefers-reduced-motion:reduce) {
- .game.phase-enter :is(.question-panel,.game-panel,.score-break-panel,.race-track-wrap){animation:none!important;}
+ .game.phase-enter :is(.question-panel,.game-panel,.score-break-panel){animation:none!important;}
  .game.host-screen.phase-enter::after{display:none!important;}
  .game .game-panel{transition:none!important;}
 }

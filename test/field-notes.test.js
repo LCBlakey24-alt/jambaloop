@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { reviewedFieldNotes as pack } from '../verified-field-notes-2026-12-20.js';
 import { questionAudit, verifiedChoiceQuestions } from '../verified-questions.js';
-import { formatRowsForAudit, makeQuestions, makeSoCloseQuestions, verifiedSourceFor } from '../questions.js';
+import { formatRowsForAudit, makeQuestions, makeSoCloseQuestions, packSourceFor } from '../questions.js';
 import { triviaFactId } from '../related-trivia-facts.js';
 import { questionHistoryId } from '../public/question-history.js';
 import { servedRows } from './served-question-helpers.js';
@@ -19,7 +19,7 @@ test('field notes add 64 individually cited facts, unique in the live history in
     for (const entry of pack[topic]) {
       // A row taken out of the draw on 23 December 2026 is served no more; every other fact is asked once.
       assert.equal(occurrences.get(triviaFactId(entry.prompt)) ?? 0, servedRows(topic, [entry]).length, entry.id);
-      assert.equal(verifiedSourceFor(entry.prompt), entry.source, entry.id);
+      assert.equal(packSourceFor(entry.prompt), entry.source, entry.id);
       assert.ok(entry.evidence.length >= 30 && entry.factualScope, entry.id);
       assert.equal(entry.verifiedOn, '2026-12-20');
       if (topic === 'nfl') assert.match(entry.prompt, /2026/);

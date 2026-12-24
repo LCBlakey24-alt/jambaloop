@@ -118,7 +118,6 @@
   transform: translateX(-50%) scale(var(--me-scale, .5)); border-radius: 18px;
   background: radial-gradient(ellipse at 50% 40%, #2a1466, #0d0624 75%); }
 .me-stage-inner canvas { position: absolute; inset: 0; width: 1280px; height: 720px; display: block; }
-.me-stage-inner canvas[hidden] { display: none; }
 
 /* Plates sit under the ring, one per wrestler, and wrap on narrow screens. */
 /* A lower third over the ring's apron, so the ring itself gets the whole height of the screen. */

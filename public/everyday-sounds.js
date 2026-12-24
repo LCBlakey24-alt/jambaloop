@@ -6,6 +6,7 @@ import { soundsFor } from './sound-plan.js';
 
 export { dipFor, recordingsFor, soundsFor } from './sound-plan.js';
 export { playMotif } from './game-motifs.js';
+export { sinceSound } from './sound-out.js';
 
 const switches = 'select, summary, input[type="checkbox"], input[type="radio"], [role="switch"], [aria-pressed]';
 const presses = 'button, a[href], label, [role="button"], [data-action]';
@@ -159,6 +160,7 @@ export function momentsOf(before, next, { staged = false, ceremony = false, stil
   if (before.phase === 'lobby') return []; // the title sting has the start of the game to itself
   if (before.game !== next.game || before.mode !== next.mode) return [];
   if (Boolean(before.pausedAt) !== Boolean(next.pausedAt)) return [[next.pausedAt ? 'pause' : 'resume', 0]];
+  if (next.mode === 'strike' && next.phase !== 'finished') return bowlingMoments(before.strike, next.strike);
   const [round] = roundOf(next), [oldRound] = roundOf(before);
   if (before.phase === next.phase && before.index === next.index && round === oldRound) return stepMoments(before, next);
   const caught = before.phase === 'party-potato' && next.phase !== 'party-potato' && !next.party?.practice;
@@ -183,6 +185,8 @@ export function momentsOf(before, next, { staged = false, ceremony = false, stil
   if (next.phase === 'party-placed') return [...owed, ['place', .15]];
   // Dice Rally: once the dice have landed, what they pay the riders.
   if (next.phase === 'rolling') return next.motion?.ride === undefined ? [] : [[next.motion.ride ? 'twist' : 'out', 1.9]];
+  // Symbol Dash: the lights go out. The race calls its own moments after that (race-audio.js).
+  if (before.phase === 'race-countdown' && next.phase === 'race') return [['next-round', 0]];
   const final = lastRound(next) && !lastRound(before);
   const newRound = round !== oldRound || before.index !== next.index;
   if (rounds.test(next.phase)) {
@@ -210,9 +214,39 @@ function watchMoments(replay) {
   return replay.points > 0 ? [['points', lands]] : replay.gutters > 0 ? [['loss', lands]] : [];
 }
 
+/** Pinfall Party: the next bowler or volley, and each ball locked in for a volley. The roll sounds itself (strike-view.js). */
+function bowlingMoments(was, now) {
+  if (!was || !now || now.phase !== 'aim') return [];
+  const { active, volley, last } = now;
+  if (volley) {
+    const locked = rows => (rows ?? []).filter(row => row.locked).length;
+    if (was.phase === 'aim') return locked(volley.bowlers) > locked(was.volley?.bowlers) ? [['lock-in', 0]] : [];
+    return [[now.mode === 'storm' && volley.throwNo === now.target ? 'final-round' : 'next-round', 0]];
+  }
+  if (!active || was.phase === 'aim' && was.active?.id === active.id) return [];
+  if (now.frames > 1 && active.frame === now.frames && (last?.frame ?? 0) < now.frames) return [['final-round', 0]];
+  // A second ball at the pins left standing is the same turn.
+  return last?.id === active.id && last.frame === active.frame && was.phase !== 'aim' && active.ball > 1 ? [] : [['turn', 0]];
+}
+
 /** Every sound owed for the move from one TV state to the next, as [name, volume, delay in seconds]. */
 export const everydaySounds = (before, next, options) => momentsOf(before, next, options)
   .flatMap(([moment, at]) => soundsFor(next.mode, moment).map(([name, volume, wait]) => [name, volume, at + wait]));
+
+/**
+ * What to play when nothing else has been heard for a while: a soft clock while people think, a sparkle over a result.
+ * As [moment, how many seconds of only music may go by first], or nothing where the game should be left to itself.
+ */
+export function quietMoment(s, now = 0) {
+  if (!s || s.pausedAt || s.phase === 'lobby') return undefined;
+  if (s.mode === 'strike' && s.phase !== 'finished') return s.strike?.phase === 'aim' ? ['thinking', 6] : undefined;
+  if (s.phase === 'edge-watch') return ['watching', 1.6];
+  if (s.phase === 'catch-leg') return ['thinking', 2.4];
+  // The clock is heard more often in its last twenty seconds, until it ticks for itself.
+  if (answering.test(s.phase) || turns.test(s.phase) || s.phase === 'party-potato') return ['thinking', s.ends && s.ends - now < 20000 ? 1.9 : 3.9];
+  if (s.phase === 'finished' || /^(reveal|hearts|score-break|catch-result|party-placed)$/.test(s.phase) || results.has(s.phase) || rounds.test(s.phase)) return ['resting', 4.4];
+  return undefined;
+}
 
 /** Which second of the question on its own has just begun, 4 down to 1, from the milliseconds left before its answers. */
 export const leadBeat = left => left > 0 && left <= 4000 ? Math.ceil(left / 1000) : undefined;

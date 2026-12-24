@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { reviewedEasyReplay } from '../verified-easy-replay-2026-11-29.js';
 import { boardExpert } from '../board-questions.js';
-import { boardQuestion, makeQuestions, makeSoCloseQuestions, questionCategories, verifiedSourceFor } from '../questions.js';
+import { boardQuestion, makeQuestions, makeSoCloseQuestions, questionCategories, packSourceFor } from '../questions.js';
 import { questionHistoryId } from '../public/question-history.js';
 import { triviaFactId } from '../related-trivia-facts.js';
 import { inQuestionBand } from '../public/play-controls.js';
@@ -38,7 +38,7 @@ test('Easy replay edition has 80 distinct reviewed rows with short copy, bounded
     assert.equal(new URL(row.source).protocol, 'https:');
     assert.ok(row.evidence.length >= 35, row.id);
     assert.ok(row.prompt.length <= 140, row.id);
-    assert.equal(verifiedSourceFor(row.prompt), row.source);
+    assert.equal(packSourceFor(row.prompt), row.source);
     if (row.type === 'estimate') {
       assert.ok([row.answer, row.min, row.max].every(Number.isSafeInteger), row.id);
       assert.ok(row.min >= 0 && row.min < row.answer && row.answer < row.max, row.id);
@@ -107,7 +107,8 @@ test('So Close carries every estimate still drawn in its own band and prioritise
     const seen = new Set(pool.map(q => questionHistoryId(q.prompt)));
     const replay = makeSoCloseQuestions('mixed', 10000, seen, false, band);
     assert.equal(replay.length, pool.length);
-    assert.deepEqual(new Set(replay.map(q => q.prompt)), new Set(pool.map(q => q.prompt)));
+    // Two wordings of one fact are dealt as one question, whichever comes first.
+    assert.deepEqual(new Set(replay.map(q => triviaFactId(q.prompt))), new Set(pool.map(q => triviaFactId(q.prompt))));
     assert.ok(replay.every(q => inQuestionBand(q.difficulty, band)));
   }
 });

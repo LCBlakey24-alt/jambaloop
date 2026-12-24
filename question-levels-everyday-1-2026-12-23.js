@@ -69,7 +69,6 @@ export const levelMovesEveryday1 = {
         'Which language has the most native speakers in the world?',
         'Which of the five vowels is the only one missing from the top row of letters on a QWERTY keyboard?',
         'In chess, which piece can only ever stand on squares of one colour during a game?',
-        'How many keys does a standard full-size piano have?',
         'In the northern hemisphere, around which date does the autumn equinox fall?',
         'Which time standard replaced GMT as the international standard of civil time in 1972?',
         'In “Greenwich Mean Time”, what does the word “mean” refer to?',
@@ -472,9 +471,6 @@ export const levelMovesEveryday1 = {
       ],
     },
     estimate: {
-      '1 to 2': [
-        'In what year did the Titanic sink?',
-      ],
       '2 to 1': [
         'In what year did the Battle of Hastings take place?',
       ],
@@ -548,7 +544,6 @@ export const levelMovesEveryday1 = {
         'Which of Earth’s five traditionally recognised oceans is the smallest?',
         'Which body of water is often described as the world’s largest lake, despite being called a sea?',
         'What is the largest of Japan’s four main islands?',
-        'In which country is the ancient archaeological site of Troy?',
         'In which country is Lake Bled?',
       ],
       '1 to 4': [
@@ -680,7 +675,6 @@ export const levelMovesEveryday1 = {
         'The Galápagos Islands are part of Ecuador.',
       ],
       '2 to 1': [
-        'Sydney is the capital of Australia.',
         'The Andes are in Europe.',
         'The Amazon River flows through Brazil.',
         'The Pacific is the smallest of the world’s oceans.',
@@ -689,7 +683,6 @@ export const levelMovesEveryday1 = {
       ],
       '3 to 1': [
         'Lisbon is the capital of Portugal.',
-        'Iceland is further north than Ireland.',
         'Tsunamis can be caused by undersea earthquakes.',
       ],
       '3 to 2': [
@@ -783,9 +776,6 @@ export const levelMovesEveryday1 = {
         'What is the elevation of Mount Everest, rounded to the nearest metre using the 2020 survey?',
         'According to the ONS, what was the UK’s population at mid-2025, to the nearest million?',
       ],
-      '5 to 4': [
-        'According to the World Bank, what was Japan’s population in 2024, to the nearest million?',
-      ],
       '5 to 6': [
         'Approximately how many million years old is Lake Baikal?',
       ],
@@ -793,7 +783,6 @@ export const levelMovesEveryday1 = {
         'According to the Council on Tall Buildings and Urban Habitat, how tall is Merdeka 118 in Kuala Lumpur, to the nearest metre?',
         'How high is Ben Macdhui in the Cairngorms, to the nearest metre?',
         'Approximately what percentage of the world’s unfrozen fresh water is held by Lake Baikal?',
-        'Approximately how many seas are there on Earth?',
       ],
     },
     order: {
@@ -890,9 +879,6 @@ export const levelMovesEveryday1 = {
         'Which chemical element has the symbol K?',
         'What is the chemical formula for ammonia?',
         'What do the many different kinds of plankton have in common?',
-      ],
-      '3 to 5': [
-        'Which physicist discovered spontaneous radioactivity in 1896?',
       ],
       '4 to 1': [
         'What is the name for an animal that eats both plants and other animals?',
@@ -1028,7 +1014,6 @@ export const levelMovesEveryday1 = {
         'An alpha particle consists of two protons and two neutrons.',
         'Alexander Fleming received the 1945 Nobel Prize for penicillin alone, without sharing it.',
         'A lightning bolt is usually only about 2–3 centimetres wide.',
-        'The equilux, when day and night are exactly equal, falls a few days before the spring equinox.',
       ],
     },
     estimate: {
@@ -1036,14 +1021,12 @@ export const levelMovesEveryday1 = {
         'How many teeth are in a full adult human set, including wisdom teeth?',
       ],
       '2 to 3': [
-        'Enter the usual number of bones in an adult human skeleton.',
         'On the Mohs scale of mineral hardness, what number is diamond?',
         'What is the atomic number of hydrogen?',
         'How many chromosomes are normally found in a human body cell?',
       ],
       '2 to 4': [
         'How many tiny bones are in each human middle ear?',
-        'How many pairs of ribs do most adult humans have?',
       ],
       '2 to 5': [
         'How many bones are in one human hand, including the wrist?',
@@ -1166,7 +1149,6 @@ export const levelMovesEveryday1 = {
         'Which team did Argentina beat in the 2022 men’s World Cup final?',
       ],
       '3 to 4': [
-        'Which Japanese city hosted Expo 2025?',
         'Which country adopted the euro in January 2023?',
         'Approximately how long did Expo 2025 in Osaka run?',
         'What kind of object did NASA launch the Psyche spacecraft to study in October 2023?',
@@ -1272,10 +1254,8 @@ export const levelMovesEveryday1 = {
       ],
     },
     boolean: {
-      '1 to 2': [
-        'The 2025 World Expo was held in Canada.',
-      ],
       '1 to 3': [
+        'The 2025 World Expo was held in Canada.',
         'The 2023 FIFA Women’s World Cup final was played in Sydney.',
       ],
       '2 to 1': [
@@ -1287,7 +1267,6 @@ export const levelMovesEveryday1 = {
       ],
       '2 to 3': [
         'The 2024 total solar eclipse crossed parts of Mexico, the United States, and Canada.',
-        'The 2025 Ryder Cup ended in a tie.',
         'Athletes from only ten nations took part in the 2026 Commonwealth Games.',
       ],
       '3 to 1': [
@@ -1300,6 +1279,7 @@ export const levelMovesEveryday1 = {
         'The 2024 G7 summit was held in Italy.',
       ],
       '4 to 2': [
+        'France beat South Africa in the first rugby Nations Championship final, in 2026.',
         'Andy Burnham was elected Labour leader in 2025.',
       ],
       '4 to 3': [
@@ -1614,7 +1594,6 @@ export const levelMovesEveryday1 = {
       ],
       '6 to 5': [
         'Under World Darts Federation rules, how far is the back of the oche from the face of the board, in centimetres?',
-        'Under World Darts Federation rules, what is the overall diameter of a dartboard, in millimetres?',
         'In what year was the first official Tour de France held?',
       ],
     },
@@ -1706,7 +1685,6 @@ export const levelMovesEveryday1 = {
         'Which South Korean film won Best Picture at the 2020 Oscars?',
         'Joaquin Phoenix won Best Actor at the 2020 Oscars for which film?',
         'Who won Best Director at the 2004 Oscars for The Return of the King?',
-        'Heath Ledger won Best Supporting Actor at the 2009 Oscars for which film?',
         '“City of Stars”, Best Original Song at the 2017 Oscars, comes from which film?',
         'Who presented the first Newsround, the BBC’s children’s news bulletin, in 1972?',
         'Who presented the 1979 BBC series Life on Earth?',
@@ -1717,7 +1695,6 @@ export const levelMovesEveryday1 = {
         'Robin Williams won Best Supporting Actor at the 1998 Oscars for which film?',
         'Which film won the Best Animated Feature Oscar at the 2002 ceremony?',
         'Which film won Best Animated Feature at the 2010 Oscars?',
-        'Which musical won Best Picture at the 1966 Oscars?',
         'John Williams won the Original Score Oscar at the 1983 ceremony for which film?',
         'Which Disney film won both the Original Score and Original Song Oscars at the 1992 ceremony?',
         'Which Pixar film won Best Animated Feature at the 2008 Oscars?',
@@ -1739,7 +1716,6 @@ export const levelMovesEveryday1 = {
         'Which composer wrote the music for the stage musicals Cats and Evita?',
         'Which actor played the title role in the 1971 film Willy Wonka & the Chocolate Factory?',
         'In which BBC sitcom did Victor Meldrew find a frozen cat in his freezer?',
-        '“Jai Ho”, Best Original Song at the 2009 Oscars, comes from which film?',
         'The name CEEFAX comes from which phrase?',
       ],
       '4 to 3': [
@@ -1809,7 +1785,6 @@ export const levelMovesEveryday1 = {
       '5 to 6': [
         'Who is the credited director of the 1939 film The Wizard of Oz?',
         'Who won Best Director at the 1960 Oscars for Ben-Hur?',
-        'Who won Best Director at the 1966 Oscars for The Sound of Music?',
         'Julie Christie won Best Actress at the 1966 Oscars for which film?',
         'Jack Palance won Best Supporting Actor at the 1992 Oscars for which film?',
         'Ringo Starr’s collarless 1963 stage suit was inspired by a design by which fashion designer?',
@@ -1912,7 +1887,6 @@ export const levelMovesEveryday1 = {
         'In what year did The Simpsons begin as a half-hour television series?',
       ],
       '3 to 4': [
-        'How many Academy Awards did the 1997 film Titanic win?',
         'How many Academy Awards did Oppenheimer win at the 2024 Oscars?',
         'In what year was the first episode of Coronation Street broadcast?',
       ],
@@ -1943,7 +1917,6 @@ export const levelMovesEveryday1 = {
         'Put these films in order of release.',
       ],
       '4 to 3': [
-        'Put these Toy Story characters in order by the main-series film in which they debut.',
         'Put these 21st-century Best Picture Oscar winners in order of their ceremony, earliest first.',
         'Order these UK television channels by launch, earliest first.',
         'Order these James Bond films by release, earliest first.',
@@ -2165,6 +2138,7 @@ export const levelMovesEveryday1 = {
         'Bob Dylan’s 2016 Nobel Prize was the Nobel Peace Prize.',
       ],
       '5 to 4': [
+        'The pianist playing John Cage’s piece 4′33″ does not play a single note.',
         'The bass clef is also called the G clef.',
         'Johann Sebastian Bach wrote the Brandenburg Concertos.',
         'Only artists from England can win the Mercury Prize.',
@@ -2200,9 +2174,6 @@ export const levelMovesEveryday1 = {
         'How many white keys are on a standard 88-key piano?',
         'How many strings does a standard concert harp have?',
       ],
-      '3 to 4': [
-        'How many semitones make an octave in standard Western tuning?',
-      ],
       '4 to 3': [
         'In what year did ABBA win Eurovision with “Waterloo”?',
         'In what year were the Live Aid concerts held at Wembley and in Philadelphia?',
@@ -2225,6 +2196,10 @@ export const levelMovesEveryday1 = {
       ],
     },
     order: {
+      '2 to 1': [
+        'Put these acts in order of their first UK number one single.',
+        'Put these ways of buying or playing music in the order they appeared.',
+      ],
       '2 to 3': [
         'Put these Beatles albums in order of release, earliest first.',
         'Put these Beatles UK number ones in order, earliest first.',
@@ -2232,7 +2207,6 @@ export const levelMovesEveryday1 = {
         'Order these Taylor Swift albums by original release, earliest first.',
       ],
       '2 to 4': [
-        'Order these instruments by how many strings they usually have, fewest first.',
         'Order these recorders from highest lowest note to deepest.',
       ],
       '3 to 2': [
@@ -2520,6 +2494,9 @@ export const levelMovesEveryday1 = {
       ],
     },
     order: {
+      '2 to 1': [
+        'Order these books by first publication, earliest first.',
+      ],
       '1 to 2': [
         'In The Gruffalo, put the creatures the mouse meets in the deep dark wood in story order.',
         'In The Very Hungry Caterpillar, order these fruits by how many of them the caterpillar eats, fewest first.',

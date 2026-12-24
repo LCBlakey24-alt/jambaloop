@@ -1,4 +1,4 @@
-// The action replay after a race: the TV plays the recorded race back on the same 3D track.
+// The action replay after a race: the TV plays the recorded race back in the same lanes.
 // Shared by the server (which works out how long the replay runs, so every screen agrees when it ends)
 // and the TV (which draws it). Presentation only: the recording holds what the TV showed live, nothing more.
 

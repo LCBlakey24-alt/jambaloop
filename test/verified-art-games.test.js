@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { reviewedArtGames } from '../verified-art-games-2026-11-29.js';
 import { verifiedChoiceQuestions, questionAudit } from '../verified-questions.js';
-import { boardQuestion, makeQuestions, questionCategories, verifiedSourceFor } from '../questions.js';
+import { boardQuestion, makeQuestions, questionCategories, packSourceFor } from '../questions.js';
 import { boardExpert } from '../board-questions.js';
 import { difficultyQuestions } from '../difficulty-questions.js';
 import { questionHistoryId } from '../public/question-history.js';
@@ -27,7 +27,7 @@ test('the art and tabletop edition has distinct fact IDs, primary evidence, six 
       assert.equal(row.status, 'verified');
       assert.equal(typeof row.mayChange, 'boolean');
       assert.ok(row.evidence.length > 35 && new URL(row.source).protocol === 'https:');
-      assert.equal(verifiedSourceFor(row.prompt), row.source);
+      assert.equal(packSourceFor(row.prompt), row.source);
       if (row.type === 'choice') assert.ok(verifiedChoiceQuestions[topic].includes(row));
     }
   }

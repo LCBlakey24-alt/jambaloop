@@ -1,21 +1,10 @@
-/* Quiz Race is self-contained; never overrides other modes. */
+/* Symbol Dash on a phone. The TV's lanes are drawn in live-art/stage.css. Never overrides other modes. */
 .game[data-mode="quizrace"]{--race-navy:#131a33;--race-teal:#1dd9be;color:#fff}
-.game[data-mode="quizrace"] .race-broadcast,.game[data-mode="quizrace"] .race-phone,.game[data-mode="quizrace"] .race-finish-panel{background:radial-gradient(ellipse at 18% 0%,#243862 0%,#141b34 44%,#101626 100%);color:#fff;border:1px solid #405077;box-shadow:0 18px 45px #05071555;border-radius:22px}
-.race-broadcast-head{display:flex;justify-content:space-between;align-items:center;gap:20px}.race-broadcast-head h1{font-size:clamp(27px,4vw,56px);margin:.4em 0}.race-broadcast-time{display:grid;justify-items:end;gap:4px}.race-broadcast-time strong{font-size:clamp(24px,3.7vw,43px);font-variant-numeric:tabular-nums;color:#1dd9be}.race-broadcast-time span{font-size:11px;letter-spacing:.18em;color:#c3cfe3}
-.race-track-wrap{background:linear-gradient(180deg,#151d37,#0c1329);border:1px solid #364567;border-radius:18px;padding:8px;position:relative;overflow:hidden}
-.race-track-wrap[data-track="desert"]{background:linear-gradient(135deg,#544033,#231b30)}.race-track-wrap[data-track="snow"]{background:linear-gradient(135deg,#234058,#111c32)}.race-track-wrap[data-track="jungle"]{background:linear-gradient(135deg,#184538,#101d2e)}.race-track-wrap[data-track="space"]{background:radial-gradient(ellipse at 65% 15%,#33215c,#0c1228 65%)}
-.quiz-race-scene{position:relative;z-index:1}.quiz-race-svg{display:block;width:100%;height:auto;overflow:visible}.race-road-outline{fill:none;stroke:#05cfb766;stroke-width:136;stroke-linecap:round}.race-road{fill:none;stroke:#252d4e;stroke-width:123;stroke-linecap:round}.race-road-centre{fill:none;stroke:#343d5a;stroke-width:102;stroke-linecap:round}.race-road-centre{opacity:.6}.race-road-centre{stroke-dasharray:12 15}.race-centerline{stroke:none}.race-progress-path{stroke-width:3.5;opacity:.64;stroke-linecap:round;stroke-linejoin:round}.race-wake-path{stroke-width:9;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px currentColor)}.race-racer{filter:drop-shadow(0 4px 5px #0009)}
-.race-broadcast-foot{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:12px;color:#d6e2f2}.race-broadcast-foot p{margin:4px 0}.quiz-race-standings{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:6px 2px 8px}
-.race-broadcast .quiz-race-standings{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-.race-broadcast .race-rank-row{padding:6px 7px;font-size:11px;grid-template-columns:18px minmax(0,1fr) auto;gap:4px}
-.race-broadcast .race-position{font-size:16px}
-.race-broadcast .race-mini-track{display:none}.race-rank-row{display:grid;grid-template-columns:25px minmax(0,1fr) auto;align-items:center;gap:6px 9px;background:#202c48;border:1px solid #405077;border-radius:12px;padding:9px;color:#fff;font-size:13px}.race-position{color:var(--racer);font-weight:900;font-size:21px}.race-rank-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}.race-rank-percent{font-variant-numeric:tabular-nums}.race-mini-track{height:4px;background:#35425b;grid-column:1/-1;border-radius:4px;overflow:hidden}.race-mini-track i{height:100%;display:block;background:var(--racer);transition:width 220ms linear}
-.race-countdown{position:absolute;top:32%;left:50%;transform:translateX(-50%);z-index:8;font-size:clamp(60px,10vw,155px);font-weight:900;text-shadow:0 8px 25px #000;color:#ffbd43;pointer-events:none}
+.game[data-mode="quizrace"] .race-phone{background:radial-gradient(ellipse at 18% 0%,#243862 0%,#141b34 44%,#101626 100%);color:#fff;border:1px solid #405077;box-shadow:0 18px 45px #05071555;border-radius:22px}
 .race-phone{max-width:690px;margin:0 auto}.race-phone-head{display:flex;justify-content:space-between;align-items:center;gap:15px}.race-phone-head strong{font-size:25px}.race-phone-speed{padding:7px 12px;border-radius:24px;background:#134b4b;color:#6cf7dd;font-weight:800;font-size:14px}.race-phone-progress{height:10px;background:#38415c;border-radius:8px;overflow:hidden;margin:18px 0}.race-phone-progress i{display:block;height:100%;transition:width 230ms linear;border-radius:8px}.race-question-label{display:flex;justify-content:space-between;align-items:center;color:#d3e1ed;font-weight:800;font-size:13px}.race-question-label [data-race-deadline]{font-size:22px;color:#ffbd43;font-variant-numeric:tabular-nums}.race-question h2{font-size:clamp(23px,4.5vw,37px);line-height:1.15;margin:15px 0 22px}.race-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.race-answer{background:#293756;color:#fff;border:2px solid #4d6185;border-radius:15px;padding:15px;text-align:left;display:flex;align-items:center;gap:12px;min-height:84px;font-weight:700;transition:transform .18s,border-color .18s,background .18s}.race-answer span{background:#1dd9be;border-radius:50%;color:#102036;display:grid;place-items:center;width:31px;height:31px;flex:none;font-weight:900}.race-answer:hover,.race-answer:focus-visible{transform:translateY(-2px);border-color:#1dd9be;background:#344467}.race-answer:disabled{opacity:.6;transform:none}.race-pass{width:100%;margin:14px 0;border-color:#56627b!important;color:#fff!important}.race-phone-intro{min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px}.race-phone-intro h1,.race-phone-intro h2{margin:0}.race-phone-intro strong{font-size:70px;color:#ffbd43}.race-phone-foot{display:flex;justify-content:space-between;gap:15px;margin-top:20px;padding:17px;border:1px solid #445475;border-radius:13px;background:#1b2741}.race-phone-foot>div{display:grid;gap:4px}.race-phone-foot small{font-size:11px;color:#c6d2e8;letter-spacing:.11em}.race-phone-foot strong{font-size:21px;color:#1dd9be}.race-results{display:grid;gap:8px;margin:20px 0}.race-results>div{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:12px;background:#24314e;border-radius:9px}.race-results span{color:#bcefe5;font-variant-numeric:tabular-nums}
-@media(min-width:701px) and (max-width:1100px){.race-broadcast .quiz-race-standings{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:700px){.race-broadcast .quiz-race-standings{grid-template-columns:repeat(2,minmax(0,1fr))}.race-options{grid-template-columns:1fr}.race-answer{min-height:62px}.quiz-race-standings{grid-template-columns:repeat(2,minmax(0,1fr))}.race-broadcast-foot{flex-direction:column;align-items:stretch}.race-track-wrap{padding:3px}}
-@media(max-width:410px){.quiz-race-standings{grid-template-columns:1fr}.race-phone-head strong{font-size:20px}.race-phone-foot strong{font-size:17px}}
-@media(prefers-reduced-motion:reduce){.race-answer,.race-mini-track i,.race-phone-progress i{transition:none!important}.race-wake-path{filter:none}.race-racer{filter:none}}
+@media(max-width:700px){.race-options{grid-template-columns:1fr}.race-answer{min-height:62px}}
+@media(max-width:410px){.race-phone-head strong{font-size:20px}.race-phone-foot strong{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.race-answer,.race-phone-progress i{transition:none!important}}
 
 /* A race phone uses the same one-screen layout as every other phone screen: the screen scrolls inside #app
    (mobile-deck.css). It used to turn the whole page into a document scroller to dodge the old paginator, but
@@ -23,7 +12,7 @@
 html.mobile-deck .game[data-mode="quizrace"] {margin:6px auto 24px}
 
 
-/* Keep player finish screens simple; the TV retains the cinematic racetrack. */
+/* Keep player finish screens simple; the TV has the whole result. */
 .game[data-mode="quizrace"] .race-phone-finish {
   max-width: 500px;
   display: flex;
@@ -132,32 +121,14 @@ html.mobile-deck .game[data-mode="quizrace"] {margin:6px auto 24px}
 .race-powers { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .race-power.is-shield { border-color:#58b7ff; box-shadow:0 0 14px #58b7ff55; }
 .race-power small { min-height: 2.2em; }
-.race-rank-status { font-style: normal; margin-left: .2em; letter-spacing: .05em; }
 
-/* League table: points for every place, shown between races and at the end. */
+/* League table on a phone: points for every place, shown between races and at the end. */
 .race-league em{font-style:normal;font-weight:900;color:#ffd34d;margin-right:.5em}
 .race-league>div{border-left:6px solid var(--racer,#fff)}
 .race-league strong{display:flex;align-items:center;gap:.45em}
 .race-phone-results .race-league{margin:10px 0 0}
-/* On the TV the league table is the whole screen: one big row per racer, read from the sofa. */
-@media (min-width: 900px) {
-  body.playing .host-screen[data-mode="quizrace"] > .race-league-panel { align-items: center; justify-content: center; text-align: center; gap: clamp(8px, 1.6dvh, 20px); }
-  body.playing .host-screen[data-mode="quizrace"] .race-league-panel > h1 { font-size: clamp(40px, 8dvh, 96px); }
-  body.playing .host-screen[data-mode="quizrace"] .race-league-panel > .eyebrow { font-size: clamp(14px, 2.2dvh, 24px); }
-  body.playing .host-screen[data-mode="quizrace"] .race-league-panel > p { font-size: clamp(15px, 2.4dvh, 26px); max-width: 60ch; }
-  body.playing .host-screen[data-mode="quizrace"] .race-league-panel .race-league {
-    grid-template-columns: 1fr; grid-auto-rows: minmax(0, 1fr); width: min(1100px, 82vw); flex: 0 1 auto; max-height: 58dvh; min-height: 0; gap: clamp(4px, .9dvh, 12px); margin: 0; overflow: hidden;
-  }
-  body.playing .host-screen[data-mode="quizrace"] .race-league-panel .race-league:has(> div:nth-child(7)) { grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(6, minmax(0, 1fr)); width: min(1500px, 92vw); }
-  body.playing .host-screen[data-mode="quizrace"] .race-league-panel .race-league > div {
-    padding: clamp(6px, 1.3dvh, 16px) clamp(14px, 1.6vw, 28px); font-size: clamp(20px, 3.6dvh, 40px); border-left-width: 10px; border-radius: 14px; text-align: left;
-  }
-  body.playing .host-screen[data-mode="quizrace"] .race-league-panel .race-league > div:first-child { background: #33456e; box-shadow: inset 0 0 0 2px #ffd34d; }
-  body.playing .host-screen[data-mode="quizrace"] .race-league-panel .race-league span { color: #fff; font-weight: 800; }
-  body.playing .host-screen[data-mode="quizrace"] .race-league-panel > .actions { margin-top: clamp(6px, 1.4dvh, 18px); }
-}
 
-/* Symbol Dash (28 November 2026): the driver's-eye window, the target and the reshuffling grid. */
+/* Symbol Dash (28 November 2026): the target and the reshuffling grid. */
 .race-symbol{display:block;width:100%;height:100%}
 .race-symbol-target{display:flex;align-items:center;justify-content:center;gap:12px;min-height:64px;padding:8px 14px;border-radius:14px;background:#1b2741;border:2px solid #ffd34d;font-weight:900}
 .race-symbol-target span{letter-spacing:.14em;font-size:14px;color:#ffe9a8}
@@ -183,77 +154,17 @@ html.mobile-deck .game[data-mode="quizrace"] {margin:6px auto 24px}
 
 .race-symbol-tile.race-answer:disabled{opacity:1}
 
-/* The action replay on the TV (28 November 2026): a broadcast-style replay strip above the track. */
-.race-replay-bar{display:flex;align-items:center;gap:14px;margin:0 0 10px}
-.race-replay-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:8px;background:#e0364f;color:#fff;font-weight:900;letter-spacing:.14em;font-size:clamp(13px,1.6vw,20px)}
-.race-replay-badge i{width:.7em;height:.7em;border-radius:50%;background:#fff}
-.race-replay-slow{padding:6px 12px;border-radius:8px;background:#ffd34d;color:#1b2030;font-weight:900;letter-spacing:.12em;font-size:clamp(12px,1.4vw,18px)}
-.race-replay-progress{flex:1;height:8px;border-radius:99px;background:#ffffff22;overflow:hidden}
-.race-replay-progress b{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#e0364f,#ffd34d)}
-.race-replay-panel .race-track-wrap{box-shadow:inset 0 0 0 3px #e0364f66}
-@media (prefers-reduced-motion:no-preference){.race-replay-badge i{animation:race-replay-blink 1s steps(2,start) infinite}}
-@keyframes race-replay-blink{to{visibility:hidden}}
 .race-replay-phone h1{font-size:clamp(28px,8vw,40px)}
 
-/* Phone look, third batch (17 December 2026). The action replay ("Watch the TV") was a short card at the top of
-   an empty phone. The show's own track picture (the phone's small copy, already loaded for this game) now sits
-   between the words and the phone's own finish, in the flow of the card, so it can never land on the text. */
-@media (orientation:portrait) and (forced-colors:none) {
-  .game.player-only[data-mode="quizrace"] .race-replay-phone > :is(.race-personal-finish,.race-phone-winner,.actions) { order:2; }
-  .game.player-only[data-mode="quizrace"] .race-replay-phone::after {
-    content:""; order:1; display:block; flex:none; pointer-events:none; align-self:center;
-    width:100%; max-width:420px; aspect-ratio:5 / 3; max-height:30dvh;
-    border-radius:var(--hand-radius,12px); border:2px solid #ff4fd8aa;
-    background:var(--hand-scene,none) center / cover no-repeat,#100d26;
-    box-shadow:0 12px 30px #0009,inset 0 0 0 3px #100d2699;
-  }
-}
 @media (orientation:portrait) and (min-height:700px) {
   .game.player-only[data-mode="quizrace"] .race-replay-phone { gap:16px; }
   .game.player-only[data-mode="quizrace"] .race-replay-phone > p { font-size:15px; }
 }
-@media (orientation:portrait) and (min-height:700px) and (forced-colors:none) {
-  .game.player-only[data-mode="quizrace"] .race-replay-phone::after { aspect-ratio:4 / 3; max-height:36dvh; }
-}
-/* Big groups (19 December 2026): above twelve karts the live list shows the top eight and a count; the results drop the circuit and go four across. */
-.quiz-race-standings .race-rank-row[data-off]{display:none}
-.race-rank-more{grid-column:1/-1;order:99;justify-self:center;padding:3px 12px;border-radius:999px;background:#0c0a2acc;border:1px solid #405077;color:#d6e2f2;font-weight:800;font-size:13px}
+
+/* A big group's league table on a phone. */
 .race-results[data-crowd]{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:5px}
 .race-results[data-crowd]>div{padding:6px 9px;min-width:0}
 .race-results[data-crowd] strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-body.playing .host-screen[data-mode="quizrace"] .race-results[data-crowd]{grid-template-columns:repeat(4,minmax(0,1fr));max-height:none;overflow:hidden;align-content:start;flex:1 1 auto}
-body.playing .host-screen[data-mode="quizrace"] .race-results[data-crowd]>div{padding:3px 6px;gap:6px}
-
-
-/* Steering paddles sit on the edges of the cockpit. The centre of the
-   road stays visible even on a short phone with a twelve-symbol grid. */
-.race-driver-view .race-steering {
-  position:absolute; inset:0; z-index:2; pointer-events:none;
-  display:flex; align-items:center; justify-content:space-between;
-}
-.race-driver-view .race-steering[hidden] { display:none; }
-.race-driver-view .race-steering button {
-  display:grid; place-items:center; color:#ecfffe; background:#07152ed9;
-  width:46px; height:44px; min-height:44px; border:1px solid #b8f9ff;
-  padding:0; cursor:pointer; pointer-events:auto; touch-action:manipulation;
-  box-shadow:inset 0 -3px 0 #10172859; border-radius:0 14px 14px 0;
-}
-.race-steering [data-steer="1"] svg { transform:rotate(180deg); }
-.race-driver-view .race-steering [data-steer="1"] { border-radius:14px 0 0 14px; }
-.race-driver-view .race-steering [data-motion] {
-  position:absolute; top:0; right:calc(46px + 2%); width:auto; min-width:50px; max-width:45%; padding-inline:6px; border-radius:0 0 12px 12px;
-  font-size:13px; line-height:1.1; font-weight:800;
-}
-.race-driver-view .race-steering button:is([aria-pressed="true"],:active) {
-  background:#62f6dc; border-color:#fff; color:#081733;
-}
-.race-driver-view .race-steering button:focus-visible { outline:3px solid #ffbd43; outline-offset:-4px; }
-.race-steering-status:empty { display:none; }
-.race-steering-status:not(:empty) {
-  position:absolute; bottom:2px; left:50%; transform:translateX(-50%);
-  background:#101626; color:#fff; font-size:12px; padding:2px 4px;
-}
-.race-driver-view .race-driver-flat::after { transform:translateX(calc(var(--race-wheel,0) * 12%)); }
 
 /* The symbol race can have a Pass control and a captain's Pause control
    at once. Fit them by shortening the gaps and dropping repeated telemetry. */
@@ -269,24 +180,10 @@ body.playing .host-screen[data-mode="quizrace"] .race-results[data-crowd]>div{pa
   .game.player-only[data-mode="quizrace"] .race-phone .race-power small { font-size:11px; }
   .game.player-only[data-mode="quizrace"] .race-phone .race-phone-foot { display:none; }
 }
-@media (orientation:landscape) and (min-width:540px) and (max-height:540px) {
-  .game.player-only[data-mode="quizrace"] .race-phone:has(.race-driver-view) > .race-symbol-round { grid-area:task; }
-  body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-driver-view):has(> .race-pass) {
-    grid-template-areas: "head task" "team task" "progress task" "camera task" "powers task" "alert skip" "foot skip" "pause skip";
-  }
-  .race-phone.is-symbols:has(.race-driver-view) > .race-pass { grid-area:skip; min-height:44px; margin:0; }
-}
-@media (orientation:landscape) and (min-width:540px) and (max-height:380px) {
-  .race-phone:has(.race-driver-view) > .race-phone-head > div:first-child { display:flex; gap:4px; align-items:center; }
-  .race-phone:has(.race-driver-view) > .race-phone-head > div .eyebrow { display:none; }
-  .race-phone:has(.race-driver-view) > .race-phone-head .race-phone-speed { padding:2px 6px; }
-  .race-phone:has(.race-driver-view) > .race-powers .race-power b { font-size:12px; }
-  .race-phone:has(.race-driver-view) > .race-power-alert { font-size:12px; }
-}
 
 /* The live board on a phone (22 December 2026). Portrait: one column that is exactly as tall as the screen. Everything
    around the board has a fixed height at any width, the board takes what is left up to square tiles, and any more goes
-   to the view of the road. A message lies over the foot of that view, so it never pushes a button down. */
+   to the symbol to find. A message lies over the foot of that box, so it never pushes a button down. */
 .race-phone[data-slowed] .race-symbol-target{border-color:#ff7b72}
 .race-phone[data-slowed] .race-power-alert{color:#ffb0a9}
 @media (orientation:portrait) and (max-width:760px), (orientation:landscape) and (min-width:540px) and (max-height:540px) {
@@ -295,7 +192,6 @@ body.playing .host-screen[data-mode="quizrace"] .race-results[data-crowd]>div{pa
   html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-phone-head { grid-area:head; }
   html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-team-label { grid-area:team; }
   html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-phone-progress { grid-area:progress; display:block; }
-  html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-driver-view { grid-area:road; height:auto; min-height:0; max-height:none; aspect-ratio:auto; }
   html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-powers { grid-area:powers; }
   html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-phone-foot { display:none; }
   html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-pass { grid-area:skip; }
@@ -342,7 +238,7 @@ body.playing .host-screen[data-mode="quizrace"] .race-results[data-crowd]>div{pa
   html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) > .race-phone-head .eyebrow { display:none; }
   html.mobile-deck body.playing .game.player-only[data-mode="quizrace"] > .race-phone.is-symbols:has(.race-symbol-round) .race-power small { -webkit-line-clamp:1; min-height:1.15em; max-height:1.15em; }
 }
-/* Landscape: the board fills the right-hand column, and the road view fills what is left on the other side.
+/* Landscape: the board fills the right-hand column, and the symbol to find fills what is left on the other side.
    Sixteen squares go six across on a very short screen. */
 @media (orientation:landscape) and (min-width:540px) and (max-height:540px) {
   .race-phone.is-symbols .race-symbol-grid { --symbol-board:clamp(140px,100dvh - 194px,300px); width:100%; margin:4px 0 0; gap:4px; }
@@ -390,42 +286,27 @@ body.playing .host-screen[data-mode="quizrace"] .race-results[data-crowd]>div{pa
   html.mobile-deck body.playing .game.player-only[data-mode="quizrace"]:has(> .race-phone.is-symbols .race-symbol-round) > .captain-end-game:not(:has(.end-game-confirm)) { height:46px; border-width:1px; }
 }
 
-/* Also marks a hit when motion is reduced or WebGL is unavailable. */
-.race-racer[data-race-impact] circle:first-child{stroke:#ff7b72;stroke-width:8}
-
-/* Do not expose the 2D recovery track during async 3D loading. Hide a blank or
-   lost canvas as well; the SVG remains available when 3D genuinely fails. */
-.race-track-wrap[data-race-visual="loading"] .quiz-race-scene{visibility:hidden}
-.race-track-wrap[data-race-visual="loading"] > .race-3d-canvas,.race-track-wrap[data-race-visual="fallback"] > .race-3d-canvas{visibility:hidden}
-.race-track-loading{display:none;position:absolute;inset:0;z-index:1;place-content:center;text-align:center;gap:8px;color:#e6f5ff;background:radial-gradient(ellipse at center,#243862,#111a32);pointer-events:none}
-.race-track-loading strong{font-size:clamp(24px,4vw,48px);color:#1dd9be}
-.race-track-loading span{font-size:clamp(14px,2vw,22px)}
-.race-track-wrap[data-race-visual="loading"] .race-track-loading{display:grid}
-.race-track-wrap[data-race-visual="loading"] .quiz-race-standings{position:relative;z-index:2}
-
-/* The flat race has no view from the kart, so the symbol to find takes that space, large, with the board under it (or
-   beside it on a phone held sideways). */
-html.mobile-deck body.playing #app .race-phone[data-flat]:has(.race-symbol-round) { --symbol-target:0px; --race-road:clamp(64px,15dvh,150px); }
-html.mobile-deck body.playing #app .race-phone[data-flat] > .race-symbol-round { display:contents; }
-html.mobile-deck body.playing #app .race-phone[data-flat] > .race-symbol-round > .race-symbol-target {
+/* The symbol to find has its own space, large, with the board under it (or beside it on a phone held sideways). */
+html.mobile-deck body.playing #app .race-phone.is-symbols:has(.race-symbol-round) { --symbol-target:0px; --race-road:clamp(64px,15dvh,150px); }
+html.mobile-deck body.playing #app .race-phone.is-symbols > .race-symbol-round { display:contents; }
+html.mobile-deck body.playing #app .race-phone.is-symbols > .race-symbol-round > .race-symbol-target {
   grid-area:road; position:relative; display:flex; align-items:center; justify-content:center; gap:14px; padding:6px 14px; container-type:size;
 }
-html.mobile-deck body.playing #app .race-phone[data-flat] > .race-symbol-round > .race-symbol-grid { grid-area:board; width:100%; max-width:none; }
-html.mobile-deck body.playing #app .race-phone[data-flat] .race-symbol-target > .race-symbol { width:min(72cqh,34cqw); height:min(72cqh,34cqw); }
-html.mobile-deck body.playing #app .race-phone[data-flat] .race-symbol-target > strong { font-size:clamp(18px,min(26cqh,8cqw),34px); }
-html.mobile-deck body.playing #app .race-phone[data-flat] .race-symbol-target > span { font-size:14px; }
-html.mobile-deck body.playing #app .race-phone[data-flat] .race-symbol-target > em { position:absolute; right:10px; top:6px; margin:0; font-size:14px; }
+html.mobile-deck body.playing #app .race-phone.is-symbols > .race-symbol-round > .race-symbol-grid { grid-area:board; width:100%; max-width:none; }
+html.mobile-deck body.playing #app .race-phone.is-symbols .race-symbol-target > .race-symbol { width:min(72cqh,34cqw); height:min(72cqh,34cqw); }
+html.mobile-deck body.playing #app .race-phone.is-symbols .race-symbol-target > strong { font-size:clamp(18px,min(26cqh,8cqw),34px); }
+html.mobile-deck body.playing #app .race-phone.is-symbols .race-symbol-target > span { font-size:14px; }
+html.mobile-deck body.playing #app .race-phone.is-symbols .race-symbol-target > em { position:absolute; right:10px; top:6px; margin:0; font-size:14px; }
 /* What just happened sits on the lower edge of that box, never over the symbol. */
-html.mobile-deck body.playing #app .race-phone[data-flat] > .race-power-alert { grid-area:road; z-index:3; align-self:end; justify-self:center; width:max-content; max-width:100%; margin:0; padding:3px 10px; border-radius:99px; background:#0b0d1a; font-size:13px; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; translate:0 45%; }
-html.mobile-deck body.playing #app > .one-screen > .race-phone[data-flat]:has(.race-symbol-round) { flex:1 1 0; min-height:0; width:100%; max-width:none; }
+html.mobile-deck body.playing #app .race-phone.is-symbols > .race-power-alert { grid-area:road; z-index:3; align-self:end; justify-self:center; width:max-content; max-width:100%; margin:0; padding:3px 10px; border-radius:99px; background:#0b0d1a; font-size:13px; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; translate:0 45%; }
+html.mobile-deck body.playing #app > .one-screen > .race-phone.is-symbols:has(.race-symbol-round) { flex:1 1 0; min-height:0; width:100%; max-width:none; }
 @media (orientation:landscape) and (min-width:540px) and (max-height:540px) {
-  html.mobile-deck body.playing #app .race-phone[data-flat]:has(.race-symbol-round) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); padding:6px 10px; }
-  html.mobile-deck body.playing #app .race-phone[data-flat] > .race-symbol-round > .race-symbol-grid { grid-row-end:-1; margin:0; }
+  html.mobile-deck body.playing #app .race-phone.is-symbols:has(.race-symbol-round) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); padding:6px 10px; }
+  html.mobile-deck body.playing #app .race-phone.is-symbols > .race-symbol-round > .race-symbol-grid { grid-row-end:-1; margin:0; }
   /* With the symbol timer off there is a Pass button under the board, and it used to lie over the bottom row. */
-  html.mobile-deck body.playing #app .race-phone[data-flat]:has(> .race-pass) > .race-symbol-round > .race-symbol-grid { grid-row-end:-2; }
+  html.mobile-deck body.playing #app .race-phone.is-symbols:has(> .race-pass) > .race-symbol-round > .race-symbol-grid { grid-row-end:-2; }
 }
-.game.player-only[data-mode="quizrace"] .race-replay-phone[data-flat]::after { display:none; }
-/* Owner, 23 December 2026: instead of a locked view from your own car, the racers next to you. You stay in the middle;
+/* Owner, 23 December 2026: the racers next to you. You stay in the middle;
    they pull ahead or drop back. */
 .dash-near { grid-area:progress; display:grid; gap:4px; --near:clamp(20px,calc(var(--phone-height,100dvh) * .038),30px); }
 .dash-near-rows { display:grid; gap:3px; }
@@ -446,30 +327,39 @@ html.mobile-deck body.playing #app > .one-screen > .race-phone[data-flat]:has(.r
 .dash-near > .race-phone-progress { width:100%; height:6px; margin:0 !important; }
 .dash-near-row[data-target] > span::before { content:"💥 "; }
 /* The captain's label sits on the top edge of their button: leave it room under the power buttons. */
-html.mobile-deck body.playing #app .race-phone[data-flat]:has(.race-symbol-round) > [data-action="clock"] { margin-top:9px !important; }
+html.mobile-deck body.playing #app .race-phone.is-symbols:has(.race-symbol-round) > [data-action="clock"] { margin-top:9px !important; }
 .game.player-only[data-mode="quizrace"] .game-top .screen-mode-title { text-shadow:none; }
 .game.player-only[data-mode="quizrace"] .race-phone-finish > .actions > .button { flex:1 1 100%; width:100%; justify-content:center; }
 .game.player-only[data-mode="quizrace"] .game-top .screen-mode-title { padding-right:.18em; }
 /* Short screens give the board the room: a slimmer strip, and the place without its caption. */
-@media (orientation:portrait) and (max-height:560px) {
-  html.mobile-deck body.playing #app .race-phone[data-flat]:has(.race-symbol-round) { --race-road:48px; }
+@media (orientation:portrait) and (max-height:620px) {
+  html.mobile-deck body.playing #app .race-phone.is-symbols:has(.race-symbol-round) { --race-road:48px; }
+  /* The box is slim here, so the symbol to find fills it. */
+  html.mobile-deck body.playing #app .race-phone.is-symbols > .race-symbol-round > .race-symbol-target { padding-block:1px; }
+  html.mobile-deck body.playing #app .race-phone.is-symbols .race-symbol-target > .race-symbol { width:96cqh; height:96cqh; scale:1.1; }
   .dash-near { --near:18px; gap:3px; }
   .dash-near-row { font-size:12px; }
 }
+@media (orientation:portrait) and (max-height:500px) {
+  html.mobile-deck body.playing #app .race-phone.is-symbols:has(.race-symbol-round) { --race-road:38px; }
+  .dash-near { --near:14px; gap:1px; }
+  .dash-near-rows { gap:1px; }
+  .dash-near-row { font-size:11px; }
+}
 @media (orientation:landscape) and (min-width:540px) and (max-height:400px) {
-  html.mobile-deck body.playing #app .race-phone[data-flat] > .race-phone-head .eyebrow { display:none; }
-  html.mobile-deck body.playing #app .race-phone[data-flat]:has(.race-symbol-round) > .race-team-label { grid-area:head; place-self:center; font-size:13px; }
+  html.mobile-deck body.playing #app .race-phone.is-symbols > .race-phone-head .eyebrow { display:none; }
+  html.mobile-deck body.playing #app .race-phone.is-symbols:has(.race-symbol-round) > .race-team-label { grid-area:head; place-self:center; font-size:13px; }
   .dash-near { --near:18px; gap:3px; }
   .dash-near-rows { gap:2px; }
-  html.mobile-deck body.playing #app .race-phone[data-flat]:has(.race-symbol-round) {
+  html.mobile-deck body.playing #app .race-phone.is-symbols:has(.race-symbol-round) {
     grid-template-rows:auto auto minmax(36px,1fr) auto 44px; grid-template-areas:"head board" "progress board" "road board" "powers board" "pause skip"; }
-  html.mobile-deck body.playing #app .race-phone[data-flat]:has(.race-symbol-round) > [data-action="clock"] { margin-top:0 !important; }
+  html.mobile-deck body.playing #app .race-phone.is-symbols:has(.race-symbol-round) > [data-action="clock"] { margin-top:0 !important; }
   .dash-near-row { font-size:12px; }
 }
 @media (orientation:landscape) and (min-width:540px) and (max-height:300px) {
   .dash-near { --near:15px; gap:2px; }
   .dash-near-row { font-size:11px; }
   /* The captain has one more button here: the notes under the power buttons make way for it. */
-  html.mobile-deck body.playing #app .race-phone[data-flat]:has(> [data-action="clock"]) .race-power { min-height:44px; padding-block:2px; }
-  html.mobile-deck body.playing #app .race-phone[data-flat]:has(> [data-action="clock"]):has(.race-symbol-round) { row-gap:1px; padding-block:2px; }
+  html.mobile-deck body.playing #app .race-phone.is-symbols:has(> [data-action="clock"]) .race-power { min-height:44px; padding-block:2px; }
+  html.mobile-deck body.playing #app .race-phone.is-symbols:has(> [data-action="clock"]):has(.race-symbol-round) { row-gap:1px; padding-block:2px; }
 }

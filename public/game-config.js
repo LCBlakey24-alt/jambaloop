@@ -128,6 +128,20 @@ export const strikeTeamPalette = Object.freeze([
   Object.freeze({name: 'Violet', colour: '#c77dff'}),
 ]);
 
+/**
+ * The alleys (owner, 23 December 2026: "unique designs to the bowling rink … different themes"). Looks only: every
+ * alley rolls the same. What each one looks like is in strike-alleys.js, which only the bowling screens load.
+ * "Surprise me" is settled by the server as a match starts, and never picks the last match's alley again.
+ */
+export const strikeAlleys = Object.freeze([
+  ['starlight', 'Starlight Lanes'], ['beach', 'Sunset Beach'], ['frosty', 'Frosty Lanes'], ['temple', 'Jungle Temple'],
+  ['sweets', 'Sweet Shop'], ['spooky', 'Spooky Manor'], ['moon', 'Moon Base'], ['city', 'Neon City'],
+].map(entry => Object.freeze(entry)));
+export const strikeAlleyIds = Object.freeze(strikeAlleys.map(([id]) => id));
+export const surpriseAlley = 'surprise';
+export const strikeAlleyChoices = Object.freeze([Object.freeze([surpriseAlley, 'Surprise me']), ...strikeAlleys]);
+export const isStrikeAlley = id => id === surpriseAlley || strikeAlleyIds.includes(id);
+
 /** First to this many round wins (Last Pin Standing) or rack wins (Final Pin). */
 export const strikeTargetOptions = Object.freeze([1, 3, 5]);
 export const defaultStrikeTarget = 3;
@@ -226,13 +240,6 @@ export function offerSummary(input, players) {
     rules.ranking === 'best' ? 'Best result wins' : 'Result + tips', rules.finalSwap ? 'Final swap on' : 'No final swap',
     formatLabel(rules, players), 'Fictional points only'].join(' · ');
 }
-
-export const themes = [
-  [defaultTheme, 'Jambaloop Classic', '#3550cb', '#f8f2e6'],
-  ['christmas', 'Christmas', '#f4a9c7', '#1c1a1e'],
-  ['arcade', 'Neon Arcade', '#b8afff', '#1c1934'],
-  ['lodge', 'Winter Lodge', '#f6cc8b', '#252422'],
-];
 
 export const difficulties = [
   ['standard', 'Standard question bank'],
@@ -400,20 +407,17 @@ export const boardRollDuration = 5400;
 export const diceRollDuration = 4600;
 
 // Owner, 22 December 2026 (evening): only the question games are open. Games built on written prompts wait until the
-// owner has gone through the prompts; 3D games wait because they slow the TV down; card, bluffing and drawing games
-// wait too ("only have the ones that are question based"). To open a game again, add it here. Nothing was removed.
-// Symbol Dash came back first, on 23 December 2026: it is flat now, and it needs no prompts.
+// owner has gone through the prompts; the games that had 3D views waited because those slowed the TV down (the views are
+// gone, the games still wait); card, bluffing and drawing games wait too ("only have the ones that are question based").
+// To open a game again, add it here.
+// Symbol Dash came back first, on 23 December 2026: it needs no prompts. Pinfall Party is next. Its lane is the one 3D
+// view ("let's keep the 3D bowler"), and a TV that cannot keep up gets its flat lane.
 export const openGameIds = Object.freeze(['classic', 'wheel', 'board', 'dice', 'knockout', 'potato', 'showdown', 'spotlight',
-  'brain', 'rare', 'soclose', 'wayoff', 'catchup', 'moreless', 'gridgambit', 'edge', 'quizrace']);
+  'brain', 'rare', 'soclose', 'wayoff', 'catchup', 'moreless', 'gridgambit', 'edge', 'quizrace', 'strike']);
 export const isOpenGame = mode => openGameIds.includes(mode);
-// The server marks the public page. Previews (the operator's switch, and the tests) open every game and the 3D views,
-// so the waiting games keep being checked. Without the marker (standalone Node fixtures) every mode works.
+// The server marks the public page. Previews (the operator's switch, and the tests) open every game, so the
+// waiting games keep being checked. Without the marker (standalone Node fixtures) every mode works.
 const publicRelease = () => Boolean(globalThis.document?.querySelector('meta[name="jambaloop-coming-soon"][content="on"]'));
 export const isComingSoon = mode => Boolean(mode) && !isOpenGame(mode) && publicRelease();
-/** Three-dimensional views are off in the public release: each game shows its flat version. */
-export const flatViewsOnly = publicRelease;
-/** Symbol Dash in two dimensions: always in the public release, and with ?flat while the 3D track can still be previewed. */
-const askedFlat = new URLSearchParams(globalThis.location?.search ?? '').has('flat'); // read once: the address is tidied after loading
-export const flatRace = () => flatViewsOnly() || askedFlat;
 /** A list of [id, …] games with the ones that cannot be played yet at the back. */
 export const openFirst = list => [...list.filter(([id]) => !isComingSoon(id)), ...list.filter(([id]) => isComingSoon(id))];

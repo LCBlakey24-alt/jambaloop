@@ -16,7 +16,7 @@ const brooklynDot = 'https://www.nyc.gov/html/dot/html/infrastructure/brooklyn-b
 const nistUnits = 'https://www.nist.gov/system/files/documents/2025/12/30/appc-26-HB44-20251222.pdf';
 const reviewed = '2026-11-29';
 
-export const comparisons = [
+export const authoredComparisons = [
   {id:'planet-day-earth-mars', difficulty:3, direction:'less', prompt:'Which planet has the shorter solar day?', options:[{label:'Earth',value:24},{label:'Mars',value:24.7}], unit:'hours', source:nasa, reviewedOn:reviewed},
   {id:'planet-day-jupiter-saturn', difficulty:5, direction:'more', prompt:'Which planet has the longer solar day?', options:[{label:'Jupiter',value:9.9},{label:'Saturn',value:10.7}], unit:'hours', source:nasa, reviewedOn:reviewed},
   {id:'planet-width-earth-venus', difficulty:3, direction:'more', prompt:'Which planet has the larger equatorial diameter?', options:[{label:'Earth',value:12756},{label:'Venus',value:12104}], unit:'km', source:nasa, reviewedOn:reviewed},
@@ -31,7 +31,7 @@ export const comparisons = [
   {id:'element-potassium-calcium', difficulty:3, direction:'more', prompt:'Which element has the higher atomic number?', options:[{label:'Potassium',value:19},{label:'Calcium',value:20}], unit:'protons', source:atomicNumbers, reviewedOn:reviewed},
   {id:'element-gold-platinum', difficulty:5, direction:'less', prompt:'Which element has the lower atomic number?', options:[{label:'Gold',value:79},{label:'Platinum',value:78}], unit:'protons', source:atomicNumbers, reviewedOn:reviewed},
   {id:'element-silver-cadmium', difficulty:5, direction:'more', prompt:'Which element has the higher atomic number?', options:[{label:'Silver',value:47},{label:'Cadmium',value:48}], unit:'protons', source:atomicNumbers, reviewedOn:reviewed},
-  {id:'bridge-brooklyn-new-river', difficulty:5, direction:'more', prompt:'Which bridge is longer overall in its National Park Service description?', options:[{label:'Brooklyn Bridge',value:5989},{label:'New River Gorge Bridge',value:3030.5}], unit:'feet', source:[brooklynRegister,newRiver], reviewedOn:reviewed},
+  {id:'bridge-brooklyn-new-river', difficulty:5, direction:'more', prompt:'Which American bridge is longer overall?', options:[{label:'Brooklyn Bridge',value:5989},{label:'New River Gorge Bridge',value:3030.5}], unit:'feet', source:[brooklynRegister,newRiver], reviewedOn:reviewed},
   {id:'bridge-main-span-brooklyn-new-river', difficulty:6, direction:'more', prompt:'Which bridge crosses farther in a single main span?', options:[{label:'Brooklyn Bridge',value:1595.5},{label:'New River Gorge Bridge',value:1700}], unit:'feet', source:[brooklynDot,newRiver], reviewedOn:reviewed},
   {id:'planet-escape-earth-venus', difficulty:4, direction:'less', prompt:'Which planet has the lower escape speed at its surface?', options:[{label:'Venus',value:10.4},{label:'Earth',value:11.2}], unit:'km/s', source:nasa, reviewedOn:reviewed},
   {id:'volume-quarts-dry-liquid', difficulty:5, direction:'more', prompt:'Which US measure holds the larger volume?', options:[{label:'One dry quart',value:1.101},{label:'One liquid quart',value:0.946}], unit:'litres', source:nistUnits, reviewedOn:reviewed},
@@ -44,3 +44,12 @@ export const comparisons = [
   ...worldCloseCalls,
   ...cultureCloseCalls,
 ];
+
+// Rested on 24 December 2026: no page or data file we could open proves both figures
+// (docs/QUESTION_FACT_CHECK_2026-12-23.md). The rows stay in their packs.
+export const restedComparisons = [
+  'art-met-vangogh-width', 'art-met-bonheur-leutze-height', 'mens-euros-2016-2024-goals',
+  'boys-2025-oliver-theodore', 'boys-2025-james-elijah', 'boys-2025-noah-liam', 'boys-2025-lucas-william',
+  'girls-2025-mia-sophia', 'girls-2025-aurora-violet', 'girls-2025-charlotte-emma', 'girls-2025-chloe-luna',
+];
+export const comparisons = authoredComparisons.filter(row => !restedComparisons.includes(row.id));

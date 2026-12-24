@@ -228,7 +228,7 @@ test('the real site: one stylesheet, versioned scripts and fonts cached for a ye
   assert.equal([...html.matchAll(/rel="stylesheet"/g)].length, 1);
   assert.match(html, /<link rel="manifest" href="\/manifest\.webmanifest">/, 'the installed app keeps its manifest address');
   const imports = JSON.parse(html.match(/<script type="importmap">(.*?)<\/script>/)[1]).imports;
-  for (const module of ['/app.js', '/opening-entry.js', '/device.js', '/app-build.js', '/race-3d.js', '/vendor/three.module.js', '/vendor/three.core.js', '/three-addons/GLTFLoader.js']) {
+  for (const module of ['/app.js', '/opening-entry.js', '/device.js', '/app-build.js', '/strike-render.js', '/vendor/three.module.js', '/vendor/three.core.js']) {
     assert.match(imports[module] ?? '', /\?v=[\w-]{12}$/, module + ' is in the import map');
   }
   assert.match(html, /<script type="module" src="\/app\.js\?v=/);

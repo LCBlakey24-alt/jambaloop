@@ -8,6 +8,8 @@ import {questionHistoryId} from '../public/question-history.js';
 import {factsCheckedOn} from '../public/content-date.js';
 import {verifiedChoiceQuestions} from '../verified-questions.js';
 import {buildLedger} from '../scripts/fact-check-ledger.mjs';
+import {correctedRow} from '../question-levels.js';
+import {sameFactPrompts} from '../same-fact-prompts-2026-12-23.js';
 import {servedRows} from './served-question-helpers.js';
 
 // The Family and Challenge mixes are whole pools of their own: a room on
@@ -95,6 +97,8 @@ test('no record repeats a prompt or a fact already in any bank', () => {
   const own = new Set(all.map(row => questionHistoryId(row.prompt)));
   assert.equal(own.size, all.length, 'no duplicate prompts within the pack');
   assert.equal(new Set(all.map(row => triviaFactId(row.prompt))).size, all.length, 'no duplicate facts within the pack');
+  const linked = new Set(sameFactPrompts.flat());
+  const asked = row => correctedRow(row.category, 'choice', row.prompt)?.[0] ?? row.prompt;
   const prompts = new Set();
   const facts = new Set();
   for (const category of questionCategories) {
@@ -108,7 +112,9 @@ test('no record repeats a prompt or a fact already in any bank', () => {
   const hand = new Set(Object.entries(difficultyQuestions).flatMap(([mix, rows]) => rows.slice(0, floors[mix] - added[mix]).map(row => questionHistoryId(row[1]))));
   for (const row of all) {
     assert.ok(!prompts.has(questionHistoryId(row.prompt)), `${row.id} duplicates an existing prompt`);
-    assert.ok(!facts.has(triviaFactId(row.prompt)), `${row.id} duplicates an existing fact`);
+    // Since 23 December 2026 a mix may ask a fact the shared bank also asks, as long as the
+    // two are listed as one fact, so a group that has met one is not dealt the other.
+    assert.ok(!facts.has(triviaFactId(row.prompt)) || linked.has(asked(row)), `${row.id} duplicates an existing fact`);
     assert.ok(!hand.has(questionHistoryId(row.prompt)), `${row.id} duplicates a hand-written mix row`);
   }
 });
@@ -181,5 +187,5 @@ test('the fact-check ledger classes every new row as checked against an official
 });
 
 test('this bounded pack does not move the whole-library facts-checked date', () => {
-  assert.equal(factsCheckedOn, '2026-11-27');
+  assert.equal(factsCheckedOn, '2026-12-23');
 });

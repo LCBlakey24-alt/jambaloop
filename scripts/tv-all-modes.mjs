@@ -180,8 +180,8 @@ async function stageFor(mode,width,height) {
       // A room update can replace the panel between locator resolution and evaluation.
       // Read the currently attached track in one browser task, before any animation waits.
       const opacity=await page.evaluate(()=>{
-        const panel=document.querySelector('.race-broadcast');
-        return panel && getComputedStyle(panel).opacity;
+        const track=document.querySelector('.dash-lanes');
+        return track && getComputedStyle(track).opacity;
       });
       assert.equal(opacity,'1','The race track must be visible as soon as the show opens');
     }

@@ -137,5 +137,5 @@ test('each sentence position exhausts its unused cards before any card repeats',
 });
 
 test('this creative pack does not move the fact-check date', () => {
-  assert.equal(factsCheckedOn, '2026-11-27');
+  assert.equal(factsCheckedOn, '2026-12-23');
 });

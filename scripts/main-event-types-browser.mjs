@@ -1,14 +1,14 @@
 // Turnbuckle Tussle · Main Event match types in real browsers (17 December 2026). Starts its own room server with a
 // shortened clock (MAIN_EVENT_TIME_SCALE) and plays three whole matches, phones tapping their own buttons and the
 // other seats acting through the same authenticated API:
-//   1. Battle Royal, eight seats on a Fire TV (1280×720, the 3D ring): measures draw calls and texture memory at every
+//   1. Battle Royal, eight seats on a Fire TV (1280×720): checks the ring is drawn every
 //      round, checks the no-scroll fit at 1280×720 and 1920×1080, and taps on a 320px phone, a short landscape phone
 //      and a reduced-motion phone (lock-in screen, waiting screen, over-the-top-rope screen).
 //   2. Gauntlet, four seats on a 1920×1080 TV: the entry strip, an entrance, and the waiting entrant's phone.
-//   3. Tournament, five seats on a TV with WebGL off (the flat ring): the bracket, a triple threat, ringside calls on
+//   3. Tournament, five seats on a TV with WebGL off: the bracket, a triple threat, ringside calls on
 //      a 320px phone, the Next bout button and the placings.
-//   4. Big group (19 December 2026): a thirty-player Battle Royal in eight stables on the Fire TV. Measures draw calls
-//      and texture memory at every round, checks the stables fit at 1280×720 and 1920×1080, and has a 320px
+//   4. Big group (19 December 2026): a thirty-player Battle Royal in eight stables on the Fire TV. Checks the ring
+//      is drawn every round, checks the stables fit at 1280×720 and 1920×1080, and has a 320px
 //      phone, a short landscape phone and a reduced-motion phone vote for their stable and cheer once they are out.
 //      ME_ONLY=big runs it alone.
 // It waits for state and drawn markers throughout, never for a fixed time, and fails on any page error.
@@ -414,7 +414,9 @@ const tvDrawn = (page, turnId) => page.waitForFunction(turn => {
   const seq = id => Number(String(id).split(':').at(-1));
   return Boolean(drawn) && drawn.split(':')[0] === turn.split(':')[0] && seq(drawn) >= seq(turn);
 }, turnId, {timeout:20000});
-const statsOf = page => page.evaluate(async () => (await import('/main-event-view.js')).mainEventStats());
+// The ring is a flat picture on every TV: it is drawn, and no 3D library was fetched for it.
+const flatRing = async (page, label) => assert.deepEqual(await page.evaluate(() =>
+  performance.getEntriesByType('resource').map(entry => entry.name).filter(name => /three|\.glb/i.test(name))), [], label + ': the TV fetched no 3D files');
 
 async function checkMatchSettings(tv) {
   await tv.locator('[data-action="configure"]:visible').first().click();
@@ -464,7 +466,7 @@ try {
     await startMatch(royal);
     await tv.waitForSelector('.me-pick-screen .me-board', {timeout:15000});
     await tv.waitForFunction(() => !document.querySelector('.show-sting'), null, {timeout:15000});
-    let peak = {calls:0, textureMB:0};
+    let drawn = 0;
     let seen = null;
     let ringShot = false, lockShot = false, outShot = false, buttonsKept = false;
     const seats = [...phones, null, null, null, null, null];
@@ -485,8 +487,7 @@ try {
         }
         await tvDrawn(tv, me.turnId);
         await tv.waitForFunction(() => document.querySelector('.me-stage')?.dataset.renderer, null, {timeout:20000});
-        const stats = await statsOf(tv);
-        if (stats.renderer === '3d') peak = {...stats, calls:Math.max(peak.calls, stats.calls), textureMB:Math.max(peak.textureMB, stats.textureMB)};
+        drawn++;
         if (!ringShot && me.round >= 2) {
           await tv.waitForSelector('.tt-caption.is-on', {timeout:8000}).catch(() => {});
           await shot(tv, 'types-tv-battle-royal-ring');
@@ -520,10 +521,8 @@ try {
     }
     const done = await api(royal.path, royal.host);
     assert.equal(done.mainEvent.results.length, 8);
-    console.log('Fire TV Battle Royal, eight wrestlers (peak over ' + done.mainEvent.round + ' rounds): ' + JSON.stringify(peak));
-    assert.equal(peak.renderer, '3d', 'the Fire TV drew the 3D ring');
-    assert.ok(peak.calls <= 100, `Battle Royal draw calls within the Fire TV budget (${peak.calls})`);
-    assert.ok(peak.textureMB <= 48, `Battle Royal texture memory within the Fire TV budget (${peak.textureMB} MB)`);
+    assert.ok(drawn >= 1, 'the TV drew the ring for the rounds it showed');
+    await flatRing(tv, 'Battle Royal');
     console.log(`  Battle Royal: ${JSON.stringify(taps)} taps, ${done.mainEvent.round} rounds, winner ${done.mainEvent.results[0].playerId}`);
     await Promise.all([tv, ...phones].map(page => page.context().close()));
   }
@@ -608,7 +607,7 @@ try {
     await toResults(tv);
     await tvFitsBoth(tv, 'Tournament results');
     await shot(tv, 'types-tv-tournament-results');
-    assert.equal(await tv.evaluate(async () => (await import('/main-event-view.js')).mainEventStats().renderer), 'flat', 'the no-WebGL TV drew the flat ring');
+    await flatRing(tv, 'Tournament');
     const done = await api(cup.path, cup.host);
     assert.equal(done.mainEvent.results.length, 5);
     assert.ok(done.mainEvent.bracket.rounds[0].bouts.some(bout => bout.players.length === 3), 'five players: a triple threat, no bye');
@@ -635,7 +634,7 @@ try {
     await shot(tv, 'types-tv-big-pick');
     await tvFitsBoth(tv, 'Big group pick');
     const pages = [...phones, ...Array(27).fill(null)];
-    let peak = {calls:0, textureMB:0};
+    let drawn = 0;
     let seen = null;
     let ringShot = false;
     const taps = await playOut(big, pages, {limit:1500, onPass:async tv1 => {
@@ -644,8 +643,7 @@ try {
       seen = me.turnId;
       await tvDrawn(tv, me.turnId);
       await tv.waitForFunction(() => document.querySelector('.me-stage')?.dataset.renderer, null, {timeout:20000});
-      const stats = await statsOf(tv);
-      if (stats.renderer === '3d') peak = {...stats, calls:Math.max(peak.calls, stats.calls), textureMB:Math.max(peak.textureMB, stats.textureMB)};
+      drawn++;
       if (!ringShot && me.round >= 2) {
         // In the ring the head chip names the stables, each plate its stable, and the status line counts the votes.
         await tv.waitForSelector('.me-stables-count', {timeout:8000});
@@ -673,10 +671,8 @@ try {
     assert.equal(done.mainEvent.stables.length, 8);
     assert.ok(ringShot, 'the TV showed the stables in the ring');
     assert.ok((taps['lock-in'] ?? 0) + (taps.pick ?? 0) >= 2, 'the phones voted for their stables');
-    console.log('Fire TV Battle Royal, thirty players in eight stables (peak over ' + done.mainEvent.round + ' rounds): ' + JSON.stringify(peak));
-    assert.equal(peak.renderer, '3d', 'the Fire TV drew the 3D ring');
-    assert.ok(peak.calls <= 100, `big group draw calls within the Fire TV budget (${peak.calls})`);
-    assert.ok(peak.textureMB <= 48, `big group texture memory within the Fire TV budget (${peak.textureMB} MB)`);
+    assert.ok(drawn >= 1, 'the TV drew the ring for the rounds it showed');
+    await flatRing(tv, 'Big group');
     console.log(`  Big group: ${JSON.stringify(taps)} taps, ${done.mainEvent.round} rounds, vote screen ${shots.vote ? 'seen' : 'not seen'}, cheer screen ${shots.cheer ? 'seen' : 'not seen'}, winner ${done.mainEvent.results[0].playerId}`);
     await Promise.all([tv, ...phones].map(page => page.context().close()));
   }

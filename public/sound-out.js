@@ -1,8 +1,12 @@
 // The one way out for every sound effect the TV makes (music has its own). A limiter: several effects together sound
 // fuller, never a roar. One per audio context, made the first time it is asked for.
 const outs = new WeakMap();
+const used = new WeakMap();
+/** How many seconds since the TV last made a sound effect. */
+export const sinceSound = context => context.currentTime - (used.get(context) ?? 0);
 
 export function soundOut(context) {
+  used.set(context, context.currentTime);
   if (!context.createDynamicsCompressor) return context.destination;
   let out = outs.get(context);
   if (!out) {

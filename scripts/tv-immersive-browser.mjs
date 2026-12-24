@@ -1,6 +1,6 @@
 // Immersive TV: the game owns the screen once play starts. Checks hidden
-// chrome (summoned by mouse or keyboard), large question type, full-height 3D
-// stages, the 3D Symbol Dash circuit and its SVG fallback without WebGL.
+// chrome (summoned by mouse or keyboard), large question type, a full-height
+// board, and Symbol Dash's lanes across the whole screen.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
@@ -29,9 +29,7 @@ async function room(browser,mode,size,extra={}){
 }
 const chromeShown=tv=>tv.evaluate(()=>getComputedStyle(document.querySelector('.game-top')).opacity==='1');
 
-// CI runners have no GPU, and Chrome no longer falls back to software WebGL by
-// itself: ask for SwiftShader explicitly so the 3D stages really render.
-const browser=await launch(['--use-angle=swiftshader','--enable-unsafe-swiftshader']);
+const browser=await launch([]);
 try{
   for(const size of [{width:1280,height:720},{width:1920,height:1080}]){
     const {tv,advance}=await room(browser,'classic',size);
@@ -59,42 +57,26 @@ try{
   {
     const {tv,advance}=await room(browser,'board',{width:1366,height:768},{playStyle:'teams',teamCount:2});
     await advance();
-    await tv.locator('#board-stage[data-rendered="true"]').waitFor({timeout:20000});
+    await tv.locator('#board-stage').waitFor({timeout:20000});
     const share=await tv.evaluate(()=>document.querySelector('#board-stage').getBoundingClientRect().height/innerHeight);
-    assert.ok(share>0.75,'3D board fills the TV height: '+share);
+    assert.ok(share>0.6,'The board fills the TV: '+share);
+    assert.equal(await tv.locator('canvas').count(),0,'and is drawn flat');
     await tv.screenshot({path:'browser-screenshots/tv-immersive-board-1366x768.png'});
     await tv.context().close();
-    console.log('PASS: full-height 3D Board Race table');
+    console.log('PASS: the Board Race board fills the TV');
   }
   {
     const {tv,advance}=await room(browser,'quizrace',{width:1920,height:1080},{raceLength:'short'});
     await advance();
-    await tv.locator('.race-track-wrap[data-race3d="ready"] canvas.race-3d-canvas').waitFor({timeout:20000});
-    await tv.waitForTimeout(1500);
-    const canvas=await tv.locator('.race-3d-canvas').boundingBox();
-    assert.ok(canvas.width>1000&&canvas.height>500,'3D circuit fills the stage: '+JSON.stringify(canvas));
-    // The race view re-renders as the karts load, so a node read at a fixed moment can be a detached one
-    // (its computed visibility is then empty). Wait for the scene on the page to be hidden instead.
-    await tv.waitForFunction(()=>{const scene=document.querySelector('.quiz-race-scene');return scene&&getComputedStyle(scene).visibility==='hidden';},null,{timeout:8000})
-      .catch(()=>assert.fail('the flat race scene is hidden once the 3D circuit is showing'));
-    await tv.screenshot({path:'browser-screenshots/tv-race-3d-1920x1080.png'});
+    await tv.locator('.dash-lanes .dash-car').first().waitFor({timeout:20000});
+    const lanes=await tv.locator('.dash-lanes').boundingBox();
+    assert.ok(lanes.width>1500&&lanes.height>450,'The lanes run across the whole screen: '+JSON.stringify(lanes));
+    assert.equal(await tv.locator('canvas').count(),0,'with no 3D track');
+    await tv.screenshot({path:'browser-screenshots/tv-immersive-dash-1920x1080.png'});
     await tv.context().close();
-    console.log('PASS: 3D Symbol Dash circuit on the TV');
+    console.log('PASS: Symbol Dash lanes on the TV');
   }
 }finally{ await browser.close(); }
-
-// Without WebGL the SVG circuit remains, with no errors.
-const plain=await launch(['--disable-webgl','--disable-3d-apis']);
-try{
-  const {tv,advance}=await room(plain,'quizrace',{width:1280,height:720},{raceLength:'short'});
-  await advance();
-  await tv.locator('.race-broadcast .quiz-race-svg').waitFor({timeout:15000});
-  await tv.waitForTimeout(2500);
-  assert.equal(await tv.locator('.race-track-wrap[data-race3d]').count(),0);
-  assert.equal(await tv.locator('.quiz-race-scene').evaluate(node=>getComputedStyle(node).visibility),'visible');
-  await tv.context().close();
-  console.log('PASS: SVG race fallback without WebGL');
-}finally{ await plain.close(); }
 
 assert.deepEqual(errors,[],'Browser errors: '+errors.join('; '));
 console.log('PASS: no browser errors');

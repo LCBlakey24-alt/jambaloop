@@ -1,6 +1,7 @@
+import {comparisonSource} from '../confirmed-sources.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {comparisons} from '../more-less-bank.js';
+import {comparisons,restedComparisons} from '../more-less-bank.js';
 import {cultureCloseCalls as pack} from '../more-less-culture-2026-12-20.js';
 import {regularTopic} from '../more-less-regular.js';
 import {startMoreLess, publicMoreLess, voteMoreLess} from '../more-less.js';
@@ -58,7 +59,9 @@ test('48 new dated Regular pairs are distinct, closely matched and balanced by l
 
 test('Regular deals each new pair, hides figures until the reveal and credits the source on TV', () => {
   const publish = () => {};
-  for (const q of pack) {
+  // Pairs whose figures nobody could open again are rested, and never dealt.
+  for (const q of pack.filter(row => restedComparisons.includes(row.id))) assert.ok(!comparisons.includes(q), q.id);
+  for (const q of pack.filter(row => !restedComparisons.includes(row.id))) {
     const winner = winners[q.id.split('-').slice(2).join('-')];
     assert.ok(winner, q.id);
     const players = new Map(['a','b'].map(id => [id, {id,score:0,wins:0}]));
@@ -80,8 +83,12 @@ test('Regular deals each new pair, hides figures until the reveal and credits th
     const reveal = tv();
     assert.equal(reveal.options[reveal.correct], winner, q.id);
     assert.deepEqual([...players.values()].map(p => p.score), [100,0]);
-    assert.equal(reveal.source, q.source);
+    assert.deepEqual(reveal.source, comparisonSource(q.id));
     const html = moreLessView({party:reveal, phase:room.phase, index:0, total:3}, {host:true, escape:String});
-    assert.ok(html.includes(' · ' + credits[q.topic]), q.id);
+    // Only a page somebody opened and found both figures on is credited.
+    const page = [comparisonSource(q.id)].flat()[0];
+    const credit = page?.includes('whats-on-netflix.com') ? 'What’s on Netflix'
+      : page?.includes('theartnewspaper.com') ? 'The Art Newspaper' : credits[q.topic];
+    assert.equal(html.includes(' · ' + credit), page !== undefined, q.id);
   }
 });

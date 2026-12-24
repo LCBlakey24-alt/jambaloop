@@ -1,9 +1,9 @@
 // Turnbuckle Tussle · Main Event in real browsers (stage 2, 17 December 2026). Starts its own room server with the
 // normal clock (override with MAIN_EVENT_TIME_SCALE) and plays two whole matches through the phones' own buttons:
-//   1. Pick, Free-for-all: a Fire TV (1280×720, the 3D ring) and three phones (320px portrait, short landscape and
+//   1. Pick, Free-for-all: a Fire TV (1280×720) and three phones (320px portrait, short landscape and
 //      a reduced-motion phone). Checks the pick board, ring, results and the TV's house collection, the text floor
 //      and the no-scroll fit at 1280×720 and 1920×1080, and measures the ring's draw calls and texture memory.
-//   2. Pack wheel: a TV with WebGL switched off (the flat fallback) and a reduced-motion TV (the still), two phones.
+//   2. Pack wheel: a TV with WebGL switched off and a reduced-motion TV (the still), two phones.
 //   3. Eight seats on the Fire TV: the heaviest ring, measured (ME_ONLY=eight runs it alone).
 //   4. Big group (19 December 2026): twenty-four players in eight stables of three on the Fire TV. The stables on the
 //      pick screen at 1280×720 and 1920×1080, a 320px phone voting for its stable's wrestler and move ("Your vote is
@@ -85,6 +85,10 @@ async function forStep(room, seat, turnId, label, attempt) {
 }
 const tryTap = (page, selector) => timeout => page.click(selector, {timeout}).catch(error => { error.page = page; throw error; });
 const tryWait = (page, selector) => timeout => page.waitForSelector(selector, {timeout}).catch(error => { error.page = page; throw error; });
+
+// The ring is a flat picture on every TV: it is drawn, and no 3D library was fetched for it.
+const flatRing = async (page, label) => assert.deepEqual(await page.evaluate(() =>
+  performance.getEntriesByType('resource').map(entry => entry.name).filter(name => /three|\.glb/i.test(name))), [], label + ': the TV fetched no 3D files');
 
 async function screen({phone = false, landscape = false, reduced = false, tv = false, wide = false, on = browser} = {}) {
   const viewport = wide ? {width:1920, height:1080} : tv ? {width:1280, height:720} : landscape ? {width:568, height:320} : phone ? {width:320, height:568} : {width:375, height:667};
@@ -292,7 +296,7 @@ async function connectSeats(room) {
 try {
   // ME_ONLY=eight runs just the eight-seat Fire TV ring (handy while adjusting its layout).
   if (!process.env.ME_ONLY) {
-  // ---------------- Match 1: Pick, Free-for-all, Fire TV with the 3D ring ----------------
+  // ---------------- Match 1: Pick, Free-for-all, Fire TV ----------------
   const room = await makeRoom({}, ['Alexandria Coast', 'Bailey Rivers', 'Charlie Meadows']);
   const tv = await screen({tv:true});
   const phones = [await screen({phone:true}), await screen({landscape:true}), await screen({reduced:true})];
@@ -312,23 +316,23 @@ try {
 
   let ringShot = false;
   let phoneShot = false;
-  let fire = null;
+  let drawn = false;
   const taps = await playOut(room, tv, phones, {onStep:async step => {
     if (step.label !== 'attack') return;
     const state = await api(room.path, room.host);
     await tv.waitForFunction(turn => document.querySelector('.me-stage')?.dataset.meTurn === turn, state.mainEvent.turnId, {timeout:15000});
-    if (!fire) {
+    if (!drawn) {
       await tv.waitForFunction(() => document.querySelector('.me-stage')?.dataset.renderer, null, {timeout:20000});
       await tv.waitForFunction(() => {
         const figures = [...document.querySelectorAll('.me-plate-body .me-hp b')];
         return figures.length === 3 && figures.every(el => /\d/.test(el.textContent));
       }, null, {timeout:15000});
-      fire = await tv.evaluate(async () => (await import('/main-event-view.js')).mainEventStats());
+      drawn = true;
     }
     if (!ringShot && state.mainEvent.phase === 'turn') {
       // Mid-move: the caption for the move that was just played is on screen.
       await tv.waitForSelector('.tt-caption.is-on', {timeout:10000}).catch(() => {});
-      await shot(tv, 'tv-ring-3d');
+      await shot(tv, 'tv-ring');
       await tvFitsBoth(tv, 'ring');
       ringShot = true;
     }
@@ -356,12 +360,8 @@ try {
   const house = await tv.evaluate(() => { try { return JSON.parse(localStorage.getItem('jambaloop.mainEvent.collection')); } catch { return null; } });
   assert.equal(house?.matches, 1, 'the TV kept its house collection');
   for (const page of phones) assert.equal(await page.evaluate(() => localStorage.getItem('jambaloop.mainEvent.collection')), null, 'phones keep no collection');
-  if (!fire) fire = await tv.evaluate(async () => (await import('/main-event-view.js')).mainEventStats());
-  console.log('Fire TV ring (1280×720, Fire TV agent): ' + JSON.stringify(fire));
-  if (fire.renderer === '3d') {
-    assert.ok(fire.calls <= 100, `draw calls within the Fire TV budget (${fire.calls})`);
-    assert.ok(fire.textureMB <= 48, `texture memory within the Fire TV budget (${fire.textureMB} MB)`);
-  }
+  assert.ok(drawn, 'the TV drew the ring with a plate for each wrestler');
+  await flatRing(tv, 'Pick match');
   console.log(`  Pick match: ${JSON.stringify(taps)} taps; house ${JSON.stringify({matches:house.matches, unlocked:house.unlocked.length})}`);
 
   // Release completed rooms before another set of tabs starts competing with live reaction clocks.
@@ -381,7 +381,9 @@ try {
   await flatTv.waitForSelector('.me-pack-screen .me-wheel', {timeout:15000});
   await tvFitsBoth(flatTv, 'pack wheel');
   let wheelShot = false;
+  const drew = new Set();
   const packTaps = await playOut(pack, flatTv, packPhones, {onStep:async step => {
+    for (const page of [flatTv, stillTv]) if (await page.$('.me-stage[data-renderer="ready"]')) drew.add(page);
     if (step.label === 'spin' && !wheelShot) {
       await flatTv.waitForSelector('.me-pack.is-open', {timeout:15000});
       await flatTv.waitForFunction(() => !document.querySelector('.show-sting'), null, {timeout:15000});
@@ -392,11 +394,9 @@ try {
   assert.ok(packTaps.spin >= 2, 'both phones spun the wheel');
   assert.ok(packTaps.react >= 1, 'a phone made a timed defence');
   for (const page of [flatTv, stillTv]) await page.waitForSelector('.me-results', {timeout:30000});
-  const rendered = async page => page.evaluate(async () => (await import('/main-event-view.js')).mainEventStats().renderer);
-  // The results replace the ring, so the renderer choice is read from the module's own record.
-  console.log(`  Pack match: ${JSON.stringify(packTaps)} taps; no-WebGL TV drew ${await rendered(flatTv)}, reduced-motion TV drew ${await rendered(stillTv)}`);
-  assert.equal(await rendered(flatTv), 'flat', 'a TV without WebGL draws the flat ring');
-  assert.equal(await rendered(stillTv), 'flat', 'a reduced-motion TV draws the still ring');
+  console.log(`  Pack match: ${JSON.stringify(packTaps)} taps`);
+  assert.ok(drew.has(flatTv), 'a TV without WebGL draws the ring');
+  assert.ok(drew.has(stillTv), 'a reduced-motion TV draws the still ring');
   await shot(stillTv, 'tv-reduced-results');
   await Promise.all([flatTv, stillTv, ...packPhones].map(page => page.context().close()));
 
@@ -410,7 +410,6 @@ try {
   await bigTv.waitForSelector('.ready-tv, .hand-lobby', {timeout:15000});
   const bigLobby = await api(big.path, big.host);
   await api(big.path + '/advance', big.host, {game:bigLobby.game, phase:bigLobby.phase, index:bigLobby.index});
-  let peak = {calls:0, textureMB:0};
   let bigShot = false;
   let sent = 0;
   let expectedTurn;
@@ -434,18 +433,12 @@ try {
       expectedTurn = after.mainEvent.turnId;
       await bigTv.waitForFunction(turn => document.querySelector('.me-stage')?.dataset.meTurn === turn, after.mainEvent.turnId, {timeout:20000});
       await bigTv.waitForSelector('.tt-caption.is-on', {timeout:10000}).catch(() => {});
-      const stats = await bigTv.evaluate(async () => (await import('/main-event-view.js')).mainEventStats());
-      if (stats.renderer === '3d') peak = {...stats, calls:Math.max(peak.calls, stats.calls), textureMB:Math.max(peak.textureMB, stats.textureMB)};
       if (!bigShot) { await shot(bigTv, 'tv-ring-eight'); await tvFitsBoth(bigTv, 'eight-seat ring'); bigShot = true; }
     } else await pause(60);
   }
   assert.ok(sent === 16 || (sent > 0 && (await api(big.path, big.host)).mainEvent.phase === 'finished'),
     'capture all sixteen moves or a completed match');
-  console.log('Fire TV ring, eight seats (peak over ' + sent + ' moves): ' + JSON.stringify(peak));
-  if (peak.renderer === '3d') {
-    assert.ok(peak.calls <= 100, `eight-seat draw calls within the Fire TV budget (${peak.calls})`);
-    assert.ok(peak.textureMB <= 48, `eight-seat texture memory within the Fire TV budget (${peak.textureMB} MB)`);
-  }
+  await flatRing(bigTv, 'eight seats');
   await bigTv.context().close();
   }
 
@@ -467,7 +460,6 @@ try {
     await noSideways(phone, 'stable phone');
     const keyOf = id => crowd.seats.find(seat => seat.id === id).key;
     const ada = crowd.seats[0];
-    let peak = {calls:0, textureMB:0};
     let sent = 0;
     const phoneVotes = {};
     for (let guard = 0; guard < 600; guard++) {
@@ -512,16 +504,13 @@ try {
         sent++;
         await tv.waitForFunction(turn => document.querySelector('.me-stage')?.dataset.meTurn === turn, after.mainEvent.turnId, {timeout:20000}).catch(() => {});
         await tv.waitForSelector('.tt-caption.is-on', {timeout:10000}).catch(() => {});
-        const stats = await tv.evaluate(async () => (await import('/main-event-view.js')).mainEventStats());
-        if (stats.renderer === '3d') peak = {...stats, calls:Math.max(peak.calls, stats.calls), textureMB:Math.max(peak.textureMB, stats.textureMB)};
         if (sent === 1) { await shot(tv, 'tv-stables-ring'); await tvFitsBoth(tv, 'stables ring'); }
       }
     }
     assert.ok(phoneVotes.pick, 'the 320px phone voted for its stable\'s wrestler');
-    console.log('Fire TV ring, eight stables of three (peak over ' + sent + ' moves): ' + JSON.stringify(peak) + ' · phone votes ' + JSON.stringify(phoneVotes));
-    assert.equal(peak.renderer, '3d', 'the Fire TV drew the 3D ring');
-    assert.ok(peak.calls <= 100, `stables draw calls within the Fire TV budget (${peak.calls})`);
-    assert.ok(peak.textureMB <= 48, `stables texture memory within the Fire TV budget (${peak.textureMB} MB)`);
+    console.log('Eight stables of three: ' + sent + ' moves · phone votes ' + JSON.stringify(phoneVotes));
+    assert.ok(sent >= 1, 'the stables played a move on the TV');
+    await flatRing(tv, 'stables');
     await Promise.all([tv, phone].map(page => page.context().close()));
   }
 

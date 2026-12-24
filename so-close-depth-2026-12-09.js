@@ -3,7 +3,8 @@
 // Every topic held exactly ten Easy (level 1–2) estimates, so a family that
 // picked one topic on Easy saw the same ten numbers from its third game on.
 // These 14 rows add eleven Easy and three Medium questions to space, animals
-// and geography. Each source page was fetched on 9 December 2026 and the
+// and geography (one, the space station's orbit, took a dropped row's place on
+// 24 December 2026). Each source page was fetched on 9 December 2026 and the
 // evidence line repeats what it says. The status stays the bank's conservative
 // 'sourced': one page was read for each fact, not two.
 const measurement = (id, category, difficulty, prompt, answer, unit, min, max, source, evidence, factualScope, extra = {}) =>
@@ -19,17 +20,17 @@ export const measurementsDecember09 = Object.freeze([
     'https://science.nasa.gov/earth/facts/',
     'NASA: Earth is the only planet in our solar system with only one moon.',
     'Natural moons; artificial satellites and temporary captured objects excluded'),
-  measurement('earth-position-from-sun', 'space', 1,
-    'Counting outward from the Sun, what number planet is Earth?', 3, 'planet number', 0, 9,
-    'https://science.nasa.gov/earth/facts/',
-    'NASA: Earth, our home planet, is the third planet from the Sun.',
-    'Order of the eight planets by distance from the Sun'),
   measurement('earth-year-whole-days', 'space', 2,
     'How many days does Earth take to travel once around the Sun, to the nearest whole day?', 365, 'days', 100, 700,
     'https://science.nasa.gov/earth/facts/',
     'NASA gives 365.25 days for one trip around the Sun, which rounds to 365.',
     'One orbit rounded to a whole day; leap years exist because of the extra quarter day',
     {derivation: 'Math.round(365.25) = 365'}),
+  measurement('space-station-orbit-minutes', 'space', 2,
+    'About how many minutes does the International Space Station take to fly once around Earth?', 90, 'minutes', 10, 240,
+    'https://www.nasa.gov/international-space-station/space-station-facts-and-figures/',
+    'NASA: the space station travels at five miles per second, orbiting Earth about every 90 minutes.',
+    'NASA’s rounded figure for one orbit', {reviewedOn: '2026-12-24'}),
   measurement('galileo-jupiter-moons-1610', 'space', 2,
     'How many of Jupiter’s moons did Galileo first see through his telescope in 1610?', 4, 'moons', 0, 20,
     'https://science.nasa.gov/jupiter/jupiter-moons/',

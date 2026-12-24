@@ -215,7 +215,7 @@ try{
   // This uses the real question selector, room API, TV and reveal clock.
   await Promise.all([tv.context.close(),phone.context.close()]);
   {
-  const prompt='How tall is Leonardo da Vinci’s Mona Lisa painting, to the nearest centimetre?';
+  const prompt='How tall is the wooden panel the Mona Lisa is painted on, to the nearest centimetre?';
   const pool=makeSoCloseQuestions('art',10_000);
   const target=pool.find(question=>question.prompt===prompt);
   assert.ok(target,'The regression prompt must remain in the authored art bank');

@@ -91,54 +91,30 @@
   body.playing .immersive .question-panel :is(.eyebrow,.round-kicker) { font-size:clamp(13px,1.9dvh,22px); letter-spacing:.16em; }
   body.playing .immersive .question-panel .round-value { font-size:clamp(12px,1.6dvh,18px); }
   body.playing .immersive .question-guide { font-size:clamp(15px,2.1dvh,24px); letter-spacing:.02em; }
-  body.playing .immersive :is(.turn-copy h1,.party-panel h1,.party-panel h2,.results h1,.race-broadcast-head h1) { letter-spacing:.015em; }
-  body.playing .immersive :is(.turn-copy p,.party-panel p,.race-broadcast-foot p) { font-size:clamp(15px,2.2dvh,26px); letter-spacing:.02em; line-height:1.35; }
+  body.playing .immersive :is(.turn-copy h1,.party-panel h1,.party-panel h2,.results h1) { letter-spacing:.015em; }
+  body.playing .immersive :is(.turn-copy p,.party-panel p) { font-size:clamp(15px,2.2dvh,26px); letter-spacing:.02em; line-height:1.35; }
   body.playing .immersive .turn-copy h1 { font-size:clamp(40px,8dvh,104px); }
-
-  /* -------------------------------------------- 3D stage choreography -- */
-  body.playing .immersive .tv-round { perspective:1400px; }
 }
 
 @media (min-width:761px) and (min-height:520px) and (prefers-reduced-motion:no-preference) {
   /* The finale's results slide down with the host controls rather than jumping. */
   body.playing .game.host-screen.immersive[data-phase="finished"] { transition:padding-top .35s cubic-bezier(.16,1,.3,1); }
-  /* The question card swings up into place like a studio flip-board. */
-  body.playing .immersive.phase-enter[data-phase="question"] .question-panel {
-    animation:tv-card-swing .85s cubic-bezier(.16,1,.3,1) backwards; transform-origin:50% 100%;
-  }
   body.playing .immersive.phase-enter[data-phase="question"] .question-panel h2 { animation:tv-headline-rise .8s .12s cubic-bezier(.16,1,.3,1) backwards; }
-  /* Answers flip over one by one. */
-  body.playing .immersive.phase-enter[data-phase="question"] .answers .answer { animation:tv-answer-flip .6s cubic-bezier(.2,.8,.2,1) backwards; transform-origin:50% 50%; }
-  body.playing .immersive.phase-enter[data-phase="question"] .answers .answer:nth-child(1) { animation-delay:.28s; }
-  body.playing .immersive.phase-enter[data-phase="question"] .answers .answer:nth-child(2) { animation-delay:.38s; }
-  body.playing .immersive.phase-enter[data-phase="question"] .answers .answer:nth-child(3) { animation-delay:.48s; }
-  body.playing .immersive.phase-enter[data-phase="question"] .answers .answer:nth-child(4) { animation-delay:.58s; }
-  /* Reveal: the correct answer pushes out of the screen towards the room. */
-  body.playing .immersive.phase-enter[data-phase="reveal"] .answers .answer.correct { animation:tv-answer-pop 1s cubic-bezier(.34,1.56,.64,1) backwards; }
-  body.playing .immersive.phase-enter[data-phase="reveal"] .answers .answer:not(.correct) { animation:tv-answer-sink .6s cubic-bezier(.65,0,.35,1) backwards; }
 }
-@keyframes tv-card-swing { from { opacity:.2; transform:perspective(1400px) rotateX(-58deg) translateY(40px) scale(.94); } }
+@media (prefers-reduced-motion:no-preference) {
+  /* The question card and its answers rise into place; at the reveal the right answer swells for a moment. */
+  body.playing .immersive.phase-enter[data-phase="question"] .question-panel { animation:flat-rise .4s ease-out backwards; }
+  body.playing .immersive.phase-enter[data-phase="question"] .answers .answer { animation:flat-rise .35s ease-out backwards; }
+  body.playing .immersive.phase-enter[data-phase="reveal"] .answers .answer.correct { animation:flat-pop .6s ease-out backwards; }
+  body.playing .immersive.phase-enter[data-phase="reveal"] .answers .answer:not(.correct) { animation:none; }
+}
+@keyframes flat-rise { from { opacity:0; transform:translateY(16px); } }
+@keyframes flat-pop { 45% { transform:scale(1.04); } }
 @keyframes tv-headline-rise { from { opacity:.2; transform:translateY(24px); letter-spacing:.1em; } }
-@keyframes tv-answer-flip { from { opacity:.15; transform:perspective(900px) rotateY(-95deg) translateX(-20px); } 60% { transform:perspective(900px) rotateY(10deg); } }
-@keyframes tv-answer-pop { 0% { transform:perspective(900px) translateZ(0); } 40% { transform:perspective(900px) translateZ(70px) rotateX(6deg); } 100% { transform:none; } }
-@keyframes tv-answer-sink { from { transform:perspective(900px) translateZ(30px); opacity:1; } }
-
-/* ------------------------------------------------ Quiz Race 3D circuit --- */
-.race-track-wrap > .race-3d-canvas { position:absolute; inset:0; width:100%; height:100%; display:block; z-index:1; border-radius:inherit; }
-.race-track-wrap[data-race3d="ready"] .quiz-race-scene { visibility:hidden; }
-.race-track-wrap[data-race3d="ready"]::before { display:none; }
-.race-track-wrap[data-race3d="ready"] .quiz-race-standings { position:relative; z-index:2; }
-.race-track-wrap[data-race3d="ready"] .race-team-strip { position:relative; z-index:2; }
-/* On the immersive TV the circuit gets the whole stage. */
-@media (min-width:761px) and (min-height:520px) {
-  body.playing .immersive .race-broadcast { display:flex; flex-direction:column; height:100%; min-height:0; }
-  body.playing .immersive .race-broadcast > .race-track-wrap { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:flex-end; }
-  body.playing .immersive .race-broadcast > .race-track-wrap[data-race3d="ready"] .quiz-race-scene { position:absolute; inset:0; }
-}
 
 /* ---------------------------------------- Board Race / Dice Rally stages --- */
 @media (min-width:761px) and (min-height:520px) {
-  /* The 3D table fills the screen height; the turn copy is a slim column. */
+  /* The board or the dice fill the screen height; the turn copy is a slim column. */
   body.playing .immersive > .turn-panel.board-turn {
     height:100%; min-height:0; align-items:stretch;
     grid-template-columns:minmax(0,2.4fr) minmax(300px,.9fr);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {reviewedDepthDecember10} from '../verified-depth-2026-12-10.js';
 import {questionAudit} from '../verified-questions.js';
-import {boardQuestion, makeQuestions, verifiedSourceFor} from '../questions.js';
+import {boardQuestion, makeQuestions, packSourceFor} from '../questions.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {boardExpert} from '../board-questions.js';
 import {difficultyQuestions} from '../difficulty-questions.js';
@@ -23,7 +23,7 @@ test('December 10 questions carry complete bounded reviews and valid choices', (
     assert.equal(row.reviewedOn, '2026-12-10');
     assert.equal(row.mayChange, false);
     assert.match(row.source, /^https:\/\/(philharmonia.co.uk|www.woodlandtrust.org.uk)\//);
-    assert.equal(verifiedSourceFor(row.prompt), row.source);
+    assert.equal(packSourceFor(row.prompt), row.source);
     assert.ok(row.evidence.length > 60);
     assert.ok(row.difficulty >= 1 && row.difficulty <= 6);
   }

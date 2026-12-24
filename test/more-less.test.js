@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {comparisons} from '../more-less-bank.js';
+import {authoredComparisons,comparisons,restedComparisons} from '../more-less-bank.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {startMoreLess,advanceMoreLess,voteMoreLess,publicMoreLess} from '../more-less.js';
 
@@ -209,4 +209,11 @@ test('seen comparisons are avoided until their pool is exhausted',()=>{
  startMoreLess(room,noop);
  assert.equal(room.party.question.id,comparisons.at(-1).id);
  assert.equal(publicMoreLess(room,'a').historyId,questionHistoryId('moreless:'+comparisons.at(-1).id));
+});
+
+test('a rested comparison is a real one, and leaves the game without leaving its pack', () => {
+  assert.equal(new Set(restedComparisons).size, restedComparisons.length);
+  for (const id of restedComparisons) assert.ok(authoredComparisons.some(row => row.id === id), id);
+  assert.equal(comparisons.length, authoredComparisons.length - restedComparisons.length);
+  assert.ok(comparisons.length >= 300);
 });

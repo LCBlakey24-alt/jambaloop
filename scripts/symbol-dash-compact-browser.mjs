@@ -48,7 +48,7 @@ try {
             ['.is-boost small','ARMED · match now!'], ['.is-ram small','3 left · hit Bartholomew Longname X']]
             .map(([selector, text]) => ({node:document.querySelector(selector), text}));
           for (const word of words) { word.was = word.node.textContent; if (long) word.node.textContent = word.text; else if (word.node.matches('[data-race-alert]')) word.node.textContent = ''; }
-          const controls = [...tiles, ...document.querySelectorAll('.race-powers button, .race-pass, .race-phone > [data-action="clock"], .race-steering button')].map(node => node.getBoundingClientRect());
+          const controls = [...tiles, ...document.querySelectorAll('.race-powers button, .race-pass, .race-phone > [data-action="clock"]')].map(node => node.getBoundingClientRect());
           const app = document.querySelector('#app');
           const seen = {square:Math.min(...tiles.map(tile => Math.min(tile.offsetWidth, tile.offsetHeight))), count:controls.length,
             card:Boolean(document.querySelector('.captain-end-game')),
@@ -66,7 +66,7 @@ try {
           return seen;
         }, long, {polling:30, timeout:8000})).jsonValue();
         const where = JSON.stringify({width, height, long, seat, raceQuestionSeconds, ...seen});
-        assert.equal(seen.count, 22 + (raceQuestionSeconds ? 0 : 1) + (seat ? 0 : 1), 'Every control is drawn: '+where);
+        assert.equal(seen.count, 19 + (raceQuestionSeconds ? 0 : 1) + (seat ? 0 : 1), 'Every control is drawn: '+where);
         assert.ok(seen.square >= 44, 'Squares are big enough to tap: '+where);
         assert.ok(seen.bottom <= height && seen.right <= width && seen.scroll <= 1, 'Nothing leaves the screen: '+where);
         assert.deepEqual(seen.moved, [], 'The board never changes size or place: '+where);

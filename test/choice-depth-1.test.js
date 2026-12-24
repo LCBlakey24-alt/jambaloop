@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {reviewedChoiceDepthOne, reviewedChoicesDepthOne} from '../verified-choice-1-2026-12-01.js';
-import {boardQuestion, makeQuestions, questionCategories, questionLevelAudit, verifiedSourceFor} from '../questions.js';
+import {boardQuestion, makeQuestions, questionCategories, questionLevelAudit, packSourceFor} from '../questions.js';
 import {questionAudit, verifiedChoiceQuestions} from '../verified-questions.js';
 import {settingsOptions} from '../settings-options.js';
 import {questionHistoryId} from '../public/question-history.js';
@@ -110,7 +110,7 @@ test('every record reaches its band in the live draw with its answer, level and 
       } else {
         assert.equal(question.correct, row.answer ? 0 : 1, row.id);
       }
-      assert.equal(verifiedSourceFor(row.prompt), row.source, row.id);
+      assert.equal(packSourceFor(row.prompt), row.source, row.id);
     }
   }
   assert.deepEqual(questionLevelAudit(), []);

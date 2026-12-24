@@ -387,7 +387,7 @@ games.offer = {
 };
 // Pinfall Party, each of its four ways to play. Every bowler with a throw rolls it from the API, as a phone's two taps would.
 const strike = mode => ({
-  mode: 'strike', players: 4, settings: { strikeMode: mode, strikeFrames: 3 }, maxShots: 22, maxSteps: 1500,
+  mode: 'strike', players: 4, settings: { strikeMode: mode, strikeFrames: 3, ...(mode === 'finalpin' && { strikeTarget: 1 }) }, maxShots: 22, maxSteps: 1500,
   special: p => Boolean(p.strike?.active?.throwId ?? p.strike?.volley?.throwId),
   stage: s => s.strike?.phase ?? '',
   async act(c) {

@@ -138,7 +138,7 @@ test('Question games: readable TV reveals, thumb-sized source links and finales 
   const board = cssRules(read('public/game-show-batch-2.css'));
   assert.ok(board.some(rule => rule.selector.endsWith('.question-panel > .roll-recap') && declaration(rule, 'position') === 'absolute'), 'the roll card shares the turn line');
   assert.ok(board.some(rule => rule.selector === '.game.player-only .board-teams.many-teams .power-chip' && declaration(rule, 'font-size') === '11px'));
-  assert.match(read('public/live-art/controller.css'), /\.race-driver-view\) \.race-power small \{ font-size: 11px;/);
+  assert.match(read('public/quiz-race.css'), /\.race-phone \.race-power small \{ font-size:11px;/);
   // A three-line question on a 720p TV: smaller question and answer tiles there only.
   const shortTv = cssRules(read('public/tv-immersive.css')).filter(rule => /max-height:\s*800px/.test(rule.media));
   assert.ok(shortTv.some(rule => rule.selector.endsWith('.question-panel h2') && /5\.6dvh/.test(declaration(rule, 'font-size'))));

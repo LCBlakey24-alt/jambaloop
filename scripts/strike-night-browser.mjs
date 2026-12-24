@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {fullResults, settled} from './settings-helpers.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const output = process.env.STRIKE_SCREENSHOTS || 'browser-screenshots';
@@ -183,13 +184,18 @@ try {
   const final = await snapshot();
   assert.equal(final.phase, 'finished', 'the match reached its final scores');
   assert.ok(balls >= 8 && balls <= 14, 'three frames each: ' + balls + ' balls');
-  await tv.locator('.strike-finale').waitFor();
-  for (const row of final.strike.results) assert.match(await tv.locator('.strike-standings').innerText(), new RegExp(row.name + '[\\s\\S]*' + row.total));
-  await fit(tv, '.strike-finale, .strike-standings li, .strike-card', {vertical: false});
+  // The podium first, like every other game; then the scorecards, best first.
+  await fullResults(tv);
+  await settled(tv);
+  const cards = tv.locator('.strike-results .strike-card tbody tr');
+  assert.equal(await cards.count(), final.strike.results.length, 'every bowler has a card on the results page');
+  for (const [index, row] of [...final.strike.results].sort((a, b) => a.rank - b.rank).entries()) assert.match(await cards.nth(index).innerText(), new RegExp(row.name + '[\\s\\S]*' + row.total));
+  await fit(tv, '.strike-results > h1, .strike-card tr, .strike-results .actions button');
   await capture(tv, 'tv-final');
   for (const [index, phone] of phones.entries()) {
-    await phone.locator('.strike-finale').waitFor();
-    await fit(phone, '.strike-finale', {vertical: false});
+    await phone.locator('.results-player-finish').waitFor();
+    await settled(phone);
+    await fit(phone, '.results-player-finish, .game-panel .button:not([hidden])');
     await capture(phone, (index ? 'landscape' : 'portrait') + '-final');
   }
   assert.ok(await tv.locator('[data-action="quick-replay"], [data-action="choose-game"]').count(), 'the TV can play again');
@@ -202,7 +208,7 @@ try {
   assert.equal((await tv.request.post(replayUrl + '/advance', {headers: {'x-game-key': replayRoom.host}, data: {game: lobby.game, phase: lobby.phase, index: lobby.index, lobbyVersion: lobby.lobbyVersion}})).status(), 204);
   const flatTv = await screen(browser, 1280, 720, {reduced: true});
   await enter(flatTv, {code: replayRoom.code, key: replayRoom.host, host: true});
-  await flatTv.locator('.strike-stage.strike-tv [data-strike-flat]').waitFor();
+  await flatTv.locator('.strike-stage.strike-tv .bowl-canvas').waitFor();
   await flatTv.waitForTimeout(800);
   assert.equal(await flatTv.locator('.strike-alley-canvas').count(), 0, 'reduced motion never mounts the 3D alley');
   const own = await (await tv.request.get(replayUrl, {headers: {'x-game-key': solo.key}})).json();
@@ -210,12 +216,11 @@ try {
   assert.equal(thrown.status(), 200);
   const receipt = await thrown.json();
   await flatTv.locator('[data-strike-call]:not([hidden])').waitFor();
-  // The call is in the page as soon as the roll arrives; the lane is drawn on the next frame, once the replay
-  // is ready. Give the lane a moment to settle on the stored pins, then require the exact count.
-  await flatTv.waitForFunction(count => document.querySelectorAll('.flat-pin.down').length === count, receipt.knocked, {timeout: 5000}).catch(() => {});
-  const down = await flatTv.locator('.flat-pin.down').count();
-  assert.equal(down, receipt.knocked, 'the flat lane rests on the server\'s stored pins');
-  await fit(flatTv, '.strike-stage.strike-tv, .strike-card');
+  // The lane is a canvas, so it says how many pins it has drawn standing. Give it a moment to settle.
+  const lane = flatTv.locator('[data-strike-alley]');
+  await flatTv.waitForFunction(count => document.querySelector('[data-strike-alley]').dataset.standing === String(count), 10 - receipt.knocked, {timeout: 5000}).catch(() => {});
+  assert.equal(Number(await lane.getAttribute('data-standing')), 10 - receipt.knocked, 'the flat lane rests on the server\'s stored pins');
+  await fit(flatTv, '.strike-stage.strike-tv, .strike-board');
   await capture(flatTv, 'tv-reduced-motion');
 
   // No WebGL at all: the flat lane animates in place of the alley.
@@ -223,10 +228,10 @@ try {
   try {
     const noGl = await screen(plain, 1280, 720);
     await enter(noGl, {code: replayRoom.code, key: replayRoom.host, host: true});
-    await noGl.locator('.strike-stage.strike-tv [data-strike-flat]').waitFor();
+    await noGl.locator('.strike-stage.strike-tv .bowl-canvas').waitFor();
     await noGl.waitForTimeout(1500);
     assert.equal(await noGl.locator('[data-strike3d="ready"]').count(), 0, 'no alley without WebGL');
-    assert.ok(await noGl.locator('[data-strike-flat]').isVisible());
+    assert.ok(await noGl.locator('.bowl-canvas').isVisible());
     await capture(noGl, 'tv-no-webgl');
   } finally {
     await plain.close();

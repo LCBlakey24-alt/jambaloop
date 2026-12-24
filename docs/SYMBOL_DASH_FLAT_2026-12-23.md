@@ -53,3 +53,14 @@ A real TV will show a smaller gap in frames; this has not been measured on a Fir
    and the fall order it already sends.
 2. **Marble Race:** the largest job. The course is a 3D path worked out on the server; a flat version is a side-on
    drop drawn from the same positions.
+
+## Sound in the race, and the closing countdown (same day, after it opened)
+
+A whole game played with Sound on showed that the TV had only music and an engine hum between the lights and the flag.
+
+- `createRaceCalls` in `public/race-audio.js` now calls the race's moments, named as in `public/sound-plan.js`: the
+  lights going out, a soft note for right taps (at most three a second), a new leader once clear, somebody on fire, the
+  final sprint, a bell and a cheer for the first racer home, and a tune for the others.
+- A race closes ten seconds after the first racer is home, and nothing said so. The TV now counts it down ("9 seconds to
+  get home!") with a tick each second. The server sends `closesIn`.
+- `scripts/sound-check-browser.mjs` can play Symbol Dash and Pinfall Party, so their sounds are checked like the others'.

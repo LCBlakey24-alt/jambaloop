@@ -29,13 +29,9 @@ test('each batch two show has its own studio, finale, palette and TV stage', () 
 });
 
 test('batch two motion is show-specific, cheap to composite and reduced-motion safe', () => {
-  for (const name of ['board-card-flip', 'deco-sweep', 'neon-floor', 'neon-tick']) assert.match(css, new RegExp('@keyframes ' + name));
-  // The neon floor scrolls with a transform, never by repainting a background.
-  const floor = css.match(/@keyframes neon-floor \{([^\n]+)\}/)[1];
-  assert.match(floor, /translateY/);
-  assert.doesNotMatch(floor, /background-position/);
+  for (const name of ['board-card-flip', 'deco-sweep']) assert.match(css, new RegExp('@keyframes ' + name));
   const reduced = css.slice(css.lastIndexOf('@media (prefers-reduced-motion:reduce)'));
-  for (const selector of ['.game[data-mode="board"] .question-panel .answer', '.race-track-wrap[data-track="neon"]::before', '.race-countdown']) {
+  for (const selector of ['.game[data-mode="board"] .question-panel .answer', '.game[data-mode="dice"] .question-panel .answer.correct']) {
     assert.ok(reduced.includes(selector), selector + ' must stop for reduced motion');
   }
   // Letter badges stay upright: diamonds are drawn with clip-path, not rotation.

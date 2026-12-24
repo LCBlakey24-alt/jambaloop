@@ -33,18 +33,19 @@ const leagueState = (phase, round, extra = {}) => ({ phase, mode: 'quizrace', pl
   league: { races: 3, round, next: leagueCircuits[round], table: [{ id: 'B', name: 'Bo', position: 1, points: 18, gained: 10 }, { id: 'A', name: 'Ada', position: 2, points: 18, gained: 8 }] }, ...extra });
 const kit = { icons: () => '', replayButtons: () => '<button data-action="rematch">Replay</button>', sending: false };
 
-test('between races the TV shows the table and the next circuit; only whoever controls the room can start the next race', () => {
+test('between races the TV shows the table and what comes next; only whoever controls the room can start the next race', () => {
   const tv = quizRaceView(leagueState('race-standings', 1), { ...kit, host: true, canControl: true });
-  assert.match(tv, /LEAGUE · RACE 1 OF 3 DONE/);
   assert.match(tv, /Ada wins race 1!/, 'the race winner, not the table leader');
-  assert.match(tv, /Next up: the figure-of-eight circuit/);
+  assert.match(tv, /Next race: a bit longer/);
   assert.ok(tv.indexOf('Bo') < tv.lastIndexOf('Ada'), 'the table is in league order');
   assert.match(tv, /<em>\+10<\/em> 18 pts/);
   assert.match(tv, /data-action="advance">Start race 2/);
   const phone = quizRaceView(leagueState('race-standings', 1), { ...kit, host: false, canControl: false });
+  assert.match(phone, /Race 1 of 3 done/);
   assert.match(phone, /YOUR LEAGUE POSITION/);
   assert.match(phone, /#1 <small>of 2<\/small>/);
   assert.match(phone, /18 points · \+10 that race/);
+  assert.match(phone, /Next race: a bit longer/);
   assert.doesNotMatch(phone, /data-action="advance"/, 'a player who is not the captain cannot start the next race');
   assert.match(quizRaceView(leagueState('race-standings', 1), { ...kit, host: false, canControl: true }), /data-action="advance">Start race 2/, 'the captain can');
 });
@@ -52,13 +53,12 @@ test('between races the TV shows the table and the next circuit; only whoever co
 test('the league ends on the table: the champion is whoever has the most points, not whoever won the last race', () => {
   const tv = quizRaceView(leagueState('finished', 3), { ...kit, host: true, canControl: true });
   assert.match(tv, /Bo wins the league!/);
-  assert.match(tv, /Ada took the last race/);
   assert.match(tv, /data-action="rematch"/);
   assert.doesNotMatch(tv, /data-action="advance"/);
   assert.match(quizRaceView(leagueState('finished', 3), { ...kit, host: false, canControl: false }), /You won the league!/);
   // A single race is unchanged.
   const single = quizRaceView({ ...leagueState('finished', 0), league: undefined }, { ...kit, host: true, canControl: true });
-  assert.match(single, /Ada wins Quiz Race!/);
+  assert.match(single, /Ada wins/);
 });
 
 test('the setup offers a league, and the race screen says which race of the league it is', () => {
@@ -66,7 +66,7 @@ test('the setup offers a league, and the race screen says which race of the leag
   assert.match(app, /name="raceLeague">\$\{selected\(\[\['off','Single race'\],\['on','League · 3 races/);
   assert.match(app, /'race-standings': 'League standings'/);
   const racing = quizRaceView(leagueState('race', 1), { ...kit, host: true, canControl: true });
-  assert.match(racing, /LEAGUE RACE 2 OF 3/);
+  assert.match(racing, /Race 2 of 3/);
 });
 
 let server; let origin;

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { questionHistoryId, validQuestionHistoryId } from '../public/question-history.js';
 import { hasSeenTriviaFact, triviaFactId, reviewedFactSourceFor, reviewedChessSourceFor } from '../related-trivia-facts.js';
-import { boardQuestion, makeQuestions, makeRaceQuestions, verifiedSourceFor } from '../questions.js';
+import { boardQuestion, makeQuestions, makeRaceQuestions, packSourceFor } from '../questions.js';
 import { extraChoiceQuestions } from '../question-expansion-v2.js';
 
 const families = [
@@ -77,8 +77,8 @@ test('the revised bishop clue excludes the queen and recognises the retired word
     assert.ok(hasSeenTriviaFact(seen, revised));
     assert.equal(triviaFactId(revised), triviaFactId(retired));
   }
-  assert.equal(verifiedSourceFor(revised), 'https://handbook.fide.com/chapter/E012023');
-  assert.equal(verifiedSourceFor('An unreviewed chess question'), undefined);
+  assert.equal(packSourceFor(revised), 'https://handbook.fide.com/chapter/E012023');
+  assert.equal(packSourceFor('An unreviewed chess question'), undefined);
 });
 
 const musicFamilies = [

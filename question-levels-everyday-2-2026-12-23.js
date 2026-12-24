@@ -105,11 +105,11 @@ export const levelMovesEveryday2 = {
         'The body can turn which substance in yellow, red and leafy green vegetables into vitamin A?',
       ],
       '5 to 6': [
+        'What is “sabrage”?',
         'Which ancient traders are said to have introduced the leek to Wales while trading for tin?',
         'In the New Forest, what is the Common of Mast?',
         'Which writer’s 1727 tour of Britain passed through “Stilton, a town famous for cheese”?',
         'What legume is traditionally used to make dal makhani?',
-        'Under its protected name, Stilton may only be made in which three counties?',
         'According to the British Nutrition Foundation, roughly how many UK adults meet the fibre recommendation?',
         'Which word, modelled on “terroir”, describes how an oyster’s growing waters shape its flavour?',
       ],
@@ -131,16 +131,15 @@ export const levelMovesEveryday2 = {
       ],
     },
     boolean: {
+      '5 to 6': [
+        'Isle of Man Queenies are a type of oyster.',
+      ],
       '2 to 1': [
         'A raisin is a dried grape.',
         'Olive oil is made from the fruit of olive trees.',
         'A Cornish pasty is traditionally filled with fish.',
       ],
-      '3 to 1': [
-        'Maple syrup is made from tree sap.',
-      ],
       '3 to 2': [
-        'Sourdough bread is named after a variety of grape.',
         'Couscous is a type of rice.',
         'Mozzarella was traditionally made from the milk of water buffalo.',
         'Maple syrup is made from the sap of oak trees.',
@@ -167,14 +166,12 @@ export const levelMovesEveryday2 = {
       '5 to 4': [
         'The kiwi fruit is native to New Zealand.',
       ],
-      '6 to 3': [
-        'Vanillin is the main aroma compound in saffron.',
-      ],
       '6 to 4': [
         'The vegetable called swede in Britain is known as rutabaga in North America.',
         'The Jersey Royal potato was first selected and marketed in the 1980s.',
       ],
       '6 to 5': [
+        'The croissant is based on a crescent-shaped pastry from Austria.',
         'Traditional balsamic vinegar comes from the Italian city of Parma.',
         'To a botanist, a Brazil nut is a seed rather than a true nut.',
         'Cornish clotted cream is made by boiling the cream.',
@@ -328,7 +325,6 @@ export const levelMovesEveryday2 = {
       ],
       '4 to 3': [
         'Which French sculptor created The Thinker?',
-        'Which Dutch painter created Girl with a Pearl Earring?',
         'Which French painter’s picture Impression, Sunrise gave the Impressionist movement its name?',
         'Before a red pigment faded, what colour were the flowers meant to be in Van Gogh’s Irises at The Met?',
         'The name Bauhaus joins the German words for which two things?',
@@ -422,7 +418,6 @@ export const levelMovesEveryday2 = {
       '2 to 1': [
         'A self-portrait depicts the artist who made it.',
         'Leonardo da Vinci painted the Mona Lisa.',
-        'In traditional painting, the primary colours can be mixed from other colours.',
         'Tate Modern is in London.',
         'Clay pots are usually hardened by firing them in a kiln.',
         'Watercolour paint is usually used on paper.',
@@ -479,12 +474,10 @@ export const levelMovesEveryday2 = {
         'How many secondary colours are on the traditional painter’s colour wheel?',
       ],
       '2 to 3': [
+        'In what year did Pablo Picasso paint Guernica?',
         'In what year did Tate Modern open in the former Bankside Power Station in London?',
         'In what year did Banksy’s Girl with Balloon shred itself just after being sold at auction?',
         'How tall is Antony Gormley’s Angel of the North, in metres?',
-      ],
-      '2 to 4': [
-        'In what year did Pablo Picasso paint Guernica?',
       ],
       '3 to 4': [
         'In what year did the Louvre Pyramid open to the public?',
@@ -662,7 +655,6 @@ export const levelMovesEveryday2 = {
       '6 to 5': [
         'What is the name of the shallow hollow in the ground where a hare rests?',
         'Which is the largest species of zebra?',
-        'About how much sleep does a giraffe need in 24 hours?',
         'Which is the only armadillo native to the United States?',
       ],
     },
@@ -734,6 +726,9 @@ export const levelMovesEveryday2 = {
       ],
     },
     estimate: {
+      '5 to 6': [
+        'At top speed, about how many feet does a cheetah cover in a single stride?',
+      ],
       '1 to 3': [
         'How many wings does an adult dragonfly have?',
       ],
@@ -766,7 +761,6 @@ export const levelMovesEveryday2 = {
         'According to the Smithsonian’s National Zoo, up to how many pounds of bamboo does a giant panda need to eat each day?',
         'A cheetah can go from a standstill to what speed in just 2.5 seconds, in miles per hour?',
         'About how many days does a Sumatran tiger’s pregnancy last?',
-        'How many months does a two-toed sloth’s pregnancy last?',
       ],
       '4 to 6': [
         'How many baby (milk) teeth does a kitten have?',
@@ -1199,7 +1193,6 @@ export const levelMovesEveryday2 = {
       ],
       '5 to 4': [
         'In backgammon, how many checkers does each player start with?',
-        'In the game of Go, which colour stones belong to the player who moves first?',
         'Which Nintendo artist created the arcade game Donkey Kong?',
         'How many hotels come with a classic Monopoly set?',
         'To which company did Charles Darrow present Monopoly in 1934?',
@@ -1236,7 +1229,6 @@ export const levelMovesEveryday2 = {
       ],
       '6 to 5': [
         'Which ancient Egyptian board game, played on a grid of thirty squares, was found in Tutankhamun’s tomb?',
-        'Who patented The Landlord’s Game, a precursor to Monopoly, in 1904?',
       ],
     },
     boolean: {
@@ -1595,9 +1587,6 @@ export const levelMovesEveryday2 = {
       '6 to 4': [
         'How fast does light travel in a vacuum, in thousands of kilometres per second, to the nearest thousand?',
       ],
-      '6 to 5': [
-        'How many Earth days is a sidereal year on Mars, rounded to the nearest whole day?',
-      ],
     },
     order: {
       '1 to 2': [
@@ -1724,7 +1713,6 @@ export const levelMovesEveryday2 = {
       ],
       '4 to 5': [
         'The “caboodle” in “the whole caboodle” comes from a Dutch word meaning what?',
-        'From which language did English borrow the word “knapsack”?',
         'The words “tomato”, “avocado” and “coyote” all come from which language?',
         'The word “clue” comes from an older word for what?',
         'The word “radical” originally meant relating to what?',
@@ -1802,6 +1790,9 @@ export const levelMovesEveryday2 = {
       ],
     },
     boolean: {
+      '1 to 2': [
+        'An antonym is a word with the opposite meaning to another word.',
+      ],
       '2 to 1': [
         'The words \'flour\' and \'flower\' are homophones in standard English.',
         'A verb is a doing or being word.',
@@ -1814,6 +1805,7 @@ export const levelMovesEveryday2 = {
         'The plural of “knife” is “knifes”.',
       ],
       '3 to 2': [
+        '“Goodbye” began as “God be with ye”.',
         'A simile compares two things without using "like" or "as".',
         'The word “bookkeeper” has three pairs of double letters in a row.',
       ],
@@ -1848,6 +1840,7 @@ export const levelMovesEveryday2 = {
         'In Italian, the "sch" in "bruschetta" is pronounced like "sk".',
       ],
       '6 to 5': [
+        'In the Middle Ages, the English word “girl” could mean a child of either sex.',
         'Finnish and Hungarian are both Indo-European languages.',
         'The Dutch source of “yacht” is short for a word meaning “hunting ship”.',
         'The English word “tooth” is related to the German word “Zahn”.',
@@ -2114,7 +2107,6 @@ export const levelMovesEveryday2 = {
     boolean: {
       '1 to 2': [
         'A prime number has exactly two positive factors.',
-        'Zero is an odd integer.',
       ],
       '2 to 1': [
         'The square root of 49 is 8.',
@@ -2242,9 +2234,6 @@ export const levelMovesEveryday2 = {
         'Order these values from smallest to largest.',
         'Order these numbers by how many whole-number divisors they have, fewest first.',
       ],
-      '6 to 2': [
-        'Order these factorial values from smallest to largest.',
-      ],
       '6 to 5': [
         'Order these numbers that are close to 3.14 from smallest to largest.',
         'Order these numbers, all greater than 7, from smallest to largest.',
@@ -2256,7 +2245,6 @@ export const levelMovesEveryday2 = {
       '2 to 1': [
         'What is given on the fifth day in “The Twelve Days of Christmas”?',
         'In Elf, what is the name of Will Ferrell’s character?',
-        'What is the name of the main character in Dickens\'s A Christmas Carol?',
         'In “The Twelve Days of Christmas”, what is given on the first day?',
         'Which grumpy green Dr Seuss character tries to steal Christmas?',
         'In the film Home Alone, what is the first name of the boy who is left behind?',
@@ -2347,7 +2335,6 @@ export const levelMovesEveryday2 = {
       '5 to 2': [
         'In The Muppet Christmas Carol, who plays Scrooge?',
         'Troops from which country took over Christmas Island in March 1942?',
-        'Who was the first US minister to Mexico, who brought poinsettias to the United States in 1828?',
         'The deepest snow ever lying on a UK Christmas Day, 47 cm in 1981, was recorded in which country?',
       ],
       '5 to 3': [
@@ -2413,7 +2400,6 @@ export const levelMovesEveryday2 = {
         'A Christingle traditionally uses an orange.',
       ],
       '4 to 2': [
-        '“Jingle Bells” mentions Santa Claus in its chorus.',
         'Prince Albert helped to make Christmas trees fashionable in Victorian Britain.',
       ],
       '4 to 3': [
@@ -2445,7 +2431,6 @@ export const levelMovesEveryday2 = {
       '6 to 5': [
         'The tune of Carol of the Bells comes from a Ukrainian song called Shchedryk.',
         'Orthodox churches that keep the Julian calendar celebrate Christmas Day on 6 January.',
-        'The carol “Silent Night” was first performed in 19th-century Switzerland.',
       ],
     },
     estimate: {

@@ -162,7 +162,7 @@ try {
         await shot(tv, 'replay-result-tv');
         await portrait.locator('.edge-phone-result, .edge-verdict, .edge-chute').first().waitFor({timeout: 5000}).catch(() => {});
         await shot(portrait, 'watch-phone-320');
-        console.log('PASS: the TV replays a drop with the ' + await tv.locator('.edge-stage').getAttribute('data-edge-renderer') + ' tray and shows its tally');
+        console.log('PASS: the TV replays a drop with the tray and shows its tally');
         watchedOne = true;
       }
       // Skip the rest of the replay (or let it finish on its own).
@@ -210,13 +210,13 @@ try {
   const dropping = (await quietSnap(quiet.host)).party.dropper.id;
   let quietPlayer;
   for (const player of quietPlayers) if ((await quietSnap(player.key)).player.id === dropping) quietPlayer = player;
-  await calm.locator('.edge-game[data-edge="drop"] .edge-stage[data-edge-renderer="flat"]').waitFor({timeout: 10000});
+  await calm.locator('.edge-game[data-edge="drop"] .edge-stage canvas').waitFor({timeout: 10000});
   const drop = (await quietSnap(quiet.host)).party.drop;
   await quietPost(quietPlayer.key, 'party', {action: 'drop', chute: 2, drop, dropId: 'calm-drop-1'});
   await calm.locator('.edge-game[data-edge="watch"] [data-edge-tally]:not([hidden])').waitFor({timeout: 3000});
-  assert.equal(await calm.locator('.edge-stage').getAttribute('data-edge-renderer'), 'flat');
+  assert.deepEqual(await tv.evaluate(() => performance.getEntriesByType('resource').map(entry => entry.name).filter(name => /three|\.glb/i.test(name))), [], 'no 3D files fetched');
   await shot(calm, 'reduced-motion-tv');
-  console.log('PASS: a reduced-motion TV draws the flat tray and shows the drop’s result at once');
+  console.log('PASS: a reduced-motion TV draws the tray and shows the drop’s result at once');
 
   // The drop timer: a dropper who stays idle is dropped for when the visible countdown runs out (15 s here, the
   // shortest setting; the default is 20). Both the TV and the dropper's 320px phone show the countdown.

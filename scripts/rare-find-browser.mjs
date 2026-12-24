@@ -283,10 +283,14 @@ async function longNames(size){
   await tv.screenshot({path:'browser-screenshots/rare-long-write-'+size+'.png'});
   for(let i=1;i<size;i++)await write(i,i===2?'Moonlit obsidian':'Quartz');
   await tv.locator('.rare-review-row').nth(2).waitFor({timeout:15000});
-  for(const [row,choice] of [[0,'approve'],[1,'reject'],[2,'approve']]){
-    const button=tv.locator('.rare-review-row').nth(row).locator('[data-action="rare-review-'+choice+'"]');
-    await button.click(); await tv.locator('.rare-review-row').nth(row).locator('[data-action="rare-review-'+choice+'"][aria-pressed="true"]').waitFor();
+  // With a slow connection the judge presses all three before the first is back, and none of them may be lost.
+  const slow=size===4, choices=[[0,'approve'],[1,'reject'],[2,'approve']];
+  const chosen=([row,choice])=>tv.locator('.rare-review-row').nth(row).locator('[data-action="rare-review-'+choice+'"][aria-pressed="true"]').waitFor();
+  if(slow)await tv.route('**/party',async route=>{await new Promise(done=>setTimeout(done,500));await route.continue();});
+  for(const pick of choices){
+    await tv.locator('.rare-review-row').nth(pick[0]).locator('[data-action="rare-review-'+pick[1]+'"]').click(); if(!slow)await chosen(pick);
   }
+  if(slow){for(const pick of choices)await chosen(pick);await tv.unroute('**/party');}
   await tv.mouse.move(640,500);
   const contrast=await tv.locator('.rare-review-buttons button[aria-pressed="true"]').evaluateAll(all=>all.map(button=>{
     const light=colour=>{const [r,g,b]=colour.match(/[\d.]+/g).slice(0,3).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b;};

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { dashLanesMarkup, dashNearMarkup, dashView, easeTowards, LANE_LIMIT, LEADERS, mountDashLanes, NEAR_WINDOW, nearAt, nextToYou, RESULT_LIMIT, updateDashNear } from '../public/dash-lanes.js';
 import { sharedFinales } from '../public/ceremony.js';
-import { flatRace, isOpenGame } from '../public/game-config.js';
+import { isOpenGame } from '../public/game-config.js';
 import { onStage } from '../public/live-art.js';
 import { quizRaceView } from '../public/quiz-race-view.js';
 import { playerFinish } from '../public/result-highlights.js';
@@ -100,11 +100,13 @@ test('a result names as many as fit the screen and says how many more there are'
   assert.match(full, new RegExp(`and ${60 - RESULT_LIMIT} more`));
 });
 
-test('the flat race is what the public site shows; previews keep the 3D one unless asked', () => {
-  assert.equal(flatRace(), false, 'no page: the tests keep checking the 3D race too');
-  assert.match(quizRaceView(room(3), { ...options, host: true, flat: true }), /dash-lanes/);
-  assert.match(quizRaceView(room(3), { ...options, host: true, flat: false }), /race-track/);
-  assert.match(readFileSync(new URL('../public/game-config.js', import.meta.url), 'utf8'), /flatRace = \(\) => flatViewsOnly\(\) \|\| askedFlat/);
+test('the lanes are the only race view: no page marker, address or setting brings another', () => {
+  const tv = quizRaceView(room(3), { ...options, host: true });
+  assert.equal(tv, dashView(room(3), options));
+  assert.match(tv, /dash-lanes/);
+  const [view, app, config] = ['quiz-race-view', 'app', 'game-config'].map(name => readFileSync(new URL(`../public/${name}.js`, import.meta.url), 'utf8'));
+  assert.doesNotMatch(view + app + config, /flatRace|flatViewsOnly|race-3d|race-driver|Track theme/);
+  assert.match(dashView(room(3, { race: { ...room(3).race, style: 'quiz' } }), options), /Answer on your phone!/, 'a question race is not told to tap symbols');
 });
 
 test('a phone shows the racers next to you: one ahead and one behind, or the two nearest at either end', () => {
@@ -160,9 +162,9 @@ test('a finish is a time, or how far you got: on the podium, on the TV and on yo
   assert.match(result, /Team Sapphire<\/span><strong class="team-points">61%/);
 });
 
-test('Symbol Dash is open, on the stage in its flat version, and ends on the podium like the others', () => {
+test('Symbol Dash is open, on the stage, and ends on the podium like the others', () => {
   assert.ok(isOpenGame('quizrace') && sharedFinales.includes('quizrace'));
-  assert.equal(onStage('quizrace'), flatRace());
+  assert.equal(onStage('quizrace'), true);
 });
 
 test('nothing that moves makes the TV lay the page out again', () => {

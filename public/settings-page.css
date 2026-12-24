@@ -69,6 +69,12 @@ html #dialog.settings-page .settings-groups [data-supply-note].supply-warning { 
 @media (max-width: 760px) { .settings-page .setting-choices[data-count="4"]:not(.is-short) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .settings-page .setting-choices[hidden] { display: none; }
 .settings-page .setting-choices:is([data-count="1"], [data-count="2"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* A choice of looks: a picture of each with its name under it. */
+.settings-page .setting-choices.has-pictures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.settings-page .has-pictures > .setting-choice { grid-template-rows: auto 1fr; align-content: start; gap: 4px; padding: 3px 3px 6px; overflow: hidden; }
+html #dialog.settings-page .has-pictures img { filter: none; display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 8px; object-fit: cover; }
+.settings-page .has-pictures > .setting-choice b { align-self: center; font-size: 14px; }
+@media (min-width: 600px) { .settings-page .setting-choices.has-pictures { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .settings-page .setting-choices.has-detail { grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); }
 .settings-page :is(.setting-choice, .play-style-options span, .format-picks-grid label, .switch-row) { border: 2px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); }
 .settings-page .setting-choice { display: grid; align-content: center; justify-items: center; gap: 2px; min-width: 0; min-height: 54px; padding: 7px 6px; text-align: center; }
@@ -118,6 +124,7 @@ html #dialog.settings-page .big-group-tip { align-items: center; }
   html #dialog.settings-page .settings-groups :is(.form-row, [data-slam-for]):not([hidden]) { gap: 14px; }
   .settings-page .settings-groups label.has-name { grid-template-columns: 250px minmax(0, 1fr); column-gap: 20px; align-items: center; }
   .settings-page .settings-groups label.has-name > .setting-name { grid-column: 1; }
+  .settings-page .settings-groups label.alley-field { align-items: start; }
   .settings-page .settings-groups label.has-name > :not(.setting-name, select.is-buttons) { grid-column: 2; }
   .settings-page .settings-groups #question-band-field { row-gap: 0; }
   .settings-page .settings-groups #question-band-field > .setting-name { grid-row: 1; align-self: end; }

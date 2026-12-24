@@ -5,9 +5,7 @@ import {chromium} from 'playwright';
 import {soundOn} from './sound-on.mjs';
 import {voicesOn} from '../public/voices.js';
 const site=process.env.SITE||'http://127.0.0.1:32000';
-// This suite exercises the real-time controls and commentary on the fallback circuit.
-// The separate Symbol Dash and driver-camera suites check both WebGL renderers.
-const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--disable-webgl','--autoplay-policy=no-user-gesture-required']});
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
 const errors=[];
 // Which sound effects the TV really plays: each recording is known by the file it was read from.
 function hearHits(){
@@ -39,8 +37,11 @@ try{
       const text=caption?.textContent??'';
       if(!window.racePowerCalls.start && /away we go|they.re off/i.test(text))window.racePowerCalls.start=performance.now();
       if(/big hit|shunted|little bump/i.test(text))window.racePowerCalls.ram=true;
-      if([...document.querySelectorAll('.race-rank-status')].some(node=>node.textContent.includes('🛡')))window.racePowerCalls.shield=true;
-    }).observe(document.body,{subtree:true,childList:true,characterData:true});
+      const lane=document.querySelector('.dash-lane[data-shielded]');
+      if(lane&&getComputedStyle(lane.querySelector('.dash-shield')).display!=='none')window.racePowerCalls.shield=lane.querySelector('.dash-name').textContent;
+      const hit=document.querySelector('.dash-lane[data-shoved] .dash-name');
+      if(hit)window.racePowerCalls.shoved=hit.textContent;
+    }).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['data-shielded','data-shoved']});
   });
   await soundOn(tv);
   const phone=await open(players[0].key,false,{viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
@@ -49,7 +50,8 @@ try{
   const ram=phone.locator('.race-power.is-ram'); const boost=phone.locator('.race-power.is-boost');
   await ram.waitFor({timeout:20000});
   await phone.waitForFunction(()=>!document.querySelector('.race-power.is-ram')?.disabled,null,{timeout:15000});
-  assert.match(await ram.innerText(),/3 left · hit Bo/,'side by side off the line: Bo is alongside');
+  assert.match(await ram.innerText(),/3 left/);
+  assert.match(await phone.locator('.dash-near-row[data-target]').innerText(),/Bo/,'side by side off the line: Bo is marked as the one a shove would hit');
   await phone.screenshot({path:'browser-screenshots/race-powers-phone.png'});
   // Race commentary intentionally leaves five seconds after a call before a hit
   // can be announced. The opening line must also have left the narration channel.
@@ -61,9 +63,10 @@ try{
   assert.equal((await snap(players[0].key)).race.own.rams,2);
   assert.equal((await snap(players[1].key)).race.own.rammedBy,'Ada','Bo is told who shoved them');
   await tv.waitForFunction(from=>window.hits.slice(from).some(name=>/\/audio\/sfx\/wrong\.mp3$/.test(name)),before,{timeout:12000});
+  await tv.waitForFunction(()=>window.racePowerCalls.shoved==='Bo',null,{timeout:12000});
   if(voicesOn)await tv.waitForFunction(()=>window.racePowerCalls.ram,null,{timeout:12000});
   else assert.deepEqual([await tv.locator('.duo-caption').count(),await tv.evaluate(()=>window.racePowerCalls.start)],[0,0],'and nobody comments while the voices are off');
-  console.log('PASS: Ada shoves Bo from her phone; Bo is slowed and told; the TV sounds the hit'+(voicesOn?' and Vince calls it':''));
+  console.log('PASS: Ada shoves Bo from her phone; Bo is slowed and told; the TV shows and sounds the hit'+(voicesOn?' and Vince calls it':''));
   // Every tap redraws the phone. The notes under the powers must be there in every frame, not only after the next update.
   await phone.evaluate(()=>{
     window.blankNotes=0;window.noteFrames=0;
@@ -84,7 +87,7 @@ try{
   const armed=await snap(players[0].key);
   assert.equal(armed.race.own.armed,true);
   assert.equal(armed.race.own.boosts,1,'one of the two boosts is spent');
-  assert.equal((await snap(host)).race.racers.find(r=>r.name==='Ada').armed,true,'the TV knows, so the kart can glow');
+  assert.equal((await snap(host)).race.racers.find(r=>r.name==='Ada').armed,true,'the TV knows');
   console.log('PASS: the boost arms for the next symbol');
   // Shield: once per race, and it counts down on the button.
   const shield=phone.locator('.race-power.is-shield');
@@ -92,8 +95,8 @@ try{
   await shield.click();
   await phone.waitForFunction(()=>/Up · \d+s/.test(document.querySelector('.race-power.is-shield')?.innerText??''),null,{timeout:8000});
   assert.equal((await snap(players[0].key)).race.own.shields,0);
-  await tv.waitForFunction(()=>window.racePowerCalls.shield,null,{timeout:8000});
-  console.log('PASS: the shield goes up from the phone and shows on the TV standings');
+  await tv.waitForFunction(()=>window.racePowerCalls.shield==='Ada',null,{timeout:8000});
+  console.log('PASS: the shield goes up from the phone and shows round her kart on the TV');
   const size=await phone.evaluate(()=>({doc:document.documentElement.scrollWidth,view:innerWidth}));assert.ok(size.doc<=size.view+1,'no sideways scroll');
   assert.deepEqual(errors,[],'no page errors');
 }finally{presence.abort();await browser.close();}

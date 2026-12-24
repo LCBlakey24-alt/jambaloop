@@ -1,6 +1,7 @@
 import {isConnected} from './room-presence.js';
 import {refreshGroupScores} from './public/team-play.js';
 import {normaliseRare,answerMapFor,selectRarePrompt} from './rare-find-bank.js';
+import {confirmedSource} from './confirmed-sources.js';
 import {RARE_SHOWN,rareRevealAt} from './public/rare-reveal.js';
 import {roomTask} from './room-clock.js';
 
@@ -194,6 +195,8 @@ function partial(room){
  return {groups:results.groups.slice(sealed),sealed,responded:results.responded};
 }
 
+// A survey question's page is the survey itself; any other set needs a confirmed page.
+const rareSource=prompt=>prompt.panelSize?prompt.source:confirmedSource(prompt.prompt);
 export function publicRare(room,key){
  const party=room.party;
  if(!party||party.type!=='rare')return undefined;
@@ -212,10 +215,10 @@ export function publicRare(room,key){
    responseTarget:eligibleCount(room,party.entries),
    reviewCount:reviewing?reviewRows(room).length:undefined,
    reviews,answerChoices:isHost&&reviewing?party.prompt.answers:undefined,
-   reviewSource:isHost&&reviewing?party.prompt.source:undefined,
+   reviewSource:isHost&&reviewing?rareSource(party.prompt):undefined,
    remaining:isHost&&reviewing?reviews.filter(row=>!row.decision).length:undefined,
    // Do not reveal anyone else's answer, validated/invalid status, or points before reveal.
-   ...(revealed?{results,showing:rareShowing(room),source:party.prompt.source,
+   ...(revealed?{results,showing:rareShowing(room),source:rareSource(party.prompt),
        audit:isHost?party.audit.map(({answer,decision,canonical,previous,actor,at})=>({answer,decision,canonical,previous,actor,at})):undefined,
        earned:ownUp?party.earned?.get(key)??0:undefined}:{}),
  };

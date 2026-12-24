@@ -85,6 +85,8 @@ export function scoreCard(rolls, frameCount = defaultStrikeFrames) {
     frame.score = known ? total : null;
     frame.pending = frame.complete && value === undefined;
   }
+  // What a casual player expects to see: every pin knocked down so far, before a strike's or spare's bonus is known.
+  const soFar = total + frames.filter(frame => frame.score === null).reduce((sum, frame) => sum + frame.rolls.reduce((pins, roll) => pins + roll, 0), 0);
   const complete = frames.length === frameCount && frames[frameCount - 1].complete;
   let next = null;
   if (!complete) {
@@ -94,9 +96,9 @@ export function scoreCard(rolls, frameCount = defaultStrikeFrames) {
     const standing = open ? open.standing : 10;
     next = {frame: number, ball, fullRack: standing === 10, standing};
   }
-  // The total so far counts every pin knocked down plus the bonuses already known (a live, honest total).
+  // The settled total: only frames whose bonuses are known.
   const settled = frames.reduce((sum, frame) => frame.score ?? sum, 0);
-  return {frames: frames.map(({start, standing, ...frame}) => frame), total: settled, complete, next};
+  return {frames: frames.map(({start, standing, ...frame}) => frame), total: settled, soFar, complete, next};
 }
 
 /** The highest possible score for a match length: 30 a frame. */

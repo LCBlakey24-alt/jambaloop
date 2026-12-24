@@ -88,6 +88,7 @@ export function powerAt(ms, styleId = 'standard') {
 // How far an aim of ±1 moves the line at the head pin, in metres.
 export const AIM_SPREAD = 0.5;
 export const IDEAL_SPEED = 8.2;
+export const VOLLEY_RUSH = -1.2;
 
 /**
  * Where the line from `spot` with this aim crosses the head pin's row (metres from the centre). Wide lanes in
@@ -99,16 +100,18 @@ export const aimTarget = (spot, aim, spread = AIM_SPREAD) => spot + aim * spread
  * Turn an aim and power into a launch. Inside the perfect zone the ball goes at the ideal speed. Outside it, the
  * further from the zone the stronger the effect, smoothly and with no dice: too soft and the ball is slow and
  * fades towards the nearer gutter while it is on the oil; too hard and it skids, carrying the pins less well.
+ * `rush` is what a much too hard ball gains in speed. Where everyone throws at once it is VOLLEY_RUSH: whoever gets
+ * there first takes the pins, so nothing may be faster than a well-timed ball.
  * Uses Math.sqrt only; the server runs it once and stores the numbers.
  */
-export function launchFor({spot, aim, power, zone, spread = AIM_SPREAD, distance = LANE.headY}) {
+export function launchFor({spot, aim, power, zone, spread = AIM_SPREAD, distance = LANE.headY, rush = 1.6}) {
   const dx = aim * spread;
   const dy = distance;
   const length = Math.sqrt(dx * dx + dy * dy);
   let soft = 0, hard = 0;
   if (power < zone.lo) soft = Math.min(1, (zone.lo - power) / 0.45);
   else if (power > zone.hi) hard = Math.min(1, (power - zone.hi) / 0.35);
-  const speed = IDEAL_SPEED - 4.2 * soft + 1.6 * hard;
+  const speed = IDEAL_SPEED - 4.2 * soft + rush * hard;
   const fade = spot < 0 ? -1 : 1;
   return {
     x: spot, y: 0, vx: dx / length * speed, vy: dy / length * speed, speed,

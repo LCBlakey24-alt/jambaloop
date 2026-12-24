@@ -11,10 +11,13 @@ import { levelMovesEveryday2 } from './question-levels-everyday-2-2026-12-23.js'
 import { levelMovesSpecialist } from './question-levels-specialist-2026-12-23.js';
 import { levelMovesEditions } from './question-levels-editions-2026-12-23.js';
 import { retiredQuestions, retiredEditionQuestions } from './retired-questions-2026-12-23.js';
+import { questionCorrections } from './question-corrections-2026-12-23.js';
 
 const keyOf = (scope, topic, format, prompt) => [scope, topic, format, prompt].join('|');
 const moved = new Map();
 const retired = new Map();
+const corrected = new Map();
+const reworded = new Map();
 
 function readMoves(scope, topic, format, moves) {
   for (const [move, prompts] of Object.entries(moves)) {
@@ -42,16 +45,32 @@ for (const [edition, topics] of Object.entries(retiredEditionQuestions)) {
   for (const [topic, reasons] of Object.entries(topics)) readRetired(edition, topic, 'choice', reasons);
 }
 
+// A correction follows the question wherever it is asked, so it is not tied to one bank.
+for (const [topic, formats] of Object.entries(questionCorrections)) {
+  for (const [format, fixes] of Object.entries(formats)) {
+    for (const { was, now } of fixes) {
+      corrected.set([topic, format, was].join('|'), now);
+      reworded.set(now[0], was);
+    }
+  }
+}
+
 export const currentLevel = (topic, format, prompt, authored, scope = 'bank') =>
   moved.get(keyOf(scope, topic, format, prompt)) ?? authored;
 export const retiredReason = (topic, format, prompt, scope = 'bank') =>
   retired.get(keyOf(scope, topic, format, prompt));
 
-// Packs share row objects and a row's grade is fixed once set, so a moved row is
-// served as a graded copy.
+// The row to ask instead of one found wrong or unclear, or undefined.
+export const correctedRow = (topic, format, prompt) => corrected.get([topic, format, prompt].join('|'));
+// How a question was first written, before any correction.
+export const firstWording = prompt => reworded.get(prompt) ?? prompt;
+
+// Packs share row objects and a row's grade is fixed once set, so a moved or
+// corrected row is served as a graded copy.
 export function currentRows(topic, format, rows, scope = 'bank') {
   return rows.filter(row => !retiredReason(topic, format, row[0], scope)).map(row => {
     const level = currentLevel(topic, format, row[0], row.difficulty, scope);
-    return level === row.difficulty ? row : graded(level, [...row]);
+    const now = correctedRow(topic, format, row[0]);
+    return now || level !== row.difficulty ? graded(level, [...(now ?? row)]) : row;
   });
 }

@@ -21,10 +21,14 @@
 // the ledger as it stood before that fact-check.
 //
 // This is a provenance ledger. It does not judge whether an answer is right.
+// It counts what each pack said of itself. Since 23 December 2026 the page a player
+// is shown comes from confirmed-sources-2026-12-23.json instead, where every page was
+// opened twice: docs/QUESTION_FACT_CHECK_2026-12-23.md.
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {questionHistoryId} from '../public/question-history.js';
 import {authoredRowsForAudit} from '../questions.js';
+import {firstWording} from '../question-levels.js';
 import {boardExpert} from '../board-questions.js';
 import {difficultyQuestions} from '../difficulty-questions.js';
 import {extraChoiceQuestions, extraBooleanQuestions} from '../question-expansion-v2.js';
@@ -109,6 +113,8 @@ import {reviewedAnimalsDecember16} from '../verified-animals-2026-12-16.js';
 import {reviewedFieldNotes} from '../verified-field-notes-2026-12-20.js';
 import {reviewedNbaDecember16} from '../verified-nba-2026-12-16.js';
 import {reviewedLadderDecember23} from '../verified-ladder-2026-12-23.js';
+import {openTriviaDecember23} from '../open-trivia-2026-12-23.js';
+import {freshQuestionsDecember23} from '../fresh-questions-2026-12-23.js';
 import {challengeMixDecember23} from '../verified-ladder-mix-2026-12-23.js';
 import {soCloseBank} from '../so-close-bank.js';
 import {measurementsNovember30} from '../so-close-reviewed-2026-11-30.js';
@@ -241,6 +247,8 @@ function structuredRecords() {
   add(flat(reviewedAnimalsDecember16), 'verified-animals-2026-12-16.js');
   add(flat(reviewedNbaDecember16), 'verified-nba-2026-12-16.js');
   add(flat(reviewedLadderDecember23), 'verified-ladder-2026-12-23.js');
+  add(flat(openTriviaDecember23), 'open-trivia-2026-12-23.js');
+  add(flat(freshQuestionsDecember23), 'fresh-questions-2026-12-23.js');
   add(challengeMixDecember23, 'verified-ladder-mix-2026-12-23.js');
   add(flat(reviewedFieldNotes), 'verified-field-notes-2026-12-20.js');
   add(flat(verifiedChoiceQuestions), 'verified-questions.js');
@@ -278,8 +286,10 @@ export function liveFactRows() {
     for (const [format, row] of Object.entries(formats)) trivia(format, category, row, 'board-questions.js');
   }
   // Grid Gambit serves the levelled and source-reviewed choices plus a few of its own.
+  // A corrected question (question-corrections-2026-12-23.js) is recorded under its first wording.
   for (const record of gridQuestionCatalogue) {
-    if ([...rows.keys()].some(key => key.startsWith(ledgerKey('trivia', 'choice', record.prompt) + '='))) continue;
+    const written = firstWording(record.prompt);
+    if ([...rows.keys()].some(key => key.startsWith(ledgerKey('trivia', 'choice', written) + '='))) continue;
     put('trivia', 'choice', record.category, record.prompt, record.answer, 'grid-gambit-bank.js', record.source ? record : null);
   }
   const soCloseReviewed = new Set(measurementsNovember30.map(row => row.prompt));

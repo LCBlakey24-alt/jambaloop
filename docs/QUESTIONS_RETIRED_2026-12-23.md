@@ -1,6 +1,6 @@
 # Questions taken out of the draw, 23 December 2026
 
-1,191 questions no longer come up in any game. Nothing was deleted: each row is still in its source pack,
+1,309 questions no longer come up in any game. Nothing was deleted: each row is still in its source pack,
 and taking its prompt out of `retired-questions-2026-12-23.js` puts it back.
 The rules are in [the question level guide](QUESTION_LEVEL_GUIDE_2026-12-23.md).
 The number in brackets is the level the question had before.
@@ -12,10 +12,11 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 | Too easy: most players would feel talked down to | 463 |
 | Specialist only: no route to a sensible guess | 302 |
 | Turns on an exact obscure number, date or measurement | 116 |
-| Ambiguous, out of date, doubtful or gives its own answer away | 28 |
-| The same fact is already asked in this topic | 282 |
+| Ambiguous, out of date, doubtful or gives its own answer away | 34 |
+| The same fact is already asked in this topic | 328 |
+| No page we could open and check proves the answer | 66 |
 
-## General Knowledge (92)
+## General Knowledge (94)
 
 **Too easy: most players would feel talked down to**
 
@@ -121,10 +122,15 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 
 **The same fact is already asked in this topic**
 
+- Multiple choice (4): How many keys does a standard full-size piano have?
 - Multiple choice (6): What is the name of the small dot written over a lower-case i or j?
 - True or false (5): The Roman numeral L means 100.
 
-## History (80)
+**No page we could open and check proves the answer**
+
+- True or false (6): The first webcam was set up to watch a coffee pot.
+
+## History (83)
 
 **Too easy: most players would feel talked down to**
 
@@ -217,8 +223,14 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - Multiple choice (3): Which wall was built across northern England on the orders of a Roman emperor?
 - Multiple choice (4): Who is regarded as the first Roman emperor?
 - Multiple choice (4): Which ship carried the Pilgrims from Plymouth to North America in 1620?
+- True or false (6): Most people executed for witchcraft in England were burned at the stake.
 
-## World News (18)
+**No page we could open and check proves the answer**
+
+- Multiple choice (5): “Cade”, “Wat Tyler” and “Kett” are all remembered for leading what?
+- True or false (5): Teaching at Oxford began before the Aztecs founded their great capital, Tenochtitlan.
+
+## World News (21)
 
 **Too easy: most players would feel talked down to**
 
@@ -247,7 +259,16 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - Multiple choice (5): How many missions had NASA’s space shuttle programme flown when it ended in 2011?
 - Estimate (6): How many countries initially signed the 2023 Bletchley Declaration on AI safety, excluding the EU itself?
 
-## Christmas (56)
+**The same fact is already asked in this topic**
+
+- Multiple choice (2): In 2018, divers rescued twelve boys and their coach from a flooded cave in which country?
+
+**No page we could open and check proves the answer**
+
+- True or false (5): The UK had already hosted the COP climate summit once before Glasgow in 2021.
+- True or false (6): India overtook China as the country with the most people in 2023, according to the United Nations.
+
+## Christmas (64)
 
 **Too easy: most players would feel talked down to**
 
@@ -305,22 +326,33 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 **Ambiguous, out of date, doubtful or gives its own answer away**
 
 - Multiple choice (3): Which Roman winter festival honoured the god Saturn?
+- True or false (5): Christmas Day only became a public holiday in Scotland in the 1950s.
 
 **The same fact is already asked in this topic**
 
 - Multiple choice (4): What plant with red bracts is commonly sold at Christmas?
 - Multiple choice (5): Which country is credited with starting the modern Christmas tree tradition?
+- Multiple choice (2): What is the name of the main character in Dickens's A Christmas Carol?
 - Multiple choice (3): In the film Home Alone, what is the name of the boy left behind?
 - Multiple choice (4): Who composed the music for the ballet The Nutcracker?
 - Multiple choice (2): Which plant with white berries do people traditionally kiss beneath at Christmas?
 - Multiple choice (2): Who is the miser at the centre of A Christmas Carol by Charles Dickens?
 - Multiple choice (4): In the poem often known as ’Twas the Night Before Christmas, how many reindeer pull the sleigh?
+- Multiple choice (5): Who was the first US minister to Mexico, who brought poinsettias to the United States in 1828?
 - Multiple choice (4): What present does Della buy for Jim in The Gift of the Magi?
 - Multiple choice (4): Adult male caribou shed their antlers in late autumn. Which caribou can keep theirs all winter?
+- Multiple choice (4): On Christmas Eve in Finland, families often clean up and relax together in what?
+- Multiple choice (5): In Catalonia, children sing and hit something with sticks until presents “come out”. What is it?
 - True or false (3): In Australia, Christmas Day falls during the summer.
 - True or false (3): Panettone is a traditional Christmas cake from Spain.
+- True or false (6): The carol “Silent Night” was first performed in 19th-century Switzerland.
 
-## Entertainment (23)
+**No page we could open and check proves the answer**
+
+- True or false (4): “Jingle Bells” mentions Santa Claus in its chorus.
+- True or false (4): In 2026, the Mayor of Oslo helps switch on the Trafalgar Square Christmas tree lights.
+
+## Entertainment (34)
 
 **Too easy: most players would feel talked down to**
 
@@ -355,12 +387,26 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 **The same fact is already asked in this topic**
 
 - Multiple choice (4): What is the name of the coffee shop in Friends?
+- Multiple choice (1): Which animated family lives in Springfield?
 - Multiple choice (3): In the film Back to the Future, which make of car is turned into a time machine?
 - True or false (2): James Bond’s agent number is 007.
 - True or false (5): E.T. was directed by Steven Spielberg.
 - True or false (3): Elsa and Anna are cousins in Frozen.
+- Estimate (3): How many Academy Awards did the 1997 film Titanic win?
+- Estimate (5): How many Academy Awards did the 1959 film Ben-Hur win?
 
-## Sports (46)
+**No page we could open and check proves the answer**
+
+- Multiple choice (1): Which fictional detective lives at 221B Baker Street?
+- Multiple choice (3): Which musical won Best Picture at the 1966 Oscars?
+- Multiple choice (5): Who won Best Director at the 1966 Oscars for The Sound of Music?
+- Multiple choice (4): Marlon Brando won Best Actor at the 1973 Oscars for which film?
+- Multiple choice (3): Heath Ledger won Best Supporting Actor at the 2009 Oscars for which film?
+- Multiple choice (4): “Jai Ho”, Best Original Song at the 2009 Oscars, comes from which film?
+- True or false (1): In the Frozen films, Elsa’s younger sister is called Anna.
+- Put in order (4): Put these Toy Story characters in order by the main-series film in which they debut.
+
+## Sports (47)
 
 **Too easy: most players would feel talked down to**
 
@@ -423,7 +469,11 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - Multiple choice (2): How many interlocking rings appear on the Olympic flag?
 - Multiple choice (3): What is the highest score a player can make with three darts in one turn?
 
-## Geography (46)
+**No page we could open and check proves the answer**
+
+- Estimate (6): Under WPBSA rules, how high is a snooker table from the floor to the top of the cushion rail, in millimetres?
+
+## Geography (57)
 
 **Too easy: most players would feel talked down to**
 
@@ -471,6 +521,7 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 
 **Ambiguous, out of date, doubtful or gives its own answer away**
 
+- Estimate (6): Approximately how many seas are there on Earth?
 - Estimate (3): Approximately how many smaller islands does Japan have in addition to its four main islands?
 
 **The same fact is already asked in this topic**
@@ -486,7 +537,20 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - Multiple choice (5): What is the capital city of Morocco?
 - True or false (4): The Nile flows into the Mediterranean Sea.
 
-## Science & Nature (55)
+**No page we could open and check proves the answer**
+
+- Multiple choice (1): In which country is the ancient archaeological site of Troy?
+- Multiple choice (5) (Challenge edition): Which capital, built from scratch in the 1950s, looks like an aeroplane from above?
+- True or false (3): Iceland is further north than Ireland.
+- True or false (5): Edinburgh is further west than Bristol.
+- True or false (5): Rome is further north than New York.
+- True or false (6): London is further north than Calgary in Canada.
+- Estimate (4): According to the World Bank, what was Canada’s population in 2024, to the nearest million?
+- Estimate (5): According to the World Bank, what was Japan’s population in 2024, to the nearest million?
+- Estimate (2): In winter, how many hours is New York behind London?
+- Put in order (2): Order the four countries of the UK by population, smallest first.
+
+## Science & Nature (59)
 
 **Too easy: most players would feel talked down to**
 
@@ -552,13 +616,20 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - Multiple choice (4): What is the pH of a perfectly neutral solution at room temperature?
 - Multiple choice (4): Which vitamin does human skin make when sunlight falls on it?
 - Multiple choice (5): What is the SI unit of electrical resistance?
+- Multiple choice (3): Which physicist discovered spontaneous radioactivity in 1896?
 - Multiple choice (4): What is the process by which plants lose water vapour through pores in their leaves called?
+- Multiple choice (4): People with which blood group are called “universal donors”?
 - Multiple choice (6): Which scientist first published a systematic periodic table predicting undiscovered elements in 1869?
 - True or false (4): Sound cannot travel through a vacuum.
 - Estimate (3): How many chromosomes are in a typical human body cell?
 - Estimate (2): How many chambers does a human heart have?
+- Estimate (2): How many pairs of ribs do most adult humans have?
 
-## Food & Drink (76)
+**No page we could open and check proves the answer**
+
+- True or false (6): Steam locomotives were invented before the word “scientist”.
+
+## Food & Drink (83)
 
 **Too easy: most players would feel talked down to**
 
@@ -649,9 +720,19 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - Multiple choice (3): Which herb gives a traditional green pesto its main flavour?
 - Multiple choice (4): Which vegetable gives the soup borscht its deep red colour?
 - True or false (5): Traditional mozzarella was originally made with buffalo milk in parts of Italy.
+- True or false (3): Maple syrup is made from tree sap.
 - True or false (5): Cinnamon is made from the dried seeds of a tropical tree.
 
-## Music (35)
+**No page we could open and check proves the answer**
+
+- Multiple choice (5): Under its protected name, Stilton may only be made in which three counties?
+- Multiple choice (5): What was the kiwi fruit usually called before growers renamed it around 1959?
+- True or false (3): Sourdough bread is named after a variety of grape.
+- True or false (5): Margherita pizza is said to be named after an Italian queen.
+- True or false (5): Peppercorns that are black, white and green can all come from the same plant.
+- True or false (6): Vanillin is the main aroma compound in saffron.
+
+## Music (40)
 
 **Too easy: most players would feel talked down to**
 
@@ -698,9 +779,17 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - Multiple choice (3): Which singer fronted the rock band Queen until his death in 1991?
 - Multiple choice (5): Who composed the opera Tosca?
 - True or false (5): The treble clef is also known as the F clef.
+- Estimate (2): How many keys does a standard full-size modern piano have?
+- Estimate (3): How many semitones make an octave in standard Western tuning?
 - Estimate (2): How many players make up a standard woodwind quintet?
+- Put in order (1): Put these groups in order of size, smallest first.
 
-## Books & Stories (37)
+**No page we could open and check proves the answer**
+
+- Put in order (2): Order these instruments by how many strings they usually have, fewest first.
+- Put in order (1): Put these instruments in order of size, smallest first.
+
+## Books & Stories (38)
 
 **Too easy: most players would feel talked down to**
 
@@ -750,8 +839,9 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - Multiple choice (6): Who wrote the play Waiting for Godot?
 - True or false (2): The author of The Tale of Peter Rabbit was Beatrix Potter.
 - Estimate (3): How many novels about Sherlock Holmes did Arthur Conan Doyle write?
+- Put in order (1): Put these moments from The Lion, the Witch and the Wardrobe in order.
 
-## Technology (75)
+## Technology (76)
 
 **Too easy: most players would feel talked down to**
 
@@ -843,7 +933,11 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - Multiple choice (4): Which British mathematician worked on breaking Enigma at Bletchley Park and proposed a famous test for machine intelligence?
 - Estimate (6): How many bits are in a full IPv6 address?
 
-## Art & Design (42)
+**No page we could open and check proves the answer**
+
+- Multiple choice (2): Which programming language shares its name with a large snake?
+
+## Art & Design (48)
 
 **Too easy: most players would feel talked down to**
 
@@ -898,8 +992,17 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - True or false (4): Michelangelo’s statue of David is cast in bronze.
 - True or false (5): Pablo Picasso and Georges Braque are regarded as the founders of Cubism.
 - True or false (5): Andy Warhol was a leading figure of the Pop Art movement.
+- Estimate (3): How many people sit at the table in Leonardo’s Last Supper, counting Jesus?
 
-## Games & Puzzles (57)
+**No page we could open and check proves the answer**
+
+- Multiple choice (4): Which Dutch painter created Girl with a Pearl Earring?
+- Multiple choice (5) (Challenge edition): Which invention of 1841 made it far easier for artists to paint outdoors?
+- True or false (2): In traditional painting, the primary colours can be mixed from other colours.
+- True or false (5): Van Gogh sold only a handful of paintings in his lifetime.
+- Put in order (2): Put these brush sizes in order, smallest first.
+
+## Games & Puzzles (64)
 
 **Too easy: most players would feel talked down to**
 
@@ -967,13 +1070,23 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - Multiple choice (2): Which video game hero is a plumber who wears a red cap?
 - Multiple choice (3): Which chess piece can only ever move diagonally?
 - Multiple choice (4): What is the chess move called in which the king and a rook move in the same turn?
+- Multiple choice (6): Who patented The Landlord’s Game, a precursor to Monopoly, in 1904?
 - True or false (2): A standard deck has 52 cards without jokers.
 - True or false (2): A knight in chess moves in an L shape.
 - True or false (4): In English Scrabble, the letter Q is worth 10 points.
 - True or false (3): In draughts, a piece that reaches the far side becomes a king.
 - True or false (4): The opposite faces of a standard dice always add up to seven.
 
-## Animals (60)
+**No page we could open and check proves the answer**
+
+- Multiple choice (1): Which video game hero is a plumber in a red cap?
+- Multiple choice (5): In the game of Go, which colour stones belong to the player who moves first?
+- Multiple choice (3): Angry Birds was made by Rovio, a games company from which country?
+- Multiple choice (3): What do you shout when you have marked every number on your card at a British hall game?
+- True or false (5): Pac-Man’s shape is said to come partly from a pizza with a slice missing.
+- Estimate (2): How many picture cards, counting jacks, queens and kings, are in a standard pack?
+
+## Animals (69)
 
 **Too easy: most players would feel talked down to**
 
@@ -1033,6 +1146,11 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - Multiple choice (6): People of the Ituri Forest knew the okapi for generations, but in which year did scientists first learn of it?
 - Estimate (5): According to NOAA Fisheries, on average how many eggs does a female Atlantic salmon lay?
 
+**Ambiguous, out of date, doubtful or gives its own answer away**
+
+- Multiple choice (6): About how much sleep does a giraffe need in 24 hours?
+- Estimate (4): How many months does a two-toed sloth’s pregnancy last?
+
 **The same fact is already asked in this topic**
 
 - Multiple choice (2): What is the collective name commonly used for a group of lions?
@@ -1042,12 +1160,22 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - Multiple choice (2): What is a family group of lions called?
 - Multiple choice (3): Which is the only mammal capable of true powered flight?
 - Multiple choice (3): Which is the heaviest animal living on land?
+- Multiple choice (3): Why do cuckoos not need to build nests?
+- Multiple choice (4): Why do owls bob and turn their whole heads to look around?
+- Multiple choice (4): Naked mole-rats live like bees. In what way?
+- Multiple choice (5): A sloth’s fur can look green. Why?
 - True or false (2): Penguins live at the North Pole.
 - True or false (2): A dolphin is a type of fish.
 - True or false (3): A koala is a type of bear.
 - True or false (3): Male seahorses carry the eggs until the young are born.
+- True or false (4): Koalas are a kind of bear.
 
-## Space & Astronomy (45)
+**No page we could open and check proves the answer**
+
+- True or false (5): Elephants are the only animals that cannot jump.
+- Estimate (6): About how many centimetres long is a giraffe’s tongue?
+
+## Space & Astronomy (47)
 
 **Too easy: most players would feel talked down to**
 
@@ -1108,8 +1236,10 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - True or false (2): The Moon shines by making its own light.
 - True or false (3): A light year is a measure of distance.
 - True or false (4): Neptune is farther from the Sun than Uranus.
+- True or false (5): There is no gravity at the height where the space station flies.
+- Estimate (6): How many Earth days is a sidereal year on Mars, rounded to the nearest whole day?
 
-## Words & Language (71)
+## Words & Language (76)
 
 **Too easy: most players would feel talked down to**
 
@@ -1180,7 +1310,9 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 
 **Ambiguous, out of date, doubtful or gives its own answer away**
 
+- Multiple choice (4): From which language did English borrow the word “knapsack”?
 - Multiple choice (5): Which Greek god of sleep gave his name to the word “hypnosis”?
+- Multiple choice (3): What does “café” mean in French, besides a place to sit?
 
 **The same fact is already asked in this topic**
 
@@ -1194,10 +1326,16 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - Multiple choice (3): Which of these words is a palindrome, reading the same backwards as forwards?
 - Multiple choice (4): Which language gave English the word "kindergarten"?
 - Multiple choice (5): In medieval medicine, someone ruled by which bodily humour was called sanguine?
+- Multiple choice (3): What is a word that sounds the same as another but is spelled differently, such as “knight” and “night”?
 - True or false (3): In "She ran quickly", the word "quickly" is an adverb.
 - True or false (6): The words “their” and “there” can be pronounced the same in standard English.
 
-## Maths & Numbers (48)
+**No page we could open and check proves the answer**
+
+- Multiple choice (3): What does the Welsh word “araf”, painted on roads, tell drivers to do?
+- Multiple choice (5): A “dilettante”, a “maestro” and a “fiasco” all reached English from which language?
+
+## Maths & Numbers (53)
 
 **Too easy: most players would feel talked down to**
 
@@ -1257,9 +1395,14 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - Multiple choice (3): What do the three angles inside any triangle add up to?
 - Multiple choice (6): What is the sum of all the whole numbers from 1 to 20?
 - Multiple choice (6): What is the greatest common divisor of 36 and 48?
+- True or false (1): Zero is an odd integer.
+- Estimate (4): What is the sum of the whole numbers from 1 through 20?
+- Estimate (4): What is the value of 5 factorial (5!)?
+- Estimate (5): How many degrees are in the interior angle sum of a pentagon?
 - Estimate (6): How many degrees are in the sum of the interior angles of a regular pentagon?
+- Put in order (6): Order these factorial values from smallest to largest.
 
-## Football (22)
+## Football (25)
 
 **Too easy: most players would feel talked down to**
 
@@ -1294,11 +1437,17 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 
 **The same fact is already asked in this topic**
 
+- Multiple choice (6): The defensive Italian system “catenaccio” is named after what?
 - Multiple choice (2): Which country did Pelé play international football for?
 - True or false (5): The first Women’s World Cup was held in 1991.
 - True or false (4): Spain won the 2010 men’s World Cup.
+- True or false (3): A red card means a team finishes the match a player short.
 
-## NBA Basketball (23)
+**No page we could open and check proves the answer**
+
+- Put in order (6): Order these Premier League figures to 2025/26, smallest first.
+
+## NBA Basketball (24)
 
 **Too easy: most players would feel talked down to**
 
@@ -1328,6 +1477,7 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 
 - Multiple choice (2): Michael Jordan won six NBA titles with which team?
 - Multiple choice (3): Which Oklahoma City player won the NBA MVP award for both the 2024–25 and 2025–26 seasons?
+- Multiple choice (6): Which rival league played with a red, white and blue ball before joining the NBA in 1976?
 - True or false (4): Michael Jordan played for the Washington Wizards.
 - True or false (4): Wilt Chamberlain once scored 100 points in an NBA game.
 - True or false (4): Nikola Jokić comes from Serbia.
@@ -1335,7 +1485,7 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - True or false (5): The Larry O’Brien Trophy goes to the NBA champions.
 - True or false (4): Stephen Curry was drafted by the Golden State Warriors.
 
-## NFL (38)
+## NFL (43)
 
 **Too easy: most players would feel talked down to**
 
@@ -1385,9 +1535,17 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - True or false (4): The Super Bowl trophy is named after Vince Lombardi.
 - True or false (4): Patrick Mahomes was drafted by the Kansas City Chiefs.
 - True or false (2): The NFL team in Seattle is called the Seahawks.
+- True or false (3): The Pittsburgh Steelers have their logo on only one side of their helmets.
+- Estimate (3): How many yards long is an NFL field between the goal lines?
 - Estimate (2): How many points does the defence score for a safety in the NFL?
+- Estimate (2): How many yards must a team gain in four downs to keep the ball?
 
-## NHL Ice Hockey (38)
+**No page we could open and check proves the answer**
+
+- True or false (4): A field goal can be attempted on any down.
+- True or false (5): Green Bay, home of the Packers, has fewer people than Leeds.
+
+## NHL Ice Hockey (40)
 
 **Too easy: most players would feel talked down to**
 
@@ -1436,7 +1594,12 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - True or false (2): Boston’s NHL team is called the Bruins.
 - True or false (2): A hat-trick in ice hockey means scoring five goals in one game.
 
-## Formula 1 (25)
+**No page we could open and check proves the answer**
+
+- Put in order (1): Put these parts of a goal in the order they happen.
+- Put in order (2): Put these teams in order from the west of Canada to the east.
+
+## Formula 1 (27)
 
 **Too easy: most players would feel talked down to**
 
@@ -1471,8 +1634,13 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - True or false (3): Monza is in Italy.
 - True or false (5): Nigel Mansell won the world title in 1992.
 - True or false (5): Ferrari is based in Maranello.
+- True or false (2): The Monaco Grand Prix is raced on ordinary city streets.
 
-## Olympics (28)
+**No page we could open and check proves the answer**
+
+- Put in order (2): Put these Grand Prix places in order from west to east on a map of the world.
+
+## Olympics (32)
 
 **Too easy: most players would feel talked down to**
 
@@ -1499,6 +1667,7 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 **The same fact is already asked in this topic**
 
 - Multiple choice (3): Which city hosted the Summer Olympics in 1908, 1948 and 2012?
+- Multiple choice (5): How do “skeleton” racers go down the ice track?
 - True or false (1): London hosted the 2012 Summer Olympics.
 - True or false (3): Since 1994, the Summer and Winter Olympics have been held in the same year.
 - True or false (2): A decathlon has ten events.
@@ -1510,8 +1679,14 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - True or false (3): The marathon is exactly 40 kilometres long.
 - True or false (4): Jesse Owens won four gold medals in Berlin in 1936.
 - True or false (4): Brisbane will host the 2032 Summer Olympics.
+- Estimate (1): How many metres long is an Olympic swimming pool?
 
-## Disney & Pixar (29)
+**No page we could open and check proves the answer**
+
+- Put in order (2): Put these parts of a pole vault in order, first to last.
+- Put in order (1): Put these parts of an Olympic Games in order.
+
+## Disney & Pixar (34)
 
 **Too easy: most players would feel talked down to**
 
@@ -1548,10 +1723,18 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - True or false (1): In Up, Carl’s house is lifted by balloons.
 - True or false (5): Stitch is Experiment 626.
 - True or false (5): Pixar’s Up was the first animated film ever nominated for the Academy Award for Best Picture.
+- True or false (3): Mary Poppins mixes real actors with cartoon animals.
 - Estimate (5): What is Lightning McQueen’s racing number?
 - Estimate (5): What is Stitch’s experiment number?
+- Put in order (1): Put these moments from The Lion King in order.
 
-## Superheroes (26)
+**No page we could open and check proves the answer**
+
+- Multiple choice (2): What kind of animal is Goofy?
+- Multiple choice (4): In The Princess and the Frog, what is the name of the villainous “Shadow Man”?
+- True or false (4): Moana sails to restore the heart of Te Fiti.
+
+## Superheroes (31)
 
 **Too easy: most players would feel talked down to**
 
@@ -1581,9 +1764,17 @@ This page is written by `node scripts/retired-question-list.mjs`. Do not edit it
 - Multiple choice (1): Which Avenger wears a red and gold suit of flying armour?
 - Multiple choice (1): Which hero is nicknamed the Dark Knight?
 - True or false (2): Superman is weakened by kryptonite.
+- True or false (2): Batman has superhuman strength.
 - True or false (4): Wolverine’s claws are coated in vibranium.
 - True or false (2): Iron Man’s real name is Tony Stark.
 - True or false (3): Black Panther rules Wakanda.
 - True or false (4): In the Marvel films, Captain America’s shield is made of adamantium.
 - True or false (3): There are six Infinity Stones.
 - True or false (3): Loki is Thor’s adopted brother.
+
+**No page we could open and check proves the answer**
+
+- Multiple choice (4): What does the Human Torch shout as he bursts into flame?
+- True or false (4): In the 2012 film The Avengers, the final battle takes place in London.
+- Estimate (1): How many stars are on Captain America’s round shield?
+- Put in order (2): Put these steps in Batman’s comic-book origin in story order.

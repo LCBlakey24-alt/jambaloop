@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { reviewedRound3December12, familyMixRound3December12 } from '../verified-round3-2026-12-12.js';
-import { choiceRowsForAudit, formatRowsForAudit, makeQuestions, verifiedSourceFor } from '../questions.js';
+import { choiceRowsForAudit, formatRowsForAudit, makeQuestions, packSourceFor } from '../questions.js';
 import { inQuestionBand } from '../public/play-controls.js';
 import { servedRows } from './served-question-helpers.js';
 import { triviaFactId } from '../related-trivia-facts.js';
@@ -53,7 +53,7 @@ test('shared rows are served in their own topic, format and difficulty band, wit
     const served = pool.find(q => q.prompt === row.prompt);
     assert.ok(served, row.id);
     assert.deepEqual(answerOf(served), row.answer, row.id);
-    assert.equal(verifiedSourceFor(row.prompt), row.source, row.id);
+    assert.equal(packSourceFor(row.prompt), row.source, row.id);
   }
 });
 
@@ -86,5 +86,5 @@ test('no ported or new row repeats a prompt or related fact the library already 
 });
 
 test('a bounded content batch leaves the whole-library fact-check date alone', () => {
-  assert.equal(factsCheckedOn, '2026-11-27');
+  assert.equal(factsCheckedOn, '2026-12-23');
 });

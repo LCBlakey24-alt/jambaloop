@@ -270,7 +270,7 @@ test('the static splash is the first thing in the page, styled inline before any
   assert.doesNotMatch(head, /blocking="render"/, 'nothing holds the first paint back for a script');
   const inline = head.slice(style, head.indexOf('</style>', style));
   assert.doesNotMatch(inline, /url\(|@import/, 'the splash needs no other file to paint');
-  const body = html.slice(html.indexOf('<body>') + '<body>'.length).trimStart();
+  const body = html.slice(html.indexOf('>', html.indexOf('<body')) + 1).trimStart();
   assert.match(body, /^<div id="launch-splash" role="status">/, 'the splash is the first element in the body');
   const splash = body.slice(0, body.indexOf('</div></div>') + 12);
   assert.match(splash, /<img src="\/branding\/jambaloop-logo-white\.webp"/, 'it shows the preloaded logo');

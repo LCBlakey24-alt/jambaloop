@@ -2,9 +2,9 @@
 // Ported from the look test on claude/turnbuckle-main-event (prototypes/turnbuckle-main-event: timeline.js, cards.js,
 // moves.js, flat.js, audio.js), turned into one ES module. Nothing here decides anything: main-event-view.js builds a
 // stage for each update from the server's stored events (who hit whom, with which named move, for how much), and the
-// 3D ring (main-event-ring.js) or the flat canvas (createFlat, below) draws that stage at any clock time.
+// ring (createFlat, below: a flat canvas) draws that stage at any clock time.
 // Changes from the look test: the wrestler data comes from the cleared roster (public/main-event-roster.js, both
-// Showstoppers and Hall of Fame), card faces use the roster's illustrated portraits with a code-drawn fallback, and the flat renderer can take a new stage without being rebuilt.
+// Showstoppers and Hall of Fame), card faces use the roster's illustrated portraits with a code-drawn fallback, and the ring can take a new stage without being rebuilt.
 // Sound (TT.audio) is opt-in and TV only: a Web Audio bell and the device's own speech voice, never a recording.
 import {presenterVoice, voicesOn} from './voices.js';
 import {CLEARED, SHOWSTOPPERS, HALL_OF_FAME, CLASSES as ROSTER_CLASSES, damageFor} from './main-event-roster.js';
@@ -30,10 +30,10 @@ TT.damage = (wrestler, move) => damageFor(wrestler, move);
 
 // ---- from the look test: timeline.js ----
 // Turnbuckle Tussle · Main Event look test, version 2 (16 December 2026). Not wired into the game.
-// The shared core for the 3D ring (ring3d.js) and the flat fallback (flat.js): a stage builder that turns a script
+// The core the ring is drawn from: a stage builder that turns a script
 // into keyframes and timed events, the evaluators that read them at any clock time T, and the HTML overlay.
 // Everything on screen is a pure function of T, so any frame can be drawn again exactly (the real game would
-// animate the server's stored outcome the same way). Classic script, so the flat version runs from file://.
+// animate the server's stored outcome the same way). It began as a classic script that ran from file://.
 {
 
 
@@ -74,14 +74,14 @@ function createStage(mode, {sc = 1, plates = 'duo', title = 'Main Event'} = {}) 
   B.add = o => {
     const base = {...REST, cy:H / 2, ...(o.base || {})};
     const card = {id:o.id || null, name:o.name || (o.id && TT.WRESTLERS[o.id] ? TT.WRESTLERS[o.id].name : ''), rarity:o.rarity || 'standard',
-      tex:o.tex, back:o.back || 'back', mask:o.mask === undefined ? null : o.mask, backMask:o.backMask === undefined ? null : o.backMask,
+      tex:o.tex, back:o.back || 'back',
       w:o.w || CARD.w, h:o.h || CARD.h, scale:o.scale ?? sc, keys:[{t:0, ...base, e:'lin', cut:true}], base:{...base}, fn:o.fn || null,
       hp0:o.hp0 ?? 100, hpNow:o.hp0 ?? 100, momNow:0, plate:o.plate ?? null, team:o.team ?? null, shadow:o.shadow !== false, edge:o.edge || 0xe7ad2c};
     S.cards.push(card);
     return S.cards.length - 1;
   };
   /** A wrestler card with the textures the boot code draws for it. */
-  B.wrestler = (id, rarity, extra = {}) => B.add({id, rarity, tex:`face:${id}:${rarity}`, mask:`mask:${rarity}`, backMask:'mask:back',
+  B.wrestler = (id, rarity, extra = {}) => B.add({id, rarity, tex:`face:${id}:${rarity}`,
     hp0:100 + (TT.RARITY ? TT.RARITY[rarity].hp : 0), ...extra});
 
   const key = B.key = (i, t, pose = {}, e = 'inout', cut = false) => {
@@ -401,10 +401,10 @@ Object.assign(TT, {CARD, EASE, FIELDS, REST, HOMES, cameraHome, hash, createStag
 }
 
 // ---- from the look test: cards.js ----
-// Turnbuckle Tussle · Main Event look test, version 2: the card face, card back, foil masks and sealed pack,
+// Turnbuckle Tussle · Main Event look test, version 2: the card face, card back and sealed pack,
 // all drawn in code on canvases. Faces are 768 × 1152 so a card stays crisp when it fills a third of a 1080p
 // screen. Rarity: standard, foil and prism (the owner's "rarer card with a more detailed design and a sheeny foil
-// surface"). Classic script so the flat fallback works from file://.
+// surface").
 {
 
 const W = 768, H = 1152, INK = '#14092b';
@@ -668,23 +668,6 @@ function drawCardFace(canvas, id, {art = null, rarity = 'standard', maxHp, hideR
   return canvas;
 }
 
-/** The foil mask (grey levels: how strongly the sheen shows) for a set and rarity. Small, since it is soft. */
-function drawFoilMask(canvas, rarity = 'standard') {
-  const ctx = canvas.getContext('2d'), k = .25; canvas.width = W * k; canvas.height = H * k;
-  ctx.scale(k, k);
-  const prism = rarity === 'prism', foil = rarity === 'foil';
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = prism ? '#fff' : foil ? '#e0e0e0' : '#9a9a9a'; // frame band
-  rr(ctx, 8, 8, W - 16, H - 16, 54); ctx.fill();
-  ctx.fillStyle = '#000'; rr(ctx, 30, 30, W - 60, H - 60, 40); ctx.fill();
-  ctx.fillStyle = prism ? '#6a6a6a' : foil ? '#3a3a3a' : '#1c1c1c'; rr(ctx, 50, 50, W - 100, 612, 28); ctx.fill(); // art
-  ctx.fillStyle = prism ? '#7a7a7a' : '#8a8a8a'; ctx.fillRect(20, 628, W - 40, 116); // banner
-  ctx.fillStyle = prism ? '#ffffff' : '#bbbbbb'; rr(ctx, 50, 872, W - 100, 103, 16); ctx.fill(); // signature
-  ctx.fillStyle = prism ? '#ffffff' : '#c8c8c8'; rr(ctx, 46, 989, W - 92, 103, 18); ctx.fill(); // finisher
-  if (prism) { ctx.fillStyle = '#505050'; ctx.fillRect(35, 760, W - 70, 95); }
-  return canvas;
-}
-
 /** The shared card back. */
 function drawCardBack(canvas) {
   const ctx = canvas.getContext('2d'); canvas.width = W; canvas.height = H;
@@ -723,15 +706,6 @@ function drawCardBack(canvas) {
   ctx.font = font(400, 38, CALL_FONT); ctx.fillStyle = '#fff'; ctx.fillText('MAIN EVENT', W / 2, H - 170);
   return canvas;
 }
-function drawBackMask(canvas) {
-  const ctx = canvas.getContext('2d'), k = .25; canvas.width = W * k; canvas.height = H * k; ctx.scale(k, k);
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#aaa'; rr(ctx, 8, 8, W - 16, H - 16, 54); ctx.fill(); ctx.fillStyle = '#000'; rr(ctx, 30, 30, W - 60, H - 60, 40); ctx.fill();
-  ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#fff'; rr(ctx, -160, -160, 320, 320, 46); ctx.fill(); ctx.restore();
-  ctx.fillStyle = '#777'; ctx.fillRect(100, 100, W - 200, 160);
-  return canvas;
-}
-
 /** A sealed foil pack (front), 512 × 768, with crimped ends. */
 function drawPack(canvas, colourway = 0) {
   const ctx = canvas.getContext('2d'), PW = 512, PH = 768; canvas.width = PW; canvas.height = PH;
@@ -759,7 +733,7 @@ function drawPack(canvas, colourway = 0) {
   return canvas;
 }
 
-Object.assign(TT, {FACE_W:W, FACE_H:H, CARD_STYLE:STYLE, RARITY, drawCardFace, drawFoilMask, drawCardBack, drawBackMask, drawPack, classIcon});
+Object.assign(TT, {FACE_W:W, FACE_H:H, CARD_STYLE:STYLE, RARITY, drawCardFace, drawCardBack, drawPack, classIcon});
 }
 
 // ---- from the look test: moves.js ----
@@ -1322,9 +1296,8 @@ Object.assign(TT, {ANIM, perform, tag, pin, celebrate, arc});
 }
 
 // ---- from the look test: flat.js ----
-// Turnbuckle Tussle · Main Event look test: the fallback for a device without WebGL (or a page opened from disk).
-// Plain canvas 2D, no libraries: the same scripted poses and camera as the 3D ring, projected with a simple pinhole
-// camera, and each card drawn as an affine-mapped image of its canvas face. Classic script so it runs from file://.
+// The ring the TV draws. Plain canvas 2D, no libraries: the scripted poses are projected with a simple pinhole camera,
+// and each card is an affine-mapped image of its canvas face.
 {
 
 const TAU = Math.PI * 2;
@@ -1504,7 +1477,7 @@ function create(canvas, S, {textures, reduced}) {
     ctx.setTransform((B.x - A.x) / W, (B.y - A.y) / W, (D.x - A.x) / H, (D.y - A.y) / H, A.x, A.y);
     ctx.globalAlpha = 1; ctx.drawImage(image, 0, 0);
     if (p.hit > .02 && front) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, p.hit * .55); ctx.drawImage(image, 0, 0); }
-    // The same one-pass glint as the 3D card. Keep the portrait and stats
+    // A one-pass glint across the card. Keep the portrait and stats
     // readable under the reflection, with no extra textures on low-end TVs.
     if (sweep >= 0 && front && !p.ko) {
       ctx.beginPath();

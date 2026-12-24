@@ -291,6 +291,8 @@ export const gameSfx = Object.freeze({
   colourcircuit: ['circuit-play', 'circuit-turn', 'circuit-surge', 'circuit-last'],
   // The house ring bell (public/audio/sfx/bell.mp3) opens each Turnbuckle Tussle bout; no Turnbuckle Tussle audio was recorded.
   slamdeck: ['bell'],
+  // Played by the roll itself (public/bowling-sound.js); listed here so that they are ready before the first ball.
+  strike: ['bowl-roll', 'bowl-strike', 'bowl-pins', 'bowl-pin', 'bowl-pin-2', 'bowl-gutter'],
   shade: ['shade-drop', 'shade-reveal'],
   dontlook: ['look-correct', 'look-buzzer'],
   gridgambit: ['grid-flip'],

@@ -24,12 +24,22 @@ const sourceNames = new Map([
   ['d23.com', 'D23'], ['osmaps.com', 'Ordnance Survey'], ['www.royalmint.com', 'The Royal Mint'],
   ['www.ons.gov.uk', 'ONS'], ['official.nba.com', 'NBA'], ['www.theifab.com', 'IFAB'],
   ['www.triathlon.org', 'World Triathlon'], ['worldathletics.org', 'World Athletics'],
+  ['physics.nist.gov', 'NIST'], ['www.nist.gov', 'NIST'], ['www.nasa.gov', 'NASA'], ['www.bbc.co.uk', 'BBC'],
+  ['www.lakedistrict.gov.uk', 'Lake District National Park'], ['dictionary.cambridge.org', 'Cambridge Dictionary'],
+  ['www.gov.uk', 'GOV.UK'], ['www.merriam-webster.com', 'Merriam-Webster'], ['www.nps.gov', 'US National Park Service'],
+  ['npgallery.nps.gov', 'US National Park Service'], ['www.nationalarchives.gov.uk', 'The National Archives'],
+  ['www.english-heritage.org.uk', 'English Heritage'], ['www.census.gov', 'US Census Bureau'],
+  ['www.rmg.co.uk', 'Royal Museums Greenwich'], ['www.london-fire.gov.uk', 'London Fire Brigade'],
+  ['passport.world.rugby', 'World Rugby'], ['senedd.wales', 'Senedd'], ['triathlon.org', 'World Triathlon'],
+  ['www.whats-on-netflix.com', 'What’s on Netflix'], ['www.theartnewspaper.com', 'The Art Newspaper'], ['www.nhm.ac.uk', 'Natural History Museum'],
+  ['www.metoffice.gov.uk', 'Met Office'], ['www.irishtimes.com', 'The Irish Times'], ['irishtimes.com', 'The Irish Times'],
 ]);
 
 function sourceCredit(source) {
   if (!source) return '';
-  const names = [source].flat().map(url => sourceNames.get(new URL(url).hostname));
-  return names.length && names.every(Boolean) ? ' · ' + [...new Set(names)].join(' & ') : '';
+  // A site without a short name is credited by its own address, never left out.
+  const names = [source].flat().map(url => new URL(url).hostname).map(host => sourceNames.get(host) || host.replace(/^www\./, ''));
+  return names.length ? ' · ' + [...new Set(names)].slice(0, 2).join(' & ') : '';
 }
 
 // The server projects the post-round survivor list. Even a wrong answer

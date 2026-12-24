@@ -34,6 +34,11 @@ const fits = (page, selector) => page.locator(selector).evaluateAll(nodes => nod
   return box.width >= 44 && box.height >= 44 && box.top >= 0 && box.bottom <= innerHeight + 1
     && node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
 }) && nodes.length > 0);
+// A phone that has just been turned gets up to two seconds to lay itself out again.
+const fitsSoon = async (page, selector) => {
+  for (const until = Date.now() + 2000; Date.now() < until; await page.waitForTimeout(50)) if (await fits(page, selector)) return true;
+  return fits(page, selector);
+};
 const phase = (page, name) => page.locator(`.game[data-phase="${name}"]`).waitFor({ timeout: 15000 });
 
 try {
@@ -58,7 +63,7 @@ try {
     }
     for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 568, height: 320 }, { width: 320, height: 568 }]) {
       await ada.setViewportSize(viewport); await settle(ada);
-      assert.ok(await fits(ada, '.ride-option, [data-action="roll"]'), `the captain chooses and rolls without scrolling at ${viewport.width}×${viewport.height}`);
+      assert.ok(await fitsSoon(ada, '.ride-option, [data-action="roll"]'), `the captain chooses and rolls without scrolling at ${viewport.width}×${viewport.height}`);
     }
     await ada.locator('[data-action="dice-choice"][data-choice="ride"]').tap();
     await bo.locator('[data-action="dice-choice"][data-choice="bank"]').tap();

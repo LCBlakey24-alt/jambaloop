@@ -1,9 +1,9 @@
-// Relic Riot fights: pictures drawn in code, and the flat 2D version of the arena.
+// Relic Riot fights: pictures drawn in code, and the arena itself, a flat 2D canvas.
 // Built from the look test (prototypes/relic-riot-fights/faces.js and flat.js). A standee face is the character's
 // existing Moonmoss portrait (public/card-table/<id>.webp, recorded in docs/BRANDING_ASSETS.md) inside an arched card
 // with Relic Riot's gold frame. Every other picture here (floor, sparks, hearts, chains, clouds, lightning, dust,
-// trellis) is drawn in code: no new files. The flat version draws the same frame with the same camera maths, and is
-// used when the TV cannot draw 3D, loses its graphics context, is too slow, or asks for reduced motion.
+// trellis) is drawn in code: no new files. The arena and the HTML plates over it share one
+// camera (relic-fight-motion.js).
 import {STANDEE, cameraPose, makeProjector} from './relic-fight-motion.js';
 
 const ART = '/card-table/';
@@ -37,7 +37,7 @@ function archPath(g, inset, bottom) {
   g.closePath();
 }
 
-/** The same foil artwork is baked once per portrait for the 3D ring and the flat fallback.
+/** The foil artwork is baked once per portrait.
  * Leave the silhouette and name plate where the projector expects them. */
 export function drawFace(img, hero, fonts) {
   const {w, h, px} = STANDEE;
@@ -174,7 +174,7 @@ export function makeSprites() {
   };
 }
 
-/** The flat version: a 2D canvas drawing the same frame as the 3D arena, with the same camera. */
+/** The arena: one frame of the fight on a 2D canvas. */
 export function createFlat(canvas, art) {
   const g = canvas.getContext('2d');
   const tinted = new Map();

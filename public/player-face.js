@@ -10,10 +10,13 @@ export function setRoster(players) {
   for (const player of players ?? []) { roster.set('id:' + player.id, player); roster.set('name:' + player.name, player); }
 }
 
+const knownAs = given => given.avatar ? given : roster.get('id:' + given.id) ?? roster.get('name:' + given.name) ?? given;
+/** The address of a player's mascot, for a view that draws its own pictures. */
+export const avatarOf = who => knownAs(typeof who === 'string' ? { name: who } : who ?? {}).avatar;
 /** The avatar for `who`: a player object, or just a name. */
 export function face(who) {
   const given = typeof who === 'string' ? { name: who } : who ?? {};
-  const known = given.avatar ? given : roster.get('id:' + given.id) ?? roster.get('name:' + given.name) ?? given;
+  const known = knownAs(given);
   const mascot = known.avatar ? ` data-room-avatar="${safe(known.avatar)}"` : '';
   return `<span class="player-avatar avatar-initial face" aria-hidden="true"${mascot}>${safe(Array.from(String(known.name ?? given.name ?? '?'))[0]?.toUpperCase() ?? '?')}</span>`;
 }

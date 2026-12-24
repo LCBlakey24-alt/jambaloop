@@ -8,7 +8,7 @@ import { isOpenGame, modes } from '../public/game-config.js';
 
 const escape = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // Every other game is Coming Soon on the public site (the preview switch opens them under test).
-const open = ['classic', 'wheel', 'board', 'dice', 'knockout', 'potato', 'showdown', 'spotlight', 'brain', 'rare', 'soclose', 'wayoff', 'catchup', 'moreless', 'gridgambit', 'edge', 'quizrace'];
+const open = ['classic', 'wheel', 'board', 'dice', 'knockout', 'potato', 'showdown', 'spotlight', 'brain', 'rare', 'soclose', 'wayoff', 'catchup', 'moreless', 'gridgambit', 'edge', 'quizrace', 'strike'];
 const css = readFileSync(new URL('../public/loop.css', import.meta.url), 'utf8');
 const words = html => html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
 
@@ -43,6 +43,12 @@ test('the lines follow the settings that change the rules', () => {
   assert.doesNotMatch(says({ mode: 'knockout' }), /point/, 'Knockout has no points');
   assert.match(says({ mode: 'quizrace', raceLeague: true }), /Three races/);
   assert.match(says({ mode: 'quizrace' }), /First over the line/);
+  assert.match(says({ mode: 'strike' }), /Strikes and spares/);
+  assert.match(says({ mode: 'strike', strikeMode: 'classic' }), /Strikes and spares/);
+  assert.match(says({ mode: 'strike', strikeMode: 'storm' }), /hundred pins/);
+  assert.match(says({ mode: 'strike', strikeMode: 'lastpin' }), /first ball to touch/);
+  assert.match(says({ mode: 'strike', strikeMode: 'finalpin' }), /last pin wins/);
+  for (const strikeMode of ['storm', 'lastpin', 'finalpin']) for (const { text } of loopLines({ mode: 'strike', strikeMode })) assert.ok(text.length <= 72, text);
 });
 
 test('one line is on show at a time, and the page drawing again does not start Loop over', () => {

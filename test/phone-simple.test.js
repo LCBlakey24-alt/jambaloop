@@ -140,7 +140,7 @@ test('the captain\'s Settings on a phone are this game\'s settings only', () => 
   // A playlist entry's settings on a phone (the lobby's own have the settings page, test/settings-page.test.js).
   assert.match(app, /const phoneSettings = \(queued \|\| page && !layout\) && smallScreen\(\);/);
   assert.match(app, /<form id="\$\{mode\}-form" class="\$\{phoneSettings \? 'room-settings' : ''\}">/);
-  for (const field of ['quiz-source', 'score-interval-field', 'setup-presets', 'quiz-scoring', 'phone-view-field', 'theme-field']) {
+  for (const field of ['quiz-source', 'score-interval-field', 'setup-presets', 'quiz-scoring', 'phone-view-field']) {
     assert.match(app, new RegExp(`${field}[^>]*advanced-setting|advanced-setting[^>]*${field}`), `${field} is under More options`);
   }
   assert.match(app, /data-more-settings aria-expanded="false">More options/);

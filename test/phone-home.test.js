@@ -102,7 +102,7 @@ test('phone-only CSS: the launcher hides behind the phone home, the site header 
   // In a room: no site header above the game's own bar (lobby, waiting, finished and the connecting screen).
   assert.match(block, /html\.mobile-deck body\.playing > \.header \{ display: none; \}/);
   // Actual Home/Safety target size and hit areas are checked in the real
-  // browser by phone-home-browser.mjs and race-driver-browser.mjs. A literal
+  // browser by phone-home-browser.mjs and symbol-dash-compact-browser.mjs. A literal
   // selector-string check cannot verify the cascade or a covered control.
   // The inputs are 16px or more, so iPhones do not zoom in when they are tapped.
   assert.match(block, /#home-player-name \{ min-height: 52px; font-size: 18px; \}/);

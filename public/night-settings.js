@@ -23,7 +23,7 @@ export const publicNightSettingFields = Object.freeze([
   'raceLeague', 'raceStyle', 'afterDark', 'bluffDiscussion', 'classicRules', 'potatoRounds', 'potatoSeconds', 'potatoStyle',
   'moreLessStyle', 'moreLessDifficulty', 'rareScoring', 'edgeStyle', 'bankTarget', 'bankJokerCount', 'relicBattle', 'relicFights', 'slamMatch', 'slamBell',
   'phaseTimers', 'questionDifficulty', 'sketchDifficulty', 'raceQuestionSeconds', 'strikeFrames', 'offerRules',
-  'strikeMode', 'strikeTeams', 'strikeTarget',
+  'strikeMode', 'strikeTeams', 'strikeTarget', 'strikeAlley',
 ]);
 const knownModes = new Set(modes.map(([id]) => id));
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value ?? {}, key);

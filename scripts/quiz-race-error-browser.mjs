@@ -36,7 +36,10 @@ try {
   });
   assert.equal(started.status(), 204, await started.text());
   await page.locator('[data-action="race-answer"]').first().waitFor({timeout:15000});
-  await page.waitForFunction(() => document.querySelector('link[data-live-art="action"]')?.sheet);
+  // Measure once every stylesheet and font is in, and the phone has fitted the page to its screen.
+  await page.waitForFunction(() => document.fonts.status === 'loaded'
+    && [...document.querySelectorAll('link[rel="stylesheet"]')].every(link => link.sheet));
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const pads = await page.locator('.race-symbol-grid .race-answer').evaluateAll(buttons => buttons.map(button => {
     const { x, y, width, height } = button.getBoundingClientRect();
     return { x, y, width, height };

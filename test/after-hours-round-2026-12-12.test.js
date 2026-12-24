@@ -346,5 +346,5 @@ test('Don’t Look! draws only After Hours words when switched on, only Family w
 });
 
 test('this creative round does not move the fact-check date', () => {
-  assert.equal(factsCheckedOn, '2026-11-27');
+  assert.equal(factsCheckedOn, '2026-12-23');
 });

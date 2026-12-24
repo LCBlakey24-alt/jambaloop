@@ -105,8 +105,10 @@ try {
       // The real deadline timer still waits for real time; any play request makes the server notice the moved clock.
       await fetch(base + '/api/rooms/' + p.code + '/party', { method: 'POST', headers: { 'content-type': 'application/json', 'x-game-key': p.keys[2] },
         body: JSON.stringify({ game: live.game, action: 'skip', step: -1 }) });
-      await p.tv.locator('.potato-match-result').waitFor();
-      await p.phones[1].locator('.potato-match-result').waitFor();
+      // Between potatoes the game shows its own page; the last one goes to the results every game shares.
+      const after = potato < 2 ? '.potato-match-result' : '.game[data-phase="finished"]';
+      await p.tv.locator(after).waitFor();
+      await p.phones[1].locator(after).waitFor();
       for (const [i, phone] of p.phones.entries()) await noSideways(phone, `potato break phone ${i}`);
       await noSideways(p.tv, 'potato break tv');
       await p.tv.screenshot({ path: `${shots}/potato-${size}p-after-${potato + 1}-tv.png` });

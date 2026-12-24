@@ -3,6 +3,8 @@
 //   SITE=http://127.0.0.1:PORT node scripts/sound-check-browser.mjs [mode ... | all] [--out=file.json] [--quick] [--report] [--together=1]
 // With no names it plays one game of each kind; "all" plays every open game and Fork in the Tracks (about 20 minutes).
 // Two games are played at a time, which keeps it inside GitHub's time limit. --quick leaves out the wait for a clock to run down. --report prints what is wrong instead of failing.
+// It also measures how loud the TV is, ten times a second, and says how long it was ever quiet, and how long only the
+// music played (owner, 23 December 2026: "avoid any long pauses with no noise … anytime something happens, a sound effect").
 // It fails if a voice or a film is asked for, if the device's own voice is used, or if a moment every game has is silent.
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
@@ -57,8 +59,21 @@ function listen() {
     };
   }
   const play = HTMLMediaElement.prototype.play;
-  HTMLMediaElement.prototype.play = function () { note('media', from(this.currentSrc || this.src), { volume: Math.round(this.volume * 100) / 100 }); return play.call(this); };
+  HTMLMediaElement.prototype.play = function () { hearTune(this); note('media', from(this.currentSrc || this.src), { volume: Math.round(this.volume * 100) / 100 }); return play.call(this); };
   if (window.speechSynthesis) speechSynthesis.speak = () => note('speech', 'device voice');
+  // How loud it is: the effects as they leave the page, and the music at the volume it is played.
+  const meters = new Map(), connect = AudioNode.prototype.connect, volumeOf = meter => { meter.getFloatTimeDomainData(meter.wave ??= new Float32Array(meter.fftSize)); return Math.sqrt(meter.wave.reduce((sum, value) => sum + value * value, 0) / meter.fftSize); };
+  const meterFor = context => { if (!meters.has(context)) { const meter = context.createAnalyser(); meter.fftSize = 4096; meters.set(context, meter); } return meters.get(context); };
+  AudioNode.prototype.connect = function (target, ...rest) { if (target instanceof AudioDestinationNode) connect.call(this, meterFor(this.context)); return connect.call(this, target, ...rest); };
+  const tunes = new Map(); let ear;
+  const hearTune = element => { if (tunes.has(element)) return; tunes.set(element, undefined); element.addEventListener('playing', () => { try { ear ??= new AudioContext(); const stream = element.captureStream(), meter = ear.createAnalyser(); meter.fftSize = 4096; connect.call(ear.createMediaStreamSource(stream), meter); tunes.set(element, meter); } catch {} }); };
+  window.levels = [];
+  setInterval(() => {
+    let effects = 0, music = 0;
+    for (const [context, meter] of meters) if (context.state === 'running') effects = Math.max(effects, volumeOf(meter));
+    for (const [element, meter] of tunes) if (meter && !element.paused) music = Math.max(music, volumeOf(meter) * (element.muted ? 0 : element.volume));
+    window.levels.push([Date.now(), Math.round(effects * 1e5) / 1e5, Math.round(music * 1e5) / 1e5]);
+  }, 100);
   window.media = () => document.querySelectorAll('video').length;
   let last;
   setInterval(() => {
@@ -144,7 +159,8 @@ const games = {
     return c.next();
   } },
   brain: { act: async c => c.s.phase === 'brain-question' ? submit(c, p => p.party.canAnswer && !p.party.answered, (p, seat) => ({ action: 'answer', option: (seat + c.s.index) % 4 })) : pause(2500).then(() => c.next()) },
-  catchup: { async act(c) {
+  // With a turn for each side, the second is also the last.
+  catchup: { unheard: ['next-round'], async act(c) {
     const { s, ps } = c;
     if (s.phase !== 'catch-leg') return pause(1500).then(() => c.next());
     const leg = 'leg' + s.party.leg;
@@ -171,6 +187,26 @@ const games = {
     if (['edge-watch', 'edge-verdict'].includes(s.phase)) return pause(800);
     await pause(1500);
     return c.next();
+  } },
+  // Everyone taps the matching symbol, the last of them only now and then, so the others are home first and wait.
+  quizrace: { settings: { raceLength: 'short' }, async act(c) {
+    for (const [seat, p] of c.ps.entries()) {
+      const question = p.race?.own?.question;
+      if (!question?.symbols || c.memo[seat + 'q'] === question.id) continue;
+      c.memo[seat + 'q'] = question.id;
+      if (seat === c.ps.length - 1 && question.id % 3) continue;
+      await c.act('answers', () => c.post('/race-answer', c.keys[seat], { game: p.game, raceRound: p.league?.round ?? 0, questionId: question.id, option: question.symbols.tiles.indexOf(question.symbols.target) }));
+    }
+    return pause(300);
+  } },
+  // One bowls at a time in Classic, so nobody locks in: that belongs to the ways to play where everyone throws at once.
+  strike: { players: 2, settings: { strikeFrames: 3 }, unheard: ['lock-in'], async act(c) {
+    const seat = c.ps.findIndex(p => p.strike?.phase === 'aim' && p.strike.active?.id === p.player.id);
+    if (seat < 0) return pause(500);
+    const { throwId, zoneCentre } = c.ps[seat].strike.active;
+    // A good ball, then one that finds the gutter.
+    const wide = c.memo.balls = (c.memo.balls ?? 0) + 1;
+    return c.act('throws', () => c.post('/strike', c.keys[seat], { game: c.s.game, throwId, aim: wide % 4 ? 0 : 1, power: zoneCentre ?? 0.6, style: 'standard' })).then(() => pause(500));
   } },
 };
 
@@ -271,12 +307,24 @@ async function playGame(mode) {
     const ceremony = s.ceremony ? Math.max(0, (s.ceremony.ends ?? s.ceremony.starts + (s.ceremony.steps?.at(-1) ?? 20000)) - s.now) : 5000;
     await pause(Math.min(60000, ceremony) + 2500);
     mark('leaves the TV');
-    const heard = await tv.evaluate(() => window.heard);
-    return { mode, led: Boolean(c.memo.led), sounds: [...heard, ...marks].sort((a, b) => a.t - b.t), files: Object.fromEntries(files), finished: s.phase };
+    const { heard, levels } = await tv.evaluate(() => ({ heard: window.heard, levels: window.levels }));
+    return { mode, led: Boolean(c.memo.led), sounds: [...heard, ...marks].sort((a, b) => a.t - b.t), files: Object.fromEntries(files), finished: s.phase, levels };
   } finally { streams.abort(); await context.close(); }
 }
 
-function summarise({ mode, led, sounds, files }) {
+/** The longest stretches in which `quiet` held, each with where the game was: [seconds, what was on]. */
+function stretches(levels, sounds, quiet, from, least) {
+  const found = [];
+  let since;
+  for (const [t, effects, music] of [...levels, [Infinity, 1, 1]]) {
+    if (t >= from && t !== Infinity && quiet(effects, music)) { since ??= t; found.end = t; continue; }
+    if (since && found.end - since >= least) { const on = sounds.findLast(sound => sound.t <= since + 200 && sound.kind === 'page')?.name, last = sounds.findLast(sound => sound.t <= since + 200 && sound.kind === 'mark')?.name; found.push([Math.round((found.end - since) / 100) / 10, `${on} after “${last}”`]); }
+    since = undefined;
+  }
+  return found.sort((a, b) => b[0] - a[0]);
+}
+
+function summarise({ mode, led, sounds, files, levels }) {
   const lines = ['== ' + mode];
   let line, seen, page = '';
   const flush = () => { if (line && seen.size) lines.push('  ' + line.padEnd(34) + [...seen].map(([name, count]) => name + (count > 1 ? ' x' + count : '')).join(', ')); };
@@ -297,14 +345,23 @@ function summarise({ mode, led, sounds, files }) {
   const silent = Object.keys(gameMoments).filter(moment => {
     const { none, by, sounds: planned } = tableEntry(mode, moment);
     if (none) return false;
+    if (by === 'createRaceSound') return !names.has('~tone');
+    // The alley's sounds are recordings that the picture times (bowling-sound.js).
+    if (by === 'playBowling') return ![...names].some(name => name?.startsWith('bowl-'));
     return !(by ? names.has('~' + by) : planned.length && names.has(planned.at(-1)[0]));
   });
   lines.push('  not heard in this game: ' + (silent.join(', ') || 'nothing'));
   const always = ['picked', 'all-ready', 'start', 'next-round', 'lock-in', 'build-up', 'reveal', 'finish', 'podium', 'winner', 'award', ...(led ? ['lead', 'answers-in'] : []), ...(quick ? [] : ['clock-10', 'clock-5'])];
-  // When three or more share first place, each gets the winner's fanfare and no lower step is left to climb.
-  if (sounds.filter(sound => sound.name === '@winner').length >= 3) silent.splice(silent.indexOf('podium') >>> 0, 1);
+  // When three or more share first place, or everybody does, each gets the winner's fanfare and no lower step is left to climb.
+  if (sounds.filter(sound => sound.name === '@winner').length >= Math.min(3, games[mode].players ?? 4)) silent.splice(silent.indexOf('podium') >>> 0, 1);
   // One person answers in Spotlight and Grid Gambit, so their answer is also the last one in.
-  for (const moment of silent.filter(moment => always.includes(moment) && !(moment === 'lock-in' && names.has('@allin')))) wrong.push(`${mode}: ${gameMoments[moment].toLowerCase()} was silent`);
+  for (const moment of silent.filter(moment => always.includes(moment) && !games[mode].unheard?.includes(moment) && !(moment === 'lock-in' && names.has('@allin')))) wrong.push(`${mode}: ${gameMoments[moment].toLowerCase()} was silent`);
+  // Quieter than this and nobody in a living room hears it.
+  const HEARD = 0.002, from = sounds.find(sound => sound.name === 'game starts')?.t ?? 0;
+  const silence = stretches(levels, sounds, (effects, music) => effects < HEARD && music < HEARD, from, 1000), alone = stretches(levels, sounds, effects => effects < HEARD, from, 5000);
+  const say = list => list.slice(0, 5).map(([seconds, where]) => `${seconds}s (${where})`).join('; ') || 'none';
+  lines.push('  no sound at all: ' + say(silence), '  only the music: ' + say(alone));
+  if (silence[0]?.[0] > 3) wrong.push(`${mode}: ${silence[0][0]} seconds without any sound (${silence[0][1]})`);
   console.log('\n' + lines.join('\n'));
 }
 

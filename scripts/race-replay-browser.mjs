@@ -1,16 +1,16 @@
-// The action replay, asked for after a race: the TV plays the whole race back on the same 3D track, sped up with the
-// finish at race speed; phones point at the TV; the captain can skip it and the TV can watch it again.
+// The action replay, asked for after a race: the TV plays the whole race back in the same lanes, at race
+// speed; phones point at the TV; the captain can skip it and the TV can watch it again.
 // Starts its own server with very short races (RACE_LENGTH_SCALE), so it does not need the shared test server.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
-import {replayTimeline} from '../public/race-replay.js';
+import {replayRacers,replayTimeline} from '../public/race-replay.js';
 import {chromium} from 'playwright';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
 const port=process.env.REPLAY_PORT||'32012';
 const site='http://127.0.0.1:'+port;
-// The first replay holds real recorded frames until the software GPU paints
-// them. Physics, network timers, animation frames and the second replay run normally.
+// The first replay is held at chosen moments of the recording so that what the lanes draw can be compared with it.
+// Physics, network timers, animation frames and the second replay run normally.
 const startWall = Date.now();
 function installReplayClock(initial) {
   const realNow = Date.now.bind(Date);
@@ -31,7 +31,7 @@ const server=spawn(process.execPath,['--import','data:text/javascript,'+encodeUR
 process.once('exit',()=>server.kill());
 await once(server.stdout,'data',{signal:AbortSignal.timeout(15000)});
 server.stdout.resume();
-const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
 const errors=[];
 const connections=new AbortController();
 try{
@@ -64,13 +64,12 @@ try{
   assert.equal(state.phase,'finished');
   // The podium and the times come first (owner, 23 December 2026), and nothing plays over them. The TV asks for the replay.
   assert.equal(state.raceReplay,undefined);
-  await tv.locator('.race-finish-panel,.dash-results').first().waitFor({state:'attached',timeout:15000});
-  assert.equal(await tv.locator('.race-replay-panel').count(),0);
+  await tv.locator('.dash-results').waitFor({state:'attached',timeout:15000});
+  assert.equal(await tv.locator('.dash-replay').count(),0);
   assert.equal((await api.request.post(site+'/api/rooms/'+code+'/ceremony',{headers:{'x-game-key':host},data:{game:state.game}})).status(),204,'the podium is over');
   assert.equal((await api.request.post(site+'/api/rooms/'+code+'/race-replay',{headers:{'x-game-key':host},data:{game:state.game,action:'again'}})).status(),204);
   state=await snap(host);
-  // The phone and broadcast run against the same server deadline. Observe both
-  // together so warming the TV's 3D renderer cannot consume the phone's window.
+  // The phone and the TV run against the same server deadline, so watch both together.
   const checkPhone = async () => {
     const panel = phone.locator('.race-replay-phone');
     await panel.waitFor({timeout:15000});
@@ -78,10 +77,10 @@ try{
     await phone.screenshot({path:'browser-screenshots/race-replay-phone.png'});
   };
   const checkScreen = async () => {
-    await tv.locator('.race-replay-panel').waitFor({timeout:15000});
-    assert.match(await tv.locator('.race-replay-panel h1').innerText(),/Action replay/i);
+    await tv.locator('.dash-replay').waitFor({state:'attached',timeout:15000});
+    assert.equal(await tv.locator('.dash-show h1').innerText(),'Watch it again');
     assert.equal(await tv.locator('.results-winner-banner, .game-night').count(),0,'no results or Game Night panel during the replay');
-    await tv.waitForSelector('.race-replay-panel .race-track-wrap[data-race3d="ready"]',{timeout:30000});
+    assert.equal(await tv.locator('.dash-show .dash-lane').count(),3,'everybody is in their own lane again');
   };
   async function setReplayTime(value) {
     const ack = once(server,'message',{signal:AbortSignal.timeout(10000)});
@@ -90,14 +89,12 @@ try{
     assert.equal((await ack)[0].value,value);
   }
   await Promise.all([checkScreen(),checkPhone()]);
-  const canvas = tv.locator('.race-replay-panel .race-track-wrap canvas').first();
-  assert.ok(await canvas.evaluate(el=>Boolean(el.width && el.height && el.getContext('webgl2') && !el.getContext('webgl2').isContextLost())), 'the replay owns a live 3D surface');
   // Only the app writes this width, after it loads the genuine recorded frames.
   await tv.waitForFunction(()=>Number.isFinite(parseFloat(document.querySelector('[data-replay-progress]')?.style.width)),null,{timeout:30000});
   const first = await tv.locator('[data-replay-progress]').evaluate(el=>parseFloat(el.style.width));
   const recorded = await api.request.get(site+'/api/rooms/'+code+'/race-replay',{headers:{'x-game-key':host}});
   assert.equal(recorded.status(),200);
-  const timeline = replayTimeline(await recorded.json());
+  const recording = await recorded.json(), timeline = replayTimeline(recording);
   assert.equal(timeline.duration,state.raceReplay.until-state.raceReplay.startedAt);
   const gridHold = 1200;
   const finishAt = gridHold + timeline.first - timeline.at(0).at;
@@ -105,21 +102,26 @@ try{
   const sampleAt = Math.max(gridHold, finishAt - 500);
   assert.equal(timeline.at(sampleAt + 250).at - timeline.at(sampleAt).at, 250,
     'the replay uses the recorded clock as it approaches the finish');
-  await setReplayTime(state.raceReplay.startedAt + finishAt);
+  // Just past the line, not on it: at that exact instant a rounding error decides whether the winner is home yet.
+  const homeAt = finishAt + 50;
+  await setReplayTime(state.raceReplay.startedAt + homeAt);
   await tv.waitForFunction(p=>parseFloat(document.querySelector('[data-replay-progress]')?.style.width)>p &&
-    document.querySelector('[data-replay-slow]')?.hidden===true &&
-    [...document.querySelectorAll('.race-replay-panel .race-rank-percent')].some(el=>parseFloat(el.textContent)>0),
-    first,{timeout:30000});
+    document.querySelector('[data-replay-slow]')?.hidden===true,first,{timeout:30000});
+  // The lanes show where the recording has everybody at that very moment, with Ada at the flag and Cy on the way.
+  const recordedAt=Object.fromEntries(replayRacers(recording,timeline.at(homeAt).at).map(racer=>[racer.name,100*Math.min(1,racer.distance/recording.length)]));
+  await tv.waitForFunction(expected=>[...document.querySelectorAll('.dash-show .dash-lane')].every(lane=>
+    Math.abs(Number(/translate3d\(([\d.]+)%/.exec(lane.querySelector('.dash-car').style.transform)?.[1]??0)-expected[lane.querySelector('.dash-name').textContent])<1),recordedAt,{timeout:15000});
+  assert.ok(recordedAt.Ada===100&&recordedAt.Cy>0&&recordedAt.Cy<recordedAt.Ada,JSON.stringify(recordedAt));
   await tv.screenshot({path:'browser-screenshots/race-replay-tv.png'});
   // The captain skips it from the phone: the results come up on the TV.
   await phone.locator('[data-action="replay-skip"]').click();
-  await tv.locator('.race-finish-panel').waitFor({timeout:10000});
-  assert.match(await tv.locator('.race-finish-panel h1').innerText(),/Ada wins/i);
-  await phone.locator('.race-phone-finish:not(.race-replay-phone)').waitFor({timeout:10000});
+  await tv.locator('.dash-results').waitFor({timeout:10000});
+  assert.match(await tv.locator('.dash-results h1').innerText(),/Ada wins/i);
+  await phone.locator('.phone-results').waitFor({timeout:10000});
   // Watch it again from the TV, and this time let it run to the end.
   await setReplayTime(null);
   await tv.locator('[data-action="replay-again"]').click();
-  await tv.locator('.race-replay-panel').waitFor({timeout:10000});
+  await tv.locator('.dash-replay').waitFor({state:'attached',timeout:10000});
   const replay=await snap(host);
   const remaining=replay.raceReplay.until-replay.now;
   assert.ok(remaining>1000&&remaining<=timeline.duration,'the encore uses the full recorded replay clock: '+remaining);
@@ -131,12 +133,12 @@ try{
   assert.equal(ended.raceReplay.id,replay.raceReplay.id);
   assert.equal(ended.raceReplay.playing,false);
   await Promise.all([
-    tv.locator('.race-finish-panel').waitFor({timeout:30000}),
-    phone.locator('.race-phone-finish:not(.race-replay-phone)').waitFor({timeout:30000}),
+    tv.locator('.dash-results').waitFor({timeout:30000}),
+    phone.locator('.phone-results').waitFor({timeout:30000}),
   ]);
   await tv.waitForTimeout(800);
   await tv.screenshot({path:'browser-screenshots/race-replay-after-tv.png'});
-  assert.equal(await tv.locator('.race-replay-panel').count(),0);
+  assert.equal(await tv.locator('.dash-replay').count(),0);
   assert.deepEqual(errors,[],'no page errors');
   console.log('PASS: action replay plays on the TV when it is asked for (original race speed), phones point at the TV, captain skips, TV watches it again');
 }finally{connections.abort();await browser.close();server.kill();}

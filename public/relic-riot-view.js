@@ -357,7 +357,7 @@ export function animateRelicChange(stage, previous, next, reducedMotion) {
   return moved;
 }
 
-// The fights module and three.js are fetched only by a TV that draws the fights layout (never by a phone).
+// The fights module is fetched only by a TV that draws the fights layout (never by a phone).
 let fights = null, fightsLoading = null, pending = null;
 /**
  * Called after every render of a Relic Riot screen, whatever changed (public/card-table-view.js). Hands the table to

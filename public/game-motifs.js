@@ -22,6 +22,11 @@ export const motifs = Object.freeze({
   final: { notes: [[0, 0, .14, .14], [0, .17, .14, .14], [0, .34, .7, .13], [1, .34, .7, .11], [2, .34, .7, .12], [3, .34, .7, .06]], thump: [[0, .22], [.17, .22], [.34, .32]] },
   // Answers
   wait: { notes: [[-3, 0, .5, .055], [1, 0, .24, .03]], thump: [[0, .12]] },
+  // Between the moments (quietMoment in everyday-sounds.js): a clock while people think, a sparkle over a result, and
+  // footsteps close behind in a chase.
+  tock: { notes: [[3, 0, .06, .06], [1, .5, .07, .06]] },
+  sparkle: { notes: [[3, 0, .3, .035], [4, .13, .3, .035], [5, .26, .7, .04]] },
+  pulse: { notes: [[-3, 0, .18, .07], [-3, .24, .18, .05]], thump: [[0, .16], [.24, .11]] },
   answers: { notes: [[1, 0, .08, .11], [2, .07, .08, .11], [4, .14, .3, .13]] },
   lock: { notes: [[3, 0, .1, .12]] },
   allin: { notes: [[2, 0, .08, .12], [2, .09, .08, .12], [3, .18, .3, .15]], thump: [[.18, .2]] },
@@ -55,7 +60,9 @@ export const motifs = Object.freeze({
 });
 
 // More or Less borrows Classic Quiz's look and Fork in the Tracks shares Tumble Tray's notes, so these two have their own.
-const voices = { moreless: { notes: [349, 466, 587], wave: 'triangle' }, tracks: { notes: [233, 294, 392], wave: 'triangle' } };
+// Pinfall Party has no notes in the styles, and would sound like Tumble Tray.
+const voices = { moreless: { notes: [349, 466, 587], wave: 'triangle' }, tracks: { notes: [233, 294, 392], wave: 'triangle' },
+  strike: { notes: [262, 330, 440], wave: 'triangle' } };
 /** A game's three notes and the wave that plays them. */
 export const voiceOf = mode => voices[mode] ?? modeStyle(mode);
 

@@ -1,302 +1,185 @@
-/* Pinfall Party: The Starlight Lanes. A plum night alley with tangerine and cyan neon. */
-.strike-stage {
-  --sn-ink:#fff4ea; --sn-muted:#e3d2ee; --sn-plum:#22123a; --sn-plum2:#2f1a4c; --sn-night:#140a24;
-  --sn-orange:#ff8a4c; --sn-cyan:#5fe0ff; --sn-gold:#ffd23f; --sn-wood:#e2b074;
-  position:relative; isolation:isolate; display:flex; flex-direction:column; gap:clamp(8px,1.4vh,16px);
-  min-height:0; min-width:0; color:var(--sn-ink); text-align:left;
-  padding:clamp(10px,1.6vh,20px) clamp(12px,1.8vw,28px); border:1px solid #5b3d86; border-radius:18px;
-  background:radial-gradient(120% 90% at 50% 0%,#3a2160 0%,var(--sn-plum) 55%,var(--sn-night) 100%);
-  box-shadow:inset 0 0 0 3px #1b0d2e,0 12px 32px #0004; overflow:hidden;
-}
-.strike-stage *, .strike-stage *::before, .strike-stage *::after {box-sizing:border-box}
-.strike-stage [hidden] {display:none!important}
-.strike-stage :is(h1,h2,p,ol,table) {margin:0}
-.strike-stage h1 {font-family:var(--id-display,'Show Strike'),var(--head);font-weight:400;letter-spacing:.01em;line-height:1.05;color:var(--sn-ink);overflow-wrap:anywhere;text-wrap:balance}
-.strike-eyebrow {font-size:clamp(11px,1.6vh,18px);font-weight:800;letter-spacing:.1em;color:var(--sn-cyan)}
-.strike-stage .face {--avatar-size:2.2em;display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--avatar-size);height:var(--avatar-size);border:2px solid var(--sn-orange);background-color:var(--sn-plum2);color:var(--sn-ink)}
-.strike-stage .button {min-height:48px}
-.call-strike {color:var(--sn-gold)!important}
-.call-spare {color:var(--sn-cyan)!important}
-.call-gutter, .call-miss {color:#ffb3c4!important}
+/*
+ * Pinfall Party. The lane is 3D (the owner kept it, 23 December 2026) and fills the TV between the shared stage's
+ * curtain and floor (live-art/stage.css gives the colours, the fonts and the unit --u). Over it: who is bowling, the
+ * scores and the call. Nothing here changes the lane's size, so the picture never has to be made again mid-throw.
+ * Phones: one page each, as tall as the phone (one-screen.css); the lane picture takes whatever room is left.
+ */
+.strike-stage { --sn-gold:#ffd23f; --sn-cyan:#5fe0ff; --sn-dark:#1b0d2e; position:relative; box-sizing:border-box; min-width:0; color:var(--st-ink,#fff4ea); }
+.strike-stage *, .strike-stage *::before, .strike-stage *::after { box-sizing:border-box; }
+.strike-stage [hidden] { display:none !important; }
+.strike-stage :is(h1,p,ol,ul) { margin:0; padding:0; }
+.strike-stage :is(ol,ul) { list-style:none; }
+#app .strike-stage h1 { color:var(--st-ink,#fff4ea); font-family:var(--st-text,var(--id-display),sans-serif); font-weight:400; letter-spacing:0; text-transform:none; text-shadow:none; overflow-wrap:anywhere; }
+#app .call-strike { color:var(--sn-gold) !important; }
+#app .call-spare { color:var(--sn-cyan) !important; }
+#app :is(.call-gutter,.call-miss) { color:#ffb3c4 !important; }
 
-/* ---- TV ---- */
-.strike-tv {height:100%;min-height:min(640px,calc(100vh - 120px))}
-.strike-hud {display:flex;align-items:center;gap:clamp(12px,2vw,32px);flex-wrap:wrap}
-.strike-now {display:flex;align-items:center;gap:14px;min-width:0;margin-right:auto}
-.strike-now h1 {font-size:clamp(28px,5vh,58px)}
-.strike-callout {display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
-.strike-callout strong {font:400 clamp(34px,7vh,86px)/1 var(--id-display,'Show Strike'),var(--head);color:var(--sn-orange);text-shadow:0 0 18px #ff8a4c88,0 4px 0 #0007}
-.strike-callout span {font-size:clamp(15px,2.2vh,26px);font-weight:700;color:var(--sn-muted)}
-.strike-upnext, .strike-lastball {font-size:clamp(13px,1.9vh,22px);color:var(--sn-muted)}
-.strike-hud-side {display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right;max-width:52%}
-.strike-hud-side:empty {display:none}
-.strike-hud-side p {margin:0}
-.strike-upnext span, .strike-lastball span {font-weight:800;letter-spacing:.1em;color:var(--sn-cyan);margin-right:.4em}
-.strike-alley {position:relative;flex:1 1 auto;min-height:clamp(200px,40vh,560px);border-radius:14px;overflow:hidden;background:#0d0716;border:1px solid #4a2a6e}
-.strike-alley-canvas {position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
-.strike-alley[data-strike3d="ready"] .strike-flat,
-.strike-alley:not([data-strike3d="ready"]) .strike-alley-canvas {visibility:hidden}
-.strike-flat {position:absolute;inset:0;width:100%;height:100%;display:block}
-.strike-flat .lane-gutter, .strike-phone-lane .lane-gutter {fill:#3a3346}
-.strike-flat .lane-wood, .strike-phone-lane .lane-wood {fill:var(--sn-wood)}
-.strike-flat .lane-arrow, .strike-phone-lane .lane-arrow {fill:#7a2c18}
-.strike-flat .lane-foul, .strike-phone-lane .lane-foul {stroke:#20141f;stroke-width:4}
-.strike-flat .deck-bg {fill:#e9c896;stroke:#4a2a6e;stroke-width:4}
-.strike-flat .deck-pit {fill:#231536;stroke:#4a2a6e;stroke-width:3}
-.strike-flat .flat-pin circle {fill:#fbf8f2;stroke:#d92a3a;stroke-width:4}
-.strike-flat .flat-pin text {font:800 17px system-ui,sans-serif;text-anchor:middle;fill:#20141f}
-.strike-flat .flat-pin.down circle {fill:#5a4a63;stroke:#2a1f33;opacity:.55}
-.strike-flat .flat-pin.down text {fill:#e3d2ee}
-.strike-flat .flat-ball {stroke:#140a24;stroke-width:3}
-.strike-nudge {font-size:clamp(16px,2.4vh,28px);font-weight:700;color:var(--sn-gold);text-align:center}
-.strike-away {display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:#2f1a4ccc;border:1px dashed var(--sn-orange)}
-.strike-away p {font-size:clamp(15px,2vh,24px);color:var(--sn-muted);max-width:60ch}
-.strike-away strong {color:var(--sn-ink)}
-.strike-away .actions {display:flex;gap:10px;flex-wrap:wrap;margin:0}
-.strike-tv-foot {display:flex;align-items:flex-end;gap:12px;min-width:0}
-.strike-tv-foot .strike-card {flex:1 1 auto}
-.strike-skip {flex:none}
+/* A bowler: their mascot, ringed in the colour of their ball. */
+.strike-ball-ring { --ring:44px; flex:none; display:grid; place-items:center; width:var(--ring); height:var(--ring); padding:calc(var(--ring)*.09); border-radius:50%; background:var(--ball,#ff8a4c); }
+#app .strike-ball-ring > .player-avatar { display:grid; place-items:center; width:100%; height:100%; min-width:0; margin:0; border:0; border-radius:50%; background-color:#fffaf0; color:#141828; font-size:calc(var(--ring)*.42); }
+.ball-dot { flex:none; display:inline-block; width:.8em; height:.8em; border-radius:50%; }
+:is(.strike-pips,.strike-marks) { flex:none; display:inline-flex; gap:.22em; }
+:is(.strike-pips,.strike-marks) i { width:.66em; height:.66em; border-radius:50%; border:.13em solid var(--sn-gold); }
+.strike-pips i.on { background:var(--sn-gold); }
+.strike-marks i { border-color:#ffb3c4; } .strike-marks i.on { background:#ffb3c4; } .strike-marks.out i { background:#5a4a63; border-color:#5a4a63; }
+.strike-window { position:relative; display:block; height:10px; border-radius:5px; background:#0007; overflow:hidden; }
+.strike-window span { position:absolute; inset:0; background:var(--sn-gold); transform-origin:left center; animation:strike-window linear both; }
+@keyframes strike-window { from { transform:none; } to { transform:scaleX(0); } }
 
-/* Scorecard */
-.strike-card {width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed;font-size:clamp(12px,1.9vh,22px)}
-.strike-card th, .strike-card td {background:#1b0d2ecc;border-radius:6px;padding:2px 4px;text-align:center;vertical-align:middle;line-height:1.15}
-.strike-card thead th {background:none;color:var(--sn-cyan);font-weight:800;font-size:.8em;letter-spacing:.06em}
-.strike-card th[scope="row"] {text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;width:clamp(90px,15vw,220px)}
-.strike-card thead th:first-child {width:clamp(90px,15vw,220px)}
-.strike-card .total, .strike-card thead th:last-child {width:clamp(48px,6vw,84px)}
-.strike-card .total {font-weight:900;font-size:1.15em;color:var(--sn-gold)}
-.strike-card .frame {position:relative}
-.strike-card .frame.last {width:auto}
-.strike-card .boxes {display:flex;justify-content:flex-end;gap:2px}
-.strike-card .mark {display:inline-flex;align-items:center;justify-content:center;min-width:1.3em;height:1.3em;border:1px solid #5b3d86;border-radius:3px;font-weight:800;font-size:.85em}
-.strike-card .mark.strike {background:var(--sn-orange);color:#1b0d2e;border-color:var(--sn-orange)}
-.strike-card .mark.spare {background:var(--sn-cyan);color:#1b0d2e;border-color:var(--sn-cyan)}
-.strike-card .frame-total {display:block;min-height:1.2em;font-weight:800}
-.strike-card .frame-total.pending {color:var(--sn-muted);opacity:.75}
-.strike-card .style-icon {position:absolute;left:3px;top:1px;font-size:.7em;color:var(--sn-cyan)}
-.strike-card tr.bowling th, .strike-card tr.bowling td {background:#4a2a6ee6;box-shadow:inset 0 0 0 2px var(--sn-orange)}
-.strike-card tr.dnf {opacity:.6}
-.strike-card tr.dnf small {font-size:.7em;color:var(--sn-muted);font-weight:600}
-.strike-card .ball-dot {display:inline-block;width:.75em;height:.75em;border-radius:50%;margin-right:.4em;vertical-align:-.05em;box-shadow:0 0 0 2px #0006}
-.strike-card.ten {font-size:clamp(11px,1.6vh,19px)}
-.strike-card.ten .mark {min-width:1.1em;height:1.15em}
-
-/* Finale */
-.strike-finale {display:flex;flex-direction:column;align-items:center;gap:clamp(10px,1.8vh,20px);text-align:center;padding:clamp(8px,2vh,24px) 0}
-.strike-finale h1 {font-size:clamp(34px,7vh,84px);color:var(--sn-gold);text-shadow:0 0 22px #ffd23f55}
-.strike-final-score {font-size:clamp(18px,2.8vh,34px);font-weight:800;color:var(--sn-ink)}
-.strike-standings {list-style:none;padding:0;display:grid;gap:8px;width:min(560px,100%)}
-.strike-standings li {display:flex;align-items:center;gap:12px;padding:8px 14px;border-radius:12px;background:#2f1a4ccc;font-size:clamp(16px,2.3vh,26px)}
-.strike-standings li.you {box-shadow:inset 0 0 0 2px var(--sn-cyan)}
-.strike-standings .place {font-weight:900;color:var(--sn-orange);min-width:1.4em}
-.strike-standings .name {flex:1;text-align:left;overflow-wrap:anywhere}
-.strike-standings strong {color:var(--sn-gold)}
-.strike-own-total, .strike-wait-note {color:var(--sn-muted);font-size:clamp(15px,2vh,22px)}
-.strike-finale .strike-card {max-width:1200px}
-/* TV finale (screen audit 22 December 2026). Nobody can scroll the TV, and with more than four bowlers Replay, Choose
-   another game and Change settings were below the bottom of it. So here: the results no longer reserve the lane's
-   height; the Classic scorecard sits beside the standings; the rows use more columns as the room grows; and what is
-   said twice (the winner's score under the headline, a team's names in both lists) is said once.
-   scripts/table-finals-browser.mjs checks every way to play with small and full rooms. */
-.strike-tv:has(> .strike-finale) {min-height:0}
-.strike-tv .strike-final-score {display:none}
-.strike-tv .strike-finale {gap:clamp(6px,1.4vh,18px);padding:0}
-.strike-tv .strike-finale h1 {font-size:clamp(30px,6vh,76px);line-height:1.05;margin:0}
-.strike-tv .strike-finale .strike-eyebrow, .strike-tv .strike-finale .strike-replay {margin:0}
-.strike-tv .strike-standings {margin:0;width:min(760px,100%);gap:clamp(4px,.8vh,10px)}
-.strike-tv .strike-standings li {padding:clamp(3px,.65vh,9px) 12px;line-height:1.2}
-.strike-tv .strike-standings:has(> :nth-child(7)) {width:min(1700px,100%);grid-template-columns:repeat(2,minmax(0,1fr))}
-.strike-tv .strike-standings:has(> :nth-child(13)) {grid-template-columns:repeat(3,minmax(0,1fr))}
-.strike-tv .strike-standings:has(> :nth-child(21)) {grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(3px,.6vh,8px)}
-.strike-tv .strike-standings:has(> :nth-child(21)) li {padding:clamp(1px,.3vh,5px) 8px;gap:8px}
-.strike-tv .strike-standings:has(> :nth-child(21)) .player-avatar {width:1.5em;height:1.5em;font-size:1em}
-.strike-tv .strike-standings strong {white-space:nowrap}
-.strike-tv .strike-final-body {display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr);gap:clamp(12px,1.6vw,28px);align-items:start;width:100%;max-width:1800px}
-.strike-tv .strike-final-body .strike-standings {width:100%;grid-template-columns:minmax(0,1fr)}
-/* With Teams, every bowler is named under their team, so the names get the wider half. */
-.strike-tv .strike-final-body:has(.strike-card.teams) {grid-template-columns:minmax(0,42fr) minmax(0,58fr)}
-.strike-tv .strike-final-body .strike-card.teams :is(th[scope="row"],thead th:first-child) {width:clamp(90px,8.6vw,180px)}
-.strike-tv .strike-final-body .strike-card.teams.ten {border-spacing:2px}
-.strike-tv .strike-final-body .strike-card.teams.ten .frame {padding-inline:1px}
-.strike-tv .strike-finale .strike-standings .name small {line-height:1.12}
-.strike-tv .strike-final-body .strike-standings:has(> :nth-child(5)) {gap:clamp(3px,.5vh,8px)}
-.strike-tv .strike-final-body .strike-standings:has(> :nth-child(5)) li {padding:clamp(1px,.3vh,5px) 10px}
-.strike-tv .strike-final-body .strike-standings:has(> :nth-child(5)) .player-avatar {width:1.6em;height:1.6em;font-size:1em}
-.strike-tv .strike-final-body .strike-card {max-width:none;border-spacing:3px 2px}
-.strike-tv .strike-final-body .strike-card .team-members {display:none}
-.strike-tv .strike-final-body .strike-card.ten {font-size:clamp(14px,2vh,24px)}
-/* The tenth frame can hold three balls, so its column is wider: its boxes used to spill over the ninth. */
-.strike-tv .strike-final-body .strike-card.ten thead th:nth-last-child(2) {width:clamp(62px,5.4vw,120px)}
-
-/* ---- Phone ---- */
-.strike-phone {min-height:calc(100dvh - 140px);padding:12px 16px 16px}
-.strike-phone-head {display:grid;gap:4px}
-.strike-phone-head h1 {font-size:clamp(28px,8vw,44px)}
-.strike-phone-head p {color:var(--sn-muted);font-size:16px}
-.strike-error {color:#ffb3c4;font-weight:700}
-.strike-own {display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:#2f1a4ccc}
-.strike-own span {color:var(--sn-muted);font-size:16px}
-.strike-own strong {font-size:34px;color:var(--sn-gold)}
-.strike-own .strike-queue {margin-left:auto;color:var(--sn-cyan);font-weight:800}
-.strike-aim-area {display:grid;grid-template-columns:minmax(88px,30%) 1fr;gap:12px;flex:1 1 auto;min-height:0;align-items:stretch}
-.strike-phone-lane {width:100%;height:auto;max-height:46dvh;display:block}
-.strike-phone-lane .lane-pins .pin-up {fill:#fbf8f2;stroke:#d92a3a;stroke-width:1.4}
-.strike-phone-lane .lane-pins .pin-down {fill:none;stroke:#e3d2ee55;stroke-width:1;stroke-dasharray:2 2}
-.strike-phone-lane .aim-line {stroke:var(--sn-cyan);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:5 4}
-.strike-phone-lane .aim-tip {fill:var(--sn-cyan)}
-.strike-phone-lane .start-spot {fill:var(--sn-orange);stroke:#140a24;stroke-width:2}
-.strike-phone-lane .start-label {font:800 9px system-ui,sans-serif;text-anchor:middle;fill:#fff4ea}
-.strike-controls {display:flex;flex-direction:column;gap:10px;min-width:0}
-.strike-styles {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.strike-style {min-height:44px;border-radius:10px;border:1px solid #5b3d86;background:#1b0d2e;color:var(--sn-ink);font:700 15px/1.1 var(--body,system-ui);padding:6px}
-.strike-style.chosen {background:var(--sn-cyan);color:#140a24;border-color:var(--sn-cyan)}
-.strike-style:focus-visible, .strike-stop:focus-visible, .pick-aim:focus-visible {outline:3px solid var(--sn-gold);outline-offset:2px}
-.strike-style-help, .strike-style-locked {font-size:14px;color:var(--sn-muted)}
-.strike-step {font-weight:800;font-size:16px}
-.strike-meter-box {display:flex;flex-direction:column;gap:10px;margin-top:auto}
-.strike-power {position:relative;height:30px;border-radius:15px;background:linear-gradient(90deg,#4a2a6e,#7a3d6e 60%,#a33b3b);border:2px solid #5b3d86;overflow:hidden;opacity:.55}
-.strike-power.live {opacity:1}
-.strike-power .zone {position:absolute;top:0;bottom:0;left:calc(var(--lo) * 100%);width:calc((var(--hi) - var(--lo)) * 100%);background:var(--sn-gold);box-shadow:0 0 14px var(--sn-gold)}
-.strike-power .marker {position:absolute;top:-2px;bottom:-2px;width:6px;margin-left:-3px;left:calc(var(--power) * 100%);background:#fff;border-radius:3px;box-shadow:0 0 0 2px #140a24}
-.strike-stop {min-height:clamp(84px,16dvh,140px);border-radius:18px;border:0;background:var(--sn-orange);color:#1b0d2e;font:400 clamp(28px,8vw,40px)/1 var(--id-display,'Show Strike'),var(--head);box-shadow:0 6px 0 #a3461f;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-.strike-stop:active {transform:translateY(4px);box-shadow:0 2px 0 #a3461f}
-.strike-sending {font-size:20px;font-weight:700;color:var(--sn-cyan);margin-top:auto}
-.strike-pick {display:flex;flex-direction:column;gap:10px;margin-top:auto}
-.strike-pick-aims {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.pick-aim {min-height:48px;border-radius:10px;border:1px solid #5b3d86;background:#1b0d2e;color:var(--sn-ink);font-size:24px;padding:0}
-.pick-aim span {display:inline-block;transform:rotate(var(--tilt))}
-.pick-aim.chosen {background:var(--sn-cyan);color:#140a24}
-.strike-pick-powers {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.strike-pick-powers .button {padding-inline:4px}
-
-/* ---- Stage 2: wide lanes (Pin Storm, Last Pin Standing, Final Pin) and Teams ---- */
-.strike-wide-body {display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,22vw,340px);gap:clamp(8px,1.2vw,16px);flex:1 1 auto;min-height:0}
-.strike-wide-body .strike-alley {min-height:clamp(220px,46vh,620px)}
-.strike-board {display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;overflow:hidden;padding:10px 12px;border-radius:14px;background:#1b0d2ecc;border:1px solid #4a2a6e}
-.strike-board-head {font-size:clamp(12px,1.7vh,19px);font-weight:800;letter-spacing:.1em;color:var(--sn-cyan)}
-.strike-board-list {list-style:none;margin:0;padding:0;display:grid;gap:5px;overflow:hidden}
-.strike-board-list li {display:flex;align-items:center;gap:8px;min-width:0;padding:4px 8px;border-radius:9px;background:#2f1a4ccc;font-size:clamp(14px,2.1vh,24px)}
-.strike-board-list .name {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
-.strike-board-list .name small, .strike-standings .name small, .strike-card .team-members {display:block;font-size:.62em;font-weight:600;color:var(--sn-muted);white-space:normal}
-.strike-board-list strong {font-size:1.2em;color:var(--sn-gold);font-variant-numeric:tabular-nums}
-.strike-board-list li.now {box-shadow:inset 0 0 0 2px var(--sn-orange);background:#4a2a6ee6}
-.strike-board-list li.out {opacity:.5}
-.strike-board-list .wins {min-width:1.4em;text-align:right;color:var(--sn-gold)}
-.strike-board .ball-dot, .strike-lockins .ball-dot, .strike-standings .ball-dot {display:inline-block;flex:none;width:.8em;height:.8em;border-radius:50%;box-shadow:0 0 0 2px #0006}
-.strike-pips, .strike-marks {display:inline-flex;gap:3px;flex:none}
-.strike-pips i, .strike-marks i {display:inline-block;width:.62em;height:.62em;border-radius:50%;border:2px solid var(--sn-gold)}
-.strike-pips i.on {background:var(--sn-gold)}
-.strike-marks i {border-color:#ffb3c4;width:.55em;height:.55em}
-.strike-marks i.on {background:#ffb3c4}
-.strike-marks.out i {background:#5a4a63;border-color:#5a4a63}
-.strike-pins-left {display:flex;align-items:baseline;gap:8px;margin:0}
-.strike-pins-left strong {font:400 clamp(40px,8vh,96px)/1 var(--id-display,'Show Strike'),var(--head);color:var(--sn-gold);font-variant-numeric:tabular-nums}
-.strike-pins-left span {font-size:clamp(15px,2.2vh,26px);font-weight:800;color:var(--sn-muted)}
-.strike-minimap {width:100%;max-height:18vh;flex:none}
-.strike-minimap rect {fill:#e2b07433;stroke:#e2b07488}
-.strike-minimap circle {fill:#fbf8f2}
-.strike-mode-line {font-size:clamp(13px,1.8vh,21px);color:var(--sn-muted);text-align:center}
-.strike-news {font-size:clamp(15px,2.2vh,26px);font-weight:800;color:var(--sn-gold);text-align:center}
-.strike-lockins {display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:6px 10px;border-radius:12px;background:#2f1a4ccc}
-.strike-lockins ul {list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;flex:1;min-width:0}
-.strike-lockins li {display:flex;align-items:center;gap:6px;font-size:clamp(14px,2vh,22px);font-weight:700}
-.strike-lockins li b {font-weight:600;color:var(--sn-muted)}
-.strike-lockins li.locked b {color:#7bf1a8}
-.strike-lockins li.away {opacity:.6}
-.strike-bracket {list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:clamp(12px,1.7vh,18px);color:var(--sn-muted)}
-.strike-bracket li {display:flex;gap:8px;min-width:0;padding:2px 8px;border-radius:7px}
-.strike-bracket li span {font-weight:800;color:var(--sn-cyan);flex:none}
-.strike-bracket li b {color:var(--sn-gold);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.strike-bracket li.now {background:#2f1a4ccc;color:var(--sn-ink)}
-.strike-window {position:relative;display:block;width:clamp(90px,12vw,180px);height:10px;border-radius:5px;background:#140a24;overflow:hidden;flex:none}
-.strike-window span {position:absolute;inset:0;background:var(--sn-gold);transform-origin:left center;animation-name:strike-window;animation-timing-function:linear;animation-fill-mode:both}
-.strike-phone > .strike-window {width:100%}
-@keyframes strike-window {from {transform:scaleX(1)} to {transform:scaleX(0)}}
-.strike-flat.wide .wide-pin {fill:#fbf8f2;stroke:#d92a3a;stroke-width:1.6}
-.strike-flat.wide .wide-pin.down {fill:#5a4a63;stroke:#2a1f33;opacity:.6}
-.strike-flat.wide .wide-pin.swept {opacity:0}
-.strike-flat .lane-bumper, .strike-phone-lane .lane-bumper {stroke:var(--sn-cyan);stroke-width:6;stroke-linecap:round}
-.strike-phone-lane .lane-bumper {stroke-width:2.4}
-.strike-phone-lane.wide .lane-pins .pin-up {stroke-width:.5}
-.strike-phone-lane .other-spot {fill:none;stroke:#fff4ea88;stroke-width:1.4}
-@media (min-width:900px) and (max-height:760px) {
-  .strike-wide-body .strike-alley {min-height:300px}
-  .strike-board-list li {padding:3px 8px}
-}
-@media (max-width:899px) {
-  .strike-wide-body {grid-template-columns:1fr}
-}
-@media (max-width:360px) {
-  .strike-phone {padding:10px 10px 12px}
-  .strike-aim-area {grid-template-columns:84px 1fr;gap:8px}
-  .strike-styles {gap:4px}
-  .strike-style {font-size:14px;min-height:44px}
-}
-/* Phone landscape: the lane on the left, the Stop button within reach of the right thumb. */
-@media (orientation:landscape) and (max-height:520px) {
-  .strike-phone {min-height:0;padding:8px 12px 10px;gap:6px}
-  .strike-phone-head {grid-template-columns:auto 1fr;align-items:baseline;column-gap:10px}
-  .strike-phone-head .strike-eyebrow {grid-column:1 / -1}
-  .strike-phone-head h1 {font-size:24px}
-  .strike-phone-head p {font-size:14px}
-  .strike-aim-area {grid-template-columns:minmax(64px,13%) 1fr;gap:10px}
-  .strike-phone-lane {max-height:calc(100dvh - 150px)}
-  .strike-controls {display:grid;grid-template-columns:1fr minmax(200px,42%);column-gap:14px;row-gap:6px;align-content:start}
-  .strike-controls > :not(.strike-meter-box):not(.strike-pick):not(.strike-sending) {grid-column:1}
-  .strike-styles {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .strike-meter-box, .strike-pick, .strike-sending {grid-column:2;grid-row:1 / span 4;margin-top:0;align-self:stretch}
-  .strike-stop {flex:1 1 auto;min-height:80px}
-  /* Pick: seven arrows need the wider column to keep every target 44px. */
-  .strike-controls.picking {grid-template-columns:1fr minmax(330px,62%)}
-  .strike-controls.picking .strike-style {font-size:14px;padding:4px}
-  .strike-own {padding:8px 12px}
-}
-/* The TV at 1280×720 and Fire TV: everything inside one screen. */
-@media (min-width:900px) and (max-height:760px) {
-  .strike-tv {gap:8px}
-  .strike-alley {min-height:260px}
-}
-@media (prefers-reduced-motion: reduce) {
-  .strike-stop:active {transform:none}
-}
-
-/* A ticket from the alley. Leave room for replay and absent-player controls first. */
-.strike-watch-art {
-  flex:1 1 0; min-height:0; max-height:360px; margin:-4px -4px 2px; border-radius:12px;
-  background:var(--id-cover) center / contain no-repeat,var(--id-tile);
-}
-.strike-phone[data-strike-watching] {height:calc(100dvh - 140px);min-height:min-content}
-.strike-phone[data-strike-watching] .strike-own {border:1px solid #8559ab;align-items:center;line-height:1.1;gap:6px}
-.strike-own span {overflow-wrap:anywhere}
-.strike-recent {display:flex;list-style:none;gap:4px;padding:0}
-.strike-recent li {
-  flex:1; min-width:0; display:grid; text-align:center; background:#190e2e;
-  border:1px solid #67428d; border-radius:8px; overflow:hidden; color:var(--sn-ink);
-}
-.strike-recent .frame-number {background:#412662;color:#eee3fa;font:bold 14px/1.45 var(--body)}
-.strike-recent [aria-current] {border-color:var(--sn-cyan)}
-.strike-recent [aria-current] .frame-number {background:var(--sn-cyan);color:var(--sn-night)}
-.strike-recent .boxes {display:flex;min-height:22px}
-.strike-recent .mark {flex:1;font:bold 14px/1.5 var(--body);border-bottom:1px solid #593879}
-.strike-recent .mark + .mark {border-left:1px solid #593879}
-.strike-recent :is(.strike,.spare) {color:var(--sn-gold)}
-.strike-recent .frame-total {min-height:26px;font:bold 18px/1.45 var(--body)}
-@media (max-height:500px) {
-  .strike-watch-art {display:none}
-  .strike-phone[data-strike-watching] {height:auto;gap:6px}
-  .strike-phone[data-strike-watching] .strike-phone-head {display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}
-}
-/* Big groups (19 December 2026): a count row under the leading nine, and the final standings three across for more than twelve. */
-.strike-board-list li.strike-board-more {justify-content:center;background:transparent;color:var(--sn-muted);font-weight:700}
-.strike-standings[data-crowd] {grid-template-columns:repeat(3,minmax(0,1fr));width:min(1180px,100%);gap:5px}
-.strike-standings[data-crowd] li {padding:4px 10px;gap:8px}
-.strike-standings[data-crowd] .name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal}
-@media (max-width:600px) {.strike-standings[data-crowd] {grid-template-columns:minmax(0,1fr)}}
-
-/* Volley rolls can outlive a TV resize. Keep these names on the live type
-   scale instead of retaining a 720p inline minimum until the next throw. */
+/* ================================================================== TV == */
 @media (min-width:761px) {
-  html.tv-screen .strike-wide :is(.strike-lockins li, .strike-board-list li) {
-    font-size:var(--tv-floor, max(16px,2.23vh));
+  #app .stage-set.host-screen .strike-tv { --plate:color-mix(in srgb,var(--st-plate) 90%,transparent); position:absolute; inset:0; font:700 max(16px,calc(1.9*var(--u)))/1.2 'House Sans',sans-serif; }
+  .strike-tv > .strike-alley { position:absolute; inset:calc(3*var(--u)) 0 7.4vh; overflow:hidden; background:#140a24; }
+  /* The lane runs in under the curtain, so the curtain's hem is drawn over it again. */
+  .strike-tv > .strike-alley::after {
+    content:""; position:absolute; inset:calc(-3*var(--u)) 0 auto; height:calc(5.6*var(--u)); pointer-events:none;
+    background:radial-gradient(ellipse calc(6.1*var(--u)) calc(3.4*var(--u)) at 50% calc(2*var(--u)),var(--st-curtain) 0 91%,var(--st-trim) 92% 99%,transparent 100%) 50% 0/calc(12.5*var(--u)) 100% repeat-x;
   }
+  .strike-alley > canvas { position:absolute; inset:0; display:block; width:100% !important; height:100% !important; }
+  .strike-alley[data-strike3d="ready"] > .bowl-canvas, .strike-alley:not([data-strike3d="ready"]) > .strike-alley-canvas { visibility:hidden; }
+
+  .strike-tv > .strike-hud { position:absolute; z-index:2; left:calc(2.4*var(--u)); top:calc(7.2*var(--u)); display:flex; align-items:center; gap:calc(1.2*var(--u)); max-width:calc(34*var(--u)); padding:calc(.8*var(--u)) calc(2*var(--u)) calc(.8*var(--u)) calc(.9*var(--u)); border-radius:calc(4*var(--u)); background:var(--plate); }
+  .strike-hud:not(:has(> .strike-ball-ring)) { padding-left:calc(2*var(--u)) !important; }
+  .strike-hud > .strike-ball-ring { --ring:calc(6*var(--u)); }
+  .strike-hud > div { min-width:0; }
+  #app .strike-tv > .strike-hud h1 { margin:0; font-size:calc(3*var(--u)); line-height:1.35; margin-block:-.12em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .strike-hud .strike-eyebrow { color:var(--st-mute); white-space:nowrap; }
+  .strike-hud .computer-tag { font-size:max(16px,calc(1.3*var(--u))); }
+
+  .strike-tv > :is(.strike-callout,.strike-news) { position:absolute; z-index:3; left:calc(37*var(--u)); right:calc(30*var(--u)); top:calc(9.4*var(--u)); display:grid; justify-items:center; gap:calc(.3*var(--u)); text-align:center; }
+  #app .strike-tv > .strike-callout > strong, #app .strike-tv > .strike-news { color:var(--st-trim); font:400 calc(8*var(--u))/1 var(--st-text); text-shadow:0 calc(.35*var(--u)) 0 var(--sn-dark),0 0 calc(1.4*var(--u)) var(--sn-dark),0 0 calc(3*var(--u)) var(--sn-dark); }
+  #app .strike-tv > .strike-callout > strong { white-space:nowrap; }
+  #app .strike-tv > .strike-callout > strong { font-size:calc(min(7.2,47/var(--letters,8))*var(--u)); }
+  #app .strike-tv > .strike-news { font-size:calc(3.6*var(--u)); color:var(--sn-gold); }
+  /* On a wide lane the call lies over the sign and the pins, so it has a plate of its own. */
+  #app .strike-tv:not([data-strike-mode="classic"]) > .strike-callout > strong { padding:calc(.7*var(--u)) calc(1.6*var(--u)); border-radius:calc(1.6*var(--u)); background:var(--plate); text-shadow:none; font-size:calc(min(6.4,43/var(--letters,8))*var(--u)); }
+  .strike-callout > span { padding:calc(.4*var(--u)) calc(1.4*var(--u)); border-radius:calc(2*var(--u)); text-wrap:balance; background:var(--plate); font-size:max(18px,calc(2.1*var(--u))); }
+  @media (prefers-reduced-motion:no-preference) { .strike-callout > strong { animation:strike-call .5s cubic-bezier(.2,1.6,.4,1) both; } }
+
+  .strike-tv > .strike-board { position:absolute; z-index:2; right:calc(2.4*var(--u)); top:calc(7.2*var(--u)); width:calc(27*var(--u)); max-height:calc(100% - 7.4vh - 8.6*var(--u)); display:flex; flex-direction:column; gap:calc(.7*var(--u)); overflow:hidden; padding:calc(1*var(--u)); border-radius:calc(1.4*var(--u)); background:var(--plate); }
+  .strike-board-head { color:var(--st-mute); text-align:center; }
+  .strike-board-list { display:grid; gap:calc(.4*var(--u)); min-height:0; }
+  .strike-board-list > li { display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; column-gap:calc(.8*var(--u)); padding:calc(.45*var(--u)) calc(.9*var(--u)) calc(.45*var(--u)) calc(.5*var(--u)); border-radius:calc(.9*var(--u)); }
+  .strike-board-list > li.now { background:color-mix(in srgb,var(--st-trim) 26%,transparent); }
+  .strike-board-list > li.out { opacity:.5; }
+  .strike-board .strike-ball-ring { --ring:calc(3.2*var(--u)); }
+  .strike-board .ball-dot { width:calc(1.8*var(--u)); height:calc(1.8*var(--u)); margin-left:calc(.4*var(--u)); }
+  .strike-board .name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .strike-board .name small { display:block; overflow:hidden; text-overflow:ellipsis; color:var(--st-mute); font-size:max(16px,calc(1.3*var(--u))); font-weight:600; }
+  .strike-board-list strong { color:var(--sn-gold); font:400 max(20px,calc(2.6*var(--u)))/1 var(--st-text); font-variant-numeric:tabular-nums; }
+  .strike-board-list .wins { color:var(--sn-gold); }
+  .strike-marks-line { grid-column:2/-1; display:flex; gap:calc(.35*var(--u)); margin-top:calc(.2*var(--u)); }
+  .strike-marks-line > .frame { flex:1; display:flex; justify-content:center; gap:calc(.35*var(--u)); min-width:0; height:max(20px,calc(1.8*var(--u))); border-radius:calc(.4*var(--u)); background:#ffffff14; font-size:max(16px,calc(1.45*var(--u))); line-height:max(20px,calc(1.8*var(--u))); }
+  .strike-marks-line > .now { background:#ffffff33; }
+  .strike-marks-line i { font-style:normal; } .strike-marks-line .strike { color:var(--sn-gold); } .strike-marks-line .spare { color:var(--sn-cyan); }
+  /* A crowd: totals only, closer together. */
+  .strike-board-list:has(> :nth-child(7)) .strike-marks-line { display:none; }
+  .strike-board-list:has(> :nth-child(9)) { gap:0; } .strike-board-list:has(> :nth-child(9)) > li { padding-block:calc(.2*var(--u)); } .strike-board-list:has(> :nth-child(9)) .strike-ball-ring { --ring:calc(2.6*var(--u)); }
+  .strike-board-list > .strike-board-more { display:block; color:var(--st-mute); text-align:center; }
+  .strike-pins-left { text-align:center; color:var(--st-mute); } .strike-pins-left strong { color:var(--sn-gold); font:400 calc(5.4*var(--u))/1 var(--st-text); font-variant-numeric:tabular-nums; vertical-align:-.12em; }
+  .strike-bracket { display:grid; gap:calc(.2*var(--u)); font-size:max(16px,calc(1.45*var(--u))); font-weight:600; color:var(--st-mute); }
+  .strike-bracket li { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .strike-bracket li > span { color:var(--sn-cyan); font-weight:800; } .strike-bracket b { color:var(--sn-gold); } .strike-bracket li.now { color:var(--st-ink); }
+
+  /* One line at the foot of the lane (whose ball it is, or who we are waiting for); the rule goes where the call will be. */
+  .strike-tv > :is(.strike-mode-line,.strike-nudge,.strike-away) { position:absolute; z-index:3; left:50%; bottom:calc(7.4vh + 1.4*var(--u)); translate:-50% 0; width:max-content; max-width:calc(41*var(--u)); padding:calc(.9*var(--u)) calc(1.8*var(--u)); border-radius:calc(1.4*var(--u)); background:var(--plate); text-align:center; text-wrap:balance; }
+  .strike-tv > .strike-mode-line { bottom:auto; top:calc(9.4*var(--u)); left:53.5%; max-width:calc(33*var(--u)); padding-inline:calc(1.4*var(--u)); font-size:max(18px,calc(2*var(--u))); text-wrap:balance; }
+  .strike-tv > .strike-nudge { color:var(--sn-gold); font-size:calc(2.4*var(--u)); }
+  /* Who has thrown, in the corner under the title: the lane, the balls and the pins stay clear. */
+  .strike-tv > .strike-lockins { position:absolute; z-index:2; left:calc(2.4*var(--u)); top:calc(16*var(--u)); width:calc(24*var(--u)); padding:calc(1*var(--u)); border-radius:calc(1.4*var(--u)); background:var(--plate); }
+  .strike-lockins > ul { display:flex; flex-wrap:wrap; gap:calc(.7*var(--u)); }
+  .strike-lockins li { position:relative; opacity:.5; } .strike-lockins li.locked { opacity:1; } .strike-lockins li.away { opacity:.25; }
+  .strike-lockins li.locked::after { content:"✓"; position:absolute; right:calc(-.3*var(--u)); bottom:calc(-.3*var(--u)); width:calc(1.8*var(--u)); height:calc(1.8*var(--u)); border-radius:50%; background:#7bf1a8; color:#0b2516; font:900 calc(1.4*var(--u))/calc(1.8*var(--u)) 'House Sans',sans-serif; }
+  .strike-lockins .strike-ball-ring { --ring:calc(4.2*var(--u)); } .strike-lockins ul:has(> :nth-child(15)) .strike-ball-ring { --ring:calc(2.8*var(--u)); } .strike-lockins ul:has(> :nth-child(41)) .strike-ball-ring { --ring:calc(1.9*var(--u)); }
+  .strike-lockins > .strike-window { width:100%; margin-top:calc(.8*var(--u)); }
+  .strike-away { display:flex; align-items:center; gap:calc(1.6*var(--u)); } .strike-away .actions { display:flex; gap:12px; margin:0; }
+  /* Its buttons stand on the floor, like every other game's. */
+  #app .stage-set.host-screen .strike-tv > :is(.strike-skip,.strike-rollnow) { position:absolute; z-index:4; right:calc(2.4*var(--u)); bottom:7px; height:calc(7.4vh - 14px); min-height:0; margin:0; padding:0 calc(1.3*var(--u)); border:1px solid var(--st-dimtrim); border-radius:calc(.7*var(--u)); background:none; color:var(--st-ink); font:700 max(16px,calc(1.45*var(--u)))/1 'House Sans',sans-serif; }
+
+  /* Classic's results: the scorecards themselves, best first. */
+  #app#app .stage-set.host-screen[data-phase="finished"] .strike-results:has(> .strike-card) { grid-template-columns:minmax(0,calc(88*var(--u))); }
+  #app .strike-results > .strike-card { align-self:start; width:100%; border-collapse:separate; border-spacing:0 calc(.5*var(--u)); table-layout:fixed; color:var(--st-ink); font:700 max(16px,calc(1.9*var(--u)))/1.1 'House Sans',sans-serif; }
+  .strike-results .strike-card :is(th,td) { height:calc(3.6*var(--u)); padding:calc(.2*var(--u)) calc(.3*var(--u)); border:0; background:var(--st-plate); text-align:center; vertical-align:middle; }
+  .strike-results .strike-card col.who { width:calc(36*var(--u)); } .strike-results .strike-card.ten col.who { width:calc(24*var(--u)); } .strike-results .strike-card col.sum { width:calc(9*var(--u)); }
+  .strike-results .strike-card.few { font-size:calc(2.3*var(--u)); } .strike-results .strike-card.few.ten { font-size:max(16px,calc(1.9*var(--u))); } .strike-results .strike-card.few :is(th,td) { height:calc(5.2*var(--u)); }
+  #app .strike-results > .strike-card.many { border-spacing:0 calc(.4*var(--u)); } .strike-results .strike-card.many :is(th,td) { height:calc(3.3*var(--u)); padding-block:0; } .strike-results .strike-card.many .strike-ball-ring { --ring:calc(2.6*var(--u)); }
+  #app#app .strike-results > .ranking > li > strong { white-space:nowrap; }
+  #app#app .strike-results > .ranking > li > span { display:block; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #app#app .strike-results > .ranking > li > span > :is(img, .face, .avatar, .player-face) { display:inline-block; vertical-align:middle; margin-right:calc(.6*var(--u)); }
+  .strike-results .strike-card th[scope="row"] { padding-left:calc(1*var(--u)); border-radius:calc(.8*var(--u)) 0 0 calc(.8*var(--u)); text-align:left; font-weight:700; }
+  .strike-results .strike-card .total { border-radius:0 calc(.8*var(--u)) calc(.8*var(--u)) 0; color:var(--sn-gold); font:400 calc(2.8*var(--u))/1 var(--st-text); }
+  .strike-results .strike-card th > div { display:flex; align-items:center; gap:calc(.8*var(--u)); min-width:0; } .strike-results .strike-card th b { min-width:1em; color:var(--st-mute); }
+  .strike-results .strike-card .strike-ball-ring { --ring:calc(2.9*var(--u)); } .strike-results .strike-card .ball-dot { width:calc(1.8*var(--u)); height:calc(1.8*var(--u)); }
+  .strike-results .strike-card .name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .strike-results .strike-card small { display:block; overflow:hidden; text-overflow:ellipsis; color:var(--st-mute); font-size:max(16px,calc(1.2*var(--u))); font-weight:600; }
+  .strike-results .strike-card .boxes { display:flex; justify-content:center; gap:calc(.7*var(--u)); height:1.15em; } .strike-results .strike-card .mark:empty { display:none; }
+  .strike-results .strike-card .mark.strike { color:var(--sn-gold); } .strike-results .strike-card .mark.spare { color:var(--sn-cyan); }
+  .strike-results .strike-card .frame-total { display:block; min-height:1.1em; color:var(--st-mute); font-size:max(16px,calc(1.45*var(--u))); }
+  .strike-results .strike-card.ten .boxes { gap:calc(.35*var(--u)); font-size:max(16px,calc(1.6*var(--u))); }
+  .strike-results .strike-card tr.won :is(th,td) { background:color-mix(in srgb,var(--st-trim) 34%,var(--st-plate)); } .strike-results .strike-card tr.dnf { opacity:.6; }
+  .strike-results > .ranking .strike-ball-ring, .strike-results > .ranking .ball-dot { display:inline-grid; vertical-align:middle; margin-right:calc(.8*var(--u)); } .strike-results > .ranking small { margin-left:.5em; font-size:.75em; font-weight:600; opacity:.8; }
 }
+@keyframes strike-call { from { transform:scale(.4); opacity:0; } }
+
+/* =============================================================== phones == */
+.strike-phone { display:flex; flex-direction:column; gap:10px; padding:12px 12px 10px; border-radius:18px; background:var(--st-plate,#1b0d2e); font:600 16px/1.3 'House Sans',sans-serif; }
+html.mobile-deck body.playing #app > .one-screen > .strike-phone { flex:1 0 0; min-height:min-content; }
+.strike-phone-head { flex:none; display:grid; gap:2px; text-align:center; }
+.strike-phone .strike-eyebrow { color:var(--st-mute,#e3d2ee); font-size:15px; font-weight:700; letter-spacing:0; text-transform:none; }
+#app .strike-phone h1 { font-size:clamp(24px,7.4vw,34px); line-height:1.1; text-wrap:balance; }
+.strike-error { color:#ffb3c4; font-weight:700; }
+.strike-phone > .strike-window { flex:none; width:100%; }
+
+/* Your ball: the lane, the Stop button, and the four ways to throw underneath. */
+.strike-aim-area { flex:1 1 auto; display:flex; flex-direction:column; gap:10px; min-height:0; }
+.strike-phone-lane { flex:1 1 0; display:block; width:100%; height:0; min-height:124px; border-radius:14px; background:color-mix(in srgb,var(--id-bg1,#4a2a6e) 55%,#0c0616); }
+.strike-phone-lane .lane-pit { fill:var(--pit,#0c0616); stroke:var(--st-trim,#ff8a4c); stroke-width:2.4; stroke-linejoin:round; }
+.strike-phone-lane .lane-gutter { fill:var(--gutter,#1a0f2c); } .strike-phone-lane .lane-wood { fill:var(--wood,#e2b074); } .strike-phone-lane .lane-deck { fill:var(--deck,#efc791); } .strike-phone-lane .lane-bumper { fill:var(--sn-cyan); }
+.strike-phone-lane .pin-up > path { fill:var(--pin,#fff4ea); stroke:#2a1640; stroke-width:.022; } .strike-phone-lane .pin-up > .pin-band { fill:var(--band,#ff8a4c); stroke:none; }
+.strike-phone-lane .pin-down > path { fill:#5a2c12; opacity:.16; } .strike-phone-lane .pin-down > .pin-band { display:none; }
+.strike-phone-lane .aim-line { stroke:#1257c9; stroke-width:4; stroke-linecap:round; stroke-dasharray:1 8; } .strike-phone-lane .aim-tip { fill:#1257c9; stroke:#fff; stroke-width:2.4; }
+.strike-phone-lane .start-spot { stroke:#1b0d2e; stroke-width:2; } .strike-phone-lane .other-spot { fill:#fff8; stroke:#1b0d2e; stroke-width:1.4; }
+.strike-controls { flex:none; display:flex; flex-direction:column; gap:10px; min-width:0; }
+.strike-step { text-align:center; font-weight:800; }
+:is(.strike-meter-box,.strike-pick) { display:flex; flex-direction:column; gap:8px; }
+.strike-power { position:relative; height:28px; border-radius:14px; background:linear-gradient(90deg,#4a2a6e,#7a3d6e 60%,#a33b3b); border:2px solid #ffffff2e; overflow:hidden; opacity:.4; }
+.strike-power.live { opacity:1; }
+.strike-power .zone { position:absolute; top:0; bottom:0; left:calc(var(--lo)*100%); width:calc((var(--hi) - var(--lo))*100%); background:var(--sn-gold); }
+.strike-power .marker { position:absolute; top:-2px; bottom:-2px; width:7px; margin-left:-3px; left:calc(var(--power)*100%); background:#fff; border-radius:3px; box-shadow:0 0 0 2px #140a24; }
+.strike-stop { min-height:clamp(66px,calc(var(--phone-height,100dvh)*.15),112px); border:0; border-radius:18px; background:var(--st-trim,#ff8a4c); color:#1b0d2e; font:400 clamp(28px,8.4vw,40px)/1 var(--st-text,'Show Strike',sans-serif); box-shadow:0 5px 0 #a3461f; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
+.strike-stop:active { transform:translateY(4px); box-shadow:0 1px 0 #a3461f; }
+.strike-styles { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.strike-style { min-height:44px; padding:4px 2px; border:2px solid #ffffff2e; border-radius:12px; background:none; color:var(--st-ink,#fff4ea); font:700 14px/1.1 'House Sans',sans-serif; }
+.strike-style.chosen { border-color:var(--sn-cyan); background:color-mix(in srgb,var(--sn-cyan) 22%,transparent); }
+:is(.strike-style,.strike-stop,.pick-aim):focus-visible { outline:3px solid var(--sn-gold); outline-offset:2px; }
+.strike-style-locked { color:var(--st-mute,#e3d2ee); text-align:center; font-size:15px; }
+.strike-sending { min-height:clamp(66px,calc(var(--phone-height,100dvh)*.15),112px); display:grid; place-items:center; font-size:20px; font-weight:700; text-align:center; }
+.strike-pick-aims { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
+.pick-aim { min-height:48px; padding:0; border:2px solid #ffffff2e; border-radius:12px; background:none; color:var(--st-ink,#fff4ea); font-size:24px; }
+.pick-aim span { display:inline-block; transform:rotate(var(--tilt)); } .pick-aim.chosen { background:var(--sn-cyan); color:#140a24; }
+.strike-pick-powers { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; } #app .strike-pick-powers .button { min-height:52px; padding-inline:4px; }
+
+/* Somebody else's ball: whose it is, your score, and what comes next. */
+.strike-phone[data-strike-watching] { align-items:center; justify-content:center; gap:14px; text-align:center; }
+.strike-phone[data-strike-watching] > .button { width:100%; }
+.strike-big { --ring:min(34vw,20vh); }
+.strike-own { display:grid; justify-items:center; gap:2px; } .strike-own > span { color:var(--st-mute,#e3d2ee); } .strike-own > strong { color:var(--sn-gold); font:400 clamp(44px,15vw,64px)/1 var(--st-text,sans-serif); } .strike-own > .strike-queue { color:var(--sn-cyan); font-weight:800; }
+.strike-recent { display:flex; gap:5px; width:100%; max-width:420px; }
+.strike-recent li { flex:1; min-width:0; display:grid; padding:4px 2px; border-radius:10px; background:#ffffff14; font-weight:700; } .strike-recent [aria-current] { background:#ffffff33; }
+.strike-recent .frame-number { display:none; } .strike-recent .boxes { display:flex; justify-content:center; gap:7px; min-height:21px; } .strike-recent .mark:empty { display:none; }
+.strike-recent .strike { color:var(--sn-gold); } .strike-recent .spare { color:var(--sn-cyan); } .strike-recent .frame-total { min-height:20px; color:var(--st-mute,#e3d2ee); font-size:15px; }
+.strike-phone .strike-away { display:grid; gap:8px; } .strike-phone .strike-away .actions { display:flex; gap:8px; margin:0; } .strike-phone .strike-away .button { flex:1; }
+
+/* A phone on its side: the lane on the left, the Stop button under the right thumb. */
+@media (orientation:landscape) and (max-height:520px) {
+  .strike-phone { gap:6px; padding:8px 12px; }
+  .strike-phone:not([data-strike-watching]) > .strike-phone-head { display:flex; justify-content:center; align-items:baseline; gap:12px; }
+  #app .strike-phone h1 { font-size:22px; }
+  .strike-aim-area { flex-direction:row; gap:14px; }
+  .strike-phone-lane { flex:1 1 0; height:auto; min-height:0; contain:size; }
+  .strike-controls { flex:0 0 52%; justify-content:flex-end; }
+  .strike-stop, .strike-sending { flex:1 1 auto; min-height:60px; }
+  .strike-meter-box { flex:1 1 auto; }
+  .strike-phone[data-strike-watching] { display:grid; grid-template-columns:auto 1fr; align-content:center; column-gap:24px; }
+  .strike-phone[data-strike-watching] > .strike-big { --ring:min(22vw,38vh); grid-row:1/span 4; } .strike-phone[data-strike-watching] > :not(.strike-big) { justify-self:center; }
+  .strike-phone[data-strike-watching]:not(:has(> .strike-big)) { grid-template-columns:1fr; }
+}
+@media (prefers-reduced-motion:reduce) { .strike-stop:active { transform:none; } }

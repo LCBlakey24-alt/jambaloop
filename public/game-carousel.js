@@ -1,4 +1,4 @@
-// The home carousel for the big screen: games sit on a curved 3D shelf, the
+// The home carousel for the big screen: games sit side by side on a shelf, the
 // centred one in front, with its three short steps underneath. A TV remote
 // (arrow keys), swipe, scroll or click moves the shelf. Phones keep the tile grid.
 import { launcherCopy, launcherRoute, launcherTheme, launcherVariables, tileArt } from './home-launcher.js';

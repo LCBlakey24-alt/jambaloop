@@ -1,4 +1,4 @@
-// Tumble Tray: the flat, top-down tray (no WebGL, reduced motion, and the phone thumbnail's big sibling).
+// Tumble Tray: the tray seen from above, on the TV's canvas and as the phone's small picture.
 // Pure drawing: it shows whatever tray it is given and never decides anything.
 import {CHUTES, TRAY, radiusOf, shelfFace} from './pusher.js';
 

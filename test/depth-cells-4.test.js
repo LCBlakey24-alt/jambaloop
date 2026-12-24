@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {reviewedDepthFour} from '../verified-depth-4-2026-12-01.js';
-import {makeQuestions, questionLevelAudit, verifiedSourceFor} from '../questions.js';
+import {makeQuestions, questionLevelAudit, packSourceFor} from '../questions.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {inQuestionBand} from '../public/play-controls.js';
 import {servedRows} from './served-question-helpers.js';
@@ -91,7 +91,7 @@ test('each addition is reachable with its authored answer, grade, band and sourc
     assert.equal(actual.difficulty, row.difficulty, row.id);
     assert.equal(actual.type, row.type, row.id);
     assert.deepEqual(selectedAnswer(actual), row.answer, row.id);
-    assert.deepEqual(verifiedSourceFor(actual.prompt), row.source, row.id);
+    assert.deepEqual(packSourceFor(actual.prompt), row.source, row.id);
     if (row.type === 'estimate') {
       assert.equal(actual.unit, row.unit, row.id);
       assert.ok(actual.min < actual.correct && actual.correct < actual.max, row.id);

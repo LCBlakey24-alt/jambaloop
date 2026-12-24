@@ -17062,5 +17062,41 @@
   "tempo": 1.08,
   "loudness": -15.4,
   "seconds": 61.83
+ },
+ "sfx/bowl-gutter.mp3": {
+  "tempo": 1,
+  "loudness": -15.2,
+  "seconds": 2.25,
+  "note": "Freesound 441862, CC0"
+ },
+ "sfx/bowl-pin-2.mp3": {
+  "tempo": 1,
+  "loudness": -14.3,
+  "seconds": 0.73,
+  "note": "Freesound 499788, CC0"
+ },
+ "sfx/bowl-pin.mp3": {
+  "tempo": 1,
+  "loudness": -14.5,
+  "seconds": 0.65,
+  "note": "Freesound 499788, CC0"
+ },
+ "sfx/bowl-pins.mp3": {
+  "tempo": 1,
+  "loudness": -15.2,
+  "seconds": 1.44,
+  "note": "Freesound 766871, CC0"
+ },
+ "sfx/bowl-roll.mp3": {
+  "tempo": 1,
+  "loudness": -14.6,
+  "seconds": 5.54,
+  "note": "Freesound 655945 and 870830, CC0"
+ },
+ "sfx/bowl-strike.mp3": {
+  "tempo": 1,
+  "loudness": -14.9,
+  "seconds": 1.49,
+  "note": "Freesound 870830, CC0"
  }
 }

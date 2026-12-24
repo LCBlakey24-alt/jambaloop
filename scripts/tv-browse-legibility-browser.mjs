@@ -139,7 +139,7 @@ for (const [width, height] of sizes) {
   await page.locator('.tv-home').waitFor({ timeout: 15000 });
   await page.locator('.brand-intro').waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
   await check(page, 'front page', width, height, { root: 'body', noScroll: true,
-    controls: ['.tv-home h1 img', '.tv-home-go', '.tv-home-bar span', ...['tv-browse', 'help', 'themes', 'join'].map(action => `.tv-home-bar [data-action="${action}"]`)] });
+    controls: ['.tv-home h1 img', '.tv-home-go', '.tv-home-bar span', ...['tv-browse', 'help', 'join'].map(action => `.tv-home-bar [data-action="${action}"]`)] });
   await showShelf(page);
   assert.ok(await page.evaluate(() => document.documentElement.classList.contains('tv-screen')), 'the screen is the TV');
   await check(page, 'home shelf', width, height, { root: 'body', noScroll: true,

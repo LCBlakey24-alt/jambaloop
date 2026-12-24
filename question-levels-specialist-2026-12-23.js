@@ -93,7 +93,6 @@ export const levelMovesSpecialist = {
         'Under the Laws as published in 2026, what happens if a throw-in is not taken within the referee’s five-second countdown?',
       ],
       '6 to 5': [
-        'The defensive Italian system “catenaccio” is named after what?',
         'Which club won the first Football League title in 1888–89 without losing a match?',
         'In which year did the Football Association ban women’s football from the grounds of its member clubs?',
         'Which Turkish striker scored after about 11 seconds against South Korea at the 2002 men’s World Cup?',
@@ -231,6 +230,7 @@ export const levelMovesSpecialist = {
         'Order these Premier League totals, smallest first.',
       ],
       '5 to 6': [
+        'Order these pitch-size limits from the Laws of the Game, shortest first.',
         'Order these men’s World Cups by the date in the year they kicked off, earliest first.',
       ],
       '6 to 4': [
@@ -410,6 +410,9 @@ export const levelMovesSpecialist = {
       ],
     },
     estimate: {
+      '5 to 3': [
+        'In what year did James Naismith invent basketball?',
+      ],
       '2 to 3': [
         'How many minutes are on the clock at the start of each NBA overtime period?',
         'After how many technical fouls for unsportsmanlike conduct must an NBA player be ejected?',
@@ -444,7 +447,6 @@ export const levelMovesSpecialist = {
         'How many games did the 2025 NBA Finals between Oklahoma City and Indiana last?',
       ],
       '5 to 4': [
-        'In what year did James Naismith invent basketball?',
         'How many seconds does an NBA team have to move the ball out of its backcourt?',
         'By the end of the 2025–26 season, how many regular-season NBA MVP awards had Nikola Jokić won?',
         'As of the end of the 2025–26 season, how many NBA championships had the Lakers franchise won?',
@@ -616,9 +618,6 @@ export const levelMovesSpecialist = {
         'The NFL has 30 teams.',
         'The line of scrimmage is the imaginary line where each play begins.',
       ],
-      '3 to 4': [
-        'The Pittsburgh Steelers have their logo on only one side of their helmets.',
-      ],
       '4 to 3': [
         'The Rams played in St. Louis before returning to Los Angeles in 2016.',
       ],
@@ -663,7 +662,6 @@ export const levelMovesSpecialist = {
         'How many officials work on the field during a professional American football game such as the NFL?',
       ],
       '3 to 2': [
-        'How many yards long is an NFL field between the goal lines?',
         'How many players does one NFL team have on the field at a time?',
         'How many minutes of game time are in a regulation NFL game?',
       ],
@@ -1319,6 +1317,9 @@ export const levelMovesSpecialist = {
       ],
     },
     estimate: {
+      '2 to 1': [
+        'How many rounds make up a bout in Olympic boxing?',
+      ],
       '1 to 2': [
         'How high above the water is the Olympic diving platform, in metres?',
       ],
@@ -1369,7 +1370,8 @@ export const levelMovesSpecialist = {
         'Order these Olympic swimming events by race distance, shortest first.',
       ],
       '2 to 1': [
-        'Put these parts of a pole vault in order, first to last.',
+        'Order these Olympic rowing boats by the number of rowers, fewest first.',
+        'Put these in order of weight, lightest first.',
         'Put these parts of a triple jump in order, first to last.',
       ],
       '3 to 4': [
@@ -1472,7 +1474,6 @@ export const levelMovesSpecialist = {
       ],
       '4 to 5': [
         'In Sleeping Beauty (1959), which of the good fairies dresses in blue?',
-        'In The Princess and the Frog, what is the name of the villainous “Shadow Man”?',
       ],
       '5 to 2': [
         'What are the names of Donald Duck’s three nephews?',
@@ -1516,7 +1517,6 @@ export const levelMovesSpecialist = {
         'Mary Poppins (1964) mixes live action with animation.',
       ],
       '4 to 3': [
-        'Moana sails to restore the heart of Te Fiti.',
         'Tom Hanks voices Buzz Lightyear in the Toy Story films.',
       ],
       '4 to 5': [
@@ -1591,6 +1591,7 @@ export const levelMovesSpecialist = {
         'Put these events from Dumbo (1941) in story order, earliest first.',
       ],
       '2 to 1': [
+        'Put these events from Bambi (1942) in story order, earliest first.',
         'Put these Cinderella (1950) moments in story order.',
         'Put these Snow White (1937) moments in story order.',
         'Put these Simba moments from The Lion King (1994) in story order.',
@@ -1682,7 +1683,6 @@ export const levelMovesSpecialist = {
         'What is Black Widow’s real name?',
         'Which 2008 film began the Marvel Cinematic Universe?',
         'Wonder Woman’s golden lasso has what name?',
-        'What does the Human Torch shout as he bursts into flame?',
         'What is the name of Tony Stark’s artificial-intelligence assistant in the early Iron Man films?',
         'Who played the title role in the 1978 film Superman?',
       ],
@@ -1723,7 +1723,6 @@ export const levelMovesSpecialist = {
     },
     boolean: {
       '2 to 1': [
-        'Batman has superhuman strength.',
         'Thor is the god of thunder.',
         'Superman lives in Gotham City.',
         'Aquaman can talk to sea creatures.',
@@ -1743,7 +1742,6 @@ export const levelMovesSpecialist = {
         'Professor X can read minds.',
       ],
       '4 to 3': [
-        'In the 2012 film The Avengers, the final battle takes place in London.',
         'Christian Bale played Batman in three films directed by Christopher Nolan.',
         'Jean Grey is a founding member of the Fantastic Four.',
       ],
@@ -1777,10 +1775,12 @@ export const levelMovesSpecialist = {
         'How many claws come out of each of Wolverine’s hands?',
       ],
       '2 to 1': [
+        'How many are in the Parr family of The Incredibles, counting baby Jack-Jack?',
         'In Pixar’s The Incredibles (2004), how many children do Bob and Helen Parr have?',
         'In Captain America: Civil War (2016), into how many camps do the Avengers split?',
       ],
       '2 to 3': [
+        'How many Infinity Stones does Thanos collect?',
         'In Marvel comics, how many mechanical arms are attached to Doctor Octopus’s original harness?',
         'How many heroes make up the main Avengers team in the 2012 film The Avengers?',
         'How many heroes make up the main team in Guardians of the Galaxy (2014)?',

@@ -183,7 +183,6 @@ export function tvHomeView({ resume = false } = {}, { icons }) {
       ${resume ? `<button type="button" class="text-button" data-action="recent-rooms">${icons('rotate-ccw')} Resume a room</button>` : ''}
       <button type="button" class="text-button" data-action="tv-browse">See the games</button>
       <button type="button" class="text-button" data-action="help">How to play</button>
-      <button type="button" class="text-button" data-action="themes">Styles</button>
       <button type="button" class="text-button" data-action="join">Join a game</button>
       <button type="button" class="text-button nav-sound" data-action="home-sound" hidden></button>
     </nav></section>`;

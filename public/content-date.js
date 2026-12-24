@@ -2,7 +2,7 @@
 // it in the lobby of every game that asks factual questions, so "the latest"
 // and "the most" are read as true up to this date. Change it only when a full
 // review has been done and written up as docs/QUESTION_FACT_CHECK_<date>.md.
-export const factsCheckedOn = '2026-11-27';
+export const factsCheckedOn = '2026-12-23';
 
 /** Games with nothing to fact-check: opinions, jokes, drawings, roles, colours, words to describe, matching
  * shapes (Symbol Dash) and calculated logic puzzles. */

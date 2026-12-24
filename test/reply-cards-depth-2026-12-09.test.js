@@ -110,5 +110,5 @@ test('real deals reach every new card in its own edition and never in the other'
 });
 
 test('party cards are not quiz facts, so the facts-checked date does not move', () => {
-  assert.equal(factsCheckedOn, '2026-11-27');
+  assert.equal(factsCheckedOn, '2026-12-23');
 });

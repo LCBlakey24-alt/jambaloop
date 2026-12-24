@@ -18,14 +18,14 @@ const isReal = ([name, volume, wait]) => {
   else assert.ok(existsSync(new URL(`../public/audio/sfx/${name}.mp3`, import.meta.url)), name + ' is a recording we have');
 };
 
-test('all seventeen open games and Fork in the Tracks are in the table', () => assert.equal(new Set(games).size, 18));
+test('all eighteen open games and Fork in the Tracks are in the table', () => assert.equal(new Set(games).size, 19));
 
 for (const mode of games) {
   test(mode + ' has a sound for every moment', () => {
     for (const [moment, words] of Object.entries(gameMoments)) {
       const { none, by, sounds } = tableEntry(mode, moment);
       if (none !== undefined) { assert.ok(none.length > 12, `${mode}: ${words} needs a reason`); continue; }
-      if (by) assert.match(source('app.js'), new RegExp(`\\b${by}\\(`), `${mode}: ${words} is made by ${by}`);
+      if (by) assert.match(source('app.js') + source('strike-view.js'), new RegExp(`\\b${by}\\(`), `${mode}: ${words} is made by ${by}`);
       else assert.ok(sounds.length, `${mode}: ${words} is silent`);
       sounds.forEach(isReal);
     }
@@ -33,7 +33,7 @@ for (const mode of games) {
     const lead = ['lead', 'answers-in'], missing = Object.keys(without[mode] ?? {}).filter(moment => !lead.includes(moment));
     assert.ok(missing.length <= 9, mode + ' has most of the moments');
     // Every game that shows its question alone first (question-lead.js) has the beat under it and the answers' cue.
-    for (const moment of lead) assert.equal(Boolean(without[mode]?.[moment]), ['potato', 'catchup', 'tracks'].includes(mode), mode + ' ' + moment);
+    for (const moment of lead) assert.equal(Boolean(without[mode]?.[moment]), ['potato', 'catchup', 'tracks', 'strike', 'quizrace'].includes(mode), mode + ' ' + moment);
     for (const moment of Object.keys(without[mode] ?? {})) assert.ok(gameMoments[moment], moment);
     // Music under every page: its own track in play, and the house music before and after.
     assert.equal(musicFor(mode), 'game-' + mode);

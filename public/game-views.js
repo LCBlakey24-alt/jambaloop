@@ -8,7 +8,7 @@ import { boardRoute, boardPath, boardPathChoices, boardFinish, boardFork, boardM
 import { avatarView } from './party-views.js';
 import { computerLevel } from './player-face.js';
 import { computerPlayersView } from './computer-players-view.js';
-import { isComingSoon, categories, categoryName, modes, partyModes, minimumPlayers, capacityError, BOARD_PIECES, flatRace, offerSummary, strikeGroupingLine, strikeSetupSummary } from './game-config.js';
+import { isComingSoon, categories, categoryName, modes, partyModes, minimumPlayers, capacityError, BOARD_PIECES, offerSummary, strikeGroupingLine, strikeSetupSummary } from './game-config.js';
 import {requiredPlayers, teamPlayModes} from './team-play.js';
 import { practicePlan } from './learning.js';
 import { findSymbolSteps, launcherSteps } from './home-launcher.js';
@@ -107,13 +107,12 @@ export function boardView(state) {
       <span>${tokens.map(team => `<i style="--pawn:${team.color}">${pawnMarks[team.id]}</i>`).join('')}</span></div>`;
   }).join('');
   const label = state.motion ? `Race board, rolled ${state.motion.die}, landing on space ${state.motion.to}`
-    : `Race board with ${state.boardLength} spaces and a dice tower`;
+    : `Race board with ${state.boardLength} spaces`;
   return `<div class="board-stage race-stage" id="board-stage" role="img" aria-label="${label}">
     <div class="board-fallback" style="--board-grid:${edge * 2 + 1};--center-end:${edge * 2 + 1}" aria-hidden="true">${tiles}
     <div class="fallback-center"><strong>Board Race</strong><span>${state.boardLength} spaces · Fork ahead</span><small>POWER ×2 · QUIZ +4 tiles</small>
     ${state.motion ? dieBadge(state.motion.die) : ''}</div></div>
     <div class="board-fork-key" aria-hidden="true"><span class="power">Power ×2</span><span class="questions">Question Trail +4</span></div>
-    <div class="stage-beat" aria-hidden="true"><span data-during="rolling">In the tower</span><span data-during="landing">Bouncing onto the board</span><span data-during="moving">Pawn advancing</span></div>
     ${rollRecap(state, true)}
   </div>`;
 }
@@ -122,7 +121,6 @@ export function diceView(state) {
   const values = state.motion?.dice ?? [1, 6];
   return `<div class="board-stage dice-stage" id="board-stage" role="img" aria-label="${state.motion ? 'Rolled ' + values.join(' and ') : 'Two dice ready to roll'}">
     <div class="dice-fallback" aria-hidden="true">${values.map(dieBadge).join('')}</div>
-    <div class="stage-beat" aria-hidden="true"><span data-during="rolling">Dice in motion</span></div>
     ${rollRecap(state, true)}
   </div>`;
 }
@@ -198,7 +196,7 @@ function settingUpNote(state, me, escape) {
 export function settingsLine(state) {
   const teams = state.playStyle === 'teams' && state.mode !== 'tracks' ? `${state.teamCount} teams` : '';
   if (partyModes.includes(state.mode)) return [partySummary(state), teams].filter(Boolean).join(' · ');
-  if (state.mode === 'quizrace') return `${state.raceLeague ? 'League of 3 races: short, medium and long' : `${{ short: 'Short', medium: 'Medium', long: 'Long' }[state.raceLength] ?? 'One'} race`}${flatRace() ? '' : ` · ${state.raceTrack} track`} · ${state.raceQuestionSeconds === 0 ? 'no symbol timer' : (state.raceQuestionSeconds ?? defaultRaceAnswerSeconds('symbols')) + ' seconds a symbol'}`;
+  if (state.mode === 'quizrace') return `${state.raceLeague ? 'League of 3 races: short, medium and long' : `${{ short: 'Short', medium: 'Medium', long: 'Long' }[state.raceLength] ?? 'One'} race`} · ${state.raceQuestionSeconds === 0 ? 'no symbol timer' : (state.raceQuestionSeconds ?? defaultRaceAnswerSeconds('symbols')) + ' seconds a symbol'}`;
   const topic = state.quizTitle ? '' : state.difficulty === 'family' ? 'Family mix' : state.difficulty === 'challenge' ? 'Challenge mix'
     : state.category && !state.privateQuestions ? categoryName(state.category) : '';
   const band = gradedModes.includes(state.mode) && !state.quizTitle && state.questionDifficulty && state.questionDifficulty !== 'mixed' ? bandLabel(state.questionDifficulty).split(' · ')[0] : '';

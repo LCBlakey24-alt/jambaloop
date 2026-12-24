@@ -1,3 +1,4 @@
+import {comparisonSource} from '../confirmed-sources.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {comparisons} from '../more-less-bank.js';
@@ -94,7 +95,7 @@ test('each new fact reaches Regular, keeps values private during voting and awar
     assert.deepEqual(submit('b', 1 - option), [204]);
     const reveal = publicMoreLess(room, 'a');
     assert.equal(reveal.options[reveal.correct], answer, id);
-    assert.equal(reveal.source, facts.find(q => q.id === id).source);
+    assert.deepEqual(reveal.source, comparisonSource(id));
     assert.deepEqual([...players.values()].map(p => p.score), [100, 0]);
   }
 });

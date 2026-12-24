@@ -1,4 +1,3 @@
-import { flatRace } from './game-config.js';
 // Keep the film artwork off the game shelf and load just the current show's
 // stylesheet when play starts. The existing identity is the network fallback.
 const families = {
@@ -18,9 +17,9 @@ const families = {
 // It takes the place of the painted sets above on the TV and of the phone artwork, so it is one small sheet and
 // no pictures. The painted sets are kept: a game leaves this list to have its own back.
 export const stageModes = Object.freeze(['classic', 'wheel', 'board', 'dice', 'knockout', 'potato', 'showdown', 'spotlight',
-  'brain', 'rare', 'soclose', 'wayoff', 'catchup', 'moreless', 'gridgambit', 'edge', 'tracks']);
-// Symbol Dash joins them in its flat version; its 3D preview keeps the painted pit lane.
-export const onStage = mode => stageModes.includes(mode) || (mode === 'quizrace' && flatRace());
+  'brain', 'rare', 'soclose', 'wayoff', 'catchup', 'moreless', 'gridgambit', 'edge', 'tracks', 'quizrace']);
+// Pinfall Party stands on the same stage; its lane is the one 3D picture the owner kept (23 December 2026).
+export const onStage = mode => stageModes.includes(mode) || mode === 'strike';
 const byMode = new Map(Object.entries(families).flatMap(([family, modes]) =>
   modes.map(mode => [mode, family])));
 

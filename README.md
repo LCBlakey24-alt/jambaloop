@@ -322,6 +322,12 @@ After Hours is available for Fork in the Tracks, Punchline Party, Fill the Blank
 
 **After Hours for the whole night (28 November 2026).** On the game carousel, before any game is picked, the TV or the captain can switch on **After Hours 18+** for the night. Every game with grown-up prompts (the six above) then starts in After Hours when it is chosen, from the carousel, the playlist or Play again, and the carousel says so under the centred game. Quizzes, Bloodmoon and every other game play exactly as normal ("No After Hours version · plays as normal"). It is off unless switched on, other phones only see that it is on, and a game's own setup form can still turn it off for that game. Server: `POST /api/rooms/:code/after-hours` and `withAfterHoursNight` in `server.js`; tests: `test/after-hours-night.test.js`, `scripts/after-hours-night-browser.mjs`.
 
+### Open games polish (24 December 2026)
+
+Board Race's TV page fits at every board size and with long names, links to an answer's source keep their thumb size on
+small phones, and Grid Gambit's heading and Hot Potato's How to play were tidied. See
+[the record](docs/OPEN_GAMES_POLISH_2026-12-24.md). Not live until merged and deployed.
+
 ### Phones fit the space the browser leaves (23 December 2026)
 
 A phone page is never taller than what can be seen beside the browser's own bars. `public/phone-size.js` takes the smallest of three measurements: the screen with every bar showing (`100svh`), the window and the visible part. Some iPhone browsers report too much height while the address bar is showing, or leave the page pushed down after typing, so no single number is trusted. The result is `--phone-height`, `--phone-top` and `--phone-below` in CSS: any phone page or pop-up drawn at full height must use them, not `100vh` or `100dvh`. `scripts/phone-bars-browser.mjs` plays from the first page to the results in a browser that reports the wrong height, and fails if any button is under the bar. If a real phone still gets it wrong, open the site with `?device` on it: "Room for the page" shows what that phone reports.

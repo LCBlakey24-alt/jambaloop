@@ -4,7 +4,7 @@ import {once} from 'node:events';
 import {test} from 'node:test';
 import {makeQuestions} from '../questions.js';
 import {questionHistoryId} from '../public/question-history.js';
-import {isMascot} from '../public/mascots.js';
+import {MASCOTS, isMascot} from '../public/mascots.js';
 import {requestBudget} from '../room-http.js';
 import {drawDebateScenario} from '../debate.js';
 import {debateScenarios} from '../debate-scenarios.js';
@@ -59,8 +59,9 @@ test('a join takes a mascot by id; the room settles clashes and never keeps a pi
   const taken = async () => (await fetch(origin + current.path + '/mascots')).json();
   assert.deepEqual(await taken(), {taken: []});
   assert.equal((await join('Ada', {mascot: 'lion'})).mascot, 'lion');
-  assert.equal((await join('Bo', {mascot: 'lion'})).mascot, 'robot', 'the next free one along');
-  assert.deepEqual(await taken(), {taken: ['lion', 'robot']}, 'ids only, never who has them');
+  const next = MASCOTS[MASCOTS.findIndex(({id}) => id === 'lion') + 1].id;
+  assert.equal((await join('Bo', {mascot: 'lion'})).mascot, next, 'the next free one along');
+  assert.deepEqual(await taken(), {taken: ['lion', next]}, 'ids only, never who has them');
   // Anything that is not one of ours counts as no choice, and an old page's picture is not stored.
   for (const [index, extra] of [{mascot: '../server'}, {mascot: ['fox']}, {mascot: 'constructor'}, {avatar: 'data:image/jpeg;base64,QUJD'}].entries()) {
     assert.ok(isMascot((await join('Guest ' + index, extra)).mascot));

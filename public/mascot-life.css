@@ -1,0 +1,41 @@
+/* A player's own mascot beside their own result (owner, 24 December 2026): it smiles when they got it right and looks a
+   little sad when they did not. The faces themselves are in the pictures (scripts/draw-mascots.mjs). */
+.own-mood { display:block; width:var(--mood,46px); height:var(--mood,46px); flex:none; }
+:is(.own-mood,.feedback-mark.has-face,.rare-own) > .player-avatar { display:grid; place-items:center; box-sizing:border-box; width:100%; height:100%; margin:0; border:0; border-radius:50%; background:#fffaf0; object-fit:contain; }
+/* A line of result with the face at its left: it takes no height of its own. */
+.has-mood { position:relative; box-sizing:border-box; padding-left:calc(var(--mood,46px) + 20px) !important; min-height:calc(var(--mood,46px) + 8px); }
+.has-mood > .own-mood { position:absolute; left:10px; top:50%; transform:translateY(-50%); }
+.game.player-only .player-answer-feedback .feedback-mark.has-face { width:46px; height:46px; flex-basis:46px; background:none; }
+.moreless-verdict.has-mood { --mood:34px; display:grid; align-items:center; }
+.edge-verdict > .own-mood { --mood:clamp(52px,11vh,92px); margin:0 auto; }
+.gg-verdict > .own-mood { --mood:52px; }
+#app .stage-set.host-screen .gg-verdict { align-items:center; }
+#app .stage-set.host-screen .gg-verdict > .own-mood { --mood:calc(5*var(--u)); order:-2; }
+.spotlight-along-note.has-mood { --mood:32px; display:grid; place-items:center; width:max-content; max-width:100%; margin-inline:auto; padding-left:44px !important; }
+.spotlight-along-note.has-mood > .own-mood { left:0; }
+#app .hearts-phone > .own-mood { --mood:clamp(56px,16vh,116px); margin:auto auto 0; }
+#app .player-only .hearts-phone > .own-mood + .ko-hearts { margin-top:0 !important; }
+.rare-own { display:block; width:64px; height:64px; }
+.spotlight-awards .player-avatar { display:grid; place-items:center; width:46px; height:46px; margin:2px auto; border-radius:50%; background:#fffaf0; object-fit:contain; }
+@media (max-height:540px) {
+  .own-mood { --mood:34px; }
+  .has-mood { --mood:32px; }
+  .game.player-only .player-answer-feedback .feedback-mark.has-face { width:34px; height:34px; flex-basis:34px; }
+  .rare-own { width:32px; height:32px; }
+  .edge-verdict > .own-mood { --mood:40px; }
+  #app .hearts-phone > .own-mood { --mood:52px; }
+  /* A short screen: the face beside the name, so the two cards take two lines and not five. */
+  .player-only .spotlight-awards > div { grid-template-columns:auto 1fr auto; align-items:center; column-gap:8px; padding:5px 9px; text-align:left; }
+  .player-only .spotlight-awards .player-avatar { grid-area:1 / 1 / 3 / 2; width:34px; height:34px; margin:0; }
+  .player-only .spotlight-awards :is(small,strong) { grid-column:2; }
+  .player-only .spotlight-awards b { grid-area:1 / 3 / 3 / 4; font-size:16px; }
+}
+@media (max-height:540px) and (orientation:portrait) { .player-only .spotlight-awards b { grid-area:3 / 1 / 4 / 4; text-align:center; } }
+
+/* The moment the result is told: a smile hops, a sad face droops and comes back up. */
+@media (prefers-reduced-motion:no-preference) {
+  :is(.phase-enter :is(.own-mood,.feedback-mark.has-face,.rare-own,.stand-player,.award-person,.award-winner),.hearts-phone > .own-mood) > [data-mood="happy"], .hearts-show[data-stage="told"] .ko-face > [data-mood="happy"] { animation:mascot-cheer .7s .15s ease-out both; }
+  :is(.phase-enter :is(.own-mood,.feedback-mark.has-face,.rare-own),.hearts-phone > .own-mood) > [data-mood="sad"], .hearts-show li.is-hit .ko-face > [data-mood="sad"] { animation:mascot-droop 1.1s .15s ease-in-out both; }
+}
+@keyframes mascot-cheer { 0%,100% { transform:none; } 30% { transform:translateY(-22%) rotate(-6deg); } 55% { transform:translateY(0) scale(1.08,.92); } 75% { transform:translateY(-8%) rotate(4deg); } }
+@keyframes mascot-droop { 0%,100% { transform:none; } 45% { transform:translateY(5%) rotate(-7deg); } 70% { transform:translateY(5%) rotate(-7deg); } }

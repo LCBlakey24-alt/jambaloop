@@ -216,7 +216,6 @@
 .board-teams.many-teams .board-team small { font-size: .78em; line-height: 1.1; }
 .board-teams.many-teams .team-powers, .board-teams.many-teams .team-bonus { grid-column: 1 / -1; margin-left: 0; gap: 2px 3px; }
 .board-teams.many-teams .power-chip { font-size: clamp(.5rem, 1.15vh, .72rem); padding: .2em .4em; letter-spacing: 0; }
-.fallback-tile span i { font-size: .8em; }
 /* With five or more pieces the TV side panel drops its helper line so the roll button stays on screen. */
 .host-screen .turn-copy:has(.many-teams) .turn-status { display: none; }
 .host-screen .turn-copy:has(.many-teams) h1 { font-size: clamp(1.4rem, 4.4vh, 2.6rem); margin-bottom: .2em; }

@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { giveMascots, seatMascot, takenMascots } from '../mascot-room.js';
-import { MASCOTS, isMascot, mascotOf, mascotPicker, mascotUrl, randomMascot } from '../public/mascots.js';
+import { MASCOTS, MASCOT_COLOURS, MASCOT_GROUPS, crowdGrid, isMascot, mascotColour, mascotOf, mascotPicker, mascotUrl, mascotWallView, randomMascot } from '../public/mascots.js';
+import { lobbyView } from '../public/game-views.js';
+import { roomCapacity } from '../public/game-config.js';
 import { avatarView } from '../public/party-views.js';
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
@@ -15,37 +17,69 @@ const seat = (current, wanted) => {
 };
 
 test('every mascot on the list has its own small flat drawing, and there are no strays', () => {
-  assert.equal(MASCOTS.length, 24);
-  assert.equal(new Set(MASCOTS.map(({ name }) => name)).size, 24);
+  assert.equal(MASCOTS.length, 60);
+  assert.equal(new Set(MASCOTS.map(({ name }) => name)).size, 60);
+  assert.deepEqual(MASCOT_GROUPS.map(({ mascots }) => mascots.length), [12, 12, 12, 12, 12], 'a group is one page of large faces');
   assert.deepEqual(readdirSync(new URL('../public/mascots/', import.meta.url)).sort(), MASCOTS.map(({ id }) => id + '.svg').sort());
   const drawings = MASCOTS.map(({ id }) => read('public' + mascotUrl(id)));
-  assert.equal(new Set(drawings).size, 24);
+  assert.equal(new Set(drawings).size, 60);
   for (const [index, svg] of drawings.entries()) {
     const { id } = MASCOTS[index];
     assert.match(svg, /viewBox="0 0 100 100"/, id);
-    assert.ok(Buffer.byteLength(svg) < 3072, id + ' stays under 3 KB');
-    assert.doesNotMatch(svg, /<text|gradient|<filter|<image|<script|<style|href=|\son\w+=/i, id + ' is plain shapes');
+    assert.ok(Buffer.byteLength(svg) < 3072, id + ' stays under 3 KB, all its moods included');
+    // The one style in a picture is the short one that picks a mood.
+    assert.doesNotMatch(svg.replace(/<style>[^<]{0,700}<\/style>/, ''), /<text|gradient|<filter|<image|<script|<style|href=|\son\w+=/i, id + ' is plain shapes');
   }
 });
 
 test('a player gets the mascot they asked for, or the next free one; repeats only once all are in use', () => {
   const current = room();
-  assert.equal(seat(current, 'panda'), 'panda');
-  assert.equal(seat(current, 'panda'), 'yeti');
-  assert.equal(seat(current, 'panda'), 'fox', 'the list goes round');
-  assert.deepEqual(takenMascots(current), ['panda', 'yeti', 'fox']);
-  while (current.players.size < 24) seat(current);
-  assert.equal(takenMascots(current).length, 24, 'the first 24 people all look different');
+  assert.equal(seat(current, 'fox'), 'fox');
+  assert.equal(seat(current, 'fox'), 'cat');
+  assert.equal(seat(current, 'teapot'), 'teapot');
+  assert.equal(seat(current, 'teapot'), 'dog', 'the list goes round');
+  assert.deepEqual(takenMascots(current), ['fox', 'cat', 'teapot', 'dog']);
+  while (current.players.size < 60) seat(current);
+  assert.equal(takenMascots(current).length, 60, 'the first 60 people all look different');
+  assert.ok([...current.players.values()].every(({ avatar }) => mascotColour(avatar) === 1), 'in front of the usual cream');
   assert.equal(seat(current, 'cat'), 'cat');
-  assert.equal(seat(current, 'cat'), 'toast', 'then they are shared out evenly');
-  while (current.players.size < 48) seat(current);
-  const uses = [...current.players.values()].map(player => player.avatar);
-  assert.ok(MASCOTS.every(({ id }) => uses.filter(avatar => avatar === mascotUrl(id)).length === 2));
+  assert.equal(seat(current, 'cat'), 'dog', 'then they are shared out evenly');
+});
+
+test('a massive group: everyone in a full room has a face of their own', () => {
+  assert.equal(MASCOTS.length * MASCOT_COLOURS, roomCapacity);
+  const current = room();
+  while (current.players.size < roomCapacity) seat(current, current.players.size % 3 ? undefined : 'fox');
+  const faces = [...current.players.values()].map(({ avatar }) => avatar);
+  assert.equal(new Set(faces).size, roomCapacity);
+  // Somebody leaves and somebody joins: the gap is filled, not doubled up.
+  const [key, { avatar }] = [...current.players][123];
+  current.players.delete(key);
+  assert.equal(seatMascot(current), avatar);
+  // The colour is a mark on the address, so each picture is still fetched once.
+  assert.equal(mascotUrl('fox', 3), '/mascots/fox.svg#3');
+  assert.equal(mascotOf('/mascots/fox.svg#3'), 'fox');
+  assert.equal(mascotColour('/mascots/fox.svg#3'), 3);
+  for (const wrong of ['/mascots/fox.svg#1', '/mascots/fox.svg#6', '/mascots/fox.svg#22', '/mascots/fox.svg#', '/mascots/fox.svg?x#2']) assert.equal(mascotOf(wrong), undefined, wrong);
+});
+
+test('the TV’s waiting page fits any size of group: faces fill the space without touching', () => {
+  for (let people = 31; people <= roomCapacity; people++) {
+    const { cols, face } = crowdGrid(people, 64, 20), rows = Math.ceil(people / cols);
+    assert.ok(cols * face <= 64 && rows * face * 1.1 <= 20.01, `${people}: ${cols} by ${rows} of ${face}`);
+    assert.ok(face >= 1.8, `${people} people still have a face of ${face}`);
+  }
+  const tv = count => lobbyView({ mode: 'classic', phase: 'lobby', code: '123456', joinUrl: 'https://example.test/?join=123456', players: Array.from({ length: count }, (_, i) => ({ id: 'p' + i, name: 'Player ' + i, connected: true, avatar: mascotUrl('fox') })), connected: count, notReadyCount: count, playerCount: count, count: 5, seconds: 30, playStyle: 'individual' },
+    { host: true, escape: String, icons: () => '', modeName: () => 'Classic Quiz' });
+  assert.match(tv(30), /data-players="many"/);
+  assert.doesNotMatch(tv(30), /Just joined/);
+  assert.match(tv(31), /data-players="crowd"/);
+  assert.match(tv(120), /Just joined <strong>Player 119, Player 118, Player 117<\/strong>/);
 });
 
 test('people waiting for the next game and benched computers keep theirs', () => {
   const current = { ...room(), waiting: new Map([['w', { id: 'w', avatar: mascotUrl('fox') }]]), computerBench: new Map([['c', { id: 'c', avatar: mascotUrl('frog') }]]) };
-  assert.equal(seat(current, 'fox'), 'octopus');
+  assert.equal(seat(current, 'fox'), 'cat');
 });
 
 test('only a mascot from the list counts as a choice or an avatar', () => {
@@ -78,7 +112,14 @@ test('a room from before mascots gives everyone one, wherever their old picture 
 test('the picker is a named radio group with one mascot ready, and a face is drawn from its address', () => {
   const html = mascotPicker('toast');
   assert.match(html, /<fieldset class="mascot-picker">\s*<legend>Pick your mascot <span data-mascot-name>Crumbs the Toast<\/span><\/legend>/);
-  assert.equal(html.match(/<input type="radio" name="mascot"/g).length, 24);
+  assert.equal(html.match(/<input type="radio" name="mascot"/g).length, 60);
+  assert.match(html, /<button class="mascot-all" type="button" data-mascot-wall aria-label="See all 60 mascots">/);
+  // The page of large faces: one group at a time, the chosen one marked and taken ones not offered.
+  const wall = mascotWallView('tasty', 'toast', ['pizza']);
+  assert.equal(wall.match(/value="group:/g).length, 5);
+  assert.equal(wall.match(/value="pick:/g).length, 12);
+  assert.match(wall, /value="pick:toast" aria-label="Crumbs the Toast" aria-pressed="true">/);
+  assert.match(wall, /value="pick:pizza" aria-label="Pepper the Pizza, taken" aria-pressed="false" disabled>/);
   assert.equal(html.match(/ checked/g).length, 1);
   assert.match(html, /value="toast" aria-label="Crumbs the Toast" checked/);
   assert.match(avatarView({ name: 'Ada', avatar: mascotUrl('fox') }, String), /data-room-avatar="\/mascots\/fox\.svg"/);

@@ -27,7 +27,7 @@ test('Brain Ladder phones show your lives while you climb, and your own verdict 
   assert.match(ownVerdict({ outcomes }, { id: 'd' }), /✗ No answer in time: you’re out/);
   assert.match(ownVerdict({ outcomes }, { id: 'c' }), /You’re watching this climb/, 'already out before this level');
   const reveal = brainLadderView(brain('brain-reveal', { ownLives: 1, outcomes }, { id: 'b' }), { host: false, canControl: false, escape, icons });
-  assert.match(reveal, /class="brain-verdict is-wrong"/);
+  assert.match(reveal, /class="brain-verdict is-wrong[ "]/);
   assert.doesNotMatch(reveal, /eliminated this step/, 'the room tally stays on the TV');
   const tv = brainLadderView(brain('brain-reveal', { outcomes }, undefined), { host: true, canControl: true, escape, icons });
   assert.match(tv, /eliminated this step/);

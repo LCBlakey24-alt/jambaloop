@@ -4,6 +4,7 @@
 // button and never holds anything up. The official logo is a separate file and is not changed here.
 import { twistModes, usesTwists } from './quiz-twists.js';
 import { phaseSeconds } from './play-controls.js';
+import { outfitLayers } from './loop-outfits.js';
 
 const navy = '#12033a';
 const smile = `<path d="M133 131q17 15 34 0" fill="none" stroke="${navy}" stroke-width="6" stroke-linecap="round"/>`;
@@ -12,11 +13,14 @@ const pupils = '<g class="loop-look"><circle cx="100" cy="98" r="19"/><circle cx
 export const loopMoods = Object.freeze(['hello', 'think', 'wow', 'happy']);
 
 let drawn = 0;
-/** Loop. One drawing holds every mood; `data-mood` and `data-talking` on it choose the eyes and the mouth. */
-export function loopFace(mood = 'hello') {
-  const clip = `loop-body-${++drawn}`;
-  return `<span class="loop" data-mood="${mood}" aria-hidden="true"><svg viewBox="-6 -2 312 186" focusable="false">
-    <defs><clipPath id="${clip}"><circle cx="87" cy="92" r="75"/><circle cx="213" cy="92" r="75"/><path d="M87 92h126v75c-32 0-42-11-63-11s-31 11-63 11z"/></clipPath></defs>
+/**
+ * Loop. One drawing holds every mood; `data-mood` and `data-talking` on it choose the eyes and the mouth. An `outfit`
+ * (loop-outfits.js) goes behind and over that drawing.
+ */
+export function loopFace(mood = 'hello', outfit) {
+  const clip = `loop-body-${++drawn}`, { behind, over } = outfitLayers(outfit);
+  return `<span class="loop" data-mood="${mood}"${outfit ? ` data-outfit="${outfit}"` : ''} aria-hidden="true"><svg viewBox="-6 -2 312 186" focusable="false">
+    <defs><clipPath id="${clip}"><circle cx="87" cy="92" r="75"/><circle cx="213" cy="92" r="75"/><path d="M87 92h126v75c-32 0-42-11-63-11s-31 11-63 11z"/></clipPath></defs>${behind}
     <g fill="${navy}"><circle cx="87" cy="92" r="87"/><circle cx="213" cy="92" r="87"/><path d="M87 92h126v87c-32 0-42-11-63-11s-31 11-63 11z"/></g>
     <g clip-path="url(#${clip})"><path fill="#00d2b4" d="M0 0h300v190H0z"/><path fill="#fda800" d="M168 0H300V190H118q14-60 14-105 22-20 36-85z"/>
       <path fill="#6d38ea" d="M20 190V118C20 78 52 51 87 51c34 0 42 28 63 28s29-28 63-28c35 0 67 27 67 67v72z"/>
@@ -27,7 +31,7 @@ export function loopFace(mood = 'hello') {
     <path class="loop-glad" d="M80 103q17-22 34 0M187 103q17-22 34 0" fill="none" stroke="${navy}" stroke-width="9" stroke-linecap="round"/>
     <g class="loop-smile">${smile}</g><g class="loop-open">${open}</g>
     <path class="loop-hmm" d="M137 134q15 6 27-4" fill="none" stroke="${navy}" stroke-width="6" stroke-linecap="round"/>
-    <ellipse class="loop-oh" cx="150" cy="136" rx="9" ry="10.5" fill="${navy}"/></svg></span>`;
+    <ellipse class="loop-oh" cx="150" cy="136" rx="9" ry="10.5" fill="${navy}"/>${over}</svg></span>`;
 }
 
 // What Loop says about each open game: [line, mood]. Short enough to read from a sofa, and true for every setting;
@@ -38,7 +42,7 @@ const lines = {
   wheel: state => ['Take turns to flick the wheel with your thumb.', ...usesTwists('wheel', state.classicRules)
     ? [['It lands on a topic and a twist: Double, Steal, Danger or Straight.', 'wow'], ['Danger costs points if you’re wrong. Not sure? Tap Pass.', 'think']]
     : ['It picks the topic. Then everyone answers on their phone.', ['Most points at the end wins!', 'happy']]],
-  board: () => ['Roll the die and move around the board.', ['Answer the question for the square you land on.', 'think'], ['First to the finish wins!', 'happy']],
+  board: () => ['Roll the die and move around the board.', ['Answer the question for the space you land on.', 'think'], ['First to the finish wins!', 'happy']],
   dice: state => usesTwists('dice', state.classicRules)
     ? ['Before each roll, choose in secret: bank or ride.', ['Bank a safe ×1, or ride the dice for double, treble or nothing!', 'wow'], ['Then answer. Only a right answer cashes in.', 'think']]
     : [['Two dice set what the next question is worth.', 'wow'], 'Answer it on your phone.', ['Most points at the end wins!', 'happy']],
@@ -89,14 +93,14 @@ const talking = (line, into) => into < line.text.split(' ').length * wordPace;
 
 /**
  * Loop and a speech bubble. Every line is in the bubble, one on show at a time, so it is as large as the longest and
- * never changes size.
+ * never changes size. `outfit` is what Loop wears.
  */
-export function loopSays(said, { escape, className = '', at }) {
+export function loopSays(said, { escape, className = '', at, outfit }) {
   const key = said.map(line => line.text).join('|');
   if (telling.key !== key) telling = { key, since: now() };
   const { index, into } = place(said, at ?? now() - telling.since);
   const line = said[index];
-  return `<div class="loop-says" data-loop="${escape(key)}">${loopFace(line.mood).replace('aria-hidden', `data-talking="${talking(line, into)}" aria-hidden`)}
+  return `<div class="loop-says" data-loop="${escape(key)}">${loopFace(line.mood, outfit).replace('aria-hidden', `data-talking="${talking(line, into)}" aria-hidden`)}
     <p class="loop-bubble${className ? ' ' + className : ''}">${said.map((each, i) => `<span class="loop-line" data-mood="${each.mood}"${i === index ? ` data-on style="--into:${into.toFixed(2)}s"` : ''}>${each.text.split(' ').map((word, w) => `<i style="--w:${w}">${escape(word)}</i>`).join(' ')}</span>`).join('')}</p></div>`;
 }
 

@@ -2,6 +2,7 @@ import {ESTIMATE_LIMIT,formatNumber,precisionChips,guessRows,numberWheelRows,rul
 import { computerTag, face } from './player-face.js';
 import {estimateRulerView, orderedGuesses} from './so-close-scale.js';
 import {stageFrame} from './so-close-reveal.js';
+import {wordFit} from './word-fit.js';
 
 // No range is shown while guessing: the ruler wheel starts at zero and every
 // arrow, drag or scroll moves by the step size the player picks (1, 10, 100 … 1M).
@@ -47,6 +48,12 @@ export function stillGuesses(rows,unit,escape,tagged=false){
 }
 
 const names=(rows,escape)=>rows.length<3?rows.map(row=>escape(row.name)).join(' and '):rows.length+' players';
+/* The TV's winner card is one height, so a long heading (two long names, or the narrower card Way Off has) is set
+   smaller: about `room` letters fit at full size, and no single word may be wider than the card. */
+function headingFit(text,narrow){
+  const room=narrow?18:40, fit=Math.min(1,Math.sqrt(room/text.length),wordFit(text,narrow?11:20,.4));
+  return fit<1?` style="--head-fit:${Math.floor(fit*100)/100}"`:'';
+}
 /* A figure on a phone: the unit goes under the number on a line of its own, so neither is ever broken in two. */
 const figure=(value,unit)=>{const text=formatNumber(value,unit==='year'?unit:'');return `<b style="--chars:${text.length}">${text}</b>${unit&&unit!=='year'?` <small>${unit}</small>`:''}`;};
 
@@ -56,7 +63,7 @@ function wayOutView(state,escape){
   if(!out)return '';
   if(!out.length)return `<div class="way-out" role="status"><strong>Nobody is out</strong><p>${state.wayLevel?'Every guess was equally far.':'Not enough guesses to cut anyone.'}</p></div>`;
   const shown=out.length>4?out.slice(0,3):out;
-  return `<div class="way-out" role="status"><strong>Way off!</strong><i>${out.length} out</i><p>${shown.map(row=>`<span class="way-out-player">${face(row)}<span>${escape(row.name)}</span></span>`).join('')}${out.length>shown.length?`<span class="way-out-player">and ${out.length-shown.length} more</span>`:''}</p></div>`;
+  return `<div class="way-out" role="status"><strong>Way off!</strong><i>${out.length} out</i><p>${shown.map(row=>`<span class="way-out-player">${face(row,'sad')}<span>${escape(row.name)}</span></span>`).join('')}${out.length>shown.length?`<span class="way-out-player">and ${out.length-shown.length} more</span>`:''}</p></div>`;
 }
 
 /* What this phone's own player needs: their guess while everybody watches the TV, then how they did. */
@@ -73,7 +80,7 @@ function phoneReveal(state,frame,escape){
   const place=state.answerCorrect?(state.selection===q.correct?'Bang on! Exact answer!':'So close! You win!'):placeHeadings[state.earned]??'Round complete';
   const heading=!wayOff?place:nowOut?'You’re out!':state.out?'Round complete':state.answerCorrect?'Closest of all!':'You’re still in!';
   const detail=!guessed?'<p>No guess submitted.</p>':`<p>Your guess: ${formatNumber(state.selection,unit)}</p><p>${awayBy(Math.abs(state.selection-q.correct),unit)}</p>`;
-  return `<div class="so-close-final-copy"><div class="so-close-round-winner"${nowOut?' data-out':state.answerCorrect?' data-won':''}>${state.player?face(state.player):''}<h3>${heading}</h3>${detail}${guessed&&!wayOff?`<strong class="so-close-points">+${state.earned??0} pts</strong>`:''}</div>${answer}${wayOutView(state,escape)}</div>`;
+  return `<div class="so-close-final-copy"><div class="so-close-round-winner"${nowOut?' data-out':state.answerCorrect?' data-won':''}>${state.player?face(state.player,nowOut?'sad':state.answerCorrect||(wayOff?!state.out:state.earned)?'happy':''):''}<h3>${heading}</h3>${detail}${guessed&&!wayOff?`<strong class="so-close-points">+${state.earned??0} pts</strong>`:''}</div>${answer}${wayOutView(state,escape)}</div>`;
 }
 
 /* No result information appears in the ordinary presentation until its stage.
@@ -94,10 +101,11 @@ export function soCloseRevealView(state,frame,host,escape){
   if(frame.kind==='actual')return head(`<div class="eyebrow">The answer</div><strong class="so-close-actual">${rolling(measure(q.correct),frame)}</strong>`,' data-kind="answer"');
   const winners=rows.filter(row=>row.won), points=state.mode!=='wayoff';
   const closest=winners[0];
-  const heading=!closest?'No guesses this round':points?names(winners,escape)+(winners.length===1?' wins the round!':' share the win!'):names(winners,escape)+(winners.length===1?' was closest!':' were closest!');
+  const say=safe=>!closest?'No guesses this round':points?names(winners,safe)+(winners.length===1?' wins the round!':' share the win!'):names(winners,safe)+(winners.length===1?' was closest!':' were closest!');
+  const heading=say(escape), headFit=headingFit(say(text=>text),Boolean(state.wayOut));
   // Everybody, closest first, for a screen reader: on the screen the ruler already says it.
   const list=[...rows].sort((a,b)=>a.distance-b.distance);
-  return `<div class="so-close-final-copy"><div class="so-close-round-winner"${closest?' data-won':''}>${closest?`<div class="so-close-faces">${winners.slice(0,4).map(row=>face(row)).join('')}</div>`:''}<div><h3>${heading}</h3>${closest?`<p>${winners.length>2?winners.slice(0,5).map(row=>escape(row.name)).join(', ')+(winners.length>5?` + ${winners.length-5} more`:'')+' · ':''}${awayBy(closest.distance,unit)}${points?` · +${closest.points} pts${winners.length>1?' each':''}`:''}</p>`:''}</div></div>
+  return `<div class="so-close-final-copy"><div class="so-close-round-winner"${closest?' data-won':''}>${closest?`<div class="so-close-faces">${winners.slice(0,4).map(row=>face(row,'happy')).join('')}</div>`:''}<div><h3${headFit}>${heading}</h3>${closest?`<p>${winners.length>2?winners.slice(0,5).map(row=>escape(row.name)).join(', ')+(winners.length>5?` + ${winners.length-5} more`:'')+' · ':''}${awayBy(closest.distance,unit)}${points?` · +${closest.points} pts${winners.length>1?' each':''}`:''}</p>`:''}</div></div>
     <div class="so-close-answer"><span>The answer</span><strong class="so-close-actual">${measure(q.correct)}</strong></div>${wayOutView(state,escape)}</div>
     ${ruler}
     <ol class="so-close-guesses sr-only" aria-label="All guesses, closest first">${list.map(row=>`<li data-nearest="${row.won}"><strong>${face(row)}${escape(row.name)}${computerTag(row)}</strong><span>${measure(row.guess)}</span><small>${awayBy(row.distance,unit)}${points?` · +${row.points} pts`:''}</small></li>`).join('')}</ol>${source}`;

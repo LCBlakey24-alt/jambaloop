@@ -143,7 +143,7 @@ export function rareFindView(s,{host,canControl,escape,icons,reply}){
     }else{
       const ownGroup=p.results.groups.find(group=>group.members.some(member=>member.id===s.player?.id));
       const reason=ownGroup?rarityReason(ownGroup,p.panelSize):p.answered?'That one didn’t count.':'You didn’t answer this one.';
-      body=`<div class="rare-locked rare-receipt rare-result" role="status">${vaultSeal}<span>${escape(p.ownAnswer||'No answer')}</span><strong>+${p.earned} pts</strong><p>${reason}</p></div>`;
+      body=`<div class="rare-locked rare-receipt rare-result" role="status">${s.player?.avatar?`<span class="rare-own" aria-hidden="true">${face(s.player,p.earned?'happy':'sad')}</span>`:vaultSeal}<span>${escape(p.ownAnswer||'No answer')}</span><strong>+${p.earned} pts</strong><p>${reason}</p></div>`;
     }
     if(canControl)footer=`<div class="rare-footer"><button type="button" class="button ${staging?'outline':'primary'}" data-action="advance">
       ${staging?'Show them all':(s.index+1<s.total?'Next round':'Show final standings')+' '+icons('arrow-right')}</button></div>`;

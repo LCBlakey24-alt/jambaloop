@@ -4,15 +4,17 @@ import { assetUrl } from './asset-url.js';
 import { awaySeatsView, captainPassButton, endedEarlyView } from './captain-cover-view.js';
 import { settingUpLine } from './lobby-picker.js';
 import {bandLabel,gradedModes,timerSummary,phaseSeconds,timeLabel,symbolGridSummary,wheelQuestionCount} from './play-controls.js';
-import { boardRoute, boardPath, boardPathChoices, boardFinish, boardFork, boardMappedPosition, boardDuration, durationLabel, boardPowers } from './board-route.js';
+import { boardFinish, boardMappedPosition, boardDuration, durationLabel, boardPowers } from './board-route.js';
 import { avatarView } from './party-views.js';
-import { computerLevel } from './player-face.js';
+import { crowdGrid } from './mascots.js';
+import { avatarOf, computerLevel, face } from './player-face.js';
 import { computerPlayersView } from './computer-players-view.js';
 import { isComingSoon, categories, categoryName, modes, partyModes, minimumPlayers, capacityError, BOARD_PIECES, offerSummary, strikeGroupingLine, strikeSetupSummary } from './game-config.js';
 import {requiredPlayers, teamPlayModes} from './team-play.js';
 import { practicePlan } from './learning.js';
 import { findSymbolSteps, launcherSteps } from './home-launcher.js';
 import { loopFace, loopLines, loopSays } from './loop.js';
+import { outfitFor } from './loop-outfits.js';
 import { asksFacts, factsCheckedLabel } from './content-date.js';
 import {contentUpdatedLabel} from './content-updates.js';
 import {moreLessDifficultyLabel} from './more-less-settings.js';
@@ -23,7 +25,7 @@ const safeName = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':
 export const pawnMarks = ['◆', '▲', '●', '■', '▬', '◯', '⬟', '▼'];
 const pipCells = [[], [5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]];
 
-function dieBadge(value) {
+export function dieBadge(value) {
   const pips = pipCells[value];
   const grid = Array.from({ length: 9 }, (_, index) => `<i${pips.includes(index + 1) ? ' class="pip"' : ''}></i>`).join('');
   return `<span class="die-badge" aria-hidden="true">${grid}</span>`;
@@ -35,7 +37,8 @@ export function rollRecap(state, forStage = false) {
   const board = state.mode === 'board';
   const team = state.teams[state.activeTeam];
   const dice = board ? [motion.die] : motion.dice;
-  const summary = board ? `Team ${safeName(team.name)} rolled ${motion.die} · ${categoryName(motion.category)}` : `Rolled ${dice.join(' + ')} = ${motion.sum}`;
+  // Playing as individuals, the piece is a person, not a team.
+  const summary = board ? `${state.playStyle === 'individual' ? '' : 'Team '}${safeName(team.name)} rolled ${motion.die} · ${categoryName(motion.category)}` : `Rolled ${dice.join(' + ')} = ${motion.sum}`;
   const outcome = board ? `Space ${motion.to} of ${boardFinish(state.boardLength,motion.pathChoice)} · Level ${motion.difficulty}/6${motion.pathMultiplier === 2 ? ' · POWER ×2 for active team' : motion.pathChoice === 'questions' ? ' · QUESTION TRAIL' : ''}${forStage ? ' · ' + motion.points + ' base pts' : ''}${motion.reward ? ' · collected ' + powerOf(motion.reward).name.toUpperCase() : ''}${state.questionRefreshed ? ' · NEW QUESTION played by ' + safeName(state.questionRefreshed) : ''}`
     : motion.ride !== undefined ? rideOutcome(motion) : `×${motion.multiplier} points`;
   return `<div class="roll-recap ${forStage ? 'stage-score' : board ? 'turn-info' : 'roll-result'}"${team ? ` style="--roll-accent:${team.color}"` : ''}>
@@ -53,7 +56,7 @@ function powersInPlay(state) {
   return chips.length ? `<div class="powers-in-play" role="status"><span>IN PLAY</span>${chips.join('')}</div>` : '';
 }
 /** Small chips for the power-ups a team is holding, has in play, or has had played on it. */
-const tinyPower = { fifty: '50/50', skip: 'NEW Q', points: '×2', half: '½' };
+export const tinyPower = { fifty: '50/50', skip: 'NEW Q', points: '×2', half: '½' };
 function powerChips(team, tight = false) {
   if (!team.powers) return '';
   const chips = [
@@ -88,34 +91,20 @@ export function powerBar(state, team) {
   }).join('')}</section>`;
 }
 
+/** A piece beside its name: the player's mascot when everyone plays for themselves, or the team's mark. */
+function pieceFace(state, team) {
+  const player = state.mode === 'board' && state.playStyle === 'individual' ? team.members?.[0] : undefined;
+  return player && avatarOf(player) ? `<span class="team-mark team-face" aria-hidden="true">${face(player)}</span>` : `<span class="team-mark" aria-hidden="true">${pawnMarks[team.id]}</span>`;
+}
+
 export function teamList(state, personalTeam, compact = false) {
   const showScores = state.phase === 'finished' || (state.scoreInterval ?? 1) === 1;
   return `<div class="board-teams ${compact ? 'compact-teams' : ''} ${state.teams.length > 3 ? 'many-teams' : ''}">${state.teams.map(team => `<div class="board-team ${team.id === state.activeTeam ? 'active-team' : ''}" style="--team:${team.color}">
-    <span class="team-mark" aria-hidden="true">${pawnMarks[team.id]}</span><span><strong>${safeName(team.name)}${team.id === personalTeam ? (state.playStyle === 'individual' ? ' · you' : ' · your team') : ''}</strong>
+    ${pieceFace(state, team)}<span><strong>${safeName(team.name)}${team.id === personalTeam ? (state.playStyle === 'individual' ? ' · you' : ' · your team') : ''}</strong>
     <small>${team.position >= boardFinish(state.boardLength,team.pathChoice) ? 'Finished' : Math.round(boardMappedPosition(state.boardLength,team.position,team.pathChoice)*10)/10 + ' / ' + state.boardLength + (state.teams.length > 3 ? '' : ' towards finish')}${team.pathChoice ? ' · ' + (team.pathChoice === 'power' ? 'Power Lane' : 'Question Trail') : ''}${showScores ? ' · ' + team.score.toLocaleString() + ' pts' : ''}</small></span>
     ${showScores && state.phase === 'reveal' && team.roundPoints ? `<span class="team-bonus">+${team.roundPoints} pts</span>` : ''}${powerChips(team, state.teams.length > 3)}</div>`).join('')}</div>`;
 }
 
-export function boardView(state) {
-  const route = boardRoute(state.boardLength, state.includeChristmas);
-  const edge = state.boardLength / 8;
-  const tiles = route.map(({ x, z, index, category, label, finish }) => {
-    const entry = categories.find(([id]) => id === category);
-    const tokens = state.teams.filter(team => Math.round(boardMappedPosition(state.boardLength,team.position,team.pathChoice)) === index);
-    return `<div class="fallback-tile" data-landing="${index === state.motion?.to}" style="grid-area:${z + edge + 1}/${x + edge + 1};--tile:${entry?.[4] ?? '#fff0d4'}" title="${label}">
-      <strong>${finish ? '⚑' : index || '✦'}</strong><small>${entry?.[5] ?? label}</small>
-      <span>${tokens.map(team => `<i style="--pawn:${team.color}">${pawnMarks[team.id]}</i>`).join('')}</span></div>`;
-  }).join('');
-  const label = state.motion ? `Race board, rolled ${state.motion.die}, landing on space ${state.motion.to}`
-    : `Race board with ${state.boardLength} spaces`;
-  return `<div class="board-stage race-stage" id="board-stage" role="img" aria-label="${label}">
-    <div class="board-fallback" style="--board-grid:${edge * 2 + 1};--center-end:${edge * 2 + 1}" aria-hidden="true">${tiles}
-    <div class="fallback-center"><strong>Board Race</strong><span>${state.boardLength} spaces · Fork ahead</span><small>POWER ×2 · QUIZ +4 tiles</small>
-    ${state.motion ? dieBadge(state.motion.die) : ''}</div></div>
-    <div class="board-fork-key" aria-hidden="true"><span class="power">Power ×2</span><span class="questions">Question Trail +4</span></div>
-    ${rollRecap(state, true)}
-  </div>`;
-}
 
 export function diceView(state) {
   const values = state.motion?.dice ?? [1, 6];
@@ -218,7 +207,7 @@ function readyLine(state, escape, readyText) {
  */
 function phoneLobby(state, { page, escape, icons, game, start, steps, contentNotes, twistRules, customContinuation, minimum, canControl, inCup, peopleHere, readyText, modeName }) {
   const done = '<button type="button" class="button primary hand-done" data-action="lobby-page">Done</button>';
-  if (page === 'how' && steps.length) return `<section class="game-panel hand-lobby" data-page="how"><h2>${loopFace()} How to play</h2>
+  if (page === 'how' && steps.length) return `<section class="game-panel hand-lobby" data-page="how"><h2>${loopFace('hello', outfitFor(state))} How to play</h2>
     <ol class="hand-steps">${steps.map(step => `<li>${escape(step)}</li>`).join('')}</ol>
     ${contentNotes ? `<p class="phone-content-notes">${contentNotes}</p>` : ''}
     ${done}</section>`;
@@ -226,7 +215,7 @@ function phoneLobby(state, { page, escape, icons, game, start, steps, contentNot
     ${inCup ? '' : computerPlayersView(state, { escape, modeName })}${awaySeatsView(state, { escape })}
     ${state.captainChoices?.length ? `<p class="hand-pass">You are the captain. ${captainPassButton(state)}</p>` : ''}${done}</section>`;
   const tool = (icon, label, action) => `<button type="button" class="button outline hand-tool" ${action}>${icons(icon)}<span>${label}</span></button>`;
-  const tools = [steps.length ? tool('circle-help', 'How to play', 'data-action="lobby-page" data-page="how"').replace('</button>', loopFace() + '</button>') : '',
+  const tools = [steps.length ? tool('circle-help', 'How to play', 'data-action="lobby-page" data-page="how"').replace('</button>', loopFace('hello', outfitFor(state)) + '</button>') : '',
     canControl && !inCup ? tool('settings', 'Settings', 'data-action="configure"') + tool('layout-grid', 'Change game', 'data-action="picker-open"') : '',
     canControl ? tool('users', 'Players', 'data-action="lobby-page" data-page="players"') : ''].join('');
   const short = state.connected < minimum, all = !state.notReadyCount && peopleHere > 1;
@@ -234,7 +223,7 @@ function phoneLobby(state, { page, escape, icons, game, start, steps, contentNot
   const notes = [customContinuation ? `<span class="custom-quiz-note">${customContinuation}</span>` : '',
     twistRules ? `<span class="twist-rules-note">${escape(twistRules)}</span>` : ''].join('');
   return `<section class="game-panel hand-lobby" data-page="ready">
-    <h2 class="hand-you">${avatarView(state.player, escape)}<span>${escape(state.player.name)}${state.isCaptain ? '<small>★ You’re the captain</small>' : ''}</span></h2>
+    <h2 class="hand-you" data-who="${escape(state.player.id)}" data-ready="${Boolean(state.player.ready)}">${avatarView(state.player, escape, state.player.ready ? 'happy' : '')}<span>${escape(state.player.name)}${state.isCaptain ? '<small>★ You’re the captain</small>' : ''}</span></h2>
     <div class="hand-game"><strong>${game}</strong><span class="lobby-settings-line">${escape(settingsLine(state))}</span>
       ${state.afterDark ? '<span class="lobby-after-dark">After Hours · adults only (18+)</span>' : ''}${notes}</div>
     ${settingUpNote(state, state.isCaptain ? 'captain' : undefined, escape)}
@@ -253,20 +242,25 @@ export const lobbySteps = state => twistModes.includes(state.mode) && !usesTwist
 const howLine = (state, steps) => findsSymbols(state) || twistModes.includes(state.mode) && !usesTwists(state.mode, state.classicRules) || state.quizTitle
   ? steps.join(' ') : modes.find(([id]) => id === state.mode)?.[2] ?? steps.join(' ');
 
+/** From here the waiting page shows faces alone: names would lie over each other. Each phone shows its own mascot. */
+const crowdFrom = 31;
+
 /**
  * The TV's ready screen (owner, 23 December 2026: "simplify the ready screen for each game"): the game, one line on how
  * it is played, the code, and who is ready. Everything else the TV can do is behind More.
  */
 function readyTv(state, { escape, icons, game, start, steps, minimum, inCup, peopleHere, readyText, capacity }) {
-  const seat = player => `<li data-connected="${player.connected}" data-ready="${Boolean(player.ready && player.connected)}">${avatarView(player, escape)}<span class="ready-name">${escape(player.name)}</span>${player.id === state.captainId ? '<small class="ready-tick is-captain"><span aria-label="Captain">★</span></small>' : ''}${player.computer
+  const seat = player => `<li data-connected="${player.connected}" data-who="${escape(player.id)}" data-ready="${Boolean(player.ready && player.connected)}">${avatarView(player, escape, player.ready && player.connected ? 'happy' : '')}<span class="ready-name">${escape(player.name)}</span>${player.id === state.captainId ? '<small class="ready-tick is-captain"><span aria-label="Captain">★</span></small>' : ''}${player.computer
     ? `<small>Computer<span class="sr-only"> player, ${escape(computerLevel(player))}</span></small>` : player.connected ? player.ready && player.id !== state.captainId ? `<small class="ready-tick">✓<span class="sr-only">Ready</span></small>` : '' : '<small>Away</small>'}</li>`;
-  const seats = (players, columns) => `<ul class="ready-faces" style="--cols:${columns}">${players.map(seat).join('')}</ul>`;
+  const crowd = state.players.length >= crowdFrom;
+  const seats = (players, columns, width = 64, height = 20) => { const grid = crowd && crowdGrid(players.length, width, height);
+    return `<ul class="ready-faces" style="--cols:${grid ? `${grid.cols};--face:calc(${grid.face}*var(--u))` : columns}">${players.map(seat).join('')}</ul>`; };
   const teams = state.playStyle === 'teams' && state.players.length ? state.teamPreview ?? [] : [];
   const byId = new Map(state.players.map(player => [player.id, player]));
   const across = teams.length > 4 ? Math.ceil(teams.length / 2) : teams.length;
   const room = teams.length ? `<div class="ready-teams" style="--teams:${across}" data-rows="${teams.length > 4 ? 2 : 1}">${teams.map(team => {
     const members = team.members.map(member => byId.get(member.id)).filter(Boolean);
-    return `<section style="--team:${team.color}"><h2>${escape(team.name)}</h2>${members.length ? seats(members, across > 3 ? Math.min(members.length, 2) : Math.max(Math.min(members.length, 3), Math.ceil(members.length / 3))) : ''}</section>`;
+    return `<section style="--team:${team.color}"><h2>${escape(team.name)}${crowd ? ` · ${members.length}` : ''}</h2>${members.length ? seats(members, across > 3 ? Math.min(members.length, 2) : Math.max(Math.min(members.length, 3), Math.ceil(members.length / 3)), 64 / across - 3.6, teams.length > 4 ? 6 : 16) : ''}</section>`;
   }).join('')}</div>`
     : state.players.length ? seats(state.players, state.players.length <= 6 ? Math.max(4, state.players.length) : state.players.length <= 14 ? Math.ceil(state.players.length / 2) : Math.ceil(state.players.length / 3))
     : '<p class="ready-empty">Scan the code to join</p>';
@@ -279,12 +273,12 @@ function readyTv(state, { escape, icons, game, start, steps, minimum, inCup, peo
   const extra = state.computers?.canFill || (short && state.computers?.supported && state.computers.canAdd)
     ? state.computers.canFill ? '<button type="button" class="button outline" data-action="computer-fill">Fill with bots</button>'
       : '<button type="button" class="button outline" data-action="computer-add" data-level="medium">Add a computer player</button>' : '';
-  return `<section class="ready-tv" data-page="ready" data-players="${state.players.length > 14 ? 'many' : state.players.length > 6 ? 'some' : 'few'}">
+  return `<section class="ready-tv" data-page="ready" data-players="${crowd ? 'crowd' : state.players.length > 14 ? 'many' : state.players.length > 6 ? 'some' : 'few'}">
     <header>${inCup ? `<p class="ready-cup">${escape(state.cup.name)} · Game ${state.cup.current + 1} of ${state.cup.slots.length}</p>` : ''}${endedEarlyView(state, { escape, modeName: id => modes.find(([key]) => key === id)?.[1] })}
       <h1>${game}</h1>${state.afterDark ? '<p class="ready-settings"><span class="lobby-after-dark">After Hours · adults only (18+)</span></p>' : ''}
-      ${loopSays(loopLines(state, howLine(state, steps)), { escape, className: 'ready-how' })}</header>
+      ${loopSays(loopLines(state, howLine(state, steps)), { escape, className: 'ready-how', outfit: outfitFor(state) })}</header>
     <div class="ready-join"><img class="qr" src="${state.qr}" alt="QR code to join room ${state.code}"><p>Join on your phone</p><strong class="room-code">${state.code}</strong><small>${address}</small></div>
-    <div class="ready-room">${room}<p class="ready-line" role="status"${all ? ' data-all-ready' : ''}>${line}</p>${settingUpNote(state, 'tv', escape)}</div>
+    <div class="ready-room">${room}${crowd ? `<p class="ready-latest">Just joined <strong>${state.players.slice(-3).reverse().map(player => escape(player.name)).join(', ')}</strong></p>` : ''}<p class="ready-line" role="status"${all ? ' data-all-ready' : ''}>${line}</p>${settingUpNote(state, 'tv', escape)}</div>
     <div class="ready-bar"><button type="button" class="button outline" data-action="lobby-page" data-page="more">More</button><span class="lobby-settings-line">${escape(chosen)}</span>${extra}${inCup ? ''
       : `<button type="button" class="button outline" data-action="picker-open">Change game</button><button type="button" class="button outline change-settings" data-action="configure">Settings</button>`}${start}</div></section>`;
 }

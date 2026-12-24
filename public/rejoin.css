@@ -84,11 +84,16 @@ html.mobile-deck #dialog-content:has(> .join-scan > .qr-scanner:not([hidden])) >
   html.mobile-deck #dialog-content > .join-intro h2{font-size:23px}
   html.mobile-deck #dialog-content > :is(#join-form,.join-resume-link){grid-column:1/-1}
   html.mobile-deck #dialog-content > #join-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px 14px;align-items:start}
+  /* Code and name on the first line; the mascots and Join on the second, whether or not there is a camera button. */
+  html.mobile-deck .join-intro > :is(.eyebrow,p){display:none}
+  html.mobile-deck #join-form .join-field-hint{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%)}
   #join-form > *{grid-column:1/-1}
-  #join-form > :is(.join-room-field,.join-privacy){grid-column:1}
-  #join-form > :is(label:not(.join-room-field),.join-room-submit){grid-column:2}
-  #join-form > .join-privacy{grid-row:4;align-self:center}
-  #join-form > .join-room-submit{grid-row:4}
+  #join-form > .join-room-field{grid-area:1/1}
+  #join-form > label:not(.join-room-field){grid-area:1/2}
+  #join-form > .mascot-picker{grid-area:2/1}
+  #join-form > .join-room-submit{grid-area:2/2;align-self:center}
+  #join-form > .error{grid-row:3}
+  #join-form > .join-privacy{grid-row:4}
   #join-form #join-room-code,#join-form #join-player-name{min-height:50px}
 }
 /* The phone's home page, with or without a room to go back to. */

@@ -5,7 +5,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { fitHostQuestion, fitQuestionPanel, fitSteps } from '../public/question-fit.js';
+import { fitHostQuestion, fitQuestionPanel, fitSteps, fitTurnColumn, turnSteps } from '../public/question-fit.js';
+import { wordFit, wordFitStyle } from '../public/word-fit.js';
 
 // A card whose contents shrink by `perStep` pixels with each step.
 function card(content, room, perStep = 60) {
@@ -75,8 +76,10 @@ test('only the host’s question card is fitted, and a screen without one is ign
   // the earlier card. All three are the TV's own; a phone's question is never touched.
   const earlier = '.host-screen.immersive .tv-round > .question-panel';
   assert.equal(fitHostQuestion({ querySelector: selector => { asked.push(selector); return selector === earlier ? panel : null; } }), 2);
-  assert.equal(asked.length, 3);
-  assert.equal(asked[0], '.stage-set.host-screen .tv-round > .question-panel');
+  // Since 24 December 2026 the column beside the Board Race board is fitted in the same pass, before the card.
+  assert.equal(asked.length, 4);
+  assert.equal(asked[0], '.stage-set.host-screen > .board-turn > .board-stage.race-stage + .turn-copy');
+  assert.equal(asked[1], '.stage-set.host-screen .tv-round > .question-panel');
   assert.ok(asked.every(selector => /\.host-screen/.test(selector)), 'only the host’s screen');
   assert.equal(asked.at(-1), earlier);
   assert.equal(fitHostQuestion({ querySelector: () => null }), 0);
@@ -120,4 +123,45 @@ test('the browser check runs in CI', () => {
   const workflow = readFileSync(new URL('../.github/workflows/launcher-browser.yml', import.meta.url), 'utf8');
   assert.match(workflow, /suites: [^\n]*\bhost-question-fit\b/);
   assert.match(workflow, /- 'scripts\/host-question-fit-browser\.mjs'/);
+});
+
+// Found on 24 December 2026: Board Race with three pieces, or with one long name, ran the column beside the board
+// off the top and the bottom of the TV (the heading broke a name mid-word across four lines).
+test('the column beside the board gives things up, in turn, until it is no taller than the board', () => {
+  const column = (need, dataset = {}) => ({ dataset, tooTall() { return Number(this.dataset.tight ?? 0) < need; } });
+  const measure = part => part.tooTall();
+  const short = column(0, { tight: '3' });
+  assert.equal(fitTurnColumn(short, measure), 0);
+  assert.equal(short.dataset.tight, undefined, 'each draw starts from the full page, so a shorter name gets its lines back');
+  const long = column(2);
+  assert.equal(fitTurnColumn(long, measure), 2, 'only as far as it needs');
+  assert.equal(long.dataset.tight, '2');
+  const hopeless = column(99);
+  assert.equal(fitTurnColumn(hopeless, measure), turnSteps, 'and it stops at the last step');
+  assert.equal(fitTurnColumn(undefined), 0, 'a screen without the column is left alone');
+});
+
+test('each step of the column has its rule, and a long name is sized so its longest word stays whole', () => {
+  const css = readFileSync(new URL('../public/live-art/stage.css', import.meta.url), 'utf8');
+  assert.match(css, /\.turn-copy\[data-tight\] > \.turn-status \{ display:none; \}/, 'first the rules line');
+  assert.match(css, /\.turn-copy:is\(\[data-tight="2"\]\) h1 \{ font-size:calc\(3\.9\*var\(--u\)/, 'then the heading, twice');
+  assert.match(css, /\.turn-copy:is\(\[data-tight="3"\],\[data-tight="4"\]\) h1 \{ font-size:calc\(3\*var\(--u\)/);
+  assert.match(css, /\.turn-copy\[data-tight="4"\] > \.board-forecast \{ display:none; \}/, 'last the line about predicting');
+  assert.equal(turnSteps, 4, 'one rule for every step');
+  assert.match(css, /\.turn-copy h1 \{[^}]*font-size:calc\(5\.4\*var\(--u\)\*var\(--ds\)\*var\(--word-fit,1\)\)/);
+  assert.match(app, /<h1\$\{board \? wordFitStyle\(team\.name \+ '’s', 10\) : ''\}>\$\{title\}<\/h1>/, 'the Board Race heading is sized to its longest word');
+  assert.equal(wordFit('Ruby’s', 10), 1, 'a short name keeps the full size');
+  assert.equal(wordFit('Bartholomew-Featherstone’s', 10), .75, 'a double-barrelled name may break at its hyphen, so only its longer half counts');
+  assert.equal(wordFit('Bartholomewfeatherstonehaugh’s', 10), .45, 'and never less than under half size');
+  assert.equal(wordFitStyle('Ruby’s', 10), '');
+  assert.equal(wordFitStyle('Bartholomew-Featherstone’s', 10), ' style="--word-fit:0.75"');
+  assert.match(readFileSync(new URL('../public/question-fit.js', import.meta.url), 'utf8'), /export function fitHostQuestion\(root\) \{\n  fitTurnColumn\(/, 'fitted after every draw, with the question card');
+});
+
+test('the painted board keeps its shape on its stage, and is larger on a 4:3 screen', () => {
+  const css = readFileSync(new URL('../public/live-art/stage.css', import.meta.url), 'utf8');
+  assert.match(css, /\.board-stage\.race-stage \{ --board-wide:56; width:calc\(var\(--board-wide\)\*var\(--u\)\); height:calc\(var\(--board-wide\)\*var\(--u\)\*870\/1120\); \}/, 'the sheet the boards are drawn on is 1120 by 870');
+  assert.match(css, /@media \(max-aspect-ratio:3\/2\) \{ [^\n]*--board-wide:62;/);
+  const board = readFileSync(new URL('../public/board-fork.css', import.meta.url), 'utf8');
+  assert.match(board, /\.board-map \{ --s:calc\(var\(--u,1vw\)\*var\(--board-wide,56\)\/1120\);/, 'and everything on it is measured in the same units');
 });

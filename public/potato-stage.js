@@ -6,6 +6,13 @@
 
 import { tileLabel, tileMarkup, tileName } from './race-symbols.js';
 
+/**
+ * How the circle is laid out at each size. `reach` is how far the seats stand above and below the middle (percent of
+ * the ring's height): bigger seats stand closer in, so the name at the foot stays off the stage floor.
+ */
+const reach = { large: 34.5, medium: 37, small: 39, crowd: 39 };
+export const ringSize = count => count > 20 ? 'crowd' : count <= 6 ? 'large' : count <= 12 ? 'medium' : 'small';
+
 /** Seat centres (percent of the ring box), clockwise from the top. */
 export function seatPositions(count, radiusX = 43, radiusY = 39) {
   return Array.from({ length: count }, (_, index) => {
@@ -14,10 +21,16 @@ export function seatPositions(count, radiusX = 43, radiusY = 39) {
   });
 }
 
-/** Where the potato rests: in front of the holder, towards the middle. */
-export function potatoSpot(seat) {
-  // At the ends of the table the prop sits beside the plate, clear of its name.
-  return { x: 50 + (seat.x - 50) * .62 + (50 - seat.y) * .18, y: 50 + (seat.y - 50) * .58 };
+/**
+ * Where the potato rests, as CSS lengths: beside the holder's face, on the side nearer the middle, so it covers no
+ * name. Round a fuller circle (eleven or more, with a smaller potato) the seats at the sides stand too close for
+ * that, and it rests in front of the holder instead, towards the middle.
+ */
+export function potatoSpot(seat, count) {
+  if (count > 10 && Math.abs(seat.x - 50) > 22) return { x: percent(50 + (seat.x - 50) * .6), y: percent(50 + (seat.y - 50) * (seat.y > 50 ? .62 : .5)) };
+  const side = seat.x > 50.01 ? '-' : '+';
+  const away = count > 12 ? 14 : count > 10 ? 16.5 : count > 6 ? 20.5 : 24.5;
+  return { x: `calc(${percent(seat.x)} ${side} ${away}cqh)`, y: `calc(${percent(seat.y)} - ${count > 12 ? 5 : 2.6}cqh)` };
 }
 
 const percent = value => value.toFixed(2) + '%';
@@ -51,11 +64,11 @@ export const potatoArt = '<img class="hot-potato-art" src="/live-art/spud-in-fli
 /** The circle of players with the potato in front of the current holder. */
 export function potatoCircleView(party, escape, avatarView) {
   const seats = party.seats?.length ? party.seats : [party.holder];
-  const positions = seatPositions(seats.length);
-  const holderIndex = Math.max(0, seats.findIndex(seat => seat.id === party.holder.id));
-  const spot = potatoSpot(positions[holderIndex]);
   const crowded = seats.length > 20;
-  const size = crowded ? 'crowd' : seats.length <= 6 ? 'large' : seats.length <= 12 ? 'medium' : 'small';
+  const size = ringSize(seats.length);
+  const positions = seatPositions(seats.length, 43, reach[size]);
+  const holderIndex = Math.max(0, seats.findIndex(seat => seat.id === party.holder.id));
+  const spot = potatoSpot(positions[holderIndex], seats.length);
   return `<div class="potato-ring" data-seats="${size}" style="--seat-count:${seats.length}">
     ${seats.map((seat, index) => `<div class="potato-seat${seat.id === party.holder.id ? ' is-holder' : ''}${seat.connected === false ? ' is-away' : ''}${seat.watching ? ' is-watching' : ''}" style="--x:${percent(positions[index].x)};--y:${percent(positions[index].y)}">
       ${!crowded || seat.id === party.holder.id ? avatarView(seat, escape) : ''}<span class="potato-seat-name">${escape(seat.name)}</span>${
@@ -66,7 +79,7 @@ export function potatoCircleView(party, escape, avatarView) {
       <h1>${escape(party.holder.name)} has the potato</h1>
       <p>${party.passes} successful ${party.passes === 1 ? 'pass' : 'passes'}${crowded ? ` · ${seats.length} players` : ''}${party.match ? ' · fewest catches wins' : ''}</p>
     </div>
-    <div class="hot-potato" data-potato-holder="${escape(party.holder.id)}" style="--x:${percent(spot.x)};--y:${percent(spot.y)}"><div class="hot-potato-pulse">${potatoArt}</div></div>
+    <div class="hot-potato"${seats.length > 10 ? ' data-small' : ''} data-potato-holder="${escape(party.holder.id)}" style="--x:${spot.x};--y:${spot.y}"><div class="hot-potato-pulse">${potatoArt}</div></div>
   </div>`;
 }
 

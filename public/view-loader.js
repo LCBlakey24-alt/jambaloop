@@ -48,6 +48,7 @@ export const viewImporters = Object.freeze({
   'sketch-canvas': () => import('./sketch-canvas.js'),
   'potato-stage': () => import('./potato-stage.js'),
   'knockout-ladder': () => import('./knockout-ladder.js'),
+  'board-view': () => import('./board-view.js'),
   'wheel-turn-view': () => import('./wheel-turn-view.js'),
   'wheel-spin': () => import('./wheel-spin.js'),
 });
@@ -87,6 +88,7 @@ export const viewExports = Object.freeze({
   'so-close-ruler': ['createRulerMotion'],
   'sketch-canvas': ['connectSketchPainter', 'paintSketchBoard', 'clearSketch'],
   'potato-stage': ['potatoCircleView', 'potatoStanding', 'standingLine', 'animatePotato', 'potatoHeat', 'potatoSymbolsView', 'thawPotato'],
+  'board-view': ['boardView', 'driveBoard'],
   'wheel-turn-view': ['wheelTurnView'],
   'wheel-spin': ['bindWheelFlick', 'driveWheel', 'letGo', 'quietWheel'],
   'knockout-ladder': ['heartsPhone', 'heartsShow', 'phoneHearts', 'playHearts'],
@@ -122,6 +124,7 @@ export const modeViews = Object.freeze({
   wayoff: ['so-close-view', 'so-close-reveal', 'so-close-ruler'],
   potato: ['potato-stage'],
   knockout: ['knockout-ladder'],
+  board: ['board-view'],
   wheel: ['wheel-turn-view', 'wheel-spin'],
 });
 

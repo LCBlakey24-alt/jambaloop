@@ -4,6 +4,9 @@ export const boardLengths = [16, 24, 32, 40];
 export const boardTurnCaps = [12, 18, 24, 36, 48, 60, 72, 96, 120];
 const genres = ['general', 'history', 'science', 'christmas', 'sports', 'geography', 'entertainment', 'food', 'news', 'art', 'animals', 'space', 'books', 'music', 'technology', 'games'];
 
+const topicsFor = includeChristmas => includeChristmas ? genres : genres.filter(id => id !== 'christmas');
+const trailShift = 7; // how far round the list of topics the Question Trail starts
+
 export function boardRoute(length, includeChristmas) {
   const edge = length / 8;
   const coordinates = [];
@@ -12,7 +15,7 @@ export function boardRoute(length, includeChristmas) {
   for (let x = edge - 1; x >= -edge; x--) coordinates.push([x, -edge]);
   for (let z = -edge + 1; z < edge; z++) coordinates.push([-edge, z]);
   coordinates.push([-edge + 1, edge - 1]);
-  const topics = includeChristmas ? genres : genres.filter(id => id !== 'christmas');
+  const topics = topicsFor(includeChristmas);
   return coordinates.map(([x, z], index) => {
     const category = index ? topics[(index - 1) % topics.length] : undefined;
     return { x, z, index, category, label: index === 0 ? 'Start' : categoryName(category), finish: index === length };
@@ -49,11 +52,13 @@ export function boardPath(spaces, includeChristmas, choice = 'power') {
   }));
   const edge = spaces / 8;
   const edges = rejoin - start + extra;
+  const topics = topicsFor(includeChristmas);
   const interior = Array.from({length:edges-1}, (_,offset) => {
     const t=(offset+1)/edges;
     const baseIndex = Math.max(start+1,Math.min(rejoin-1,Math.round(start+(rejoin-start)*t)));
-    const source=base[baseIndex];
-    return {x:edge-.66,z:edge-2*edge*t,category:source.category,label:source.label,baseIndex,
+    // Each space of the trail has a topic of its own, never the one beside it on the Power Lane.
+    const category = topics[(start + offset + trailShift) % topics.length];
+    return {x:edge-.66,z:edge-2*edge*t,category,label:categoryName(category),baseIndex,
       lane:'questions',finish:false};
   });
   return [...base.slice(0,start+1),...interior,...base.slice(rejoin)].map((tile,index,array) => ({

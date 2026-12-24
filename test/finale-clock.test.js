@@ -5,7 +5,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import test from 'node:test';
 import {deskAwards, nextCeremonyStep, openCeremony, ownFinale} from '../awards.js';
-import {currentFrame, finaleStage, revealFrames} from '../public/ceremony.js';
+import {currentFrame, finaleStage, frameView, revealFrames} from '../public/ceremony.js';
 import {keepRoom, openKept, sealingKey} from '../room-handover.js';
 
 const people = [['a', 900], ['b', 700], ['c', 500], ['d', 100]].map(([id, score], index) => ({id, name: id.toUpperCase(), score, rank: index + 1, avatar: 'mascot:fox', wins: 4 - index, misses: index}));
@@ -42,6 +42,24 @@ test('Next on the TV moves every screen to the following step, once each, and st
   assert.equal(currentFrame(ceremony, 50_000), -1, 'over');
   assert.equal(nextCeremonyStep(ceremony, 50_000), false);
   assert.equal(nextCeremonyStep({...openCeremony(revealFrames(people, []), 0), skipped: true}, 10), false);
+});
+
+test('a massive group is not read out one by one: the last 24 before the podium are, everyone else is shown together', () => {
+  const group = count => Array.from({length: count}, (_, index) => ({id: 'p' + index, name: 'P' + index, score: 1000 - index, rank: index + 1}));
+  const length = count => openCeremony(revealFrames(group(count), []), 0).steps.at(-1) / 1000;
+  assert.equal(revealFrames(group(39), []).some(frame => frame.crowd), false, '39 players are all read out');
+  const frames = revealFrames(group(300), []), ceremony = openCeremony(frames, 0);
+  assert.deepEqual(frames.map(frame => frame.rows.length), [0, 273, 12, 12, 1, 1, 1]);
+  assert.equal(frames[2].rows[0].rank, 27, 'the read-out starts at 27th');
+  assert.equal(length(300), length(60), 'and 300 people take no longer than 60');
+  assert.ok(length(300) < 60 && length(300) < length(39) + 1, length(300) + ' seconds');
+  const at = index => ownFinale({ceremony, awards: []}, {id: 'p' + index}).finale.place;
+  assert.equal(at(299), at(27), 'the crowd all hear their place at once');
+  assert.ok(at(27) < at(26) && at(26) < at(2) && at(2) < at(0));
+  const html = frameView(frames[1], String, () => '');
+  assert.match(html, /273 players\. Your place is on your phone\./);
+  assert.equal(html.match(/<li>/g).length, 273);
+  assert.doesNotMatch(html, /pts|#\d/, 'no scores and no last place');
 });
 
 test('a finale that was never given a running order simply shows the results', () => {

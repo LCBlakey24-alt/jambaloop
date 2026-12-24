@@ -9,9 +9,8 @@ import {liveArtFamily,onStage} from '../public/live-art.js';
 // The question games are drawn on one stage in their own colours, with no pictures (live-art/stage.css, 23 December
 // 2026). The other games keep their painted sets.
 const artOf=mode=>onStage(mode)?'stage':liveArtFamily(mode);
-// Not scenery: Hot Potato's flying spud is the thing being passed, and Spotlight Wheel's phones show its presenter
-// while the next contestant steps up.
-const gamePieces=['/live-art/spud-in-flight.webp','/live-art/spotlight-presenter.webp'];
+// Not scenery: Hot Potato's flying spud is the thing being passed.
+const gamePieces=['/live-art/spud-in-flight.webp'];
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({

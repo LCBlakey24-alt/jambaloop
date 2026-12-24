@@ -177,7 +177,7 @@
 /* A short landscape phone: the two buttons sit side by side and stay compact. */
 @media (max-height: 430px) and (orientation: landscape) {
   .ride-choice { grid-template-columns: 1fr 1fr; }
-  .ride-choice > .ride-own { grid-column: 1 / -1; }
+  .ride-choice > :is(.ride-own, .is-locked) { grid-column: 1 / -1; }
   .ride-option { min-height: 3.6rem; padding: .4rem; }
   .ride-option > b { font-size: 1.15rem; }
   .ride-option small { gap: 0 .6rem; font-size: .85rem; }

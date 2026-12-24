@@ -358,6 +358,40 @@ async function manyAway() {
   return 'eight away, a name in use, a seat just taken, and a new player';
 }
 
+/** Join is tapped before the room has said who is away (a slow network): the question comes up after the tap, once, and
+ * "I'm new here" carries on with that tap. The name and mascot are not asked for again, by the pop-up or the phone's home. */
+async function joinTappedFirst() {
+  const room = await makeRoom({ mode: 'classic', category: 'mixed', count: 5, seconds: 0, format: 'choice' }, ['Maya', 'Theo']);
+  await wait(6500);
+  let players = 2;
+  for (const [name, mascot, path] of [['Nova', 'teapot', '/?join=' + room.code], ['Remy', 'tiger', '/']]) {
+    const phone = await screen(room, undefined, { width: 390, height: 664, path: '/privacy.html' });
+    let answer, asked = 0;
+    const held = new Promise(resolve => { answer = resolve; });
+    await phone.route('**/away', async route => { asked++; await held; await route.continue(); });
+    await phone.goto(site + path);
+    const form = phone.locator(path === '/' ? '#home-join-form' : '#join-form');
+    await form.waitFor();
+    await phone.locator('.brand-intro-skip').waitFor({ state: 'detached' });
+    if (path === '/') await form.locator('input[name="code"]').fill(room.code);
+    await form.locator('input[name="name"]').fill(name);
+    await form.locator(`.mascot-choice:has(input[value="${mascot}"])`).tap();
+    assert.equal(await form.locator('input[name="mascot"]:checked').getAttribute('value'), mascot);
+    await form.locator('button[type="submit"]').click();
+    await wait(400);
+    assert.equal((await room.view()).playerCount, players, 'nobody joins until they have been asked');
+    answer();
+    await phone.locator('.rejoin[data-reason="away"] [data-action="rejoin-new"]').click();
+    await phone.locator('.game').waitFor();
+    assert.equal(asked, 1, 'the room is asked once');
+    const view = await room.view();
+    assert.equal(view.playerCount, ++players);
+    assert.match(view.players.find(player => player.name === name).avatar, new RegExp(mascot), name + ' keeps the mascot they picked');
+    await phone.context().close();
+  }
+  return 'Join tapped before the room answered: asked once, then straight in';
+}
+
 const answerOn = (page, n) => page.locator('.answers [data-action="answer"], .answers .answer').nth(n).click();
 /** The evening the owner described: a TV and three phones, one of them dropping out and coming back, then the captain. */
 async function classicNight() {
@@ -509,7 +543,7 @@ try {
     jobs.push(...modes.map(mode => () => checkScenes(mode)));
     if (!process.env.ONLY || process.env.ONLY.split(',').includes('results')) jobs.push(() => checkResults(false), () => checkResults(true));
   }
-  if (['all', 'phones'].includes(part)) jobs.push(...[carryOn, manyAway, newCaptain].filter(job => !process.env.ONLY || process.env.ONLY.split(',').includes(job.name)));
+  if (['all', 'phones'].includes(part)) jobs.push(...[carryOn, manyAway, joinTappedFirst, newCaptain].filter(job => !process.env.ONLY || process.env.ONLY.split(',').includes(job.name)));
   const failed = [];
   await Promise.all([0, 1, 2].map(async () => { while (jobs.length) { try { console.log(await jobs.shift()()); } catch (error) { failed.push(error); console.error(error.message); } } }));
   if (failed.length) throw failed[0];

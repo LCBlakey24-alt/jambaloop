@@ -4,7 +4,7 @@
 // room clock (#timer, ticked by app.js); in Teams the TV shows team tallies and each phone shows its team.
 import {questionLevelBadge} from './question-level.js';
 import {avatarView} from './party-views.js';
-import {computerLevel, computerTag} from './player-face.js';
+import {computerLevel, computerTag, ownMood} from './player-face.js';
 import {replayButtons} from './game-night.js';
 import {traySvg} from './over-the-edge/flat.js';
 import {createEdgeStage} from './over-the-edge/stage.js';
@@ -179,7 +179,7 @@ function phoneView(state, party, {canControl, escape, icons}) {
     const teamLine = teamRow ? `<small>Team ${escape(party.yourTeam.name)}: ${teamRow.right} of ${teamRow.here} right, ${plural(teamRow.counters - (teamRow.carried ?? 0), 'counter')}${teamRow.carried ? ` plus ${teamRow.carried} kept from last round` : ''}.</small>` : '';
     const carried = !teamRow && own?.carried ? `<small>Plus ${plural(own.carried, 'counter')} kept from last round.</small>` : '';
     body = `<header class="edge-phone-head"><span class="edge-kicker">Q${party.round + 1} OF ${party.rounds} · ANSWER</span>${badge}</header>
-      <div class="edge-verdict" data-right="${Boolean(own?.right)}" role="status"><strong>${verdict}</strong><span>The answer: ${letters[party.correct]} · ${escape(party.question.options[party.correct])}</span>
+      <div class="edge-verdict" data-right="${Boolean(own?.right)}" role="status">${ownMood(state.player, !own ? '' : own.right ? 'happy' : 'sad')}<strong>${verdict}</strong><span>The answer: ${letters[party.correct]} · ${escape(party.question.options[party.correct])}</span>
       ${teamLine}${carried}</div>
       ${position >= 0 ? `<p class="edge-note">${teamRow ? 'Your team drops' : 'You drop'} ${ordinal(position + 1)} this round.</p>` : ''}${points}${next(party.order?.length ? 'Start the drops' : 'Next question')}`;
   } else if (phase === 'drop' && party.yourDrop) {
@@ -339,7 +339,7 @@ function potPhone(state, party, {canControl, escape, icons}) {
     const own = verdict.yours;
     const guess = verdict.yourGuess;
     body = `<header class="edge-phone-head"><span class="edge-kicker">${kicker} · RESULT</span>${badge}</header>
-      <div class="edge-verdict" data-right="${Boolean(verdict.right)}" role="status"><strong>${verdictLine(verdict, escape, {mine: own})}</strong>
+      <div class="edge-verdict" data-right="${Boolean(verdict.right)}" role="status">${ownMood(state.player, own && !verdict.empty ? verdict.right || verdict.noQuestion ? 'happy' : 'sad' : guess ? guess.right ? 'happy' : 'sad' : '')}<strong>${verdictLine(verdict, escape, {mine: own})}</strong>
       ${party.question && !verdict.empty ? `<span>The answer: ${letters[party.correct]} · ${escape(party.question.options[party.correct])}</span>` : ''}
       ${guess ? `<small>Your play-along guess was ${guess.right ? 'right' : 'wrong'}.</small>` : ''}</div>${points}${next('Next turn')}`;
   } else if (phase === 'finished') {

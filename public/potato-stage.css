@@ -14,10 +14,12 @@
   display:grid; place-items:center; font:900 calc(var(--seat) * .42)/1 var(--head); color:#fff7ec;
   background:linear-gradient(150deg,#b5562f,#5d2414); border:4px solid #ffe7cf; box-shadow:0 10px 26px #0007; }
 .potato-ring[data-seats="medium"] .potato-seat .player-avatar { --seat:clamp(52px,13cqh,140px); }
-.potato-ring[data-seats="small"] .potato-seat .player-avatar { --seat:clamp(40px,9cqh,100px); border-width:3px; }
+/* Thirteen to twenty: faces and names step down with the number of seats, so neighbours do not lie over each other. */
+.potato-ring[data-seats="small"] .potato-seat .player-avatar { --seat:clamp(34px,min(9cqh,150cqh / var(--seat-count)),100px); border-width:3px; }
 .potato-seat-name { max-width:18cqw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
   font:800 clamp(15px,2.8cqh,34px)/1.15 var(--head); color:#fff3e6; text-shadow:0 2px 8px #000a;
   padding:.2em .6em; border-radius:999px; background:#1c0c08b3; }
+.potato-ring[data-seats="small"] .potato-seat-name { max-width:calc(250cqw / var(--seat-count)); }
 .potato-seat.is-holder { transform:translate(-50%,-50%) scale(1.1); z-index:2; }
 .potato-seat.is-holder .player-avatar { border-color:#ff5233; box-shadow:0 0 0 6px #ff523355, 0 0 calc(30px + var(--potato-heat,0) * 50px) #ff4a2a, 0 10px 26px #0007; }
 .potato-seat.is-holder .potato-seat-name { background:#d83a22; }
@@ -27,6 +29,8 @@
 .potato-centre { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(46cqw,720px); text-align:center; display:grid; gap:1cqh; z-index:1; }
 .potato-centre h1 { margin:0; font-size:clamp(26px,6cqh,78px); line-height:1.05; text-wrap:balance; overflow-wrap:anywhere; }
 .potato-centre p { margin:0; font-size:clamp(16px,2.8cqh,34px); color:#ffd9c2; }
+/* A little under the shared heading size, so a long name keeps to one line and leaves the potato its room. */
+body.playing .immersive[data-mode="potato"] .potato-centre h1 { font-size:clamp(28px,5.2dvh,64px); }
 body.playing .immersive[data-mode="potato"] .potato-ring .potato-stage-clock .timer,
 .potato-ring .potato-stage-clock .timer { font-size:clamp(54px,13cqh,170px); margin-top:0; }
 .hot-potato { position:absolute; left:var(--x); top:var(--y); transform:translate(-50%,-50%); width:clamp(76px,14cqh,170px); z-index:3; pointer-events:none; }
@@ -56,6 +60,12 @@ body.playing .immersive[data-mode="potato"] .potato-ring .potato-stage-clock .ti
 .potato-catch-table li:first-child { background:#59301e; }
 .potato-catch-table summary { cursor:pointer; }
 .potato-catch-table details[open] { max-height:22vh; overflow-y:auto; }
+.potato-match-result > .actions { justify-content:center; text-align:center; }
+.potato-match-result > .own-mood { --mood:clamp(64px,17vh,128px); margin:0 auto; }
+.potato-caught { display:flex; align-items:center; justify-content:center; gap:1em; }
+.potato-caught > .player-avatar { width:clamp(72px,18vh,200px); height:clamp(72px,18vh,200px); margin:0; border:4px solid #ffd95e; border-radius:50%; background-color:#fffaf0; }
+.potato-catcher { display:inline-flex; align-items:center; gap:.4em; vertical-align:middle; margin-right:1.2em; }
+.potato-catcher > .player-avatar { width:1.7em; height:1.7em; flex:none; margin:0; }
 
 /* The countdown is the window of a red enamel oven timer. The existing
    clock drives its amber strip; nothing here needs a second animation loop. */
@@ -82,6 +92,8 @@ body.playing .game.host-screen[data-mode="potato"] .potato-ring .potato-stage-cl
   background:linear-gradient(to right,#ffe8a6 var(--clock-fill,100%),#642414 0);
 }
 .game.host-screen[data-mode="potato"] .potato-ring .hot-potato { width:clamp(92px,24cqh,238px); }
+/* Eleven or more round the table: a smaller potato, clear of the names on either side. */
+.game.host-screen[data-mode="potato"] .potato-ring .hot-potato[data-small] { width:clamp(72px,17cqh,170px); }
 .game.host-screen[data-mode="potato"] .potato-seat .player-avatar {
   border-color:#fae9c7; box-shadow:0 0 0 2px #7c4226,0 0 0 4px #efba81,0 5px 0 3px #69351c;
 }

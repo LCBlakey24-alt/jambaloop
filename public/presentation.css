@@ -179,6 +179,9 @@ body:not(.playing) .mode-card[data-mode="potato"] { --tint: #f5c1af; }
 .player-avatar { width: 33px; height: 33px; object-fit: cover; border-radius: 50%; flex: 0 0 33px; background: var(--panel); }
 /* A mascot always sits on cream, never on the dark panel behind an initial. */
 img.player-avatar { background: #fffaf0; }
+/* The same mascot again in a very big group stands in front of another colour (mascots.js), on every page. */
+img.player-avatar[data-colour="2"] { background-color:#7fd3ff !important; } img.player-avatar[data-colour="3"] { background-color:#ffa9cf !important; }
+img.player-avatar[data-colour="4"] { background-color:#b6ea72 !important; } img.player-avatar[data-colour="5"] { background-color:#ffc845 !important; }
 .avatar-initial { display: inline-grid; place-items: center; font-weight: 700; }
 .party-holder { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .setup-presets[hidden] { display: none; }
@@ -260,15 +263,8 @@ body.playing .player-only .game-panel { box-shadow: 0 10px 26px #09071551,inset 
 
 .board-planner { min-width: 0; margin: 0; border: 1px solid var(--paper-line,var(--edge)); border-radius: 12px; padding: 12px; }
 .board-planner legend { font-weight: 700; padding-inline: 5px; }
-.route-preview { display: flex; flex-wrap: wrap; gap: 3px; margin: 10px 0; }
-.route-preview span { display: grid; place-items: center; width: 23px; height: 21px; border-radius: 4px; background: var(--tile); color: #24202b; font-size: 10px; font-weight: 700; }
-.route-preview span:last-child { outline: 2px solid var(--home-accent,var(--pink)); outline-offset: 1px; }
 .duration-preview { display: block; font: 700 18px/1.2 var(--head); color: var(--home-accent,var(--pink)); margin-bottom: 4px; }
 .board-planner > small { color: var(--home-muted,var(--muted)); }
-.board-fallback { grid-template: repeat(var(--board-grid,5),1fr)/repeat(var(--board-grid,5),1fr); }
-.board-fallback .fallback-center { grid-area: 2/2/var(--center-end,5)/var(--center-end,5); }
-.board-fallback .fallback-tile { z-index: 1; }
-.board-fallback[style*="--board-grid:11"] .fallback-tile small { display: none; }
 
 /* "Made for a TV" advice shown when a phone tries to host. */
 .bigscreen-steps { margin: .6rem 0 1rem; padding-left: 1.2rem; display: grid; gap: .55rem; }

@@ -16,14 +16,16 @@ import { celebrate, countUp, prefersReducedMotion } from './motion.js';
 import { createScreenTransitions } from './screen-transitions.js';
 import { enforceTvLegibility } from './tv-legibility.js';
 import { fitHostQuestion } from './question-fit.js';
+import { wordFitStyle } from './word-fit.js';
 import { scoreBreakView, updateScoreBreak } from './score-break.js';
 import { winnerBanner, phoneResults, playerFinish } from './result-highlights.js';
 import { bindRoomAvatars } from './room-avatars.js';
+import { bindMascotLife, greetReady } from './mascot-life.js';
 import { fitPhone, mobileDeck } from './mobile-deck.js';
 import { phoneHomeView } from './phone-home.js';
 import { installKind, installOfferView, onInstallChange, promptInstall, setUpInstall } from './install-app.js';
 import { buildWatcher, connectionMessage, noteBuild } from './app-build.js';
-import { chosenMascot, markTakenMascots, mascotName, mascotPicker, mascotUrl, rememberMascot, showChosenMascot } from './mascots.js';
+import { chosenMascot, markTakenMascots, mascotName, mascotPicker, mascotUrl, openMascotWall, rememberMascot, showChosenMascot } from './mascots.js';
 
 // A redeploy restarts the server with new game files: reload once to fetch them (see app-build.js).
 const watchBuild = buildWatcher();
@@ -56,7 +58,8 @@ import { syncLoop } from './loop.js';
 import { gatherPhone, gatherTv, movePicker, pageClosedNote, paintSettingUp, pickerPhone, pickerTv, settingsSnapshot, showSettingsNote } from './lobby-picker.js';
 import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
 import { replyDraftKey, typingProgress, updateTypingProgress, withoutReplyCounts } from './typing-progress.js';
-import { boardLengths, boardRoute, boardDuration, durationLabel, suggestedTurnCap, boardRequiresChoice, boardPathChoices } from './board-route.js';
+import { boardMap } from './board-maps.js';
+import { boardLengths, boardDuration, durationLabel, suggestedTurnCap, boardRequiresChoice, boardPathChoices } from './board-route.js';
 import {teamPlayModes} from './team-play.js';
 import { avatarView, partyView, showAnswerPage } from './party-views.js';
 import { identityVariables } from './game-identities.js';
@@ -69,7 +72,7 @@ import {rememberSound, soundWanted, wakeSound, hasTouchscreen, isTvScreen, prepa
 import { markAppReady } from './launch-signal.js';
 import { enableRemote } from './tv-remote.js';
 import { isComingSoon, isOpenGame, openFirst, cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeAlleyChoices, surpriseAlley, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
-import { boardView, diceView, lobbySteps, lobbyView, pawnMarks, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard } from './game-views.js';
+import { diceView, lobbySteps, lobbyView, pawnMarks, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard } from './game-views.js';
 import { assetUrl } from './asset-url.js';
 
 const icons = (name, css = '') => `<img class="${css}" src="${assetUrl(`/icons/${name}.svg`)}" alt="">`;
@@ -134,6 +137,8 @@ const heartsShow = viewCall('knockout-ladder', 'heartsShow');
 const heartsPhone = viewCall('knockout-ladder', 'heartsPhone');
 const phoneHearts = viewCall('knockout-ladder', 'phoneHearts');
 const wheelTurnView = viewCall('wheel-turn-view', 'wheelTurnView');
+const boardView = viewCall('board-view', 'boardView');
+const driveBoard = (...args) => gameViews.module('board-view')?.driveBoard(...args);
 /** Effects that also run when the game is not on screen: nothing to do until its module is here. */
 const animateBankChange = (...args) => gameViews.module('bank-view')?.animateBankChange(...args);
 const animateOfferChange = (...args) => gameViews.module('offer-view')?.animateOfferChange(...args);
@@ -167,6 +172,7 @@ const app = document.querySelector('#app');
 const screenTransitions = createScreenTransitions();
 // The recap dialog sits beside the game surface and shows the same mascots.
 const showAvatars = bindRoomAvatars(document.body);
+bindMascotLife(document.body);
 bindImmersiveChrome();
 
 // Immersive TV: show host controls briefly on mouse, key or touch activity.
@@ -890,11 +896,10 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
       <span><strong>Private questions</strong><small>Deal a different question to each phone. The TV shows team scores.</small></span></label>
     <label id="team-count-field"><span id="team-count-label">Number of teams</span><select name="teamCount" aria-labelledby="team-count-label">${selected([2, 3, 4, 5, 6, 7, 8].map(n => [n, n + ' teams']), configured ? setupState.teamCount : 2)}</select></label>
     <fieldset class="board-planner" id="board-planner" hidden><legend>Board &amp; timing</legend>
-      <div class="form-row"><label>Board spaces<select name="boardLength">${selected(boardLengths.map(length => [length, length + ' spaces']), configured ? setupState.boardLength : 24)}</select></label>
+      <div class="form-row"><label>Board<select name="boardLength" data-pictures="boards">${selected(boardLengths.map(length => [length, boardMap(length).name + ' · ' + length + ' spaces']), configured ? setupState.boardLength : 24)}</select></label>
       <label>Expected players<input name="plannedPlayers" type="number" min="1" max="300" value="${configured ? setupState.playerCount || setupState.teamCount : 4}"></label></div>
       <label id="board-speed-field">Max speed bonus<select name="boardSpeed">${selected(boardSpeedValues.map(value => [value, value ? '+' + value + '% of the die roll' : 'Off']), speed)}</select></label>
-      <div class="route-preview" aria-hidden="true"></div>
-      <p class="board-path-setup-note"><strong>Two paths at the fork:</strong> Power Lane = fewer spaces and ×2 points for the active team on its special tiles; Question Trail = four extra spaces and more turns to earn points.</p>
+      <p class="board-path-setup-note"><strong>The road splits.</strong> Power Lane is shorter, with ×2 points for whoever lands there. Question Trail is four spaces longer, with more turns to score.</p>
       <output class="duration-preview" aria-live="polite"></output>
       <small>Estimates use dice odds, question time and time between turns.</small>
     </fieldset>
@@ -1107,10 +1112,6 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
           seconds: Number(form.elements.seconds.value), autoReveal: form.elements.autoReveal.checked });
         form.querySelector('.duration-preview').textContent = 'About ' + durationLabel(plan) + ' · ' + plan.teams
           + (plan.teams === 1 ? ' piece' : ' pieces') + ' · ' + (plan.low === plan.high ? plan.low : plan.low + '–' + plan.high) + ' turns';
-        form.querySelector('.route-preview').innerHTML = boardRoute(spaces, form.elements.includeChristmas.checked).slice(1).map(tile => {
-          const color = categories.find(([id]) => id === tile.category)[4];
-          return `<span style="--tile:${color}" title="${escape(tile.label)}">${tile.index}</span>`;
-        }).join('');
       }
       updatePlayControls(form,game,configured?setupState:undefined,event);
       // Tumble Tray: Pot mode has its own question timer instead of the everyone-answers timer.
@@ -1381,6 +1382,7 @@ function updateJoinCard(form = document.querySelector('#join-form')) {
   avatar.textContent = mascot ? '' : (Array.from(name)[0] ?? '?').toUpperCase();
 }
 document.addEventListener('input', event => { if (event.target.closest?.('#join-form, #home-join-form')) updateJoinCard(event.target.form); });
+document.addEventListener('click', event => { const all = event.target.closest?.('[data-mascot-wall]'); if (all) openMascotWall(all.form); });
 
 // Which mascots the room already has, asked once for each room code typed or scanned into the form.
 async function checkTakenMascots(form, code) {
@@ -1398,13 +1400,24 @@ async function checkTakenMascots(form, code) {
 // seat of its own is shown who has dropped out of that room, once, before it joins as somebody new.
 let rejoin;
 const askedWho = new Set();
-async function offerSeats(code, form) {
+// One question to the room at a time: tapping Join while it is still answering waits for that same answer.
+let asking;
+function offerSeats(code, form, sent = false) {
   if (askedWho.has(code) || rememberedPlayer(code)) return false;
+  if (asking?.code === code && asking.form === form) asking.sent ||= sent;
+  else {
+    const ask = asking = { code, form, sent };
+    ask.answer = askWho(ask).finally(() => { if (asking === ask) asking = undefined; });
+  }
+  return asking.answer;
+}
+async function askWho(ask) {
+  const { code, form } = ask;
   const [found] = await Promise.all([api('/' + code + '/away'), onDemand.retry('rejoin')]).catch(() => []);
   // Joined, left or changed the code while the room answered.
   if (!found?.seats?.length || session || askedWho.has(code) || !form.isConnected || parseRoomCode(form.elements.code.value) !== code) return false;
   askedWho.add(code);
-  showRejoin({ code, seats: found.seats, name: form.elements.name.value });
+  showRejoin({ code, seats: found.seats, name: form.elements.name.value, mascot: chosenMascot(form), sent: ask.sent });
   return true;
 }
 function showRejoin(choice) {
@@ -1436,7 +1449,7 @@ async function carryOnAs(player) {
   }
 }
 function joinAsNew() {
-  const { code, name = '', reason } = rejoin;
+  const { code, name = '', mascot, reason, sent } = rejoin;
   // Back to the form they came from: the phone's home, or the join pop-up.
   const home = app.querySelector('#home-join-form');
   const atHome = home?.getClientRects().length && parseRoomCode(home.elements.code.value) === code;
@@ -1445,7 +1458,11 @@ function joinAsNew() {
   const form = atHome ? home : content.querySelector('#join-form');
   if (reason === 'name') form.elements.name.value = '';
   else form.elements.name.value ||= name;
+  const picked = mascot && form.querySelector(`.mascot-picker input[value="${CSS.escape(mascot)}"]:enabled`);
+  if (picked) picked.checked = true;
   updateJoinCard(form);
+  // They had already tapped Join when the question came up: carry on with it, as the name and mascot they chose.
+  if (sent && reason !== 'name' && form.elements.name.value.trim()) return form.requestSubmit();
   form.elements.name.focus();
 }
 
@@ -1697,7 +1714,7 @@ document.addEventListener('submit', async event => {
         return;
       }
       // The check when the code went in may not have been answered yet.
-      if (await offerSeats(code, form)) return;
+      if (await offerSeats(code, form, true)) return;
       const mascot = chosenMascot(form);
       const player = await api('/' + code + '/join', { name, mascot, attempt: joinAttemptId(code, name), seenQuestions: readQuestionHistory() });
       rememberMascot(mascot);
@@ -2111,12 +2128,13 @@ function render(s) {
     const action = 'Roll the dice';
     const twisting = twistLive(s);
     const title = board ? `${escape(team.name)}’s turn` : twisting ? rolling && !host ? 'Watch the TV!' : 'Bank or ride?' : 'Roll for points';
+    // A long name is set smaller so its longest word still fits the column in one piece (about ten letters do at full size).
     const status = twisting ? '' : rolling ? (board ? 'Rolling the die…' : 'Rolling the dice…')
-      : board ? needsPath ? (s.playStyle === 'individual' ? 'This piece is on the junction. Choose a lane, then roll.' : 'Your team is on the junction. Choose a lane, then roll.') : 'The die sets the move, base points, and question level. ' + (s.playStyle === 'individual' ? 'Everyone answers' : 'Every team answers') + ' the landing square’s genre.' : 'The dice set the multiplier for everyone’s correct answers.';
+      : board ? needsPath ? (s.playStyle === 'individual' ? 'This piece is on the junction. Choose a lane, then roll.' : 'Your team is on the junction. Choose a lane, then roll.') : 'The die sets the move, the level and the points. Everyone answers the question for the space it lands on.' : 'The dice set the multiplier for everyone’s correct answers.';
     body = `<div class="game-panel turn-panel board-turn">
       ${host ? (board ? boardView(s) : diceView(s)) : ''}
       <div class="turn-copy"><div class="eyebrow">${board ? 'TURN' : 'QUESTION'} ${s.index + 1} OF ${s.total}</div>
-        <h1>${title}</h1>
+        <h1${board ? wordFitStyle(team.name + '’s', 10) : ''}>${title}</h1>
         ${ownTeam && s.playStyle !== 'individual' ? `<p class="your-team" style="--team:${ownTeam.color}">You’re on Team ${ownTeam.name}</p>` : ''}
         ${status ? `<p role="status" class="turn-status">${status}</p>` : ''}
         ${board ? teamList(rolling ? { ...s, teams: s.teams.map(entry => entry.id === s.activeTeam ? { ...entry, position: s.motion.from } : entry) } : s, ownTeam?.id) : ''}
@@ -2214,7 +2232,7 @@ function render(s) {
     const passedReveal = revealed && Boolean(s.twist?.passed);
     const playerFeedback = !host && (revealed || locked || sending || eliminated || passed)
       ? `<div class="player-answer-feedback" role="status" data-feedback="${revealed ? won ? 'correct' : passedReveal ? 'passed' : 'incorrect' : eliminated ? 'spectating' : locked ? 'locked' : passed ? 'passed' : 'sending'}">
-        <span class="feedback-mark" aria-hidden="true">${revealed ? won ? '✓' : passedReveal ? '–' : '!' : eliminated ? '•' : locked ? '✓' : passed ? '–' : '…'}</span>
+        <span class="feedback-mark${revealed && s.player.avatar ? ' has-face' : ''}" aria-hidden="true">${revealed && s.player.avatar ? avatarView(s.player, escape, won ? 'happy' : passedReveal || s.freeMiss || eliminated && !s.lostLife ? '' : 'sad') : revealed ? won ? '✓' : passedReveal ? '–' : '!' : eliminated ? '•' : locked ? '✓' : passed ? '–' : '…'}</span>
         <span><strong>${revealed ? won ? question.type === 'estimate' ? 'Closest guess!' : 'Correct answer!' : passedReveal ? 'You passed' : 'Round complete' : eliminated ? 'Spectating' : locked ? 'Answer locked in' : passed ? 'You passed' : 'Sending your answer'}</strong>
         <small>${revealed ? [won ? showLiveScores && s.earned ? `+${s.earned.toLocaleString()} ${s.earned === 1 ? 'point' : 'points'}.` : 'Well done.' : revealStatus, showLiveScores ? `Total: ${s.player.score.toLocaleString()} pts.` : ''].filter(Boolean).join(' ') : eliminated ? 'You can watch the remaining rounds.' : locked ? 'You can relax while everyone else finishes.' : passed ? 'Nothing won or lost. Tap an answer to play instead.' : 'Hold on while we save your choice.'}</small></span>
         ${revealed && s.player.streak >= 2 ? `<span class="streak-tag">${s.player.streak} in a row</span>` : ''}
@@ -2396,6 +2414,7 @@ function render(s) {
   if (tableFocus?.action) [...app.querySelectorAll('.ct-stage button')].find(button =>
     ['action','cardId','targetId','colour'].every(field => button.dataset[field] === tableFocus[field]))?.focus({preventScroll:true});
   showAvatars();
+  if (['lobby', 'waiting'].includes(s.phase)) greetReady(app, s.code);
   if (backdrop) {
     const nextBackdrop = app.querySelector('.scene-backdrop');
     // Presence updates keep the animation running. A different lobby game
@@ -2406,6 +2425,7 @@ function render(s) {
   // doing carries on instead of starting again.
   if (stage) app.querySelector('#board-stage, .wheel-frame')?.replaceWith(stage);
   driveWheel(app, s, { now: () => Date.now() + offset, audio: () => session?.host && soundEnabled && !reconnecting && !document.hidden ? sound : undefined });
+  driveBoard(app, s, { now: () => Date.now() + offset, audio: () => session?.host && soundEnabled && !reconnecting && !document.hidden ? sound : undefined });
   // Bank's event effects follow accepted server revisions, never a receipt,
   // presence update or the first snapshot after opening/rejoining a room.
   const previousBank = renderedBank?.code === s.code && renderedBank.game === s.game ? renderedBank.bank : undefined;
@@ -2736,7 +2756,7 @@ function updatePresence(s) {
   }
   const forecast = document.querySelector('#board-forecast');
   if (forecast) {
-    const label = s.prediction?.total ? `${s.prediction.total} roll predictions locked in` : 'Other teams can predict the roll on their phones.';
+    const label = s.prediction?.total ? `${s.prediction.total} roll predictions locked in` : (s.playStyle === 'individual' ? 'Everyone else' : 'Other teams') + ' can predict the roll on their phones.';
     if (forecast.textContent !== label) forecast.textContent = label;
   }
 }
@@ -3209,7 +3229,7 @@ function soundMoments(before, next) {
   // Real dice on the table: a shake as the roll starts, then the dice landing.
   if (next.phase === 'rolling' && ['board', 'dice'].includes(next.mode)) {
     playSfx(sound, 'dice-shake', { volume: 0.6 });
-    playSfx(sound, 'dice-throw-' + (1 + next.index % 2), { volume: 0.7, at: next.mode === 'board' ? 2.2 : 1.3 });
+    playSfx(sound, 'dice-throw-' + (1 + next.index % 2), { volume: 0.7, at: 1.3 });
   }
   // Cards going down: party answers being turned over.
   if (next.phase === 'party-reveal' && ['cards', 'punchline'].includes(next.mode)) playSfx(sound, 'card-slide', { volume: 0.6 });

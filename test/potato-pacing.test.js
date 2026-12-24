@@ -94,8 +94,8 @@ test('the break says what comes next and lists every tied name; the final screen
   assert.equal(room.phase, 'finished');
   const caught = room.players.get(room.party.holder).name;
   const final = plain(view(room, 'tv'));
-  assert.match(final, new RegExp(`Last potato: ${caught} got caught\\.`));
-  assert.match(final, /Final standings · Fewest catches wins/);
+  assert.match(final, new RegExp(`Last potato: ${caught} got caught`));
+  assert.match(final, /got caught · Fewest catches wins/);
 });
 
 test('ninety-second potatoes are described in seconds at the break', t => {

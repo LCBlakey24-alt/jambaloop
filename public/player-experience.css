@@ -43,16 +43,50 @@ body:not(.playing) #dialog:has(#join-form) { width: min(520px, calc(100% - 24px)
 .mascot-choice input:disabled + img { filter: grayscale(1); opacity: .4; }
 .mascot-choice small { position: absolute; inset: auto 0 0; padding: 1px 0; border-radius: 6px; background: #141833; color: #fff; font: 800 11px/1.3 var(--head); text-align: center; }
 .mascot-choice small[hidden] { display: none; }
-@media (hover: hover) and (pointer: fine) and (min-width: 560px) and (min-height: 760px) {
-  .mascot-row { display: grid; grid-template-columns: repeat(8, 52px); justify-content: space-between; overflow: visible; }
+/* "All" sits at the end of the row and opens the page of large faces. */
+.mascot-picker { position: relative; padding-right: 60px; }
+.mascot-all { position: absolute; right: 0; bottom: 6px; display: grid; place-content: center; width: 52px; height: 52px; min-height: 0; padding: 0; border: 2px solid #3fe4c4; border-radius: 16px; background: #141833; color: #fff; font: 800 15px/1.05 var(--head); text-align: center; cursor: pointer; }
+.mascot-all span { color: #3fe4c4; font-size: 13px; }
+.mascot-all:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+/* Every mascot, twelve at a time: one page on every phone, upright or sideways, with nothing to scroll. */
+.mascot-wall { box-sizing: border-box; width: min(520px, 100vw); max-width: none; height: min(760px, 100dvh); max-height: none; margin: auto; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); border: 0; border-radius: 26px; overflow: hidden; background: #1b1440; color: #fffaf0; }
+.mascot-wall::backdrop { background: #0c0824cc; }
+.mascot-wall[open] { display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: clamp(6px, 1.4dvh, 12px); }
+.mascot-wall header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mascot-wall header h2 { margin: 0; color: inherit; font: 800 min(23px, 6.4vw)/1.1 var(--head) !important; letter-spacing: 0; white-space: nowrap; }
+.mascot-wall button { font-family: inherit; }
+.mascot-wall-close { flex: none; width: 44px; height: 44px; min-height: 0; padding: 0; border: 0; border-radius: 50%; position: relative; background: #ffffff1f; cursor: pointer; }
+.mascot-wall-close::before { content: ""; position: absolute; inset: 12px; background: #fffaf0; mask: url("/icons/x.svg") center/contain no-repeat; }
+.mascot-wall nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.mascot-wall nav button { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 0; min-height: 56px; padding: 4px 2px; border: 2px solid transparent; border-radius: 14px; background: #ffffff14; color: #fffaf0; font-size: 12px; font-weight: 700; line-height: 1.1; cursor: pointer; }
+.mascot-wall nav img { width: 30px; height: 30px; border-radius: 50%; background: #fffaf0; filter: none; }
+.mascot-wall nav button[aria-pressed="true"] { border-color: #3fe4c4; background: #3fe4c433; }
+.mascot-faces { display: grid; grid-template: repeat(4, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 4px 8px; min-height: 0; }
+.mascot-faces button { container-type: size; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: #fffaf0; font-size: 14px; font-weight: 700; line-height: 1.2; cursor: pointer; }
+.mascot-faces img { box-sizing: border-box; flex: none; width: min(100cqw, 100cqh - 22px); height: auto; aspect-ratio: 1; border: 3px solid #fffaf0; border-radius: 50%; background: #fffaf0; filter: none; }
+.mascot-faces button[aria-pressed="true"] img { box-shadow: 0 0 0 4px #3fe4c4; }
+.mascot-faces button:disabled { cursor: not-allowed; } .mascot-faces button:disabled img { filter: grayscale(1); opacity: .4; }
+.mascot-wall button:focus-visible { outline: 3px solid #ffd166; outline-offset: 1px; }
+.mascot-surprise { width: 100%; min-height: 54px; justify-content: center; font-size: 17px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .mascot-wall { width: 100vw; border-radius: 0; padding-block: 6px; }
+  .mascot-wall[open] { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto auto; gap: 6px 10px; }
+  .mascot-wall header { display: contents; } .mascot-wall header h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mascot-wall nav { grid-area: 1 / 1; } .mascot-wall nav button { grid-auto-flow: column; place-content: center; align-items: center; gap: 6px; min-height: 44px; }
+  .mascot-wall nav span { white-space: nowrap; }
+  .mascot-surprise { grid-area: 1 / 2; width: auto; min-height: 44px; } .mascot-wall-close { grid-area: 1 / 3; }
+  .mascot-faces { grid-area: 2 / 1 / 3 / -1; grid-template: repeat(2, minmax(0, 1fr)) / repeat(6, minmax(0, 1fr)); }
 }
+@media (max-height: 519px) and (orientation: landscape) and (max-width: 720px) { .mascot-wall nav img { display: none; } }
 /* The phone's home screen stays one screen: smaller faces, and on the shortest phones the row alone. */
-html.mobile-deck .phone-join .mascot-row .mascot-choice { width: 46px; height: 46px; }
+html.mobile-deck .phone-join :is(.mascot-row .mascot-choice, .mascot-all) { width: 46px; height: 46px; }
+html.mobile-deck .phone-join .mascot-picker { padding-right: 54px; }
 html.mobile-deck .phone-join .mascot-picker { grid-column: 1 / -1; }
 @media (max-height: 700px) {
   html.mobile-deck .phone-home-on .phone-join .phone-join-help { display: none; }
   html.mobile-deck .phone-join .mascot-row { margin-block: -5px; }
-  html.mobile-deck .phone-join .mascot-row .mascot-choice { width: 44px; height: 44px; }
+  html.mobile-deck .phone-join :is(.mascot-row .mascot-choice, .mascot-all) { width: 44px; height: 44px; }
+  html.mobile-deck .phone-join .mascot-all { bottom: 1px; }
   html.mobile-deck .phone-join .mascot-picker legend { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
 }
 #join-form .join-privacy { margin: 0; text-align: center; font-size: 12px; line-height: 1.4; }

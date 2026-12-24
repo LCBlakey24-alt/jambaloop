@@ -262,6 +262,29 @@ Marble Race coverage and replay, followed by Brain Ladder private practice, rema
 
 **Reuse:** the Stop button, the server-run throw and the "watch the TV, it is already decided" replay all exist in Pinfall Party, and the rocks are the equal-sized pucks of Edge Slide above. Build one of the two first and share its collisions. Nothing about aiming may depend on the phone's speed: the phone sends the two stopped values, the server slides the rock.
 
+### Mascots that move and react (creator's idea, 24 December 2026: "maybe in the future")
+
+In the creator's words: "make these images slightly animated so that similar with Loop, we could have them like smile and different facial reactions, like sad if they get it wrong, or smile if they get it right… little bounces and little movements of their head as well, or looking around while they're sitting and waiting to be ready. Once everyone's ready, maybe their frame could go green to show that they're ready."
+
+**Status: built on 24 December 2026 as a draft, not live until it is merged and released.** See "Mascots that move and react" in the [README](../README.md).
+
+- **Built:** a smile when you are ready or when it went well, a sad face when it did not, and small movements while people wait: blinking, looking left and right, a tilt of the head and a hop. The frame already turned green on the TV as each player got ready.
+- **How it works:** all sixty mascots are drawn to one pattern, so one script draws every face of every mascot, and one small file holds them all.
+- **Rules it keeps:** a mood follows the server's reveal and never comes before it (a sad face early would give the answer away). Reduced motion keeps them still. At most three faces move at a time, even in a room of 300. A wrong answer looks like "oh well", never like being laughed at.
+- **Could come later:** a surprised face, and moods in games that have not opened yet.
+
+### Darts — no name yet (creator's idea, 24 December 2026; "but that's in the future")
+
+**Status: idea recorded, not approved for building.** Stops on the phone, no question bank.
+
+**Creator's controls:** the same idea as curling. A wobbly line moves around the dartboard and the player stops it where they want the dart to land. Where it lands is what it scores.
+
+**Creator's game modes:** Killer, Around the World (hit the numbers in order), and Closest to the Bull, "and so on".
+
+**Suggested details, still to be agreed with the creator:** one stop or two (across, then up and down); three darts a turn; how wobbly the line is as the easy, medium and hard setting; a plain high-score mode for a first go. In a big room everybody throws in the same few seconds at a board of their own colour of dart, as in Pin Storm, except in Killer, which needs turns. The board, the numbers and the darts are drawn for Jambaloop; no make, player or tournament is named.
+
+**Reuse:** Pinfall Party's Stop button and its "the server decides, the TV shows it" throw, and whatever Curling builds for a line that wobbles. A dart does not roll or knock anything, so this is the smallest of the three throwing games to build. The phone sends the moment it stopped the line; the server works out where the dart went and what it scores.
+
 ### Crazy golf — no name yet (creator's idea, 23 December 2026; "at some point")
 
 **Status: idea recorded, not approved for building.** The creator asked only for "a crazy golf game at some point"; everything below is a suggestion to agree first.

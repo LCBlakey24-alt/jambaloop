@@ -30,9 +30,12 @@
 .hand-tool > .loop { position:absolute; left:calc(50% - 31px); bottom:calc(100% - 5px); width:62px; pointer-events:none; }
 .hand-lobby[data-page="how"] > h2:has(> .loop) { display:flex; align-items:center; justify-content:center; gap:12px; }
 .hand-lobby[data-page="how"] > h2 > .loop { width:64px; }
+/* Room for whatever Loop is wearing: a hat stands above Loop, a cape and gloves beside. */
+.hand-lobby[data-page="how"] > h2:has(> .loop[data-outfit]) { padding-top:16px; }
 @media (min-height:700px) {
   .hand-lobby[data-page="how"] > h2:has(> .loop) { flex-direction:column; margin-top:10px !important; }
   .hand-lobby[data-page="how"] > h2 > .loop { width:132px; }
+  .hand-lobby[data-page="how"] > h2:has(> .loop[data-outfit]) { padding-top:26px; }
 }
 @media (max-height:600px) { .hand-lobby .loop { display:none; } }
 

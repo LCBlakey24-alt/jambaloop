@@ -102,14 +102,16 @@ try{
   const sampleAt = Math.max(gridHold, finishAt - 500);
   assert.equal(timeline.at(sampleAt + 250).at - timeline.at(sampleAt).at, 250,
     'the replay uses the recorded clock as it approaches the finish');
-  await setReplayTime(state.raceReplay.startedAt + finishAt);
+  // Just past the line, not on it: at that exact instant a rounding error decides whether the winner is home yet.
+  const homeAt = finishAt + 50;
+  await setReplayTime(state.raceReplay.startedAt + homeAt);
   await tv.waitForFunction(p=>parseFloat(document.querySelector('[data-replay-progress]')?.style.width)>p &&
     document.querySelector('[data-replay-slow]')?.hidden===true,first,{timeout:30000});
   // The lanes show where the recording has everybody at that very moment, with Ada at the flag and Cy on the way.
-  const recordedAt=Object.fromEntries(replayRacers(recording,timeline.at(finishAt).at).map(racer=>[racer.name,100*Math.min(1,racer.distance/recording.length)]));
+  const recordedAt=Object.fromEntries(replayRacers(recording,timeline.at(homeAt).at).map(racer=>[racer.name,100*Math.min(1,racer.distance/recording.length)]));
   await tv.waitForFunction(expected=>[...document.querySelectorAll('.dash-show .dash-lane')].every(lane=>
     Math.abs(Number(/translate3d\(([\d.]+)%/.exec(lane.querySelector('.dash-car').style.transform)?.[1]??0)-expected[lane.querySelector('.dash-name').textContent])<1),recordedAt,{timeout:15000});
-  assert.ok(recordedAt.Ada>98&&recordedAt.Cy>0&&recordedAt.Cy<recordedAt.Ada,JSON.stringify(recordedAt));
+  assert.ok(recordedAt.Ada===100&&recordedAt.Cy>0&&recordedAt.Cy<recordedAt.Ada,JSON.stringify(recordedAt));
   await tv.screenshot({path:'browser-screenshots/race-replay-tv.png'});
   // The captain skips it from the phone: the results come up on the TV.
   await phone.locator('[data-action="replay-skip"]').click();

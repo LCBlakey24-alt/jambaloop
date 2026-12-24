@@ -141,7 +141,8 @@ test('the answer key, the seed and the exact tray stay private', () => {
     assert.equal(view.correct, undefined);
     assert.ok(!('correct' in view.question));
     assert.doesNotMatch(text, /"correct"/);
-    assert.doesNotMatch(text, /seed|a-very-private-seed/);
+    // The secret itself, and any field that would carry it; a question may well be about garden seeds.
+    assert.doesNotMatch(text, /a-very-private-seed|"[a-z]*seed[a-z]*":/i);
     if (viewer !== 'host') assert.equal(view.tray, undefined, 'phones get only a rounded picture');
     assert.ok(Array.isArray(view.picture));
   }

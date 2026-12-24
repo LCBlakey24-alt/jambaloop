@@ -262,6 +262,18 @@ Marble Race coverage and replay, followed by Brain Ladder private practice, rema
 
 **Reuse:** the Stop button, the server-run throw and the "watch the TV, it is already decided" replay all exist in Pinfall Party, and the rocks are the equal-sized pucks of Edge Slide above. Build one of the two first and share its collisions. Nothing about aiming may depend on the phone's speed: the phone sends the two stopped values, the server slides the rock.
 
+### Darts — no name yet (creator's idea, 24 December 2026; "but that's in the future")
+
+**Status: idea recorded, not approved for building.** Stops on the phone, no question bank.
+
+**Creator's controls:** the same idea as curling. A wobbly line moves around the dartboard and the player stops it where they want the dart to land. Where it lands is what it scores.
+
+**Creator's game modes:** Killer, Around the World (hit the numbers in order), and Closest to the Bull, "and so on".
+
+**Suggested details, still to be agreed with the creator:** one stop or two (across, then up and down); three darts a turn; how wobbly the line is as the easy, medium and hard setting; a plain high-score mode for a first go. In a big room everybody throws in the same few seconds at a board of their own colour of dart, as in Pin Storm, except in Killer, which needs turns. The board, the numbers and the darts are drawn for Jambaloop; no make, player or tournament is named.
+
+**Reuse:** Pinfall Party's Stop button and its "the server decides, the TV shows it" throw, and whatever Curling builds for a line that wobbles. A dart does not roll or knock anything, so this is the smallest of the three throwing games to build. The phone sends the moment it stopped the line; the server works out where the dart went and what it scores.
+
 ### Crazy golf — no name yet (creator's idea, 23 December 2026; "at some point")
 
 **Status: idea recorded, not approved for building.** The creator asked only for "a crazy golf game at some point"; everything below is a suggestion to agree first.

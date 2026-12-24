@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fitHostQuestion, fitQuestionPanel, fitSteps, fitTurnColumn, turnSteps } from '../public/question-fit.js';
+import { wordFit, wordFitStyle } from '../public/word-fit.js';
 
 // A card whose contents shrink by `perStep` pixels with each step.
 function card(content, room, perStep = 60) {
@@ -148,8 +149,12 @@ test('each step of the column has its rule, and a long name is sized so its long
   assert.match(css, /\.turn-copy\[data-tight="4"\] > \.board-forecast \{ display:none; \}/, 'last the line about predicting');
   assert.equal(turnSteps, 4, 'one rule for every step');
   assert.match(css, /\.turn-copy h1 \{[^}]*font-size:calc\(5\.4\*var\(--u\)\*var\(--ds\)\*var\(--word-fit,1\)\)/);
-  assert.match(app, /const longestWord = board \? Math\.max\(\.\.\.\(team\.name \+ '’s'\)\.split\(\/\[\\s-\]\+\/\)/, 'a double-barrelled name may break at its hyphen');
-  assert.match(app, /<h1\$\{wordFit < 1 \? ` style="--word-fit:\$\{wordFit\}"` : ''\}>\$\{title\}<\/h1>/);
+  assert.match(app, /<h1\$\{board \? wordFitStyle\(team\.name \+ '’s', 10\) : ''\}>\$\{title\}<\/h1>/, 'the Board Race heading is sized to its longest word');
+  assert.equal(wordFit('Ruby’s', 10), 1, 'a short name keeps the full size');
+  assert.equal(wordFit('Bartholomew-Featherstone’s', 10), .75, 'a double-barrelled name may break at its hyphen, so only its longer half counts');
+  assert.equal(wordFit('Bartholomewfeatherstonehaugh’s', 10), .45, 'and never less than under half size');
+  assert.equal(wordFitStyle('Ruby’s', 10), '');
+  assert.equal(wordFitStyle('Bartholomew-Featherstone’s', 10), ' style="--word-fit:0.75"');
   assert.match(readFileSync(new URL('../public/question-fit.js', import.meta.url), 'utf8'), /export function fitHostQuestion\(root\) \{\n  fitTurnColumn\(/, 'fitted after every draw, with the question card');
 });
 

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
+import {boardMap} from '../public/board-maps.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 // CI runners have no GPU, so ask for software WebGL explicitly: the first pass is a TV that could draw 3D.
@@ -63,7 +64,7 @@ try {
       const state=await request('/'+room.code,room.host);
       if(mode==='board'){
         assert.ok(await stage.locator('.board-space[data-landing="true"]').count());
-        assert.equal(label,'Race board, rolled '+state.motion.die+', landing on space '+state.motion.to);
+        assert.equal(label,'Race board, '+boardMap(state.boardLength).name+', rolled '+state.motion.die+', landing on space '+state.motion.to);
       } else {
         assert.equal(label,'Rolled '+state.motion.dice.join(' and '));
       }

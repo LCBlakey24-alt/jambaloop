@@ -84,14 +84,18 @@ try {
     // The page slides in: measure it once it has stopped (the ambient loops never do, and are not waited for).
     await page.waitForFunction(()=>!document.getAnimations().some(motion=>motion.playState==='running'&&Number.isFinite(motion.effect?.getComputedTiming().endTime)),null,{timeout:10000});
     assert.deepEqual(await boardFaults(page),[],'the board before the roll, '+style+' at '+width+'×'+height);
+    // Where the piece stands on the board, whatever else on the page has moved.
+    const standing=()=>page.evaluate(()=>{const piece=document.querySelector('.board-piece[data-turn] > i').getBoundingClientRect(),
+      board=document.querySelector('#board-stage .board-map').getBoundingClientRect();return {x:(piece.x-board.x)/board.width,y:(piece.y-board.y)/board.height};});
+    const before=await standing();
     await page.locator('.turn-copy [data-action="roll"]').click();
-    await page.locator('#board-stage[data-ride="move"] .stage-score').waitFor({timeout:15000});
-    // The piece hops from where it stood, and the topic is told when it lands.
-    const hopping=await page.locator('.board-piece[data-turn] > i').boundingBox();
+    // The piece hops from where it stood, and the topic is told when it lands. A slow machine draws too few pictures to
+    // watch it go, so: a hop is seen under way (looking by the clock, not by the picture), and it ends on another space.
+    await page.waitForFunction(()=>document.querySelector('#board-stage')?.dataset.ride==='move'&&document.querySelector('.board-piece[data-turn]').getAnimations().some(({playState})=>playState==='running'),null,{polling:40,timeout:15000});
     await page.locator('#board-stage[data-ride="land"] .stage-score').waitFor({timeout:15000});
-    const landed=await page.locator('.board-piece[data-turn] > i').boundingBox();
-    assert.ok(Math.hypot(hopping.x-landed.x,hopping.y-landed.y)>8,'the piece moved along the board');
-    await page.waitForTimeout(500);
+    await page.evaluate(()=>Promise.all(document.querySelector('.board-piece[data-turn]').getAnimations({subtree:true}).filter(({effect})=>Number.isFinite(effect.getComputedTiming().endTime)).map(({finished})=>finished)));
+    const landed=await standing(),away=Math.hypot(landed.x-before.x,landed.y-before.y);
+    assert.ok(away>.02,'the piece moved along the board ('+away.toFixed(3)+' of its width)');
     assert.deepEqual(await boardFaults(page),[],'the board during the roll, '+style+' at '+width+'×'+height);
     await page.locator('#board-stage').waitFor({timeout:15000});
     const layout=await page.evaluate(()=>{

@@ -105,9 +105,6 @@ try{
     assert.equal(await host.locator('.studio-publisher').count(),0,'Publisher credit should not cover an active TV game');
     assert.equal(await host.locator('.spotlight-person[data-desk="contestant"][data-on-air] .player-avatar').count(),1);
     assert.equal(await host.locator('.spotlight-person[data-desk="expert"] .spotlight-unassigned').count(),1);
-    const artResponse=await ctx.request.get(site+'/live-art/spotlight-presenter.webp');
-    assert.equal(artResponse.status(),200);
-    assert.match(artResponse.headers()['content-type'],/image\/webp/);
     await host.screenshot({path:'browser-screenshots/spotlight-ready-'+width+'x'+height+'.png'});
     await host.locator('.spotlight-game [data-action="advance"]').click();
     await host.locator('.spotlight-game[data-spotlight-phase="spotlight-expert"]').waitFor({timeout:15000});

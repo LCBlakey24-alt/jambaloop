@@ -111,6 +111,21 @@ html.mobile-deck body.playing #app > .one-screen > .power-bar.game-panel { flex:
 .one-screen > .power-bar > .eyebrow { display:none; }
 .one-screen > .power-bar > .power-row { padding:6px 10px; }
 
+/* A roll: what it is for in the middle of the page, and one big Roll button at the thumb. */
+html.mobile-deck #app > .one-screen > .board-turn { display:flex; flex-direction:column; }
+html.mobile-deck #app > .one-screen > .board-turn > .turn-copy { flex:1 1 auto; display:flex; flex-direction:column; min-width:0; width:100%; text-align:center; }
+.one-screen > .board-turn > .turn-copy .board-team { text-align:left; }
+html.mobile-deck #app > .one-screen > .board-turn > .turn-copy > h1 { margin-top:auto; }
+.one-screen > .board-turn > .turn-copy:not(:has(.handset-roll))::after { content:""; order:3; margin-top:auto; }
+html.mobile-deck #app > .one-screen > .board-turn .handset-roll { order:3; margin:auto 0 0; padding-top:10px; }
+html.mobile-deck #app > .one-screen > .board-turn .handset-roll > .button { flex:1 1 auto; min-height:58px; justify-content:center; font-size:19px; }
+
+/* Tumble Tray: how you did, large, in the middle of the page. */
+html.mobile-deck #app > .one-screen > .edge-phone:has(> .edge-verdict) { display:flex; flex-direction:column; }
+.one-screen > .edge-phone > .edge-verdict { margin-top:auto; padding:1.5rem 1rem; text-align:center; }
+.one-screen > .edge-phone > .edge-verdict > strong { font-size:clamp(1.7rem,8.4vw,2.4rem); } .one-screen > .edge-phone > .edge-verdict > span { font-size:1.1rem; }
+.one-screen > .edge-phone > .edge-verdict ~ :is(.edge-note,.edge-mine) { text-align:center; font-size:1.1rem; } .one-screen > .edge-phone > .edge-verdict ~ .edge-mine { margin-bottom:auto; }
+
 /* Catch Up: the two sides beside each other. */
 html.mobile-deck #app .one-screen .catch-sides { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
 html.mobile-deck #app .one-screen > .catch-game > .catch-actions { display:block; margin-top:auto; }
@@ -118,10 +133,13 @@ html.mobile-deck #app .one-screen > .catch-game > .catch-actions > .button { wid
 html.mobile-deck #app .one-screen > .catch-game { display:flex; flex-direction:column; gap:10px; }
 html.mobile-deck #app .one-screen .catch-side h3 { flex-direction:column; align-items:flex-start; gap:2px; }
 html.mobile-deck #app .one-screen .catch-side h3 small { font-size:12px; }
-html.mobile-deck #app .one-screen .catch-side li { min-width:0; max-width:100%; } .one-screen .catch-side li > span:last-child { overflow:hidden; text-overflow:ellipsis; }
+html.mobile-deck #app .one-screen .catch-side li { min-width:0; max-width:100%; font-size:14px; line-height:1.2; } .one-screen .catch-side li > span:last-child { overflow:hidden; text-overflow:ellipsis; }
 /* Spotlight Wheel: the contestant and the expert share a row; the bar at the top already names the step. */
 html.mobile-deck #app .one-screen .spotlight-cast { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
 html.mobile-deck #app .one-screen .spotlight-head { display:none; }
+html.mobile-deck #app .one-screen > .spotlight-game:has(.spotlight-up-next) { display:flex; flex-direction:column; }
+html.mobile-deck #app .one-screen > .spotlight-game:has(.spotlight-up-next) :is(.spotlight-stage,.spotlight-focus) { flex:1 1 auto; }
+@media (orientation:portrait) { html.mobile-deck #app .one-screen:not(:has(> .round-pace)) .spotlight-footer > .button { width:100%; justify-content:center; } }
 html.mobile-deck #app .one-screen :is(.spotlight-role-note,.spotlight-along-head) { margin:4px 0; text-align:center; }
 
 html.mobile-deck #app .one-screen .spotlight-nameplate { display:grid; justify-items:start; gap:1px; min-width:0; }
@@ -163,7 +181,9 @@ html.mobile-deck #app .one-screen .spotlight-nameplate strong { max-width:100%; 
   /* An answer sent: one line says so. */
   .one-screen .player-answer-feedback:is([data-feedback="locked"],[data-feedback="sending"],[data-feedback="passed"]) small { display:none; }
   html.mobile-deck .one-screen .player-answer-feedback { padding-block:6px !important; }
-  /* Spotlight Wheel: the answers to watch, two by two. */
+  /* Spotlight Wheel: whose turn it is, with the face beside the name; the answers to watch, two by two. */
+  .one-screen .spotlight-up-next { flex-direction:row; gap:18px; } .one-screen .spotlight-billing { width:auto; }
+  .one-screen .spotlight-star .player-avatar { width:24dvh; height:24dvh; margin:3dvh; }
   html.mobile-deck #app .one-screen .spotlight-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
   html.mobile-deck #app .one-screen .spotlight-playbill { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 14px; }
   /* Your awards stand in for the top three, which "All results" still shows. */

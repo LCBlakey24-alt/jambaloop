@@ -98,7 +98,7 @@
 #app .stage-set.host-screen .so-close-final-copy > * { box-sizing:border-box; height:100%; max-height:calc(13*var(--u)); min-width:0; margin:0; padding:calc(.6*var(--u)*var(--v)) calc(1.6*var(--u)*var(--v)); overflow:hidden; border:calc(.3*var(--u)) solid var(--st-dimtrim); border-radius:calc(1.25*var(--u)); background:var(--st-plate); color:var(--st-ink); }
 #app .stage-set.host-screen .so-close-round-winner { display:flex; align-items:center; justify-content:center; gap:calc(1.4*var(--u)); text-align:left; }
 #app .stage-set.host-screen .so-close-round-winner[data-won] { border-color:var(--gold); background:var(--gold); color:#141828; }
-#app .stage-set.host-screen .so-close-round-winner h3 { margin:0; color:inherit; font:var(--id-weight) calc(3.6*var(--u)*var(--ds)*var(--v))/1.1 var(--st-display); overflow-wrap:anywhere; }
+#app .stage-set.host-screen .so-close-round-winner h3 { margin:0; color:inherit; font:var(--id-weight) calc(3.6*var(--u)*var(--ds)*var(--v)*var(--head-fit,1))/1.1 var(--st-display); overflow-wrap:anywhere; }
 #app .stage-set.host-screen .so-close-round-winner p { margin:calc(.3*var(--u)) 0 0; color:inherit; font:600 max(16px,calc(1.9*var(--u)))/1.2 'House Sans',sans-serif; }
 .so-close-faces { flex:none; display:flex; }
 #app .stage-set.host-screen .so-close-faces .player-avatar { width:calc(8.4*var(--u)*var(--v)); height:calc(8.4*var(--u)*var(--v)); margin:0; font-size:calc(4*var(--u)*var(--v)); box-shadow:0 0 0 3px #141828; }

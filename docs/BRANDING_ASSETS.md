@@ -183,7 +183,7 @@ The following artwork comes from Jambaloop's original guide films. These small W
 | Brain Ladder | `brain-engineer.webp` | `brain-set-1.webp`, the engineer at the puzzle workbench |
 | Floor Time | `debate-mint-speaker.webp`, `debate-peach-speaker.webp`, `debate-audience.webp` | `debate-party.webp`, the two speakers and the voting audience |
 | Rare Find | `rare-vault-seal.webp` | `rare-set.webp`, the brass star above the cabinet |
-| Spotlight Wheel | `spotlight-presenter.webp` | `spotlight-set-1.webp`, the presenter at the microphone |
+| Spotlight Wheel | `spotlight-presenter.webp` | `spotlight-set-1.webp`, the presenter at the microphone; no longer shown since 24 December 2026, when the phones began showing the contestant's own mascot |
 | Top Answers | `topanswers-ballot.webp` | `ballot-hand.webp`, the hand casting a vote |
 
 [Compare the five TV sets and phone controllers](previews/show-desks-2026-12-03/contestant-desks.pdf).

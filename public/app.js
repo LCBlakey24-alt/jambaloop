@@ -16,6 +16,7 @@ import { celebrate, countUp, prefersReducedMotion } from './motion.js';
 import { createScreenTransitions } from './screen-transitions.js';
 import { enforceTvLegibility } from './tv-legibility.js';
 import { fitHostQuestion } from './question-fit.js';
+import { wordFitStyle } from './word-fit.js';
 import { scoreBreakView, updateScoreBreak } from './score-break.js';
 import { winnerBanner, phoneResults, playerFinish } from './result-highlights.js';
 import { bindRoomAvatars } from './room-avatars.js';
@@ -2111,14 +2112,12 @@ function render(s) {
     const twisting = twistLive(s);
     const title = board ? `${escape(team.name)}’s turn` : twisting ? rolling && !host ? 'Watch the TV!' : 'Bank or ride?' : 'Roll for points';
     // A long name is set smaller so its longest word still fits the column in one piece (about ten letters do at full size).
-    const longestWord = board ? Math.max(...(team.name + '’s').split(/[\s-]+/).map(word => word.length)) : 0;
-    const wordFit = longestWord > 10 ? Math.max(.45, Math.round(1050 / longestWord) / 100) : 1;
     const status = twisting ? '' : rolling ? (board ? 'Rolling the die…' : 'Rolling the dice…')
       : board ? needsPath ? (s.playStyle === 'individual' ? 'This piece is on the junction. Choose a lane, then roll.' : 'Your team is on the junction. Choose a lane, then roll.') : 'The die sets the move, base points, and question level. ' + (s.playStyle === 'individual' ? 'Everyone answers' : 'Every team answers') + ' the landing square’s genre.' : 'The dice set the multiplier for everyone’s correct answers.';
     body = `<div class="game-panel turn-panel board-turn">
       ${host ? (board ? boardView(s) : diceView(s)) : ''}
       <div class="turn-copy"><div class="eyebrow">${board ? 'TURN' : 'QUESTION'} ${s.index + 1} OF ${s.total}</div>
-        <h1${wordFit < 1 ? ` style="--word-fit:${wordFit}"` : ''}>${title}</h1>
+        <h1${board ? wordFitStyle(team.name + '’s', 10) : ''}>${title}</h1>
         ${ownTeam && s.playStyle !== 'individual' ? `<p class="your-team" style="--team:${ownTeam.color}">You’re on Team ${ownTeam.name}</p>` : ''}
         ${status ? `<p role="status" class="turn-status">${status}</p>` : ''}
         ${board ? teamList(rolling ? { ...s, teams: s.teams.map(entry => entry.id === s.activeTeam ? { ...entry, position: s.motion.from } : entry) } : s, ownTeam?.id) : ''}

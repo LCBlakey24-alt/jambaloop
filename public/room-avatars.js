@@ -14,7 +14,7 @@ export function bindRoomAvatars(root) {
     const mascot = mascotOf(placeholder.dataset.roomAvatar);
     if (!mascot || !placeholder.isConnected) return;
     const image = document.createElement('img');
-    image.className = 'player-avatar';
+    image.className = placeholder.classList?.contains('face') ? 'player-avatar face' : 'player-avatar';
     image.alt = '';
     image.decoding = 'sync';
     image.addEventListener('error', () => {

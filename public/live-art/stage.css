@@ -298,7 +298,7 @@
   #app .stage-set.host-screen .hearts-line { --m:min(10.4*var(--u),60*var(--u)/var(--across)); flex:1 1 auto; min-height:0; width:100%; margin:0; padding:0; list-style:none; display:grid; grid-template-columns:repeat(var(--across),minmax(0,1fr)); align-content:end; row-gap:calc(1.2*var(--u)); }
   #app .stage-set.host-screen [data-rows="2"] > .hearts-line { --m:min(6.6*var(--u),56*var(--u)/var(--across)); }
   #app .stage-set.host-screen [data-rows="3"] > .hearts-line { --m:min(4.4*var(--u),52*var(--u)/var(--across)); }
-  #app .stage-set.host-screen .hearts-line > li { --shirt:var(--id-accent); position:relative; min-width:0; display:flex; flex-direction:column; align-items:center; gap:calc(var(--m)*.11); margin:0; padding:0; border:0; background:none; }
+  #app .stage-set.host-screen .hearts-line > li { --shirt:var(--id-accent); position:relative; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:calc(var(--m)*.11); margin:0; padding:0; border:0; background:none; }
   #app .stage-set.host-screen .hearts-line .ko-name { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:400 max(16px,calc(var(--m)*.26))/1.15 var(--st-text); text-transform:none; letter-spacing:0; color:var(--st-ink); }
   #app .stage-set.host-screen .hearts-line .ko-hearts { gap:calc(var(--m)*.07); } #app .stage-set.host-screen .hearts-line .pixel-heart { width:calc(var(--m)*.38); height:auto; overflow:visible; }
   #app .stage-set.host-screen .hearts-free { font:600 max(16px,calc(1.4*var(--u)))/1.1 'House Sans',sans-serif; color:var(--st-mute); text-align:center; }
@@ -332,6 +332,7 @@
   #app .stage-set.host-screen .answers > .answer:nth-child(3) > strong { color:#7a4b00 !important; }
   #app .stage-set.host-screen .answers > .answer > span:not(.answer-count,.stage-crowd) { flex:0 1 auto; min-height:0; max-width:100%; padding:0; text-align:center; overflow-wrap:anywhere; text-wrap:balance; font:inherit; color:inherit; }
   #app .stage-set.host-screen .answers > .answer > .answer-count { display:block; min-width:0; margin:0; padding:0; border:0; background:none !important; box-shadow:none; color:inherit !important; font:600 max(16px,calc(1.7*var(--u)))/1.1 var(--st-text); }
+  #app .stage-set.host-screen .answers > .answer > .answer-count > span { font:inherit; }
   #app .stage-set.host-screen .answers > .answer .vote-share { display:none; }
   #app .stage-set.host-screen .answers > .answer .answer-tick { color:inherit; }
 
@@ -519,7 +520,7 @@
   #app .stage-set.host-screen .catch-team { position:relative; flex:0 0 calc(37*var(--u)); width:auto; height:calc(11*var(--u)); margin:0; padding:0; border:0; border-radius:0; background:var(--side) !important; box-shadow:none; overflow:visible; display:grid; place-items:center; color:#0a0b2c; }
   #app .stage-set.host-screen .catch-team::before { content:"" !important; position:absolute; inset:calc(-.4*var(--u)) calc(-.8*var(--u)) auto; height:calc(1.35*var(--u)); background:var(--st-trim); border-radius:calc(.35*var(--u)); }
   #app .stage-set.host-screen .catch-team::after { content:none; }
-  #app .stage-set.host-screen .catch-team-head { display:grid; justify-items:center; gap:calc(.5*var(--u)); padding:0; border:0; background:none; }
+  #app .stage-set.host-screen .catch-team-head { display:grid; justify-items:center; gap:calc(.5*var(--u)); margin-top:calc(1.3*var(--u)); padding:0; border:0; background:none; }
   #app .stage-set.host-screen .catch-team-head::before, #app .stage-set.host-screen .catch-team-head::after { content:none; }
   #app .stage-set.host-screen .catch-team h3 { order:-1; margin:0; color:inherit; font-family:var(--st-display); font-size:calc(4.6*var(--u)); line-height:1; }
   #app .stage-set.host-screen .catch-role { padding:0; border:0; background:none; color:inherit; font:700 max(16px,calc(1.6*var(--u)))/1 var(--st-text); text-transform:none; letter-spacing:0; }
@@ -555,7 +556,8 @@
   #app .stage-set.host-screen .spotlight-person[data-desk="contestant"] { --m:calc(13*var(--u)); }
   #app .stage-set.host-screen .spotlight-nameplate { order:-1; display:grid; justify-items:center; min-width:0; max-width:calc(14.2*var(--u)); padding:0; text-align:center; }
   #app .stage-set.host-screen .spotlight-nameplate small { font:700 max(16px,calc(1.4*var(--u)))/1.2 'House Sans',sans-serif; color:var(--st-trim); text-transform:none; letter-spacing:0; }
-  #app .stage-set.host-screen .spotlight-nameplate strong { max-width:100%; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; white-space:normal; overflow-wrap:break-word; text-wrap:balance; font-family:var(--st-display); font-size:calc(1.9*var(--u)); line-height:1.15; color:var(--st-ink); }
+  #app .stage-set.host-screen .spotlight-nameplate strong { max-width:100%; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; white-space:normal; overflow-wrap:break-word; text-wrap:balance; font-family:var(--st-display); font-size:max(16px,calc(1.9*var(--u)*var(--word-fit,1))); line-height:1.15; color:var(--st-ink); }
+  #app .stage-set.host-screen .spotlight-nameplate strong[style] { letter-spacing:-.035em; }
   #app .stage-set.host-screen .spotlight-focus { min-width:0; min-height:0; display:flex; flex-direction:column; margin:0; padding:0; border:0; background:none; box-shadow:none; }
   #app .stage-set.host-screen .spotlight-question-stage { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:flex-start; gap:0; margin:0; padding:0; }
   #app .stage-set.host-screen .spotlight-question { flex:none; width:100%; margin:0; padding:0; border:0; background:none; display:block; }
@@ -574,7 +576,7 @@
   #app .stage-set.host-screen .spotlight-stage-note { flex:none; margin:calc(.7*var(--u)) 0 calc(.7*var(--u)); padding:0; border:0; background:none; text-align:center; font:600 max(16px,calc(1.7*var(--u)))/1.25 'House Sans',sans-serif; color:var(--st-mute); }
   #app .stage-set.host-screen :is(.spotlight-source,.brain-micro) { display:none; }
   #app .stage-set.host-screen .spotlight-awards { flex:none; display:flex; justify-content:center; gap:calc(4*var(--u)); margin:calc(.7*var(--u)) 0 calc(.7*var(--u)); padding:0; border:0; background:none; }
-  #app .stage-set.host-screen .spotlight-awards > div { display:flex; align-items:baseline; gap:calc(.8*var(--u)); padding:0; border:0; background:none; font-size:calc(2.2*var(--u)); }
+  #app .stage-set.host-screen .spotlight-awards > div { display:flex; align-items:baseline; gap:calc(.8*var(--u)); padding:0; border:0; background:none; font-size:calc(2.2*var(--u)*var(--word-fit,1)); white-space:nowrap; }
   #app .stage-set.host-screen .spotlight-awards small { display:none; }
   #app .stage-set.host-screen .spotlight-awards :is(strong,b) { font-family:var(--st-display); font-size:inherit; } #app .stage-set.host-screen .spotlight-awards b { color:var(--st-trim); }
   /* up next: the wheel and whose turn it is */
@@ -587,7 +589,7 @@
   #app .stage-set.host-screen .spotlight-up-next::before, #app .stage-set.host-screen .spotlight-up-next::after { content:none; }
   #app .stage-set.host-screen .spotlight-billing { position:static; display:grid; justify-items:center; width:auto; max-width:none; padding:0; background:none; text-align:center; }
   #app .stage-set.host-screen .spotlight-billing .spotlight-final-kicker { padding:0; color:var(--st-trim); font:700 calc(2.2*var(--u))/1.2 'House Sans',sans-serif !important; text-transform:none; letter-spacing:0; } #app .stage-set.host-screen .spotlight-billing .spotlight-final-kicker::before { content:none; }
-  #app .stage-set.host-screen .spotlight-billing h1 { margin:calc(.6*var(--u)) 0; font-family:var(--st-display); font-size:calc(8*var(--u)); line-height:1; color:var(--st-ink); overflow-wrap:anywhere; }
+  #app .stage-set.host-screen .spotlight-billing h1 { margin:calc(.6*var(--u)) 0; font-family:var(--st-display); font-size:calc(8*var(--u)*var(--word-fit,1)); line-height:1; color:var(--st-ink); overflow-wrap:break-word; }
   #app .stage-set.host-screen .spotlight-billing p { max-width:calc(38*var(--u)); margin:0; font:600 max(16px,calc(2*var(--u)))/1.3 'House Sans',sans-serif; color:var(--st-mute); text-align:center; }
 
   /* ---- Brain Ladder: the steps, with everyone still climbing on the current one ---- */

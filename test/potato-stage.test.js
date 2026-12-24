@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { potatoCircleView, potatoSpot, seatPositions } from '../public/potato-stage.js';
+import { potatoCircleView, ringSize, seatPositions } from '../public/potato-stage.js';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
 const avatar = seat => `<span class="player-avatar">${escape(seat.name[0])}</span>`;
@@ -17,11 +17,50 @@ test('seats ring the TV clockwise from the top and never overlap', () => {
       const a = seats[i], b = seats[(i + 1) % count];
       assert.ok(Math.hypot((a.x - b.x) * 16 / 9, a.y - b.y) > 12, `${count} seats spaced`);
     }
-    // The potato rests between its holder and the middle.
-    for (const seat of seats) {
-      const spot = potatoSpot(seat);
-      assert.ok(Math.hypot(spot.x - 50, spot.y - 50) < Math.hypot(seat.x - 50, seat.y - 50));
+  }
+});
+
+// A 1280 × 720 TV gives the ring about 1190 × 575 pixels; one cqh is a hundredth of its height.
+const ring = { width: 1190, height: 575 };
+const place = value => value.startsWith('calc')
+  ? [...value.matchAll(/([+-]?)\s*([\d.]+)(%|cqh)/g)].map(([, sign, amount, unit]) => ({ amount: Number(amount) * (sign === '-' ? -1 : 1), unit }))
+  : [{ amount: parseFloat(value), unit: '%' }];
+const pixels = (value, axis) => place(value).reduce((sum, { amount, unit }) => sum + amount / 100 * (unit === '%' ? ring[axis] : ring.height), 0);
+const spotIn = (seats, holder) => {
+  const html = potatoCircleView({ seats, holder: seats[holder], passes: 0 }, escape, avatar);
+  const middles = [...html.matchAll(/class="potato-seat[^"]*" style="--x:([\d.]+%);--y:([\d.]+%)"/g)]
+    .map(([, x, y]) => ({ x: pixels(x, 'width'), y: pixels(y, 'height') }));
+  const [, small, x, y] = html.match(/class="hot-potato"( data-small)?[^>]*style="--x:([^;]+);--y:([^"]+)"/);
+  return { middles, small: Boolean(small), x: pixels(x, 'width'), y: pixels(y, 'height') };
+};
+
+test('the potato never lands on its holder, their name or the clock', () => {
+  for (let count = 2; count <= 20; count++) {
+    const seats = Array.from({ length: count }, (_, i) => ({ id: 'p' + i, name: 'Player ' + i }));
+    for (let holder = 0; holder < count; holder++) {
+      const { middles, small, x, y } = spotIn(seats, holder);
+      const at = middles[holder], where = `holder ${holder} of ${count}`;
+      assert.equal(small, count > 10, 'a full circle has a smaller potato');
+      // Half the drawn potato, and half the holder's face (a tenth larger than the others).
+      const half = (small ? .17 : .24) * ring.height / 2 * .88, tall = half * .48;
+      const face = { large: .19, medium: .13, small: .09 }[ringSize(count)] * ring.height / 2 * 1.1;
+      const beside = Math.abs(x - at.x) >= half + face * .8;
+      const below = Math.abs(y - at.y) >= tall + face + 24;
+      assert.ok(beside || below, `${where}: clear of the face and the name under it`);
+      // The clock and the holder's name stand in the middle of the ring.
+      assert.ok(Math.abs(x - ring.width / 2) - half > 100 || y + tall < ring.height * .345 || y - tall > ring.height * .66, `${where}: clear of the clock`);
+      assert.ok(x - half > 0 && x + half < ring.width && y - tall > 0 && y + tall < ring.height, `${where}: on the screen`);
     }
+  }
+});
+
+test('the name at the foot of the circle stays above the stage floor', () => {
+  for (const count of [2, 4, 6, 8, 10, 12, 14, 20]) {
+    const { middles } = spotIn(Array.from({ length: count }, (_, i) => ({ id: 'p' + i, name: 'P' + i })), 0);
+    const foot = Math.max(...middles.map(seat => seat.y));
+    const face = { large: .19, medium: .13, small: .09 }[ringSize(count)] * ring.height;
+    // A seat is its face, a small gap and the name; the holder's is a tenth larger.
+    assert.ok(foot + (face + 30) / 2 * 1.1 <= ring.height, `${count} players: the lowest name fits`);
   }
 });
 

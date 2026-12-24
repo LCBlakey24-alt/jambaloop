@@ -79,19 +79,12 @@
   border:1px solid #ffdda0;border-radius:50%;background:#ffd68b;box-shadow:0 0 5px #ffbb7180;
 }
 .spotlight-focus {min-width:0;min-height:0;align-self:stretch;display:flex;align-items:stretch;justify-content:center;flex-direction:column;}
-.spotlight-up-next {
-  position:relative;isolation:isolate;display:flex;align-items:flex-end;flex:1;min-width:0;
-  padding:clamp(18px,3.3vw,52px);overflow:hidden;border:1px solid #c39563;border-radius:5px 5px 14px 14px;
-  background:#37172b url('/live-art/spotlight-presenter.webp') right top / cover no-repeat;
-}
-.spotlight-up-next::before {
-  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:linear-gradient(0deg,#240f1ffa 2%,#2e1428e8 23%,#37172740 58%,transparent 72%);
-}
-.spotlight-up-next::after {content:"";position:absolute;inset:6px;pointer-events:none;border:1px solid #f2bb783f;border-radius:2px 2px 10px 10px;}
-.spotlight-billing {display:grid;gap:clamp(6px,1.1vh,14px);text-align:left;min-width:0;width:100%;}
-.spotlight-up-next .spotlight-final-kicker {display:flex;align-items:center;gap:.65em;color:#ffdda4;letter-spacing:.14em;}
-.spotlight-up-next .spotlight-final-kicker::before {content:"";display:block;width:1.8em;height:3px;background:#f1bc77;}
+.spotlight-up-next {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,3dvh,26px);flex:1;min-width:0;text-align:center;}
+/* Whose turn it is, on phones: their own face under the light. */
+.spotlight-star {display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#ffe9b0 0 52%,#ffd98e55 53% 64%,transparent 65%);}
+.spotlight-star .player-avatar {width:min(38vw,22dvh);height:min(38vw,22dvh);margin:min(9vw,5dvh);font-size:min(16vw,9dvh);border-radius:50%;object-fit:cover;}
+.spotlight-billing {display:grid;justify-items:center;gap:clamp(6px,1.1vh,14px);min-width:0;width:100%;}
+.spotlight-up-next .spotlight-final-kicker {color:#ffdda4;letter-spacing:.14em;}
 .spotlight-up-next .spotlight-billing p {margin:0;color:#fff3df;max-width:33ch;text-wrap:pretty;}
 
 .spotlight-final-kicker {font:900 clamp(12px,1.8dvh,17px)/1.2 'House Sans',sans-serif;color:var(--spot-gold);letter-spacing:.18em;}
@@ -123,7 +116,7 @@ button.spotlight-choice:hover,button.spotlight-choice:focus-visible {background:
 .spotlight-awards {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
 .spotlight-awards>div {display:grid;gap:2px;text-align:center;padding:9px;background:#a78ad622;border:1px solid #dbc1fa88;border-radius:9px;}
 .spotlight-awards small {font-weight:900;color:#cfb6e9;letter-spacing:.1em;}
-.spotlight-awards strong {overflow-wrap:anywhere;font-weight:850;}
+.spotlight-awards strong {overflow-wrap:break-word;font-weight:850;font-size:calc(1em*var(--word-fit,1));align-self:center;}
 .spotlight-awards b {font:900 clamp(18px,3dvh,29px)/1 'Club Wheel',sans-serif;color:#ffd299;}
 .spotlight-source {text-align:center;margin:0;font-size:12px;}
 .spotlight-source a {color:#ffdfad;text-decoration:underline;}
@@ -153,8 +146,7 @@ button.spotlight-choice:hover,button.spotlight-choice:focus-visible {background:
 .player-only .spotlight-medallion .player-avatar,.player-only .spotlight-medallion .spotlight-unassigned {font-size:14px;}
 .player-only .spotlight-nameplate small {font-size:9px;letter-spacing:.04em;}
 .player-only .spotlight-nameplate strong {font-size:14px;}
-.player-only .spotlight-up-next {min-height:clamp(170px,32dvh,330px);padding:18px;background-position:76% 20%;}
-.player-only .spotlight-up-next h1 {font-size:clamp(30px,8vw,44px);}
+.player-only .spotlight-up-next h1 {font-size:calc(clamp(30px,9vw,46px)*var(--word-fit,1));overflow-wrap:break-word;}
 .player-only .spotlight-role-note {padding:.3em 0;text-align:left;font-size:13px;line-height:1.3;color:#f4e2d8;}
 .player-only .spotlight-role-note[data-your-cue] {font-weight:800;color:#ffe4ac;border-inline-start:3px solid #e9a952;padding-inline-start:.6em;}
 .spotlight-playbill {display:grid;gap:2px;margin:0;padding:0;list-style:none;}
@@ -197,7 +189,6 @@ button.spotlight-choice:hover,button.spotlight-choice:focus-visible {background:
 @media (orientation:landscape) and (max-height:480px) {
   .player-only .spotlight-options {grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;}
   .player-only .spotlight-choice {min-height:44px;}
-  .player-only .spotlight-game[data-spotlight-phase="spotlight-ready"] .spotlight-up-next {min-height:130px;background-position:85% 25%;}
 }
 
 /* ---- 5 December 2026 screen review: the TV stage and the phone desks ------------------------------------

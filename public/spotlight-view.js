@@ -2,6 +2,7 @@ import { questionLevelBadge } from './question-level.js';
 import { partyFinale } from './party-finale.js';
 import {replayButtons} from './game-night.js';
 import { face } from './player-face.js';
+import { wordFitStyle } from './word-fit.js';
 
 const choices=['A','B','C','D'];
 const stageTag={
@@ -30,7 +31,7 @@ function castDesk(role, player, { active, own, escape }) {
   const label=(own?'You · ':'')+role;
   return '<article class="spotlight-person" data-desk="'+role.toLowerCase()+'"'+(active?' data-on-air':'')+'>'+
     '<span class="spotlight-medallion">'+portrait+'</span><div class="spotlight-nameplate"><small>'+label+
-    '</small><strong>'+name+'</strong></div></article>';
+    '</small><strong'+(player?wordFitStyle(player.name,13,.5):'')+'>'+name+'</strong></div></article>';
 }
 
 function questionPanel(party,escape,host) {
@@ -110,9 +111,10 @@ export function spotlightView(state,{host,canControl,escape,icons}) {
   } else if(ready) {
     const myTurn=!host&&party.contestantTurn;
     const cue=myTurn?'You have the final say after your expert gives advice.':'The wheel picks a topic and an expert to advise '+contestant+'.';
-    content='<div class="spotlight-up-next"><div class="spotlight-billing">'+
+    // The phone shows the contestant's own face; the TV has the wheel of faces beside the name.
+    content='<div class="spotlight-up-next">'+(host||!party.contestant?'':'<span class="spotlight-star">'+face(party.contestant)+'</span>')+'<div class="spotlight-billing">'+
       '<span class="spotlight-final-kicker">'+(myTurn?'YOUR TURN AS CONTESTANT':'NEXT IN THE SPOTLIGHT')+'</span>'+
-      '<h1>'+escape(contestant)+'</h1><p>'+escape(cue)+'</p></div>'+skipNote+'</div>';
+      '<h1'+wordFitStyle(contestant,host?12:17)+'>'+escape(contestant)+'</h1><p>'+escape(cue)+'</p></div>'+skipNote+'</div>';
     controls=canControl?'<button class="button primary spotlight-primary" data-action="advance">Spin for an expert '+icons('aperture')+'</button>':'';
   } else {
     const status=phase==='spotlight-expert'
@@ -131,8 +133,10 @@ export function spotlightView(state,{host,canControl,escape,icons}) {
       ? '<p class="spotlight-expert-tip">Expert advice: <strong>'+
         (party.advice===null?'No suggestion provided':escape(party.question.options[party.advice]))+
         '</strong></p>':'';
-    const revealSummary=revealed?'<div class="spotlight-awards"><div><small>'+(!host&&party.contestantTurn?'YOU · ':'')+'CONTESTANT</small><strong>'+escape(contestant)+'</strong><b>+'+party.points+' pts</b></div>'+
-      '<div><small>'+(!host&&party.expertTurn?'YOU · ':'')+'EXPERT</small><strong>'+escape(expert)+'</strong><b>+'+party.expertPoints+' pts</b></div></div>':'';
+    // On the TV two long names share one line with their points, so the line is set smaller; a phone fits each card.
+    const names=contestant.length+expert.length,awardFit=host&&names>34?' style="--word-fit:'+Math.max(.7,Math.round(3400/names)/100)+'"':'';
+    const revealSummary=revealed?'<div class="spotlight-awards"'+awardFit+'><div><small>'+(!host&&party.contestantTurn?'YOU · ':'')+'CONTESTANT</small><strong'+(host?'':wordFitStyle(contestant,14,.6))+'>'+escape(contestant)+'</strong><b>+'+party.points+' pts</b></div>'+
+      '<div><small>'+(!host&&party.expertTurn?'YOU · ':'')+'EXPERT</small><strong'+(host?'':wordFitStyle(expert,14,.6))+'>'+escape(expert)+'</strong><b>+'+party.expertPoints+' pts</b></div></div>':'';
     const source=revealed&&party.question?.source?'<p class="spotlight-source">Source: <a href="'+escape(party.question.source)+'" target="_blank" rel="noopener noreferrer">Read the reference</a></p>':'';
     const locked=phase==='spotlight-expert'&&party.expertTurn&&party.expertSubmitted
       ||phase==='spotlight-answer'&&party.contestantTurn&&party.contestantSubmitted

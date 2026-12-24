@@ -23,7 +23,10 @@ export function bindRoomAvatars(root) {
       placeholder.removeAttribute('data-room-avatar');
       image.replaceWith(placeholder);
     }, { once: true });
-    image.src = assetUrl(mascotUrl(mascot));
+    // How this player did, once it has been revealed (mascot-life.js); the picture itself holds every mood.
+    const mood = placeholder.dataset.mood;
+    if (mood) image.dataset.mood = mood;
+    image.src = assetUrl(mascotUrl(mascot)) + (mood ? '#' + mood : '');
     placeholder.replaceWith(image);
   }
 

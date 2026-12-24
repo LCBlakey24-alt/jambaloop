@@ -110,8 +110,9 @@ export function answerWall(state, escape, label = 'in') {
     <p><strong>${done.size}</strong> of ${roster.length} ${label}</p></div>`;
 }
 
-export function avatarView(player, escape) {
-  const mascot = player.avatar ? ` data-room-avatar="${escape(player.avatar)}"` : '';
+/** A player's mascot. `mood` is 'happy' or 'sad', for a result already revealed to this screen. */
+export function avatarView(player, escape, mood) {
+  const mascot = player.avatar ? ` data-room-avatar="${escape(player.avatar)}"${mood ? ` data-mood="${mood}"` : ''}` : '';
   return `<span class="player-avatar avatar-initial" aria-hidden="true"${mascot}>${escape(Array.from(player.name)[0]?.toUpperCase() ?? '?')}</span>`;
 }
 
@@ -183,7 +184,7 @@ export function partyView(state, { host, canControl, escape, reply, icons, pause
       </section>`;
       return `<section class="game-panel results party-results"><div class="eyebrow">TIME’S UP</div>
         <h1>${escape(party.holder.name)} got caught with the potato!</h1>${caught}
-        <div class="party-holder">${avatarView(party.holder, escape)}<p>${party.passes} successful ${party.passes === 1 ? 'pass' : 'passes'}</p></div>
+        <div class="party-holder">${avatarView(party.holder, escape, 'sad')}<p>${party.passes} successful ${party.passes === 1 ? 'pass' : 'passes'}</p></div>
         <div class="actions">${replay}</div></section>`;
     }
     const holder = escape(party.holder.name);

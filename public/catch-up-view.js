@@ -8,8 +8,8 @@ import { replayButtons } from './game-night.js';
 const letters = ['A', 'B', 'C', 'D'];
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
-function roster(side, escape) {
-  const members = `<ul>${side.members.map(member => `<li>${avatarView(member, escape)}<span>${escape(member.name)}</span></li>`).join('')}</ul>`;
+function roster(side, escape, mood = '') {
+  const members = `<ul>${side.members.map(member => `<li>${avatarView(member, escape, mood)}<span>${escape(member.name)}</span></li>`).join('')}</ul>`;
   const wins = plural(side.wins, 'round') + ' won';
   if (side.members.length > 4) {
     return `<details class="catch-side catch-lineup" style="--side:${side.colour}">
@@ -20,11 +20,11 @@ function roster(side, escape) {
 }
 
 /** TV: a side as a big team card, with its part in this leg and a pip per round won. */
-function bigSide(side, role, { active = false, crowned = false, rounds = 0, escape }) {
+function bigSide(side, role, { active = false, crowned = false, mood = crowned ? 'happy' : '', rounds = 0, escape }) {
   const pips = rounds ? `<span class="catch-pips" aria-label="${plural(side.wins, 'round')} won">${Array.from({ length: rounds }, (_, n) => `<i class="${n < side.wins ? 'is-won' : ''}"></i>`).join('')}</span>` : '';
   return `<div class="catch-team${active ? ' is-active' : ''}${crowned ? ' is-crowned' : ''}" style="--side:${side.colour}">
     <div class="catch-team-head"><span class="catch-role">${role}</span><h3>${escape(side.name)}</h3></div>
-    <ul class="catch-crew face-wall" style="--cols:${wallColumns(side.members.length)}">${side.members.map(member => `<li>${avatarView(member, escape)}<span>${escape(member.name)}</span></li>`).join('')}</ul>${pips}</div>`;
+    <ul class="catch-crew face-wall" style="--cols:${wallColumns(side.members.length)}">${side.members.map(member => `<li>${avatarView(member, escape, mood)}<span>${escape(member.name)}</span></li>`).join('')}</ul>${pips}</div>`;
 }
 
 /** TV: the round as a finish-line picture, the target as a flag and the chase as a runner. */
@@ -72,7 +72,7 @@ export function catchUpView(state, { host, canControl, escape, icons }) {
       ${host ? `<div class="catch-versus is-final">${bigSide(sides[0], champion?.id === 0 ? '★ CHAMPIONS' : champion ? 'RUNNERS-UP' : 'LEVEL', { crowned: champion?.id === 0, rounds: party.rounds, escape })}
           <div class="catch-vs"><span>${sides[0].wins}–${sides[1].wins}</span><small>ROUNDS</small></div>
           ${bigSide(sides[1], champion?.id === 1 ? '★ CHAMPIONS' : champion ? 'RUNNERS-UP' : 'LEVEL', { crowned: champion?.id === 1, rounds: party.rounds, escape })}</div>`
-        : `<div class="catch-sides">${sides.map(side => roster(side, escape)).join('')}</div>`}
+        : `<div class="catch-sides">${sides.map(side => roster(side, escape, champion?.id === side.id ? 'happy' : '')).join('')}</div>`}
       <div class="actions">${canControl ? replayButtons(state, icons) : '<p>Stay here if the captain starts another game.</p>'}</div>`;
   } else if (phase === 'catch-ready') {
     const title = party.chasing ? `${escape(turn.name)} chase: beat ${party.target}` : `${escape(turn.name)} run first`;
@@ -112,10 +112,10 @@ export function catchUpView(state, { host, canControl, escape, icons }) {
         <p>Target ${result.target}. The chase reached ${result.chase}.${result.chase === result.target ? ' Level is not enough: the chasers must beat it.' : ''}</p></header>
       <div class="catch-result" data-caught="${result.caught}"><div><small>TARGET</small><strong>${result.target}</strong></div><i>${result.caught ? '<' : '≥'}</i><div><small>CHASE</small><strong>${result.chase}</strong></div></div>
       ${host ? `${finishLine(result, sides[1 - party.turn], sides[party.turn])}
-        <div class="catch-versus is-result">${bigSide(sides[0], result.winner === 0 ? '✓ ROUND WON' : 'ROUND LOST', { active: result.winner === 0, rounds: party.rounds, escape })}
+        <div class="catch-versus is-result">${bigSide(sides[0], result.winner === 0 ? '✓ ROUND WON' : 'ROUND LOST', { active: result.winner === 0, mood: result.winner === 0 ? 'happy' : 'sad', rounds: party.rounds, escape })}
           <div class="catch-vs"><span>${sides[0].wins}–${sides[1].wins}</span><small>ROUNDS</small></div>
-          ${bigSide(sides[1], result.winner === 1 ? '✓ ROUND WON' : 'ROUND LOST', { active: result.winner === 1, rounds: party.rounds, escape })}</div>`
-        : `<div class="catch-sides">${sides.map(side => roster(side, escape)).join('')}</div>`}${next(party.round + 1 < party.rounds ? 'Swap sides' : 'Final result')}`;
+          ${bigSide(sides[1], result.winner === 1 ? '✓ ROUND WON' : 'ROUND LOST', { active: result.winner === 1, mood: result.winner === 1 ? 'happy' : 'sad', rounds: party.rounds, escape })}</div>`
+        : `<div class="catch-sides">${sides.map(side => roster(side, escape, side.id === winner.id ? 'happy' : 'sad')).join('')}</div>`}${next(party.round + 1 < party.rounds ? 'Swap sides' : 'Final result')}`;
   }
   if(!host&&canControl&&phase==='catch-leg')body+=next(party.seconds?'End leg early':'End leg');
   return `<section class="game-panel catch-game" data-catch="${phase.replace('catch-', '')}">${body}</section>`;

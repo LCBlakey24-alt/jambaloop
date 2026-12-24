@@ -1,7 +1,7 @@
 import {freeMissTvNote} from './free-miss-view.js';
 import { partyFinale } from './party-finale.js';
 import {replayButtons} from './game-night.js';
-import { computerTag, face } from './player-face.js';
+import { computerTag, face, ownMood } from './player-face.js';
 
 function ladderRail(total,index,ended) {
   const steps=Array.from({length:total},(_,i)=>total-i);
@@ -38,12 +38,12 @@ export function livesLabel(lives) {
 /** This player's own result for the level just revealed. */
 export function ownVerdict(party,player) {
   const outcome=party.outcomes?.find(result=>result.id===player?.id);
-  if(!outcome)return '<div class="brain-verdict is-watching" role="status"><strong>You’re watching this climb</strong><span>You can still see every puzzle and solution.</span></div>';
-  if(outcome.correct)return '<div class="brain-verdict is-right" role="status"><strong>✓ Right! +'+outcome.gained+' points</strong><span>'+hearts(outcome.lives)+' still climbing</span></div>';
-  if(outcome.freeMiss)return '<div class="brain-verdict is-watching" role="status"><strong>Away — free miss used</strong><span>Your phone was away for the whole puzzle, so you kept your lives. From now on a miss counts as usual.</span></div>';
+  if(!outcome)return '<div class="brain-verdict is-watching has-mood" role="status">'+ownMood(player,'')+'<strong>You’re watching this climb</strong><span>You can still see every puzzle and solution.</span></div>';
+  if(outcome.correct)return '<div class="brain-verdict is-right has-mood" role="status">'+ownMood(player,'happy')+'<strong>✓ Right! +'+outcome.gained+' points</strong><span>'+hearts(outcome.lives)+' still climbing</span></div>';
+  if(outcome.freeMiss)return '<div class="brain-verdict is-watching has-mood" role="status">'+ownMood(player,'')+'<strong>Away — free miss used</strong><span>Your phone was away for the whole puzzle, so you kept your lives. From now on a miss counts as usual.</span></div>';
   const miss=outcome.answered?'Not this time':'No answer in time';
-  if(outcome.eliminated)return '<div class="brain-verdict is-out" role="status"><strong>✗ '+miss+': you’re out</strong><span>Watch the rest of the climb from here.</span></div>';
-  return '<div class="brain-verdict is-wrong" role="status"><strong>✗ '+miss+': you lost a life</strong><span>'+hearts(outcome.lives)+' one life left</span></div>';
+  if(outcome.eliminated)return '<div class="brain-verdict is-out has-mood" role="status">'+ownMood(player,'sad')+'<strong>✗ '+miss+': you’re out</strong><span>Watch the rest of the climb from here.</span></div>';
+  return '<div class="brain-verdict is-wrong has-mood" role="status">'+ownMood(player,'sad')+'<strong>✗ '+miss+': you lost a life</strong><span>'+hearts(outcome.lives)+' one life left</span></div>';
 }
 
 function ranking(party) {

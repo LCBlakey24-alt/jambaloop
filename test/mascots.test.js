@@ -26,8 +26,9 @@ test('every mascot on the list has its own small flat drawing, and there are no 
   for (const [index, svg] of drawings.entries()) {
     const { id } = MASCOTS[index];
     assert.match(svg, /viewBox="0 0 100 100"/, id);
-    assert.ok(Buffer.byteLength(svg) < 3072, id + ' stays under 3 KB');
-    assert.doesNotMatch(svg, /<text|gradient|<filter|<image|<script|<style|href=|\son\w+=/i, id + ' is plain shapes');
+    assert.ok(Buffer.byteLength(svg) < 3072, id + ' stays under 3 KB, all its moods included');
+    // The one style in a picture is the short one that picks a mood.
+    assert.doesNotMatch(svg.replace(/<style>[^<]{0,700}<\/style>/, ''), /<text|gradient|<filter|<image|<script|<style|href=|\son\w+=/i, id + ' is plain shapes');
   }
 });
 

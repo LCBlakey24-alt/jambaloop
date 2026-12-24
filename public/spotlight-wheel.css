@@ -253,3 +253,5 @@ button.spotlight-choice:hover,button.spotlight-choice:focus-visible {background:
 @media (max-width:600px) {.spotlight-final-ranking[data-crowd] {grid-template-columns:minmax(0,1fr);}}
 /* On a short phone the answer page keeps the right answer and what the two people picked, so its buttons stay full size. */
 @media (max-height:620px) {.game.player-only[data-phase="spotlight-reveal"] .spotlight-choice:not(.is-correct):not(.is-contestant):not(.is-expert) {display:none;}}
+/* The answer keeps the whole width of an upright phone, so a long word is not broken in half. */
+@media (max-height:620px) and (orientation:portrait) {.game.player-only[data-phase="spotlight-reveal"] .spotlight-options {grid-auto-flow:dense;} .game.player-only[data-phase="spotlight-reveal"] .spotlight-choice.is-correct {grid-column:1/-1;}}

@@ -223,7 +223,7 @@ function phoneLobby(state, { page, escape, icons, game, start, steps, contentNot
   const notes = [customContinuation ? `<span class="custom-quiz-note">${customContinuation}</span>` : '',
     twistRules ? `<span class="twist-rules-note">${escape(twistRules)}</span>` : ''].join('');
   return `<section class="game-panel hand-lobby" data-page="ready">
-    <h2 class="hand-you">${avatarView(state.player, escape)}<span>${escape(state.player.name)}${state.isCaptain ? '<small>★ You’re the captain</small>' : ''}</span></h2>
+    <h2 class="hand-you" data-who="${escape(state.player.id)}" data-ready="${Boolean(state.player.ready)}">${avatarView(state.player, escape, state.player.ready ? 'happy' : '')}<span>${escape(state.player.name)}${state.isCaptain ? '<small>★ You’re the captain</small>' : ''}</span></h2>
     <div class="hand-game"><strong>${game}</strong><span class="lobby-settings-line">${escape(settingsLine(state))}</span>
       ${state.afterDark ? '<span class="lobby-after-dark">After Hours · adults only (18+)</span>' : ''}${notes}</div>
     ${settingUpNote(state, state.isCaptain ? 'captain' : undefined, escape)}
@@ -250,7 +250,7 @@ const crowdFrom = 31;
  * it is played, the code, and who is ready. Everything else the TV can do is behind More.
  */
 function readyTv(state, { escape, icons, game, start, steps, minimum, inCup, peopleHere, readyText, capacity }) {
-  const seat = player => `<li data-connected="${player.connected}" data-ready="${Boolean(player.ready && player.connected)}">${avatarView(player, escape)}<span class="ready-name">${escape(player.name)}</span>${player.id === state.captainId ? '<small class="ready-tick is-captain"><span aria-label="Captain">★</span></small>' : ''}${player.computer
+  const seat = player => `<li data-connected="${player.connected}" data-who="${escape(player.id)}" data-ready="${Boolean(player.ready && player.connected)}">${avatarView(player, escape, player.ready && player.connected ? 'happy' : '')}<span class="ready-name">${escape(player.name)}</span>${player.id === state.captainId ? '<small class="ready-tick is-captain"><span aria-label="Captain">★</span></small>' : ''}${player.computer
     ? `<small>Computer<span class="sr-only"> player, ${escape(computerLevel(player))}</span></small>` : player.connected ? player.ready && player.id !== state.captainId ? `<small class="ready-tick">✓<span class="sr-only">Ready</span></small>` : '' : '<small>Away</small>'}</li>`;
   const crowd = state.players.length >= crowdFrom;
   const seats = (players, columns, width = 64, height = 20) => { const grid = crowd && crowdGrid(players.length, width, height);

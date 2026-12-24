@@ -20,6 +20,7 @@ import { wordFitStyle } from './word-fit.js';
 import { scoreBreakView, updateScoreBreak } from './score-break.js';
 import { winnerBanner, phoneResults, playerFinish } from './result-highlights.js';
 import { bindRoomAvatars } from './room-avatars.js';
+import { bindMascotLife, greetReady } from './mascot-life.js';
 import { fitPhone, mobileDeck } from './mobile-deck.js';
 import { phoneHomeView } from './phone-home.js';
 import { installKind, installOfferView, onInstallChange, promptInstall, setUpInstall } from './install-app.js';
@@ -171,6 +172,7 @@ const app = document.querySelector('#app');
 const screenTransitions = createScreenTransitions();
 // The recap dialog sits beside the game surface and shows the same mascots.
 const showAvatars = bindRoomAvatars(document.body);
+bindMascotLife(document.body);
 bindImmersiveChrome();
 
 // Immersive TV: show host controls briefly on mouse, key or touch activity.
@@ -2214,7 +2216,7 @@ function render(s) {
     const passedReveal = revealed && Boolean(s.twist?.passed);
     const playerFeedback = !host && (revealed || locked || sending || eliminated || passed)
       ? `<div class="player-answer-feedback" role="status" data-feedback="${revealed ? won ? 'correct' : passedReveal ? 'passed' : 'incorrect' : eliminated ? 'spectating' : locked ? 'locked' : passed ? 'passed' : 'sending'}">
-        <span class="feedback-mark" aria-hidden="true">${revealed ? won ? '✓' : passedReveal ? '–' : '!' : eliminated ? '•' : locked ? '✓' : passed ? '–' : '…'}</span>
+        <span class="feedback-mark${revealed && s.player.avatar ? ' has-face' : ''}" aria-hidden="true">${revealed && s.player.avatar ? avatarView(s.player, escape, won ? 'happy' : passedReveal || s.freeMiss || eliminated && !s.lostLife ? '' : 'sad') : revealed ? won ? '✓' : passedReveal ? '–' : '!' : eliminated ? '•' : locked ? '✓' : passed ? '–' : '…'}</span>
         <span><strong>${revealed ? won ? question.type === 'estimate' ? 'Closest guess!' : 'Correct answer!' : passedReveal ? 'You passed' : 'Round complete' : eliminated ? 'Spectating' : locked ? 'Answer locked in' : passed ? 'You passed' : 'Sending your answer'}</strong>
         <small>${revealed ? [won ? showLiveScores && s.earned ? `+${s.earned.toLocaleString()} ${s.earned === 1 ? 'point' : 'points'}.` : 'Well done.' : revealStatus, showLiveScores ? `Total: ${s.player.score.toLocaleString()} pts.` : ''].filter(Boolean).join(' ') : eliminated ? 'You can watch the remaining rounds.' : locked ? 'You can relax while everyone else finishes.' : passed ? 'Nothing won or lost. Tap an answer to play instead.' : 'Hold on while we save your choice.'}</small></span>
         ${revealed && s.player.streak >= 2 ? `<span class="streak-tag">${s.player.streak} in a row</span>` : ''}
@@ -2396,6 +2398,7 @@ function render(s) {
   if (tableFocus?.action) [...app.querySelectorAll('.ct-stage button')].find(button =>
     ['action','cardId','targetId','colour'].every(field => button.dataset[field] === tableFocus[field]))?.focus({preventScroll:true});
   showAvatars();
+  if (['lobby', 'waiting'].includes(s.phase)) greetReady(app, s.code);
   if (backdrop) {
     const nextBackdrop = app.querySelector('.scene-backdrop');
     // Presence updates keep the animation running. A different lobby game

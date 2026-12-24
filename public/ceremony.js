@@ -92,7 +92,7 @@ export function frameView(frame, escape, icons) {
   const rows = frame.rows.map(({ player, team, rank }, index) => team ? `<li style="--appear:${index}">
     <span class="ceremony-rank">#${rank}</span><strong>Team ${escape(team.name)}</strong>
     <span>Captain ${escape(team.captain)}</span><span>${team.score} round ${team.score === 1 ? 'win' : 'wins'}</span></li>` : `<li style="--appear:${Math.min(index, 9)}">
-    <span class="ceremony-rank">#${rank}</span>${avatarView(player, escape)}<strong>${escape(player.name)}</strong>
+    <span class="ceremony-rank">#${rank}</span>${avatarView(player, escape, rank === 1 ? 'happy' : '')}<strong>${escape(player.name)}</strong>
     <span>${player.finish ?? player.score.toLocaleString() + ' pts'}</span></li>`).join('');
   return `<div class="ceremony-slide ${frame.rows.length === 1 ? 'ceremony-spotlight' : ''} ${frame.rows[0].rank === 1 ? 'ceremony-winner' : ''}">
     <h2>${frame.label}</h2><ol class="ceremony-ranks">${rows}</ol></div>`;
@@ -114,7 +114,7 @@ function standView(frame, escape) {
   return `<div class="ceremony-slide ceremony-podium${frame.sound === 'winner' ? ' ceremony-winner' : ''}">
     <h2>${frame.label}</h2><ol class="ceremony-stand" data-places="${frame.places}">${spots.map((spot, index) => {
       const row = frame.stand[index], fresh = index === frame.stand.length - 1;
-      return `<li data-spot="${spot}"${row ? fresh ? ' data-fresh' : ' data-named' : ' data-empty'}>${row ? `<span class="stand-player">${avatarView(row.player, escape)}
+      return `<li data-spot="${spot}"${row ? fresh ? ' data-fresh' : ' data-named' : ' data-empty'}>${row ? `<span class="stand-player">${avatarView(row.player, escape, 'happy')}
         <strong>${escape(row.player.name)}</strong><span class="stand-score">${row.player.finish ?? row.player.score.toLocaleString('en-GB') + ' pts'}</span></span><b class="stand-rank">${place(row.rank)}</b>` : '<b class="stand-rank" aria-hidden="true">?</b>'}</li>`;
     }).join('')}</ol></div>`;
 }
@@ -124,7 +124,7 @@ function awardSlide({ awards: [award], number, of }, escape, icons) {
   const extra = award.tied - award.people.length;
   return `<div class="ceremony-slide ceremony-award" data-award="${award.id}"><p class="award-count">Award ${number} of ${of}</p>
     <span class="award-medal" aria-hidden="true">${icons(awardIcons[award.id])}</span><h1>${award.title}</h1><p class="award-reason">${award.label}</p>
-    <div class="award-people" data-count="${award.people.length}">${award.people.map(person => `<span class="award-person">${avatarView(person, escape)}<strong>${escape(person.name)}</strong></span>`).join('')}${
+    <div class="award-people" data-count="${award.people.length}">${award.people.map(person => `<span class="award-person">${avatarView(person, escape, 'happy')}<strong>${escape(person.name)}</strong></span>`).join('')}${
       extra > 0 ? `<span class="award-more">and ${extra} more</span>` : ''}</div>
     <p class="award-value">${escape(award.value)}</p></div>`;
 }
@@ -139,7 +139,7 @@ export function finaleStage(finale, now) {
   return elapsed >= finale.scores ? 'full' : elapsed >= finale.place ? 'place' : 'wait';
 }
 export function finalePhone(state, stage, { escape, icons, finish, canControl }) {
-  return `<section class="game-panel finale-phone" data-finale="${stage}">${avatarView(state.player, escape)}
+  return `<section class="game-panel finale-phone" data-finale="${stage}">${avatarView(state.player, escape, stage !== 'wait' && state.rank <= 3 ? 'happy' : '')}
     ${stage === 'wait' ? '<h1 role="status">Eyes on the TV!</h1><p>The final scores are on the big screen.</p>'
       // The server gives a winner their place only as the TV names them, so "You won!" is never early.
       : `<h1 role="status"${state.rank === 1 ? ' class="you-won"' : ''}>${state.rank === 1 ? 'You won!' : escape(state.player.name)}</h1>${finish}${state.rank === 1 ? '' : '<p>Now watch who wins…</p>'}`}
@@ -155,7 +155,7 @@ export const ownAwardShelf = (awards, icons) => awards?.length ? `<section class
 export function awardMoment(award, player, { escape, icons, left = 0 }) {
   return `<div class="award-moment-card"><p class="award-count">You won an award!</p><span class="award-medal" aria-hidden="true">${icons(awardIcons[award.id])}</span>
     <h1 id="award-moment-title">${award.title}</h1><p class="award-reason">${award.label}</p><p class="award-value">${escape(award.value)}</p>
-    <p class="award-winner">${avatarView(player, escape)}<strong>${escape(player.name)}</strong></p>${award.tied > 1 ? `<p class="award-shared">Shared with ${award.tied - 1} ${award.tied === 2 ? 'other' : 'others'}</p>` : ''}
+    <p class="award-winner">${avatarView(player, escape, 'happy')}<strong>${escape(player.name)}</strong></p>${award.tied > 1 ? `<p class="award-shared">Shared with ${award.tied - 1} ${award.tied === 2 ? 'other' : 'others'}</p>` : ''}
     <button type="button" class="button primary" data-award-close>${left ? 'Next award' : 'Lovely, thanks!'}</button></div>`;
 }
 

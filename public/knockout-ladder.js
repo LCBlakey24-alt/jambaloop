@@ -3,6 +3,8 @@
 // anyone on their last heart gets an X and a KO jingle. Phones break their own heart at the same moment.
 // The answers come on the next page. This view never sees one: the server has not sent it yet.
 import { avatarView } from './party-views.js';
+import { setMood } from './mascot-life.js';
+import { ownMood } from './player-face.js';
 import { prefersReducedMotion } from './motion.js';
 
 // 7×6 pixel heart.
@@ -61,7 +63,7 @@ export function heartsShow(state, {escape, footer = ''}) {
     <h1 role="status"><span class="hearts-hold" aria-hidden="true">Whose heart will break?</span><span class="hearts-told">${escape(heartsVerdict(state))}</span></h1>
     <ul class="hearts-line">${board.players.map(row => `<li data-player="${escape(row.id)}"${row.lost ? ' data-lost' : ''}${row.outNow ? ' data-out-now' : ''}>
       <span class="ko-name">${escape(row.name)}</span>${hearts(row)}${row.freeMiss ? '<small class="hearts-free">Away: no heart lost</small>' : ''}
-      <span class="ko-face">${avatarView(row, escape)}<i class="ko-x" aria-hidden="true"></i></span></li>`).join('')}</ul>
+      <span class="ko-face">${avatarView(row, escape, row.lost ? 'sad' : board.players.some(other => other.lost) ? '' : 'happy')}<i class="ko-x" aria-hidden="true"></i></span></li>`).join('')}</ul>
     ${board.more ? `<p class="hearts-more">and ${board.more} more still safe</p>` : ''}
     <div class="round-footer">${footer}</div></section>`;
 }
@@ -73,7 +75,7 @@ export function heartsPhone(state, {footer = ''}) {
     : state.lostLife ? ['You lost a heart', `${lives} ${lives === 1 ? 'heart' : 'hearts'} left`]
     : state.freeMiss ? ['No heart lost', 'Your phone was away, so that one is free. Next time it counts.']
     : !lives ? ['Watch the TV', 'You’re out of hearts, but see who’s next.'] : ['You’re safe!', `${lives} ${lives === 1 ? 'heart' : 'hearts'} left`];
-  return `<section class="game-panel hearts-phone" data-went="${state.lostLife ? 'lost' : lives ? 'safe' : 'out'}">${phoneHearts(state)}
+  return `<section class="game-panel hearts-phone" data-went="${state.lostLife ? 'lost' : lives ? 'safe' : 'out'}">${ownMood(state.player, state.lostLife ? 'sad' : lives ? 'happy' : '')}${phoneHearts(state)}
     <h1 role="status"><span class="hearts-hold" aria-hidden="true">Is your heart safe?</span><span class="hearts-told">${verdict}</span></h1>
     <p class="hearts-told">${detail}</p>${footer}</section>`;
 }
@@ -89,20 +91,26 @@ export function playHearts(root, state, {enter, onHold, onHit, onKo, onSafe}) {
   panel.dataset.stage = 'hold';
   onHold?.();
   if (panel.classList.contains('hearts-phone')) {
-    at(heartsBeats().hold, () => { panel.dataset.stage = 'told'; shatterPhoneHeart(root, state); });
+    const own = panel.querySelector('.own-mood img'), mood = own?.dataset.mood;
+    setMood(own);
+    at(heartsBeats().hold, () => { panel.dataset.stage = 'told'; setMood(own, mood); shatterPhoneHeart(root, state); });
     return;
   }
   const hits = [...panel.querySelectorAll('li[data-lost]')], outs = hits.filter(row => row.hasAttribute('data-out-now'));
   const beats = heartsBeats(hits.length, outs.length);
+  // Nobody's face gives it away before their heart goes.
+  const faces = new Map([...panel.querySelectorAll('li img.player-avatar')].map(image => [image, image.dataset.mood]));
+  for (const image of faces.keys()) setMood(image);
   hits.forEach((row, i) => at(beats.hold + i * beats.each, () => {
     const heart = row.querySelector('[data-heart="breaking"]');
     heart?.classList.add('is-shattering');
     row.classList.add('is-hit');
+    setMood(row.querySelector('img.player-avatar'), 'sad');
     onHit?.(i);
     at(760, () => { heart?.setAttribute('data-heart', 'empty'); heart?.classList.remove('is-shattering'); });
   }));
   if (outs.length) at(beats.ko, () => { outs.forEach(row => row.classList.add('is-ko')); onKo?.(); });
-  at(beats.told, () => { panel.dataset.stage = 'told'; if (!hits.length) onSafe?.(); });
+  at(beats.told, () => { panel.dataset.stage = 'told'; for (const [image, mood] of faces) setMood(image, mood); if (!hits.length) onSafe?.(); });
 }
 
 /** Your pixel hearts on your phone during Knockout. */

@@ -186,6 +186,10 @@ html.mobile-deck #app .one-screen .spotlight-nameplate strong { max-width:100%; 
   .one-screen .spotlight-star .player-avatar { width:24dvh; height:24dvh; margin:3dvh; }
   html.mobile-deck #app .one-screen .spotlight-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
   html.mobile-deck #app .one-screen .spotlight-playbill { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 14px; }
+  /* Its result: the answers left in one row, and the reference beside the button, not above it. */
+  html.mobile-deck #app .one-screen [data-spotlight-phase="spotlight-reveal"] .spotlight-options { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); }
+  html.mobile-deck #app .one-screen [data-spotlight-phase="spotlight-reveal"]:has(.spotlight-primary) { position:relative; }
+  html.mobile-deck #app .one-screen [data-spotlight-phase="spotlight-reveal"]:has(.spotlight-primary) .spotlight-source { position:absolute; left:14px; bottom:20px; z-index:1; }
   /* Your awards stand in for the top three, which "All results" still shows. */
   .phone-results:has(.own-awards) > .hand-top { display:none; }
   .phone-results > .own-awards { grid-column:2; margin:0; } .phone-results > .own-awards > h2 { display:none; }

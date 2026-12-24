@@ -1,7 +1,7 @@
 // The television presents the shared board. Each phone's topic menu is local:
 // only committing a tile or an answer sends a request to the room.
 import { categories } from './game-config.js';
-import { computerLevel, computerTag, face } from './player-face.js';
+import { computerLevel, computerTag, face, ownMood } from './player-face.js';
 import { replayButtons } from './game-night.js';
 import { winnerBanner } from './result-highlights.js';
 
@@ -188,7 +188,7 @@ export function gridGambitView(state, {host,canControl,escape,icons,pending=fals
     const verdict = result.timedOut ? 'Time’s up' : result.skipped ? 'Turn skipped' : result.points ? (active ? 'You got it right!' : name+' got it right!') : (active ? 'Your answer missed' : name+' missed this one');
     const room = result.guessers ? `<small class="gg-along-result" data-gg-along-result>${result.guessedRight} of ${result.guessers} playing along got it</small>` : '';
     const own = !host && party.yourGuess ? `<small class="gg-along-result">${party.yourGuess.right ? 'Your play-along guess was right' : 'Your play-along guess missed'}</small>` : '';
-    content = ticket(party.selected,escape)+`<div class="gg-verdict" data-gg-verdict role="status"><b>${result.points ? '+'+score(result.points) : '0'} <small>pts</small></b><strong>${verdict}</strong>${host ? room : own}</div>`;
+    content = ticket(party.selected,escape)+`<div class="gg-verdict" data-gg-verdict role="status">${host ? result.skipped || !party.active ? '' : ownMood(party.active, result.points ? 'happy' : 'sad') : active ? ownMood(state.player, result.skipped ? '' : result.points ? 'happy' : 'sad') : party.yourGuess ? ownMood(state.player, party.yourGuess.right ? 'happy' : 'sad') : ''}<b>${result.points ? '+'+score(result.points) : '0'} <small>pts</small></b><strong>${verdict}</strong>${host ? room : own}</div>`;
     if (host) content += choices(party,false,true,escape,false);
     else if (party.question && Number.isInteger(result.correct)) {
       // The question is already public at the reveal (the TV shows it); a tall phone shows it above the answer.

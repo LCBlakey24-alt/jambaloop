@@ -13,13 +13,16 @@ export function setRoster(players) {
 const knownAs = given => given.avatar ? given : roster.get('id:' + given.id) ?? roster.get('name:' + given.name) ?? given;
 /** The address of a player's mascot, for a view that draws its own pictures. */
 export const avatarOf = who => knownAs(typeof who === 'string' ? { name: who } : who ?? {}).avatar;
-/** The avatar for `who`: a player object, or just a name. */
-export function face(who) {
+/** The avatar for `who`: a player object, or just a name. `mood` is 'happy' or 'sad', for a result already revealed. */
+export function face(who, mood) {
   const given = typeof who === 'string' ? { name: who } : who ?? {};
   const known = knownAs(given);
-  const mascot = known.avatar ? ` data-room-avatar="${safe(known.avatar)}"` : '';
+  const mascot = known.avatar ? ` data-room-avatar="${safe(known.avatar)}"${mood ? ` data-mood="${safe(mood)}"` : ''}` : '';
   return `<span class="player-avatar avatar-initial face" aria-hidden="true"${mascot}>${safe(Array.from(String(known.name ?? given.name ?? '?'))[0]?.toUpperCase() ?? '?')}</span>`;
 }
+
+/** This phone's own player beside their result: smiling, a little sad, or as usual when it was neither. */
+export const ownMood = (player, mood) => player && avatarOf(player) ? `<span class="own-mood" aria-hidden="true">${face(player, mood)}</span>` : '';
 
 const levelNames = {easy: 'Easy', medium: 'Medium', hard: 'Hard'};
 /** The computer player's level for `who` (a player, or just an id or name), or undefined for a person. */

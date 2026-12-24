@@ -1,3 +1,4 @@
+import {ownMood} from './player-face.js';
 import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
 import { questionLevelBadge } from './question-level.js';
 import {partyFinale} from './party-finale.js';
@@ -44,12 +45,13 @@ function sourceCredit(source) {
 
 // The server projects the post-round survivor list. Even a wrong answer
 // can earn a reprieve or a shared win. A player with no pick may be watching.
-function moreLessVerdict(p) {
+function moreLessVerdict(p, player) {
   const picked = p.ownVote === 0 || p.ownVote === 1;
   const right = picked && p.ownVote === p.correct;
   const answer = p.correct === 0 ? 'A' : 'B';
   if (p.freeMiss) return freeMissPhoneNote();
   let message;
+  const mood = right || p.style !== 'points' && !p.watching ? 'happy' : picked || !p.watching ? 'sad' : '';
   if (!picked && p.watching) message = 'Watching · ' + answer + ' is correct';
   else if (p.style === 'points') message = right ? 'Correct · +100 points'
     : (picked ? 'Incorrect' : 'No answer') + ' · 0 points';
@@ -58,7 +60,7 @@ function moreLessVerdict(p) {
   else if (p.reprieve) message = 'Everyone missed · You’re still in!';
   else if (p.lastRound) message = 'You’re the last one standing!';
   else message = 'Correct · You’re still in!';
-  return `<p class="moreless-status moreless-verdict" role="status">${message}</p>`;
+  return `<p class="moreless-status moreless-verdict has-mood" role="status">${ownMood(player, mood)}${message}</p>`;
 }
 
 export function moreLessView(state,{host,canControl,escape,icons}) {
@@ -74,7 +76,7 @@ export function moreLessView(state,{host,canControl,escape,icons}) {
     if (!host && !p.locked && !p.watching && !reveal) return `<button type="button" class="moreless-option" data-action="moreless-vote" data-option="${index}">${body}</button>`;
     return `<div class="moreless-option ${winner?'is-correct':''} ${!host && p.ownVote===index?'is-selected':''}">${body}</div>`;
   }).join('');
-  const status=reveal && !host ? moreLessVerdict(p) : reveal
+  const status=reveal && !host ? moreLessVerdict(p, state.player) : reveal
     ? `<p class="moreless-status" role="status">${p.style==='elimination' ? p.reprieve ? 'Everyone missed — everyone still in gets another question.' : p.sharedFinish ? 'The remaining players share the win.' : p.lastRound ? 'One player remains.' : 'Survivors continue.' : '100 points for a correct answer.'}${escape(sourceCredit(p.source))}</p>`
     + freeMissTvNote(p.freeMisses, escape)
     : host ? `<p class="moreless-status" role="status">${p.count} of ${p.target} answers locked</p>`

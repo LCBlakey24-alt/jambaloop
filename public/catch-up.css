@@ -159,7 +159,7 @@
   border-inline-start:4px solid #c8ff3d; border-radius:3px 8px; }
 .catch-side .avatar-initial { border-radius:3px; border:1px solid #b9b9ae; background:#f0eddb;
   color:#142144; box-shadow:inset 0 -3px var(--side); font-family:var(--id-display),'House Sans',sans-serif; }
-.catch-side img.player-avatar { border:1px solid var(--side); border-radius:4px; object-fit:cover; }
+.catch-side img.player-avatar { flex:none; border:1px solid var(--side); border-radius:50%; background:#fffaf0; object-fit:contain; }
 .game.player-only[data-mode="catchup"] .catch-callup, .game.player-only[data-mode="catchup"] .catch-watch-count {
   text-align:left; padding:.7em; border:1px solid #7082b9; border-inline-start:4px solid #c8ff3d; border-radius:3px 12px;
   background:#101a46; }

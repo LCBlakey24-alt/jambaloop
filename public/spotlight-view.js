@@ -1,7 +1,7 @@
 import { questionLevelBadge } from './question-level.js';
 import { partyFinale } from './party-finale.js';
 import {replayButtons} from './game-night.js';
-import { face } from './player-face.js';
+import { face, ownMood } from './player-face.js';
 import { wordFitStyle } from './word-fit.js';
 
 const choices=['A','B','C','D'];
@@ -25,9 +25,9 @@ function wheelFaces(roster,escape,party) {
   }).join('');
 }
 
-function castDesk(role, player, { active, own, escape }) {
+function castDesk(role, player, { active, own, mood, escape }) {
   const name=player ? escape(player.name) : 'Wheel decides';
-  const portrait=player ? face(player) : '<span class="spotlight-unassigned" aria-hidden="true">?</span>';
+  const portrait=player ? face(player, mood) : '<span class="spotlight-unassigned" aria-hidden="true">?</span>';
   const label=(own?'You · ':'')+role;
   return '<article class="spotlight-person" data-desk="'+role.toLowerCase()+'"'+(active?' data-on-air':'')+'>'+
     '<span class="spotlight-medallion">'+portrait+'</span><div class="spotlight-nameplate"><small>'+label+
@@ -87,8 +87,8 @@ export function spotlightView(state,{host,canControl,escape,icons}) {
     '</div><span class="spotlight-wheel-pointer" aria-hidden="true">▼</span></div>';
   // On a phone the answer page names both people beside their points, so they are not listed at the top as well.
   const cast=!host&&revealed?'':'<div class="spotlight-cast">'+
-    castDesk('Contestant',party.contestant,{active:ready||phase==='spotlight-answer',own:!host&&party.contestantTurn,escape})+
-    castDesk('Expert',party.expert,{active:phase==='spotlight-expert',own:!host&&party.expertTurn,escape})+'</div>';
+    castDesk('Contestant',party.contestant,{active:ready||phase==='spotlight-answer',own:!host&&party.contestantTurn,mood:phase==='spotlight-reveal'?party.points?'happy':'sad':'',escape})+
+    castDesk('Expert',party.expert,{active:phase==='spotlight-expert',own:!host&&party.expertTurn,mood:phase==='spotlight-reveal'?party.expertPoints?'happy':'sad':'',escape})+'</div>';
   let controls='';
   let content='';
   // A contestant whose phone was away has their turn skipped by itself, with no score change (5 December 2026).
@@ -135,13 +135,13 @@ export function spotlightView(state,{host,canControl,escape,icons}) {
         '</strong></p>':'';
     // On the TV two long names share one line with their points, so the line is set smaller; a phone fits each card.
     const names=contestant.length+expert.length,awardFit=host&&names>34?' style="--word-fit:'+Math.max(.7,Math.round(3400/names)/100)+'"':'';
-    const revealSummary=revealed?'<div class="spotlight-awards"'+awardFit+'><div><small>'+(!host&&party.contestantTurn?'YOU · ':'')+'CONTESTANT</small><strong'+(host?'':wordFitStyle(contestant,14,.6))+'>'+escape(contestant)+'</strong><b>+'+party.points+' pts</b></div>'+
-      '<div><small>'+(!host&&party.expertTurn?'YOU · ':'')+'EXPERT</small><strong'+(host?'':wordFitStyle(expert,14,.6))+'>'+escape(expert)+'</strong><b>+'+party.expertPoints+' pts</b></div></div>':'';
+    const revealSummary=revealed?'<div class="spotlight-awards"'+awardFit+'><div><small>'+(!host&&party.contestantTurn?'YOU · ':'')+'CONTESTANT</small>'+(host?'':face(party.contestant,party.points?'happy':'sad'))+'<strong'+(host?'':wordFitStyle(contestant,14,.6))+'>'+escape(contestant)+'</strong><b>+'+party.points+' pts</b></div>'+
+      '<div><small>'+(!host&&party.expertTurn?'YOU · ':'')+'EXPERT</small>'+(host?'':face(party.expert,party.expertPoints?'happy':'sad'))+'<strong'+(host?'':wordFitStyle(expert,14,.6))+'>'+escape(expert)+'</strong><b>+'+party.expertPoints+' pts</b></div></div>':'';
     const source=revealed&&party.question?.source?'<p class="spotlight-source">Source: <a href="'+escape(party.question.source)+'" target="_blank" rel="noopener noreferrer">Read the reference</a></p>':'';
     const locked=phase==='spotlight-expert'&&party.expertTurn&&party.expertSubmitted
       ||phase==='spotlight-answer'&&party.contestantTurn&&party.contestantSubmitted
       ||!host&&!revealed&&party.yourGuess;
-    const ownAlong=!host&&revealed&&party.yourGuess?'<p class="spotlight-along-note" role="status">'+(party.yourGuess.right?'Your play-along guess was right.':'Your play-along guess missed.')+'</p>':'';
+    const ownAlong=!host&&revealed&&party.yourGuess?'<p class="spotlight-along-note has-mood" role="status">'+ownMood(state.player,party.yourGuess.right?'happy':'sad')+(party.yourGuess.right?'Your play-along guess was right.':'Your play-along guess missed.')+'</p>':'';
     content='<div class="spotlight-question-stage">'+questionPanel(party,escape,host)+privateHint+
       (host?'':roleMessage)+optionsPanel(party,phase,{host,escape})+(host?roleMessage:'')+
       (locked?'<p role="status" class="spotlight-locked">Your selection is locked in.</p>':'')+

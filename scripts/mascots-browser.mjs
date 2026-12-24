@@ -1,7 +1,7 @@
 // Mascots in place of photos (owner direction, 22 December 2026): the join form always shows a row of mascots with
 // one ready, taken ones are marked, a tap or the arrow keys change it, the phone remembers it, everything fits a
 // 320px phone with Join in view, the page of all sixty fits every phone, and the TV shows whole mascots, one each, for a
-// massive group.
+// massive group. Then their moods: ready, waiting, playing and revealed.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
@@ -100,7 +100,7 @@ try {
     watch(tv, 'tv');
     await tv.goto(site + '/?tv');
     await tv.waitForFunction(count => { const all = [...document.querySelectorAll('.ready-faces img.player-avatar')]; return all.length === count && all.every(image => image.naturalWidth); }, people);
-    const faces = await tv.locator('.ready-faces img.player-avatar').evaluateAll(images => images.map(image => { const box = image.getBoundingClientRect(); return { src: image.getAttribute('src').split('?')[0] + '#' + (image.dataset.colour ?? 1), fit: getComputedStyle(image).objectFit, back: getComputedStyle(image).backgroundColor, x: box.x, y: box.y, width: box.width, right: box.right, bottom: box.bottom }; }));
+    const faces = await tv.locator('.ready-faces img.player-avatar').evaluateAll(images => images.map(image => { const box = image.getBoundingClientRect(); return { src: image.getAttribute('src').split(/[?#]/)[0] + '#' + (image.dataset.colour ?? 1), fit: getComputedStyle(image).objectFit, back: getComputedStyle(image).backgroundColor, x: box.x, y: box.y, width: box.width, right: box.right, bottom: box.bottom }; }));
     assert.equal(new Set(faces.map(face => face.src)).size, different, `${people} players all look different`);
     assert.equal(new Set(faces.map(face => face.back)).size, people > 60 ? 2 : 1, 'a repeat stands in front of another colour');
     assert.ok(faces.every(face => face.fit === 'contain'), 'whole mascots, never cropped or stretched');
@@ -108,6 +108,45 @@ try {
     await tv.screenshot({ path: `browser-screenshots/mascots-tv-${people}.png` });
     await context.close();
   }
+  // Moods (owner, 24 December 2026): a smile once you are ready, a few faces moving while people wait, nothing at all
+  // during a question, and a smile or a sad face on each phone once the server has revealed who was right.
+  const show = await post('', { mode: 'classic', category: 'mixed', count: 5, seconds: 0, format: 'choice', instantReveal: false });
+  const seats = []; for (const name of ['Ada', 'Bo', 'Cy', 'Di', 'Eve', 'Flo']) seats.push((await post('/' + show.code + '/join', { name })).key);
+  const screen = async (key, isHost, options) => { const page = await (await browser.newContext(options)).newPage(); watch(page, 'moods');
+    await page.addInitScript(session => sessionStorage.setItem('quizmas-session', JSON.stringify(session)), { code: show.code, key, host: isHost });
+    await page.goto(site + (isHost ? '/?tv' : '/')); await page.locator('#app img.player-avatar').first().waitFor(); return page; };
+  const big = { viewport: { width: 1280, height: 720 } }, small = { viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true };
+  const [tv, still, ...phones] = await Promise.all([screen(show.host, true, big), screen(show.host, true, { ...big, reducedMotion: 'reduce' }), ...seats.map(key => screen(key, false, small))]);
+  const look = key => fetch(site + '/api/rooms/' + show.code, { headers: { 'x-game-key': key } }).then(response => response.json());
+  // How often a face on the page changes, and the most that are part-way through something at once.
+  const life = page => page.evaluate(() => new Promise(done => { let changes = 0, most = 0; const images = [...document.querySelectorAll('.ready-faces img.player-avatar')];
+    new MutationObserver(records => { changes += records.length; }).observe(document.querySelector('.ready-faces'), { subtree: true, attributes: true, attributeFilter: ['src'] });
+    const every = setInterval(() => { const moving = images.filter(image => /#(blink|left|right)$/.test(image.src) || image.getAnimations().length); changes += moving.length; most = Math.max(most, moving.length); }, 60);
+    setTimeout(() => { clearInterval(every); done({ changes, most }); }, 7000); }));
+  const [lively, calm] = await Promise.all([life(tv), life(still)]);
+  assert.ok(lively.changes > 0 && lively.most <= 4, `a few faces move while people wait (${JSON.stringify(lively)})`);
+  assert.deepEqual(calm, { changes: 0, most: 0 }, 'and none do on a screen that asks for less motion');
+  await phones[1].locator('[data-action="ready-toggle"]').tap();
+  await phones[1].locator('.hand-you img[data-mood="happy"]').waitFor();
+  await tv.locator('.ready-faces li[data-ready="true"] img[data-mood="happy"]').first().waitFor();
+  assert.equal(await tv.locator('.ready-faces li[data-ready="false"] img[data-mood]').count(), 0, 'only those who are ready smile');
+  const press = async () => { const s = await look(show.host); await fetch(site + '/api/rooms/' + show.code + '/advance', { method: 'POST', headers: { 'content-type': 'application/json', 'x-game-key': show.host },
+      body: JSON.stringify({ game: s.game, phase: s.phase, index: s.index, lobbyVersion: s.lobbyVersion }) }); };
+  const moods = () => Promise.all([tv, ...phones].map(page => page.locator('#app img[data-mood]').count()));
+  await press();
+  await Promise.all(phones.map(page => page.locator('.answers button.answer:not([disabled])').first().waitFor({ timeout: 20000 })));
+  await tv.locator('.ready-faces').waitFor({ state: 'detached' });
+  assert.deepEqual(new Set(await moods()), new Set([0]), 'no face gives anything away while a question is open');
+  await Promise.all(phones.slice(0, 5).map((page, i) => page.locator('.answers button.answer').nth(i % 4).tap()));
+  await Promise.all(phones.slice(0, 5).map(page => page.locator('[data-feedback="locked"]').waitFor()));
+  assert.deepEqual(new Set(await moods()), new Set([0]), 'nor once answers are in');
+  await press();
+  await Promise.all(phones.map(async (page, i) => { const face = page.locator('.player-answer-feedback .has-face img'); await face.waitFor({ state: 'attached' });
+    const right = (await look(seats[i])).answerCorrect === true; assert.equal(await face.getAttribute('data-mood'), right ? 'happy' : 'sad', `phone ${i + 1} looks as it did`); assert.match(await face.getAttribute('src'), right ? /#happy$/ : /#sad$/); }));
+  await phones[0].waitForTimeout(3000);
+  await phones[0].screenshot({ path: 'browser-screenshots/mascots-mood-phone.png' });
+  console.log('PASS: mascots smile when ready, a few move while people wait, none give anything away, and each phone smiles or looks sad with its result');
+
   assert.deepEqual(errors, [], 'no page errors');
   console.log('PASS: a TV lobby of 24, then of 120, shows that many different whole mascots with none covered');
 } finally { await browser.close(); }

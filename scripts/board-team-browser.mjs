@@ -84,14 +84,19 @@ try {
     // The page slides in: measure it once it has stopped (the ambient loops never do, and are not waited for).
     await page.waitForFunction(()=>!document.getAnimations().some(motion=>motion.playState==='running'&&Number.isFinite(motion.effect?.getComputedTiming().endTime)),null,{timeout:10000});
     assert.deepEqual(await boardFaults(page),[],'the board before the roll, '+style+' at '+width+'×'+height);
+    // Where the piece is in every frame from here on, however slow the machine is.
+    await page.evaluate(()=>{const seen=window.pieceSeen=[];const look=()=>{const piece=document.querySelector('.board-piece[data-turn] > i')?.getBoundingClientRect(),
+      ride=document.querySelector('#board-stage')?.dataset.ride,board=document.querySelector('#board-stage')?.getBoundingClientRect();
+      if(piece&&board)seen.push({ride,x:piece.x-board.x,y:piece.y-board.y});window.pieceLook=requestAnimationFrame(look);};look();});
     await page.locator('.turn-copy [data-action="roll"]').click();
     await page.locator('#board-stage[data-ride="move"] .stage-score').waitFor({timeout:15000});
     // The piece hops from where it stood, and the topic is told when it lands.
-    const hopping=await page.locator('.board-piece[data-turn] > i').boundingBox();
     await page.locator('#board-stage[data-ride="land"] .stage-score').waitFor({timeout:15000});
-    const landed=await page.locator('.board-piece[data-turn] > i').boundingBox();
-    assert.ok(Math.hypot(hopping.x-landed.x,hopping.y-landed.y)>8,'the piece moved along the board');
     await page.waitForTimeout(500);
+    const seen=await page.evaluate(()=>{cancelAnimationFrame(window.pieceLook);return window.pieceSeen;}),landed=seen.at(-1);
+    assert.equal(landed.ride,'land');
+    const away=Math.max(...seen.filter(({ride})=>ride==='move').map(({x,y})=>Math.hypot(x-landed.x,y-landed.y)));
+    assert.ok(away>8,'the piece moved along the board ('+Math.round(away)+'px, '+seen.length+' pictures)');
     assert.deepEqual(await boardFaults(page),[],'the board during the roll, '+style+' at '+width+'×'+height);
     await page.locator('#board-stage').waitFor({timeout:15000});
     const layout=await page.evaluate(()=>{

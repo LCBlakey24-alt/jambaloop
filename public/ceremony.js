@@ -1,6 +1,7 @@
 import { showIdentity, showMark } from './show-identity.js';
 import { modes } from './game-config.js';
 import { avatarView } from './party-views.js';
+import { crowdGrid } from './mascots.js';
 
 const awardIcons = { fast: 'zap', slow: 'hourglass', correct: 'trophy', wrong: 'target', streak: 'flame', comeback: 'trending-up' };
 
@@ -12,6 +13,9 @@ const podiumHold = 1600, podiumTime = 6200;
 const winnerHold = 3000, winnerTime = 11000;
 const awardHold = 2400, awardTime = 8400;
 const listTime = rows => 3600 + rows * 450;
+// A massive group (owner, 24 December 2026): reading out 300 names takes four minutes, so the TV reads the last 24
+// before the podium and shows everybody else together. Up to 36 below the podium are still all read out.
+const readAll = 36, readOut = 24, crowdTime = 8000;
 /** One award to a screen: what it is for, a held breath, then who won it. */
 const awardFrames = awards => awards.map((award, index) => (
   { awards: [award], number: index + 1, of: awards.length, rows: [], hold: awardHold, milliseconds: awardTime, sound: 'award' }));
@@ -40,8 +44,10 @@ export function revealFrames(players, awards = []) {
     return { player, rank };
   }).reverse();
   const leading = ascending.slice(-3);
-  const remaining = ascending.slice(0, -3);
+  const below = ascending.slice(0, -3), crowd = below.length > readAll ? below.slice(0, -readOut) : [];
+  const remaining = below.slice(crowd.length);
   const frames = [{ label: /\d s$/.test(players[0]?.finish ?? '') ? 'The chequered flag!' : players[0]?.finish ? 'The dust has settled' : 'The scores are in', rows: [], milliseconds: introTime, sound: 'intro' }];
+  if (crowd.length) frames.push({ label: 'What a crowd!', rows: crowd, crowd: true, milliseconds: crowdTime, sound: 'list' });
   for (let index = 0; index < remaining.length; index += 12) {
     const rows = remaining.slice(index, index + 12);
     frames.push({ label: 'The countdown begins', rows, milliseconds: listTime(rows.length), sound: 'list' });
@@ -82,6 +88,7 @@ export function frameView(frame, escape, icons) {
   if (frame.awards) return awardSlide(frame, escape, icons);
   if (!frame.rows.length) return `<div class="ceremony-slide ceremony-intro"><span aria-hidden="true">✦</span><h1>${frame.label}</h1></div>`;
   if (frame.stand) return standView(frame, escape);
+  if (frame.crowd) return crowdView(frame, escape);
   const rows = frame.rows.map(({ player, team, rank }, index) => team ? `<li style="--appear:${index}">
     <span class="ceremony-rank">#${rank}</span><strong>Team ${escape(team.name)}</strong>
     <span>Captain ${escape(team.captain)}</span><span>${team.score} round ${team.score === 1 ? 'win' : 'wins'}</span></li>` : `<li style="--appear:${Math.min(index, 9)}">
@@ -89,6 +96,13 @@ export function frameView(frame, escape, icons) {
     <span>${player.finish ?? player.score.toLocaleString() + ' pts'}</span></li>`).join('');
   return `<div class="ceremony-slide ${frame.rows.length === 1 ? 'ceremony-spotlight' : ''} ${frame.rows[0].rank === 1 ? 'ceremony-winner' : ''}">
     <h2>${frame.label}</h2><ol class="ceremony-ranks">${rows}</ol></div>`;
+}
+
+/** Everybody below the read-out places, all at once. Nobody is shown up for coming last: their place is on their phone. */
+function crowdView({ label, rows }, escape) {
+  const { cols, face } = crowdGrid(rows.length, 88, 24);
+  return `<div class="ceremony-slide ceremony-crowd"><h2>${label}</h2><ul style="--cols:${cols};--face:calc(${face}*var(--u,1vw))">${rows.map(({ player }) => `<li>${avatarView(player, escape)}<span class="sr-only">${escape(player.name)}</span></li>`).join('')}</ul>
+    <p>${rows.length} players. Your place is on your phone.</p></div>`;
 }
 
 const place = rank => ['1st', '2nd', '3rd'][rank - 1] ?? `${rank}th`;

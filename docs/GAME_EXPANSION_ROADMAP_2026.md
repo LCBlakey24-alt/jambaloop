@@ -262,6 +262,14 @@ Marble Race coverage and replay, followed by Brain Ladder private practice, rema
 
 **Reuse:** the Stop button, the server-run throw and the "watch the TV, it is already decided" replay all exist in Pinfall Party, and the rocks are the equal-sized pucks of Edge Slide above. Build one of the two first and share its collisions. Nothing about aiming may depend on the phone's speed: the phone sends the two stopped values, the server slides the rock.
 
+### Mascots that move and react (creator's idea, 24 December 2026: "maybe in the future")
+
+In the creator's words: "make these images slightly animated so that similar with Loop, we could have them like smile and different facial reactions, like sad if they get it wrong, or smile if they get it right… little bounces and little movements of their head as well, or looking around while they're sitting and waiting to be ready. Once everyone's ready, maybe their frame could go green to show that they're ready."
+
+- **Already there:** the frame turns green on the TV's waiting page as each player says they are ready.
+- **How it could work:** every mascot was drawn to one pattern (the same ink outline, the same two eyes and mouth), so the face can be its own layer: one set of moods (waiting, happy, sad, wow) shared by all sixty rather than sixty times four drawings.
+- **Rules to keep:** a mood must follow the server's reveal and never come before it (a sad face early would give the answer away). Reduced motion keeps them still. A room of 300 must not animate 300 faces on a Fire Stick: on a big page only a few move at a time. A wrong answer looks like "oh well", never like being laughed at.
+
 ### Darts — no name yet (creator's idea, 24 December 2026; "but that's in the future")
 
 **Status: idea recorded, not approved for building.** Stops on the phone, no question bank.

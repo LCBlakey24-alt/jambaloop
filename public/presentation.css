@@ -179,6 +179,9 @@ body:not(.playing) .mode-card[data-mode="potato"] { --tint: #f5c1af; }
 .player-avatar { width: 33px; height: 33px; object-fit: cover; border-radius: 50%; flex: 0 0 33px; background: var(--panel); }
 /* A mascot always sits on cream, never on the dark panel behind an initial. */
 img.player-avatar { background: #fffaf0; }
+/* The same mascot again in a very big group stands in front of another colour (mascots.js), on every page. */
+img.player-avatar[data-colour="2"] { background-color:#7fd3ff !important; } img.player-avatar[data-colour="3"] { background-color:#ffa9cf !important; }
+img.player-avatar[data-colour="4"] { background-color:#b6ea72 !important; } img.player-avatar[data-colour="5"] { background-color:#ffc845 !important; }
 .avatar-initial { display: inline-grid; place-items: center; font-weight: 700; }
 .party-holder { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .setup-presets[hidden] { display: none; }

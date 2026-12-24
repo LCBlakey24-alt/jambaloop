@@ -24,7 +24,7 @@ import { fitPhone, mobileDeck } from './mobile-deck.js';
 import { phoneHomeView } from './phone-home.js';
 import { installKind, installOfferView, onInstallChange, promptInstall, setUpInstall } from './install-app.js';
 import { buildWatcher, connectionMessage, noteBuild } from './app-build.js';
-import { chosenMascot, markTakenMascots, mascotName, mascotPicker, mascotUrl, rememberMascot, showChosenMascot } from './mascots.js';
+import { chosenMascot, markTakenMascots, mascotName, mascotPicker, mascotUrl, openMascotWall, rememberMascot, showChosenMascot } from './mascots.js';
 
 // A redeploy restarts the server with new game files: reload once to fetch them (see app-build.js).
 const watchBuild = buildWatcher();
@@ -1382,6 +1382,7 @@ function updateJoinCard(form = document.querySelector('#join-form')) {
   avatar.textContent = mascot ? '' : (Array.from(name)[0] ?? '?').toUpperCase();
 }
 document.addEventListener('input', event => { if (event.target.closest?.('#join-form, #home-join-form')) updateJoinCard(event.target.form); });
+document.addEventListener('click', event => { const all = event.target.closest?.('[data-mascot-wall]'); if (all) openMascotWall(all.form); });
 
 // Which mascots the room already has, asked once for each room code typed or scanned into the form.
 async function checkTakenMascots(form, code) {

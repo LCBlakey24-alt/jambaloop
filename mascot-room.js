@@ -1,7 +1,7 @@
 // Who has which mascot in a room. A phone may ask for one by id (public/mascots.js); the room settles clashes, so
 // two people have the same mascot only when all of them are in use. No picture is ever sent, stored or served.
 import { randomInt } from 'node:crypto';
-import { MASCOTS, isMascot, mascotOf, mascotUrl } from './public/mascots.js';
+import { MASCOTS, MASCOT_COLOURS, isMascot, mascotColour, mascotOf, mascotUrl } from './public/mascots.js';
 
 const everyone = room => [room.players, room.waiting, room.computerBench].flatMap(holder => [...holder?.values() ?? []]);
 
@@ -10,20 +10,19 @@ export const takenMascots = room => [...new Set(everyone(room).map(player => mas
 
 /**
  * The avatar address for a new player: the mascot they asked for if it is free, or the next free one along.
- * With no (valid) choice, a random free one. Once all are in use they are shared out evenly.
+ * With no (valid) choice, a random free one. Once all are in use they are shared out evenly, each time in front of a
+ * colour that mascot does not have yet, so that nobody in a full room of 300 looks the same.
  */
 export function seatMascot(room, wanted) {
-  const uses = new Map(MASCOTS.map(({ id }) => [id, 0]));
-  for (const player of everyone(room)) {
-    const id = mascotOf(player.avatar);
-    if (id) uses.set(id, uses.get(id) + 1);
-  }
-  const fewest = Math.min(...uses.values());
+  const uses = new Map(MASCOTS.map(({ id }) => [id, []]));
+  for (const player of everyone(room)) uses.get(mascotOf(player.avatar))?.push(mascotColour(player.avatar));
+  const fewest = Math.min(...[...uses.values()].map(colours => colours.length));
   const from = isMascot(wanted) ? MASCOTS.findIndex(({ id }) => id === wanted) : randomInt(MASCOTS.length);
-  const order = [...MASCOTS.slice(from), ...MASCOTS.slice(0, from)];
-  if (isMascot(wanted)) return mascotUrl(order.find(({ id }) => uses.get(id) === fewest).id);
-  const free = MASCOTS.filter(({ id }) => uses.get(id) === fewest);
-  return mascotUrl(free[randomInt(free.length)].id);
+  const order = [...MASCOTS.slice(from), ...MASCOTS.slice(0, from)].filter(({ id }) => uses.get(id).length === fewest);
+  const { id } = isMascot(wanted) ? order[0] : order[randomInt(order.length)];
+  const colours = Array.from({ length: MASCOT_COLOURS }, (_, index) => index + 1);
+  const worn = colour => uses.get(id).filter(used => used === colour).length;
+  return mascotUrl(id, colours.reduce((best, colour) => worn(colour) < worn(best) ? colour : best));
 }
 
 /**

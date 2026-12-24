@@ -56,7 +56,7 @@
   /* Loop says how it is played, and is smaller in a full room. */
   .ready-tv .loop-says { --loop:calc(14*var(--u)); font-size:max(18px,calc(2.3*var(--u))); }
   .ready-tv[data-players="some"] .loop-says { --loop:calc(11.5*var(--u)); font-size:max(18px,calc(2.1*var(--u))); }
-  .ready-tv[data-players="many"] .loop-says, .ready-tv:has(.ready-teams[data-rows="2"]) .loop-says { --loop:calc(9*var(--u)); font-size:max(18px,calc(1.9*var(--u))); }
+  .ready-tv:is([data-players="many"],[data-players="crowd"]) .loop-says, .ready-tv:has(.ready-teams[data-rows="2"]) .loop-says { --loop:calc(9*var(--u)); font-size:max(18px,calc(1.9*var(--u))); }
   .ready-tv .loop-says > .loop { width:var(--loop); }
   .ready-tv .loop-bubble { max-width:calc(50*var(--u)); }
   .ready-tv .ready-cup, .ready-tv .ended-early-note { font-size:max(16px,calc(1.7*var(--u))); color:var(--rt-mute); }
@@ -69,6 +69,7 @@
   .ready-tv .ready-join small { font-size:max(16px,calc(1.35*var(--u))); line-height:1.18; }
   .ready-tv .ready-room { min-width:0; min-height:0; display:grid; grid-template-rows:minmax(0,1fr) auto auto; gap:calc(1.2*var(--u)); align-items:center; }
   .ready-tv .ready-empty { font-size:calc(3.4*var(--u)); font-weight:800; }
+  .ready-tv .ready-latest { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--rt-mute); font-size:max(16px,calc(1.7*var(--u))); line-height:1.2; } .ready-latest strong { color:var(--rt-ink); }
   .ready-tv .ready-line { min-height:1.3em; font-size:max(18px,calc(2.5*var(--u))); line-height:1.2; }
   .ready-tv { --face:calc(8.6*var(--u)); }
   .ready-tv[data-players="some"] { --face:calc(6.4*var(--u)); }
@@ -88,6 +89,13 @@
   .ready-tv[data-players="many"] .ready-teams > section { padding-block:calc(.5*var(--u)) calc(.6*var(--u)); }
   .ready-tv[data-players="many"] .ready-teams h2 { margin-bottom:calc(.3*var(--u)) !important; }
   .ready-tv[data-players="many"] .ready-teams .ready-faces { row-gap:calc(.3*var(--u)); }
+  /* A massive group: faces alone, as large as fit, with the newest names below. A green ring is ready. */
+  .ready-tv[data-players="crowd"] .ready-room { grid-template-rows:minmax(0,1fr) auto auto auto; gap:calc(.8*var(--u)); }
+  .ready-tv[data-players="crowd"] .ready-faces { gap:calc(var(--face)*.1) 0; align-content:center; }
+  .ready-tv[data-players="crowd"] .ready-faces .player-avatar { border-width:max(2px,calc(var(--face)*.07)); }
+  .ready-tv[data-players="crowd"] .ready-faces > li > :is(.ready-name,small:not(.is-captain)) { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); }
+  .ready-tv[data-players="crowd"] .ready-teams > section { padding-block:calc(.5*var(--u)) calc(.6*var(--u)); }
+  .ready-tv[data-players="crowd"] .ready-teams h2 { margin-bottom:calc(.4*var(--u)) !important; }
   .ready-tv .ready-bar { grid-column:1/-1; flex-wrap:nowrap; gap:calc(1*var(--u)); margin-inline:calc(-1.6*var(--u)); }
   .ready-tv .ready-bar > .lobby-settings-line { flex:1; min-width:0; padding-left:calc(.4*var(--u)); color:var(--rt-mute); font-size:max(16px,calc(1.35*var(--u))); line-height:1.15; text-align:left; text-wrap:balance; }
   #app .ready-tv .ready-bar > .button { min-height:0; height:calc(3.1*var(--u)); padding:0 calc(1.5*var(--u)); border-radius:calc(.6*var(--u)); font-size:max(16px,calc(1.45*var(--u))); }

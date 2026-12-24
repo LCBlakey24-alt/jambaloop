@@ -1,5 +1,5 @@
 import { assetUrl } from './asset-url.js';
-import { mascotOf, mascotUrl } from './mascots.js';
+import { mascotColour, mascotOf, mascotUrl } from './mascots.js';
 
 /**
  * Views write a player's face as their initial with the mascot's address on it (avatarView, face). This puts the
@@ -17,6 +17,8 @@ export function bindRoomAvatars(root) {
     image.className = placeholder.classList?.contains('face') ? 'player-avatar face' : 'player-avatar';
     image.alt = '';
     image.decoding = 'sync';
+    const colour = mascotColour(placeholder.dataset.roomAvatar);
+    if (colour > 1) image.dataset.colour = colour;
     image.addEventListener('error', () => {
       placeholder.removeAttribute('data-room-avatar');
       image.replaceWith(placeholder);

@@ -6,6 +6,7 @@ import { settingUpLine } from './lobby-picker.js';
 import {bandLabel,gradedModes,timerSummary,phaseSeconds,timeLabel,symbolGridSummary,wheelQuestionCount} from './play-controls.js';
 import { boardRoute, boardPath, boardPathChoices, boardFinish, boardFork, boardMappedPosition, boardDuration, durationLabel, boardPowers } from './board-route.js';
 import { avatarView } from './party-views.js';
+import { crowdGrid } from './mascots.js';
 import { computerLevel } from './player-face.js';
 import { computerPlayersView } from './computer-players-view.js';
 import { isComingSoon, categories, categoryName, modes, partyModes, minimumPlayers, capacityError, BOARD_PIECES, offerSummary, strikeGroupingLine, strikeSetupSummary } from './game-config.js';
@@ -254,6 +255,9 @@ export const lobbySteps = state => twistModes.includes(state.mode) && !usesTwist
 const howLine = (state, steps) => findsSymbols(state) || twistModes.includes(state.mode) && !usesTwists(state.mode, state.classicRules) || state.quizTitle
   ? steps.join(' ') : modes.find(([id]) => id === state.mode)?.[2] ?? steps.join(' ');
 
+/** From here the waiting page shows faces alone: names would lie over each other. Each phone shows its own mascot. */
+const crowdFrom = 31;
+
 /**
  * The TV's ready screen (owner, 23 December 2026: "simplify the ready screen for each game"): the game, one line on how
  * it is played, the code, and who is ready. Everything else the TV can do is behind More.
@@ -261,13 +265,15 @@ const howLine = (state, steps) => findsSymbols(state) || twistModes.includes(sta
 function readyTv(state, { escape, icons, game, start, steps, minimum, inCup, peopleHere, readyText, capacity }) {
   const seat = player => `<li data-connected="${player.connected}" data-ready="${Boolean(player.ready && player.connected)}">${avatarView(player, escape)}<span class="ready-name">${escape(player.name)}</span>${player.id === state.captainId ? '<small class="ready-tick is-captain"><span aria-label="Captain">★</span></small>' : ''}${player.computer
     ? `<small>Computer<span class="sr-only"> player, ${escape(computerLevel(player))}</span></small>` : player.connected ? player.ready && player.id !== state.captainId ? `<small class="ready-tick">✓<span class="sr-only">Ready</span></small>` : '' : '<small>Away</small>'}</li>`;
-  const seats = (players, columns) => `<ul class="ready-faces" style="--cols:${columns}">${players.map(seat).join('')}</ul>`;
+  const crowd = state.players.length >= crowdFrom;
+  const seats = (players, columns, width = 64, height = 20) => { const grid = crowd && crowdGrid(players.length, width, height);
+    return `<ul class="ready-faces" style="--cols:${grid ? `${grid.cols};--face:calc(${grid.face}*var(--u))` : columns}">${players.map(seat).join('')}</ul>`; };
   const teams = state.playStyle === 'teams' && state.players.length ? state.teamPreview ?? [] : [];
   const byId = new Map(state.players.map(player => [player.id, player]));
   const across = teams.length > 4 ? Math.ceil(teams.length / 2) : teams.length;
   const room = teams.length ? `<div class="ready-teams" style="--teams:${across}" data-rows="${teams.length > 4 ? 2 : 1}">${teams.map(team => {
     const members = team.members.map(member => byId.get(member.id)).filter(Boolean);
-    return `<section style="--team:${team.color}"><h2>${escape(team.name)}</h2>${members.length ? seats(members, across > 3 ? Math.min(members.length, 2) : Math.max(Math.min(members.length, 3), Math.ceil(members.length / 3))) : ''}</section>`;
+    return `<section style="--team:${team.color}"><h2>${escape(team.name)}${crowd ? ` · ${members.length}` : ''}</h2>${members.length ? seats(members, across > 3 ? Math.min(members.length, 2) : Math.max(Math.min(members.length, 3), Math.ceil(members.length / 3)), 64 / across - 3.6, teams.length > 4 ? 6 : 16) : ''}</section>`;
   }).join('')}</div>`
     : state.players.length ? seats(state.players, state.players.length <= 6 ? Math.max(4, state.players.length) : state.players.length <= 14 ? Math.ceil(state.players.length / 2) : Math.ceil(state.players.length / 3))
     : '<p class="ready-empty">Scan the code to join</p>';
@@ -280,12 +286,12 @@ function readyTv(state, { escape, icons, game, start, steps, minimum, inCup, peo
   const extra = state.computers?.canFill || (short && state.computers?.supported && state.computers.canAdd)
     ? state.computers.canFill ? '<button type="button" class="button outline" data-action="computer-fill">Fill with bots</button>'
       : '<button type="button" class="button outline" data-action="computer-add" data-level="medium">Add a computer player</button>' : '';
-  return `<section class="ready-tv" data-page="ready" data-players="${state.players.length > 14 ? 'many' : state.players.length > 6 ? 'some' : 'few'}">
+  return `<section class="ready-tv" data-page="ready" data-players="${crowd ? 'crowd' : state.players.length > 14 ? 'many' : state.players.length > 6 ? 'some' : 'few'}">
     <header>${inCup ? `<p class="ready-cup">${escape(state.cup.name)} · Game ${state.cup.current + 1} of ${state.cup.slots.length}</p>` : ''}${endedEarlyView(state, { escape, modeName: id => modes.find(([key]) => key === id)?.[1] })}
       <h1>${game}</h1>${state.afterDark ? '<p class="ready-settings"><span class="lobby-after-dark">After Hours · adults only (18+)</span></p>' : ''}
       ${loopSays(loopLines(state, howLine(state, steps)), { escape, className: 'ready-how' })}</header>
     <div class="ready-join"><img class="qr" src="${state.qr}" alt="QR code to join room ${state.code}"><p>Join on your phone</p><strong class="room-code">${state.code}</strong><small>${address}</small></div>
-    <div class="ready-room">${room}<p class="ready-line" role="status"${all ? ' data-all-ready' : ''}>${line}</p>${settingUpNote(state, 'tv', escape)}</div>
+    <div class="ready-room">${room}${crowd ? `<p class="ready-latest">Just joined <strong>${state.players.slice(-3).reverse().map(player => escape(player.name)).join(', ')}</strong></p>` : ''}<p class="ready-line" role="status"${all ? ' data-all-ready' : ''}>${line}</p>${settingUpNote(state, 'tv', escape)}</div>
     <div class="ready-bar"><button type="button" class="button outline" data-action="lobby-page" data-page="more">More</button><span class="lobby-settings-line">${escape(chosen)}</span>${extra}${inCup ? ''
       : `<button type="button" class="button outline" data-action="picker-open">Change game</button><button type="button" class="button outline change-settings" data-action="configure">Settings</button>`}${start}</div></section>`;
 }

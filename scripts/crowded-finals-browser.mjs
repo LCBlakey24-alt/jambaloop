@@ -131,10 +131,11 @@ async function check(mode,count,teams=false) {
       await tv.setViewportSize({width,height});
       const where=`${mode}${teams?' in teams':''}, ${count} players, ${width}x${height}`;
       let seen;
-      // Text sizes settle a frame or two after a resize, so give the layout a moment before judging it.
+      // Text sizes settle a frame or two after a resize, and a button's colour fades in behind its icon, so give the
+      // page a moment (two seconds at most) before judging it.
       for(let tries=0;tries<20;tries++) {
         seen=await tv.evaluate(readRows,game.players);
-        if(!seen.cut.length&&!seen.small.length&&expected.every(name=>seen.shown.includes(name))) break;
+        if(!seen.cut.length&&!seen.small.length&&!seen.lostIcons.length&&expected.every(name=>seen.shown.includes(name))) break;
         await tv.waitForTimeout(100);
       }
       if(process.env.FINAL_SCREENSHOTS||seen.cut.length) await tv.screenshot({path:`browser-screenshots/crowded-final-${mode}-${count}-${width}.png`});

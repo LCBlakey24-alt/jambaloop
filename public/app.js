@@ -1400,13 +1400,24 @@ async function checkTakenMascots(form, code) {
 // seat of its own is shown who has dropped out of that room, once, before it joins as somebody new.
 let rejoin;
 const askedWho = new Set();
-async function offerSeats(code, form) {
+// One question to the room at a time: tapping Join while it is still answering waits for that same answer.
+let asking;
+function offerSeats(code, form, sent = false) {
   if (askedWho.has(code) || rememberedPlayer(code)) return false;
+  if (asking?.code === code && asking.form === form) asking.sent ||= sent;
+  else {
+    const ask = asking = { code, form, sent };
+    ask.answer = askWho(ask).finally(() => { if (asking === ask) asking = undefined; });
+  }
+  return asking.answer;
+}
+async function askWho(ask) {
+  const { code, form } = ask;
   const [found] = await Promise.all([api('/' + code + '/away'), onDemand.retry('rejoin')]).catch(() => []);
   // Joined, left or changed the code while the room answered.
   if (!found?.seats?.length || session || askedWho.has(code) || !form.isConnected || parseRoomCode(form.elements.code.value) !== code) return false;
   askedWho.add(code);
-  showRejoin({ code, seats: found.seats, name: form.elements.name.value });
+  showRejoin({ code, seats: found.seats, name: form.elements.name.value, mascot: chosenMascot(form), sent: ask.sent });
   return true;
 }
 function showRejoin(choice) {
@@ -1438,7 +1449,7 @@ async function carryOnAs(player) {
   }
 }
 function joinAsNew() {
-  const { code, name = '', reason } = rejoin;
+  const { code, name = '', mascot, reason, sent } = rejoin;
   // Back to the form they came from: the phone's home, or the join pop-up.
   const home = app.querySelector('#home-join-form');
   const atHome = home?.getClientRects().length && parseRoomCode(home.elements.code.value) === code;
@@ -1447,7 +1458,11 @@ function joinAsNew() {
   const form = atHome ? home : content.querySelector('#join-form');
   if (reason === 'name') form.elements.name.value = '';
   else form.elements.name.value ||= name;
+  const picked = mascot && form.querySelector(`.mascot-picker input[value="${CSS.escape(mascot)}"]:enabled`);
+  if (picked) picked.checked = true;
   updateJoinCard(form);
+  // They had already tapped Join when the question came up: carry on with it, as the name and mascot they chose.
+  if (sent && reason !== 'name' && form.elements.name.value.trim()) return form.requestSubmit();
   form.elements.name.focus();
 }
 
@@ -1699,7 +1714,7 @@ document.addEventListener('submit', async event => {
         return;
       }
       // The check when the code went in may not have been answered yet.
-      if (await offerSeats(code, form)) return;
+      if (await offerSeats(code, form, true)) return;
       const mascot = chosenMascot(form);
       const player = await api('/' + code + '/join', { name, mascot, attempt: joinAttemptId(code, name), seenQuestions: readQuestionHistory() });
       rememberMascot(mascot);

@@ -3,6 +3,7 @@ import { replayButtons } from './game-night.js';
 import { partyFinale } from './party-finale.js';
 import { socialModes, modes } from './game-config.js';
 import { gameViews, holdingView } from './view-loader.js';
+import { ownMood } from './player-face.js';
 
 // A big room writes more answers than one TV screen can hold, and nobody on a sofa can scroll. The TV turns through
 // them a page at a time and says which are showing. Phones keep the whole list.
@@ -152,27 +153,31 @@ export function partyView(state, { host, canControl, escape, reply, icons, pause
       const leaders = seats.filter(seat => seat.catches === minimum);
       const own = party.seats.find(seat => seat.id === state.player?.id);
       const watching = own?.watching === true;
+      const ownCatch = !finished && party.holder.id === state.player?.id;
       const caption = n => n === 1 ? '1 catch' : `${n} catches`;
       const heading = finished ? (host ? (leaders.length === 1 ? escape(leaders[0].name) + ' wins!' : 'Shared victory!') :
         !watching && own?.catches === minimum ? (leaders.length === 1 ? 'You won!' : 'You share first place!') : 'Match complete')
-        : caught + ' got caught!';
+        : ownCatch ? 'You got caught!' : caught + ' got caught!';
+      // The TV shows whoever was caught, and at the end whoever won. A phone shows its own player.
+      const faces = host ? (finished ? (leaders.length <= 3 ? leaders : []) : [party.holder]).map(seat => avatarView(seat, escape, finished ? 'happy' : 'sad')).join('')
+        : watching ? '' : ownMood(state.player, ownCatch || (finished && own?.catches !== minimum) ? 'sad' : 'happy');
       // With at most five potatoes there are at most six distinct catch totals. A TV cannot open a folded list,
       // so every name is written out up to twelve on one total; only a bigger crowd folds the rest away.
       const groups = [...new Set(seats.map(seat => seat.catches))].sort((a,b) => a-b);
-      const leaderboard = host ? `<ol class="potato-catch-table" aria-label="Standings by fewest catches">${groups.map(total => {
-        const names = seats.filter(seat => seat.catches === total).map(seat => escape(seat.name));
+      const leaderboard = host ? `<ol class="potato-catch-table"${groups.length > 3 ? ' data-many' : ''} aria-label="Standings by fewest catches">${groups.map(total => {
+        const held = seats.filter(seat => seat.catches === total), names = held.map(seat => escape(seat.name));
         return `<li><strong>${caption(total)}</strong>${names.length > 12
           ? `<details><summary>${names.slice(0,10).join(', ')} and ${names.length - 10} more</summary><p>${names.slice(10).join(', ')}</p></details>`
-          : `<span>${names.join(', ')}</span>`}</li>`;
+          : `<span>${seats.length <= 8 ? held.map(seat => `<span class="potato-catcher">${avatarView(seat, escape)}${escape(seat.name)}</span>`).join('') : names.join(', ')}</span>`}</li>`;
       }).join('')}</ol>` : '';
       // The last catch of the match is still news on the final screen, and the break says what comes next.
-      const story = finished ? `Last potato: ${caught} got caught.` : `Next: potato ${state.index + 2} of ${state.total}`
+      const story = finished ? `Last potato: ${caught} got caught${host ? '' : '.'}` : `Next: potato ${state.index + 2} of ${state.total}`
         + (state.potatoSeconds ? ` · ${state.potatoSeconds % 60 ? state.potatoSeconds + ' seconds' : state.potatoSeconds / 60 + (state.potatoSeconds === 60 ? ' minute' : ' minutes')}` : '');
       const standing = standingLine(potatoStanding(seats, state.player?.id));
       return `<section class="game-panel party-panel potato-panel potato-match-result">
-        <div class="eyebrow">HOT POTATO · ${heat}</div><h1>${heading}</h1>
-        <p class="potato-match-story">${story}</p>
-        <p>${host ? (finished ? 'Final standings · Fewest catches wins' : 'Standings so far · Fewest catches wins') : watching ? 'You watched this match. You’re in the next game.' : `You have ${caption(own?.catches ?? 0)}.${standing ? ' ' + standing + '.' : ''}`}</p>
+        <div class="eyebrow">HOT POTATO · ${heat}</div>${host ? `<div class="potato-caught"${Array.from(party.holder.name).length > 12 || leaders.length === 1 && Array.from(leaders[0].name).length > 12 ? ' data-long' : ''}>${faces}<h1>${heading}</h1></div>` : `${faces}<h1>${heading}</h1>`}
+        <p class="potato-match-story">${story}${host ? ' · Fewest catches wins' : ''}</p>
+        ${host ? '' : `<p>${watching ? 'You watched this match. You’re in the next game.' : `You have ${caption(own?.catches ?? 0)}.${standing ? ' ' + standing + '.' : ''}`}</p>`}
         ${leaderboard}<div class="actions">${finished ? replay : canControl ? next('Start next potato') : 'Watch the TV for the next potato.'}</div></section>`;
     }
     if (finished) {

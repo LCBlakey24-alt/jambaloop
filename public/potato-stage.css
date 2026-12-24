@@ -60,6 +60,12 @@ body.playing .immersive[data-mode="potato"] .potato-ring .potato-stage-clock .ti
 .potato-catch-table li:first-child { background:#59301e; }
 .potato-catch-table summary { cursor:pointer; }
 .potato-catch-table details[open] { max-height:22vh; overflow-y:auto; }
+.potato-match-result > .actions { justify-content:center; text-align:center; }
+.potato-match-result > .own-mood { --mood:clamp(64px,17vh,128px); margin:0 auto; }
+.potato-caught { display:flex; align-items:center; justify-content:center; gap:1em; }
+.potato-caught > .player-avatar { width:clamp(72px,18vh,200px); height:clamp(72px,18vh,200px); margin:0; border:4px solid #ffd95e; border-radius:50%; background-color:#fffaf0; }
+.potato-catcher { display:inline-flex; align-items:center; gap:.4em; vertical-align:middle; margin-right:1.2em; }
+.potato-catcher > .player-avatar { width:1.7em; height:1.7em; flex:none; margin:0; }
 
 /* The countdown is the window of a red enamel oven timer. The existing
    clock drives its amber strip; nothing here needs a second animation loop. */

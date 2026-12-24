@@ -56,7 +56,12 @@ try {
     assert.equal(await form.locator('[data-mascot-name]').innerText(), 'Brew the Teapot');
     await form.locator('input[name="name"]').fill('Ada');
     await page.locator('.join-room-submit').tap();
-    await page.locator('.hand-lobby .hand-you').waitFor({ timeout: 15000 });
+    // The three pretend players have no phone, so on a slow machine they count as away and the page asks "Were you
+    // already playing?" first. Either way Ada must end up in the room as the teapot, without typing anything again.
+    const seat = page.locator('.hand-lobby .hand-you'), newHere = page.getByRole('button', { name: 'I’m new here' });
+    await seat.or(newHere).first().waitFor({ timeout: 15000 });
+    if (await newHere.isVisible()) await newHere.tap();
+    await seat.waitFor({ timeout: 15000 });
     assert.match(await page.locator('.game.player-only img.player-avatar').first().getAttribute('src'), /\/mascots\/teapot\.svg/);
     // Another room: this phone's last mascot is ready again.
     const next = await post('', { mode: 'classic', category: 'mixed', count: 5, seconds: 30, format: 'choice' });

@@ -7,9 +7,12 @@ import { MOODS, stir } from '../public/mascot-life.js';
 import { ownVerdict } from '../public/brain-ladder-view.js';
 import { frameView, finalePhone } from '../public/ceremony.js';
 import { heartsPhone, heartsShow } from '../public/knockout-ladder.js';
-import { avatarView } from '../public/party-views.js';
+import { avatarView, partyView } from '../public/party-views.js';
 import { face, ownMood } from '../public/player-face.js';
 import { mascotPictures } from '../scripts/draw-mascots.mjs';
+import { gameViews } from '../public/view-loader.js';
+
+await gameViews.loadAll();
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 const escape = String, icons = () => '';
@@ -66,4 +69,18 @@ test('however full the room, only a few faces move at once', () => {
   globalThis.matchMedia ??= () => ({ matches: false });
   const images = count => Array.from({ length: count }, () => ({ dataset: { mood: 'happy' }, src: '/mascots/fox.svg#happy' }));
   for (const [count, most] of [[0, 0], [1, 1], [6, 2], [300, 3]]) assert.equal(stir({ querySelectorAll: () => images(count) }), most, `${count} waiting`);
+});
+
+test('Hot Potato: whoever is caught looks sad on the TV, and each phone shows its own player', () => {
+  const seats = [{ ...fox, catches: 1 }, { ...owl, catches: 0 }];
+  const state = { mode: 'potato', phase: 'potato-break', index: 0, total: 3, potatoSeconds: 300, players: seats, party: { match: true, passes: 2, holder: fox, seats } };
+  const draw = (player, more = {}) => partyView({ ...state, ...more, player }, { host: !player, escape, icons: () => '' });
+  const tv = draw();
+  assert.match(tv, /potato-caught"[^>]*><span[^>]*data-room-avatar="[^"]*fox[^"]*" data-mood="sad"/);
+  assert.equal(moodOf(tv).length, 1, 'only the one who was caught has a mood on the TV');
+  assert.deepEqual(moodOf(draw(fox)), ['sad']);
+  assert.match(draw(fox), /You got caught!/);
+  assert.deepEqual(moodOf(draw(owl)), ['happy']);
+  assert.match(draw(owl), new RegExp(fox.name + ' got caught!'));
+  assert.deepEqual(moodOf(draw(undefined, { phase: 'finished' })), ['happy'], 'the winner smiles at the end');
 });

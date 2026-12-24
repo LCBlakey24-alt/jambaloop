@@ -279,10 +279,16 @@
   #app#app .stage-set.host-screen[data-phase="finished"] .party-results > .party-holder p { margin:0; color:var(--st-ink); font-size:max(18px,calc(2.2*var(--u))); }
   /* Hot Potato, several potatoes: who has been caught how often, between potatoes and at the end. */
   #app#app .stage-set.host-screen .potato-match-result { gap:calc(1.6*var(--u)); justify-items:center; }
-  #app#app .stage-set.host-screen .potato-match-result > h1 { font-size:calc(6.2*var(--u)) !important; }
+  #app#app .stage-set.host-screen .potato-match-result > .potato-caught { gap:calc(2*var(--u)); max-width:100%; }
+  #app#app .stage-set.host-screen .potato-match-result > .potato-caught > .player-avatar { width:calc(12*var(--u)); height:calc(12*var(--u)); border-width:calc(.5*var(--u)); }
+  #app#app .stage-set.host-screen .potato-match-result h1 { min-width:0; font-size:calc(6.2*var(--u)) !important; overflow-wrap:anywhere; }
   #app#app .stage-set.host-screen .potato-match-result > p { font-size:max(18px,calc(2.1*var(--u))); }
   #app#app .stage-set.host-screen .potato-match-result > .potato-catch-table { gap:calc(1*var(--u)); width:calc(82*var(--u)); max-width:100%; margin:calc(1*var(--u)) auto 0; justify-self:center; }
   #app#app .stage-set.host-screen .potato-match-result > .potato-catch-table li { grid-template-columns:calc(13*var(--u)) 1fr; align-items:center; gap:calc(1.6*var(--u)); min-height:calc(6*var(--u)); padding:calc(1*var(--u)) calc(2.4*var(--u)); border-radius:calc(1.2*var(--u)); font-size:max(20px,calc(2.6*var(--u))); line-height:1.2; }
+  #app#app .stage-set.host-screen .potato-match-result > .potato-caught[data-long] h1 { font-size:calc(4.4*var(--u)) !important; }
+  /* Four totals or more go in two columns, read across and then down, so the page never reaches the footer. */
+  #app#app .stage-set.host-screen .potato-match-result > .potato-catch-table[data-many] { grid-template-columns:1fr 1fr; width:calc(92*var(--u)); }
+  #app#app .stage-set.host-screen .potato-match-result > .potato-catch-table[data-many] li { grid-template-columns:calc(10*var(--u)) 1fr; gap:calc(1*var(--u)); padding:calc(.8*var(--u)) calc(1.6*var(--u)); font-size:max(18px,calc(2*var(--u))); }
   #app#app .stage-set.host-screen .potato-match-result > .actions:has(> button) { position:absolute; right:calc(2.4*var(--u)); bottom:0; z-index:5; height:7.4vh; display:flex; align-items:center; margin:0; }
   #app#app .stage-set.host-screen[data-phase="finished"] .night-standings > div small, #app#app .stage-set.host-screen[data-phase="finished"] .night-standings li > small { display:none; }
   #app#app .stage-set.host-screen[data-phase="finished"] .night-standings ol { display:flex; flex-wrap:nowrap; gap:calc(.8*var(--u)); min-width:0; margin:0; padding:0; overflow:hidden; list-style:none; }

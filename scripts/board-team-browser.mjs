@@ -93,7 +93,8 @@ try {
     // watch it go, so: a hop is seen under way (looking by the clock, not by the picture), and it ends on another space.
     await page.waitForFunction(()=>document.querySelector('#board-stage')?.dataset.ride==='move'&&document.querySelector('.board-piece[data-turn]').getAnimations().some(({playState})=>playState==='running'),null,{polling:40,timeout:15000});
     await page.locator('#board-stage[data-ride="land"] .stage-score').waitFor({timeout:15000});
-    await page.evaluate(()=>Promise.all(document.querySelector('.board-piece[data-turn]').getAnimations({subtree:true}).filter(({effect})=>Number.isFinite(effect.getComputedTiming().endTime)).map(({finished})=>finished)));
+    // The landing may take over from the hop before the hop is done, so wait for the piece to be at rest, not for one movement.
+    await page.waitForFunction(()=>!document.querySelector('.board-piece[data-turn]').getAnimations({subtree:true}).some(({playState,effect})=>playState==='running'&&Number.isFinite(effect.getComputedTiming().endTime)),null,{polling:40,timeout:15000});
     const landed=await standing(),away=Math.hypot(landed.x-before.x,landed.y-before.y);
     assert.ok(away>.02,'the piece moved along the board ('+away.toFixed(3)+' of its width)');
     assert.deepEqual(await boardFaults(page),[],'the board during the roll, '+style+' at '+width+'×'+height);

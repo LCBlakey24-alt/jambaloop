@@ -1779,6 +1779,7 @@ function tvRoundHud(s, timer, progress, host) {
   </aside>`;
 }
 
+/** The line under the game's name. Plain words, sometimes with a player's name in them: whoever draws it escapes it. */
 function phaseCaption(s) {
   if (s.pausedAt) return 'Timer paused';
   if (replayPlaying(s)) return 'Action replay';
@@ -1815,9 +1816,9 @@ function phaseCaption(s) {
     'strike-roll': 'Ball rolling',
     'offer-turn': s.offer?.turn?.stage === 'reveal' ? 'Opening the hall' : s.offer?.turn?.stage === 'offer' ? 'The Broker’s offer' : 'Contestant’s turn',
     'offer-result': 'Turn complete',
-    'card-table': s.cardTable && s.player ? escape(cardTableRoundLabel(s)) : 'Players are taking turns',
-    slam: s.slam ? escape(slamRoundLabel(s)) : 'Turnbuckle Tussle',
-    'main-event': escape(gameViews.module('main-event-view')?.mainEventLabel(s) ?? 'Main Event'),
+    'card-table': s.cardTable && s.player ? cardTableRoundLabel(s) : 'Players are taking turns',
+    slam: s.slam ? slamRoundLabel(s) : 'Turnbuckle Tussle',
+    'main-event': gameViews.module('main-event-view')?.mainEventLabel(s) ?? 'Main Event',
     'brain-question': 'Brain Ladder challenge',
     'brain-reveal': 'Brain Ladder solution',
     'moreless-vote': 'Choose an answer',
@@ -2357,7 +2358,7 @@ function render(s) {
   app.innerHTML = `<section class="game ${host ? 'host-screen' : 'player-only'} ${immersive ? 'immersive' : ''} ${onStage(s.mode) && (readyTv || !['lobby', 'waiting'].includes(s.phase)) ? 'stage-set' : ''} ${readyTv ? 'is-ready-tv' : host && s.phase === 'lobby' && s.picker ? (s.gathering ? 'is-gathering-tv' : 'is-picking-tv') : host && s.phase === 'lobby' && !s.picker ? 'is-more-tv' : ''} ${!host && (onStage(s.mode) || ['lobby', 'waiting'].includes(s.phase)) ? 'one-screen' : ''} ${host && tvFocus ? 'tv-focus' : ''} ${enter ? 'phase-enter' : ''}" data-deck-key="${phaseKey}" data-phase="${s.phase}" data-paused="${Boolean(s.pausedAt)}" data-mode="${shownMode}" data-result="${result}" style="${shownMode === 'marble' ? launcherVariables(shownMode) : modeVariables(shownMode)}">${sceneBackdrop(shownMode, enter && (s.phase === 'finished' || result === 'win'))}${host && s.afterDark && s.phase !== 'lobby' && s.mode !== 'tracks' ? '<div class="tv-after-hours-badge" role="note">AFTER HOURS 18+</div>' : ''}<div class="game-top">
     <div class="screen-identity"><span class="screen-mode-icon" aria-hidden="true">${icons(mode[3])}</span>
       <div><div class="screen-mode-title">${s.phase === 'lobby' && s.picker ? (s.gathering ? 'Join the party' : 'Pick a game') : escape(s.quizTitle || (host && s.mode === 'classic' ? categoryName(s.category) : modeName(s.mode)))}</div>
-      <div class="screen-status">${host && s.phase === 'lobby' && !s.picker && showIdentity(s.mode) ? `<span class="show-studio-label">${showIdentity(s.mode).studio}</span>` : ''}<span class="phase-caption">${caption}</span>${s.afterDark && s.phase !== 'lobby' ? '<span class="after-hours-tag">AFTER HOURS 18+</span>' : ''}
+      <div class="screen-status">${host && s.phase === 'lobby' && !s.picker && showIdentity(s.mode) ? `<span class="show-studio-label">${showIdentity(s.mode).studio}</span>` : ''}<span class="phase-caption">${escape(caption)}</span>${s.afterDark && s.phase !== 'lobby' ? '<span class="after-hours-tag">AFTER HOURS 18+</span>' : ''}
       ${s.cup?.status === 'active' ? `<span class="captain-tag">${escape(s.cup.name)} · ${s.cup.current+1}/${s.cup.slots.length}</span>` : ''}${s.isCaptain && s.phase !== 'lobby' && !s.captainChoices?.length ? '<span class="captain-tag">★ Captain</span>' : ''}${boost}
       ${host && ['lobby','finished'].includes(s.phase) ? '<span class="studio-publisher">A ROOKIE QUEST GAMES PRODUCTION</span>' : ''}
       ${host && !['lobby','waiting'].includes(s.phase) ? `<span class="tv-live-pill"><i aria-hidden="true"></i>JAMBALOOP LIVE · <span data-tv-connected>${s.connected}</span> PLAYERS</span>` : ''}</div></div></div>${track}

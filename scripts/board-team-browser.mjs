@@ -10,6 +10,30 @@ const browser=await chromium.launch({
   args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader'],
 });
 await mkdir('browser-screenshots',{recursive:true});
+// What can go wrong with the flat board on the TV: a name wider than its square, a marker outside its square or on top
+// of the square's own words, the board off its stage, the roll banner over a square, and a heading that breaks a word.
+const boardFaults=page=>page.evaluate(()=>{
+  const rect=node=>node.getBoundingClientRect(),shown=node=>node&&getComputedStyle(node).display!=='none';
+  const words=node=>{const range=document.createRange();range.selectNodeContents(node);return range.getBoundingClientRect()};
+  const hit=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
+  const faults=[],board=document.querySelector('.board-fallback'),stage=document.querySelector('#board-stage');
+  if(!board)return ['no board'];
+  for(const tile of board.querySelectorAll('.fallback-tile')){
+    const box=rect(tile),name=tile.querySelector('small'),number=tile.querySelector('strong'),markers=[...tile.querySelectorAll('i')];
+    if(shown(name)&&(words(name).left<box.left-1||words(name).right>box.right+1))faults.push(tile.title+': name wider than its square');
+    for(const marker of markers){const at=rect(marker);if(at.left<box.left-1||at.right>box.right+1||at.top<box.top-1||at.bottom>box.bottom+1)faults.push(tile.title+': marker outside its square');}
+    for(const text of [name,number])if(shown(text)&&markers.some(marker=>hit(words(text),rect(marker))))faults.push(tile.title+': marker over its '+(text===name?'name':'number'));
+  }
+  if(Math.abs(rect(board).top-rect(stage).top)>3||Math.abs(rect(board).bottom-rect(stage).bottom)>3)faults.push('the board is off its stage');
+  const banner=stage.querySelector(':scope > .stage-score');
+  if(banner)for(const tile of board.querySelectorAll('.fallback-tile'))if(hit(rect(banner),rect(tile))){faults.push('the roll banner covers '+tile.title);break;}
+  const heading=document.querySelector('.turn-copy h1');
+  if(heading){const lines=Math.round(rect(heading).height/parseFloat(getComputedStyle(heading).lineHeight));
+    if(lines>heading.textContent.trim().split(/[\s-]+/).length)faults.push('the heading breaks a word: '+heading.textContent);}
+  for(const part of document.querySelectorAll('.stage-set .turn-copy > :not(.button)')){const at=rect(part);
+    if(shown(part)&&at.height&&(at.top<innerHeight*.09||at.bottom>innerHeight*.926))faults.push('off the stage: '+(part.className||part.tagName)+' '+Math.round(at.top)+'–'+Math.round(at.bottom)+' of '+innerHeight);}
+  return faults;
+});
 try {
   for(const [width,height,style,players,groups] of [
     [1366,768,'teams',4,2],
@@ -35,7 +59,8 @@ try {
     assert.match(code,/^\d{6}$/);
     const seats=[];
     for(let i=0;i<players;i++) {
-      const joined=await context.request.post(site+'/api/rooms/'+code+'/join',{data:{name:'Browser '+i}});
+      // One long double-barrelled name: playing as individuals it is a piece's name, on the board's heading and its roll banner.
+      const joined=await context.request.post(site+'/api/rooms/'+code+'/join',{data:{name:i?'Browser '+i:'Persephone Wyndham-Hayes'}});
       assert.equal(joined.status(),201,'Board player joins');
       seats.push(await joined.json());
     }
@@ -54,7 +79,13 @@ try {
     // The lane is chosen at the junction, not at the start: the first turn goes straight to the roll.
     await page.locator('.turn-copy [data-action="roll"]').waitFor({timeout:15000});
     assert.equal(await page.locator('.board-path-picker').count(),0,'no lane choice before the piece reaches the junction');
+    // The page slides in: measure it once it has stopped (the ambient loops never do, and are not waited for).
+    await page.waitForFunction(()=>!document.getAnimations().some(motion=>motion.playState==='running'&&Number.isFinite(motion.effect?.getComputedTiming().endTime)),null,{timeout:10000});
+    assert.deepEqual(await boardFaults(page),[],'the board before the roll, '+style+' at '+width+'×'+height);
     await page.locator('.turn-copy [data-action="roll"]').click();
+    await page.locator('#board-stage > .stage-score').waitFor({timeout:15000});
+    await page.waitForTimeout(600);
+    assert.deepEqual(await boardFaults(page),[],'the board during the roll, '+style+' at '+width+'×'+height);
     await page.locator('#board-stage').waitFor({timeout:15000});
     const layout=await page.evaluate(()=>{
       const pageRoot=document.scrollingElement;

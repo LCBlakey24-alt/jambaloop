@@ -17,6 +17,13 @@ const lobby = (overrides = {}, extra = {}) => lobbyView({
   playStyle: 'individual', players: [], teamPreview: [], player: { name: 'Ada', ready: false }, captainName: 'Ada', ...overrides,
 }, { ...helpers, ...extra });
 
+test('a link to an answer\u2019s source keeps its thumb size when the page is drawn smaller', () => {
+  // Found on 24 December 2026: "Read the reference" and "Verified answer source" were 33 to 43px on small phones.
+  const thumbs = read('public/mobile-deck.js').match(/const THUMBS = '([^']+)';/)[1].split(', ');
+  for (const link of ['a.question-source', '.spotlight-source > a', '.rare-source > a']) assert.ok(thumbs.includes(link), link);
+  assert.ok(thumbs.includes('button'));
+});
+
 test('phone screens are never split into pages', () => {
   const deck = read('public/mobile-deck.js');
   assert.doesNotMatch(deck, /data-deck-hidden|mobile-pager|deck-next|measure\(/, 'no pager is built');

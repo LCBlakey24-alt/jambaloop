@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { fitHostQuestion, fitQuestionPanel, fitSteps } from '../public/question-fit.js';
+import { fitHostQuestion, fitQuestionPanel, fitSteps, fitTurnColumn, turnSteps } from '../public/question-fit.js';
 
 // A card whose contents shrink by `perStep` pixels with each step.
 function card(content, room, perStep = 60) {
@@ -75,8 +75,10 @@ test('only the host’s question card is fitted, and a screen without one is ign
   // the earlier card. All three are the TV's own; a phone's question is never touched.
   const earlier = '.host-screen.immersive .tv-round > .question-panel';
   assert.equal(fitHostQuestion({ querySelector: selector => { asked.push(selector); return selector === earlier ? panel : null; } }), 2);
-  assert.equal(asked.length, 3);
-  assert.equal(asked[0], '.stage-set.host-screen .tv-round > .question-panel');
+  // Since 24 December 2026 the column beside the Board Race board is fitted in the same pass, before the card.
+  assert.equal(asked.length, 4);
+  assert.equal(asked[0], '.stage-set.host-screen > .board-turn > .board-stage.race-stage + .turn-copy');
+  assert.equal(asked[1], '.stage-set.host-screen .tv-round > .question-panel');
   assert.ok(asked.every(selector => /\.host-screen/.test(selector)), 'only the host’s screen');
   assert.equal(asked.at(-1), earlier);
   assert.equal(fitHostQuestion({ querySelector: () => null }), 0);
@@ -120,4 +122,42 @@ test('the browser check runs in CI', () => {
   const workflow = readFileSync(new URL('../.github/workflows/launcher-browser.yml', import.meta.url), 'utf8');
   assert.match(workflow, /suites: [^\n]*\bhost-question-fit\b/);
   assert.match(workflow, /- 'scripts\/host-question-fit-browser\.mjs'/);
+});
+
+// Found on 24 December 2026: Board Race with three pieces, or with one long name, ran the column beside the board
+// off the top and the bottom of the TV (the heading broke a name mid-word across four lines).
+test('the column beside the board gives things up, in turn, until it is no taller than the board', () => {
+  const column = (need, dataset = {}) => ({ dataset, tooTall() { return Number(this.dataset.tight ?? 0) < need; } });
+  const measure = part => part.tooTall();
+  const short = column(0, { tight: '3' });
+  assert.equal(fitTurnColumn(short, measure), 0);
+  assert.equal(short.dataset.tight, undefined, 'each draw starts from the full page, so a shorter name gets its lines back');
+  const long = column(2);
+  assert.equal(fitTurnColumn(long, measure), 2, 'only as far as it needs');
+  assert.equal(long.dataset.tight, '2');
+  const hopeless = column(99);
+  assert.equal(fitTurnColumn(hopeless, measure), turnSteps, 'and it stops at the last step');
+  assert.equal(fitTurnColumn(undefined), 0, 'a screen without the column is left alone');
+});
+
+test('each step of the column has its rule, and a long name is sized so its longest word stays whole', () => {
+  const css = readFileSync(new URL('../public/live-art/stage.css', import.meta.url), 'utf8');
+  assert.match(css, /\.turn-copy\[data-tight\] > \.turn-status \{ display:none; \}/, 'first the rules line');
+  assert.match(css, /\.turn-copy:is\(\[data-tight="2"\]\) h1 \{ font-size:calc\(3\.9\*var\(--u\)/, 'then the heading, twice');
+  assert.match(css, /\.turn-copy:is\(\[data-tight="3"\],\[data-tight="4"\]\) h1 \{ font-size:calc\(3\*var\(--u\)/);
+  assert.match(css, /\.turn-copy\[data-tight="4"\] > \.board-forecast \{ display:none; \}/, 'last the line about predicting');
+  assert.equal(turnSteps, 4, 'one rule for every step');
+  assert.match(css, /\.turn-copy h1 \{[^}]*font-size:calc\(5\.4\*var\(--u\)\*var\(--ds\)\*var\(--word-fit,1\)\)/);
+  assert.match(app, /const longestWord = board \? Math\.max\(\.\.\.\(team\.name \+ '’s'\)\.split\(\/\[\\s-\]\+\/\)/, 'a double-barrelled name may break at its hyphen');
+  assert.match(app, /<h1\$\{wordFit < 1 \? ` style="--word-fit:\$\{wordFit\}"` : ''\}>\$\{title\}<\/h1>/);
+  assert.match(readFileSync(new URL('../public/question-fit.js', import.meta.url), 'utf8'), /export function fitHostQuestion\(root\) \{\n  fitTurnColumn\(/, 'fitted after every draw, with the question card');
+});
+
+test('the flat board fills its stage through the roll, and small squares show what fits beside their markers', () => {
+  const css = readFileSync(new URL('../public/live-art/stage.css', import.meta.url), 'utf8');
+  assert.match(css, /\.board-stage\.race-stage \.board-fallback \{ inset:50% auto auto 50%; transform:translate\(-50%,-50%\); width:calc\(56\*var\(--u\)\); height:calc\(43\.5\*var\(--u\)\);/, 'one place, before and during the roll');
+  assert.match(css, /\.board-stage\.race-stage > \.stage-score \{ inset:22% auto auto 50%;/, 'the roll banner stands in the board\u2019s empty middle, clear of the finish square');
+  assert.match(css, /\.board-stage\.race-stage > \.board-fork-key \{ display:none; \}/, 'no key for lanes this board does not draw');
+  assert.match(css, /\.fallback-tile:has\(i\):not\(:has\(i:nth-child\(3\)\)\) > strong \{ display:none; \}/, 'one or two markers: the square keeps its name');
+  assert.match(css, /\.fallback-tile:has\(i:nth-child\(5\)\) > strong,/, 'five or more: the markers alone');
 });

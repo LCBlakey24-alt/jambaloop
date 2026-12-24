@@ -35,7 +35,8 @@ export function rollRecap(state, forStage = false) {
   const board = state.mode === 'board';
   const team = state.teams[state.activeTeam];
   const dice = board ? [motion.die] : motion.dice;
-  const summary = board ? `Team ${safeName(team.name)} rolled ${motion.die} · ${categoryName(motion.category)}` : `Rolled ${dice.join(' + ')} = ${motion.sum}`;
+  // Playing as individuals, the piece is a person, not a team.
+  const summary = board ? `${state.playStyle === 'individual' ? '' : 'Team '}${safeName(team.name)} rolled ${motion.die} · ${categoryName(motion.category)}` : `Rolled ${dice.join(' + ')} = ${motion.sum}`;
   const outcome = board ? `Space ${motion.to} of ${boardFinish(state.boardLength,motion.pathChoice)} · Level ${motion.difficulty}/6${motion.pathMultiplier === 2 ? ' · POWER ×2 for active team' : motion.pathChoice === 'questions' ? ' · QUESTION TRAIL' : ''}${forStage ? ' · ' + motion.points + ' base pts' : ''}${motion.reward ? ' · collected ' + powerOf(motion.reward).name.toUpperCase() : ''}${state.questionRefreshed ? ' · NEW QUESTION played by ' + safeName(state.questionRefreshed) : ''}`
     : motion.ride !== undefined ? rideOutcome(motion) : `×${motion.multiplier} points`;
   return `<div class="roll-recap ${forStage ? 'stage-score' : board ? 'turn-info' : 'roll-result'}"${team ? ` style="--roll-accent:${team.color}"` : ''}>
@@ -103,7 +104,7 @@ export function boardView(state) {
     const entry = categories.find(([id]) => id === category);
     const tokens = state.teams.filter(team => Math.round(boardMappedPosition(state.boardLength,team.position,team.pathChoice)) === index);
     return `<div class="fallback-tile" data-landing="${index === state.motion?.to}" style="grid-area:${z + edge + 1}/${x + edge + 1};--tile:${entry?.[4] ?? '#fff0d4'}" title="${label}">
-      <strong>${finish ? '⚑' : index || '✦'}</strong><small>${entry?.[5] ?? label}</small>
+      <strong>${finish ? '⚑' : index || '✦'}</strong><small${(entry?.[5] ?? label).length > 8 ? ' data-long' : ''}>${entry?.[5] ?? label}</small>
       <span>${tokens.map(team => `<i style="--pawn:${team.color}">${pawnMarks[team.id]}</i>`).join('')}</span></div>`;
   }).join('');
   const label = state.motion ? `Race board, rolled ${state.motion.die}, landing on space ${state.motion.to}`

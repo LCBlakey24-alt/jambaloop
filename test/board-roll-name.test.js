@@ -22,3 +22,20 @@ test('an individual Board Race nickname stays text in every dice-roll recap', ()
     }
   }
 });
+
+test('playing as individuals the roll names the person, not a team', () => {
+  const { groups } = teamAssignments([['player-key', { id: 'player-id', name: 'Persephone Wyndham-Hayes' }]], 'board', 'individual');
+  const motion = { die: 2, category: 'general', to: 2, difficulty: 2, points: 2 };
+  const alone = rollRecap({ mode: 'board', playStyle: 'individual', teams: groups, activeTeam: 0, boardLength: 24, motion }, true);
+  assert.ok(alone.includes('<strong>Persephone Wyndham-Hayes rolled 2'), 'no "Team" before one player\u2019s name');
+  const team = rollRecap({ mode: 'board', playStyle: 'teams', teams: [{ ...groups[0], name: 'Ruby' }], activeTeam: 0, boardLength: 24, motion }, true);
+  assert.ok(team.includes('<strong>Team Ruby rolled 2'));
+});
+
+test('the flat board marks its nine-letter names, which the TV draws narrower where squares are small', () => {
+  const { groups } = teamAssignments([['player-key', { id: 'player-id', name: 'Ada' }]], 'board', 'individual');
+  const html = boardView({ mode: 'board', teams: groups, activeTeam: 0, boardLength: 32, includeChristmas: true });
+  assert.match(html, /<small data-long>Geography<\/small>/);
+  assert.match(html, /<small data-long>Christmas<\/small>/);
+  assert.match(html, /<small>Showbiz<\/small>/, 'a name that fits is left alone');
+});

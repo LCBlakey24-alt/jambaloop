@@ -70,7 +70,27 @@ export function fitStage(panel) {
   fits.forEach(([name, boxes, floor], i) => { if (sizes[i] > floor && boxes.some(spills)) panel.style.setProperty(name, Math.max(floor, sizes[i] - .06).toFixed(2)); });
 }
 
+// The column beside the board (whose turn it is, the rules line, every piece's place) has the board's height and no
+// more. Long names and a third team make it taller, so it gives things up in turn until it fits: the rules line, then
+// the heading's size in two steps, then the line about predicting the roll. live-art/stage.css has a rule for each step.
+export const turnSteps = 4;
+/** The column's parts, top to bottom, are taller than the board or wheel standing beside it. */
+function turnTooTall(column) {
+  const beside = column.previousElementSibling?.getBoundingClientRect();
+  const parts = [...column.children].filter(part => getComputedStyle(part).position !== 'absolute').map(part => part.getBoundingClientRect()).filter(rect => rect.height);
+  if (!beside?.height || !parts.length) return false;
+  return Math.max(...parts.map(rect => rect.bottom)) - Math.min(...parts.map(rect => rect.top)) > beside.height + 1;
+}
+export function fitTurnColumn(column, tooTall = turnTooTall) {
+  if (!column) return 0;
+  let step = 0;
+  delete column.dataset.tight;
+  while (step < turnSteps && tooTall(column)) column.dataset.tight = String(++step);
+  return step;
+}
+
 export function fitHostQuestion(root) {
+  fitTurnColumn(root?.querySelector?.('.stage-set.host-screen > .board-turn > .board-stage.race-stage + .turn-copy'));
   const stage = root?.querySelector?.('.stage-set.host-screen .tv-round > .question-panel');
   if (stage) { fitStage(stage); return 0; }
   const own = root?.querySelector?.('.stage-set.host-screen > :is(.moreless-stage,.catch-game,.spotlight-game,.brain-game,.rare-game,.so-close-broadcast,.gg-stage,.edge-game)');

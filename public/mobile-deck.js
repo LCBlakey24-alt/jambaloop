@@ -13,8 +13,9 @@ const SMALLEST = .74;
 const THUMB = 44;
 /** On the shortest screens (a phone on its side under a browser bar) a little less, a step at a time, before giving up. */
 const THUMB_STEPS = [THUMB, 41, 38];
-/** Buttons, and the answers that stop being buttons once one is locked in: they keep the size they were pressed at. */
-const THUMBS = 'button, .answers > .answer, .brain-answer, .moreless-option, .spotlight-choice';
+/** Buttons, the answers that stop being buttons once one is locked in, and the link to an answer's source: they keep
+    the size they are pressed at. A link inside a sentence is never thumb-sized to begin with, so it is left alone. */
+const THUMBS = 'button, .answers > .answer, .brain-answer, .moreless-option, .spotlight-choice, a.question-source, .spotlight-source > a, .rare-source > a';
 let watched, watcher, fitting;
 
 /** Draw a one-screen phone page at the largest size at which all of it is on the screen. */

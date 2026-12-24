@@ -668,7 +668,8 @@
   #app .stage-set.host-screen .gg-controls .gg-next { background:var(--st-trim); border-color:var(--st-trim); color:var(--id-bg2); }
   #app .stage-set.host-screen .gg-controls .gg-source { display:none; }
   #app .stage-set.host-screen .gg-disconnected { display:flex; align-items:center; gap:12px; margin:0; padding:0; border:0; background:none; color:var(--st-ink); font:700 max(16px,calc(1.45*var(--u)))/1.1 'House Sans',sans-serif; }
-  #app .stage-set.host-screen .gg-board-intro { flex:none; display:block; width:100%; margin:0 0 calc(1.2*var(--u)); padding:0; border:0; background:none; text-align:center; color:var(--st-ink); }
+  /* Not clipped: the older card's fixed height cut the feet off a tall heading at 1080p. */
+  #app .stage-set.host-screen .gg-board-intro { flex:none; display:block; width:100%; min-height:0; overflow:visible; margin:0 0 calc(1.2*var(--u)); padding:0; border:0; background:none; text-align:center; color:var(--st-ink); }
   #app .stage-set.host-screen :is(.gg-board-intro,.gg-square)::before, #app .stage-set.host-screen :is(.gg-board-intro,.gg-square)::after { content:none !important; }
   #app .stage-set.host-screen .gg-board-intro > div { display:flex; justify-content:center; align-items:center; gap:calc(1.2*var(--u)); } #app .stage-set.host-screen .gg-board-intro h1 { margin:0; color:var(--st-ink); font:var(--id-weight) calc(4.2*var(--u)*var(--ds))/1.1 var(--st-display) !important; letter-spacing:0; text-transform:none; }
   #app .stage-set.host-screen .gg-board-intro .player-avatar { width:calc(5*var(--u)); height:calc(5*var(--u)); margin:0; } #app .stage-set.host-screen .gg-board-intro > span { display:none; }
@@ -766,13 +767,52 @@
   #app .stage-set.host-screen > .turn-panel { flex-direction:row; align-items:center; gap:calc(3*var(--u)); padding-top:calc(7*var(--u)) !important; }
   #app .stage-set.host-screen .wheel-frame { flex:none; width:calc(43.5*var(--u)); height:calc(43.5*var(--u)); max-width:none; max-height:none; margin:0 0 0 calc(3*var(--u)); } #app .stage-set.host-screen .wheel-disk { width:100%; height:100%; }
   #app .stage-set.host-screen .turn-copy { position:static; flex:1 1 0; min-width:0; margin:0; padding:0; border:0; background:none !important; box-shadow:none; text-align:center; display:flex; flex-direction:column; align-items:center; gap:calc(1.4*var(--u)); }
-  #app .stage-set.host-screen .turn-copy h1 { margin:0; font-family:var(--st-display) !important; font-weight:var(--id-weight); font-size:calc(5.4*var(--u)*var(--ds)); line-height:1.08; color:var(--st-ink); background:none; -webkit-text-fill-color:currentColor; text-wrap:balance; text-shadow:none; overflow-wrap:anywhere; }
+  #app .stage-set.host-screen .turn-copy h1 { margin:0; font-family:var(--st-display) !important; font-weight:var(--id-weight); font-size:calc(5.4*var(--u)*var(--ds)*var(--word-fit,1)); line-height:1.08; color:var(--st-ink); background:none; -webkit-text-fill-color:currentColor; text-wrap:balance; text-shadow:none; overflow-wrap:anywhere; }
   #app .stage-set.host-screen .turn-copy .eyebrow { margin:0; color:var(--st-trim); font-family:var(--st-display) !important; font-size:max(16px,calc(1.9*var(--u)*var(--ds))); text-transform:none; letter-spacing:0; }
   #app .stage-set.host-screen .turn-copy p { margin:0; font:600 max(16px,calc(1.9*var(--u)))/1.3 var(--st-text); color:var(--st-mute); text-align:center; }
   #app .stage-set.host-screen .turn-copy > .button, #app .stage-set.host-screen .wheel-wait > .button { position:absolute; z-index:5; right:calc(2.4*var(--u)); bottom:7px; }
   #app .stage-set.host-screen .board-stage { flex:none; margin:0; border:0 !important; border-radius:0; background:none !important; box-shadow:none !important; } #app .stage-set.host-screen .board-stage::before, #app .stage-set.host-screen .board-stage::after { content:none; }
   #app .stage-set.host-screen .board-stage.race-stage { width:calc(56*var(--u)); height:calc(43.5*var(--u)); }
-  #app .stage-set.host-screen .board-stage.race-stage .board-fallback { width:calc(43.5*var(--u)); height:calc(43.5*var(--u)); max-width:none; max-height:none; }
+  /* The board fills its stage: squares wider than tall, so every genre's name fits its square. It stays put through the
+     roll (the older rule moved it up to leave room for the roll banner, which now sits in the board's empty middle). */
+  #app .stage-set.host-screen .board-stage.race-stage .board-fallback { inset:50% auto auto 50%; transform:translate(-50%,-50%); width:calc(56*var(--u)); height:calc(43.5*var(--u)); aspect-ratio:auto; max-width:none; max-height:none; box-sizing:border-box; padding:calc(.7*var(--u)); gap:calc(.35*var(--u)); }
+  /* The roll banner takes the top of the board's empty middle (the finish square juts into the bottom of it), and the
+     board's name steps aside for the die while it is there. */
+  #app .stage-set.host-screen .board-stage.race-stage > .stage-score { inset:22% auto auto 50%; transform:translateX(-50%); width:max-content; max-width:calc(30*var(--u)); }
+  #app .stage-set.host-screen .board-stage.race-stage:has(> .stage-score) .fallback-center > strong { display:none; }
+  /* The column beside the board gives things up until it is no taller than the board (question-fit.js counts the steps):
+     the rules line, then the heading's size twice, then the line about predicting the roll. */
+  #app .stage-set.host-screen .turn-copy[data-tight] > .turn-status { display:none; }
+  #app .stage-set.host-screen .turn-copy:is([data-tight="2"]) h1 { font-size:calc(3.9*var(--u)*var(--ds)*var(--word-fit,1)); }
+  #app .stage-set.host-screen .turn-copy:is([data-tight="3"],[data-tight="4"]) h1 { font-size:calc(3*var(--u)*var(--ds)*var(--word-fit,1)); }
+  #app .stage-set.host-screen .turn-copy[data-tight="4"] > .board-forecast { display:none; }
+  #app .stage-set.host-screen .board-fallback .fallback-tile { min-width:0; overflow:hidden; }
+  /* The names in the plain face: the show's capitals are too wide for a square. */
+  #app .stage-set.host-screen .board-fallback .fallback-tile small { font:700 max(16px,calc(1.3*var(--u)))/1.1 'House Sans',sans-serif; white-space:nowrap; }
+  /* Thirty-two spaces: the two nine-letter names (Geography, Christmas) are drawn a touch narrower. */
+  #app .stage-set.host-screen .board-fallback[style*="--board-grid:9"] .fallback-tile small[data-long] { letter-spacing:-.03em; transform:scaleX(.8); }
+  /* Team markers are one size on every board. On the smaller squares (32 and 40 spaces) a square holding markers shows
+     what fits beside them: its name with one or two, its number with three or four, the markers alone with more. */
+  #app .stage-set.host-screen .fallback-tile > span { inset:auto 0 calc(.3*var(--u)); gap:calc(.15*var(--u)); }
+  #app .stage-set.host-screen .fallback-tile i { box-sizing:border-box; width:calc(1.5*var(--u)); height:calc(1.5*var(--u)); font-size:calc(.85*var(--u)); }
+  #app .stage-set.host-screen .fallback-tile:has(i:nth-child(3)) i { width:calc(1.35*var(--u)); height:calc(1.35*var(--u)); }
+  #app .stage-set.host-screen .board-fallback:is([style*="--board-grid:9"],[style*="--board-grid:11"]) .fallback-tile:has(i:nth-child(3)) i + i { margin-left:calc(-.45*var(--u)); }
+  #app#app .stage-set.host-screen .board-fallback[style*="--board-grid:11"] .fallback-tile i { width:calc(1.15*var(--u)); height:calc(1.15*var(--u)); font-size:calc(.7*var(--u)); }
+  #app .stage-set.host-screen .board-fallback:is([style*="--board-grid:9"],[style*="--board-grid:11"]) .fallback-tile:has(i:nth-child(5)) > strong,
+  #app .stage-set.host-screen .board-fallback[style*="--board-grid:9"] .fallback-tile:has(i):not(:has(i:nth-child(3))) > strong { display:none; }
+  /* A 4:3 screen (a tablet as the host) has narrower squares for the same height of lettering: the nine-letter names are
+     drawn narrower on the 24-space board, the 32-space board shows numbers only, as the 40-space one always does,
+     and the 24-space board's squares follow the small-square rules above. */
+  @media (max-aspect-ratio:3/2) {
+    #app .stage-set.host-screen .board-fallback[style*="--board-grid:7"] .fallback-tile small[data-long] { letter-spacing:-.03em; transform:scaleX(.84); }
+    #app .stage-set.host-screen .board-fallback[style*="--board-grid:9"] .fallback-tile small { display:none; }
+    #app#app .stage-set.host-screen .board-fallback[style*="--board-grid:9"] .fallback-tile:has(i):not(:has(i:nth-child(5))) > strong { display:block; }
+    #app .stage-set.host-screen .board-fallback[style*="--board-grid:7"] .fallback-tile:has(i:nth-child(3)) i + i { margin-left:calc(-.45*var(--u)); }
+    #app .stage-set.host-screen .board-fallback[style*="--board-grid:7"] .fallback-tile:has(i:nth-child(5)) > strong,
+    #app .stage-set.host-screen .board-fallback[style*="--board-grid:7"] .fallback-tile:has(i):not(:has(i:nth-child(3))) > strong { display:none; }
+  }
+  /* The fork is not drawn on this board, so its colour key has nothing to point at: the choice is explained when it comes. */
+  #app .stage-set.host-screen .board-stage.race-stage > .board-fork-key { display:none; }
   /* the dice stand on the floor under the question they set */
   #app .stage-set.host-screen[data-mode="dice"] > .turn-panel { flex-direction:column-reverse; justify-content:flex-start; padding-bottom:7.4vh !important; }
   #app .stage-set.host-screen .dice-stage { flex:0 0 auto; width:100%; height:calc(22*var(--u)); display:flex; align-items:flex-end; justify-content:center; padding:0; }

@@ -516,7 +516,7 @@
   #app .stage-set.host-screen .catch-head:not(.is-live) h1 { margin:calc(.4*var(--u)) 0; font-family:var(--st-display); font-size:calc(5.4*var(--u)*var(--ds)); line-height:1.05; color:var(--st-ink); }
   #app .stage-set.host-screen .catch-head:not(.is-live) p { max-width:calc(74*var(--u)); margin:0 auto; font-size:max(16px,calc(1.75*var(--u))); line-height:1.3; color:var(--st-mute); text-wrap:balance; }
   #app .stage-set.host-screen .catch-versus { flex:1 1 auto; min-height:0; display:flex; align-items:flex-end; justify-content:center; gap:calc(4*var(--u)); margin:0; }
-  #app .stage-set.host-screen .catch-team { position:relative; flex:0 0 calc(37*var(--u)); width:auto; height:calc(13*var(--u)); margin:0; padding:0; border:0; border-radius:0; background:var(--side) !important; box-shadow:none; overflow:visible; display:grid; place-items:center; color:#0a0b2c; }
+  #app .stage-set.host-screen .catch-team { position:relative; flex:0 0 calc(37*var(--u)); width:auto; height:calc(11*var(--u)); margin:0; padding:0; border:0; border-radius:0; background:var(--side) !important; box-shadow:none; overflow:visible; display:grid; place-items:center; color:#0a0b2c; }
   #app .stage-set.host-screen .catch-team::before { content:"" !important; position:absolute; inset:calc(-.4*var(--u)) calc(-.8*var(--u)) auto; height:calc(1.35*var(--u)); background:var(--st-trim); border-radius:calc(.35*var(--u)); }
   #app .stage-set.host-screen .catch-team::after { content:none; }
   #app .stage-set.host-screen .catch-team-head { display:grid; justify-items:center; gap:calc(.5*var(--u)); padding:0; border:0; background:none; }
@@ -525,9 +525,21 @@
   #app .stage-set.host-screen .catch-role { padding:0; border:0; background:none; color:inherit; font:700 max(16px,calc(1.6*var(--u)))/1 var(--st-text); text-transform:none; letter-spacing:0; }
   #app .stage-set.host-screen .catch-pips { position:absolute; bottom:calc(.8*var(--u)); left:50%; transform:translateX(-50%); }
   #app .stage-set.host-screen .catch-crew { position:absolute; left:0; right:0; bottom:calc(100% + .3*var(--u)); height:auto; margin:0; padding:0; border:0; background:none; display:flex; flex-wrap:wrap-reverse; justify-content:center; align-items:flex-end; gap:calc(1*var(--u)) calc(.9*var(--u)); --m:min(5.6*var(--u),36*var(--u)/(var(--cols,2)*2) - .9*var(--u)); }
-  #app .stage-set.host-screen .catch-vs { flex:none; width:auto; height:auto; padding-bottom:calc(5*var(--u)); display:block; background:none; border:0; }
+  #app .stage-set.host-screen .catch-vs { flex:none; width:auto; height:auto; padding-bottom:calc(4*var(--u)); display:block; text-align:center; background:none; border:0; }
   #app .stage-set.host-screen .catch-vs > span { font-family:var(--st-display); font-size:calc(4.4*var(--u)); color:var(--st-trim); }
   #app .stage-set.host-screen .catch-dial { display:none; }
+  #app .stage-set.host-screen .catch-vs > small { display:block; margin-top:calc(.4*var(--u)); text-align:center; font-size:max(16px,calc(1.4*var(--u))); }
+  /* The side that is waiting is dimmed by its desk and faces, never by its names. */
+  #app .stage-set.host-screen .catch-team { opacity:1; }
+  #app .stage-set.host-screen .catch-team:not(.is-active,.is-crowned) { background:color-mix(in srgb,var(--side) 72%,#10124f) !important; }
+  #app .stage-set.host-screen .catch-team:not(.is-active,.is-crowned) .player-avatar { opacity:.8; }
+  /* Rounds won, in the dark ink of the team's name: in the team's own colour they vanished into its desk. */
+  #app .stage-set.host-screen .catch-pips i { border-color:#0a0b2c; }
+  #app .stage-set.host-screen .catch-pips i.is-won { background:#0a0b2c; box-shadow:none; }
+  #app .stage-set.host-screen .catch-versus:is(.is-result,.is-final) .catch-pips { display:none; }
+  #app .stage-set.host-screen .catch-versus.is-result .catch-team { height:calc(9*var(--u)); }
+  /* The box already marks the target: a line through it crossed out the word and the names below. */
+  #app .stage-set.host-screen .catch-finish-flag::after { content:none; }
 
   /* ---- Spotlight Wheel: the contestant in the beam, the question beside them ---- */
   #app .stage-set.host-screen :is(.spotlight-brand,.spotlight-state) { display:none; }
@@ -541,9 +553,9 @@
   #app .stage-set.host-screen .spotlight-cast { position:relative; display:flex; align-items:flex-end; justify-content:center; gap:calc(1.6*var(--u)); width:100%; margin:0; }
   #app .stage-set.host-screen .spotlight-person { --m:calc(9*var(--u)); display:grid; justify-items:center; gap:calc(.6*var(--u)); width:auto; min-width:0; margin:0; padding:0; border:0; background:none; box-shadow:none; opacity:1; }
   #app .stage-set.host-screen .spotlight-person[data-desk="contestant"] { --m:calc(13*var(--u)); }
-  #app .stage-set.host-screen .spotlight-nameplate { order:-1; display:grid; justify-items:center; min-width:0; max-width:calc(15*var(--u)); padding:0; text-align:center; }
+  #app .stage-set.host-screen .spotlight-nameplate { order:-1; display:grid; justify-items:center; min-width:0; max-width:calc(14.2*var(--u)); padding:0; text-align:center; }
   #app .stage-set.host-screen .spotlight-nameplate small { font:700 max(16px,calc(1.4*var(--u)))/1.2 'House Sans',sans-serif; color:var(--st-trim); text-transform:none; letter-spacing:0; }
-  #app .stage-set.host-screen .spotlight-nameplate strong { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:var(--st-display); font-size:calc(2.8*var(--u)); line-height:1.1; color:var(--st-ink); }
+  #app .stage-set.host-screen .spotlight-nameplate strong { max-width:100%; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; white-space:normal; overflow-wrap:break-word; text-wrap:balance; font-family:var(--st-display); font-size:calc(1.9*var(--u)); line-height:1.15; color:var(--st-ink); }
   #app .stage-set.host-screen .spotlight-focus { min-width:0; min-height:0; display:flex; flex-direction:column; margin:0; padding:0; border:0; background:none; box-shadow:none; }
   #app .stage-set.host-screen .spotlight-question-stage { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:flex-start; gap:0; margin:0; padding:0; }
   #app .stage-set.host-screen .spotlight-question { flex:none; width:100%; margin:0; padding:0; border:0; background:none; display:block; }
@@ -826,6 +838,11 @@
   #app .stage-set.host-screen .spotlight-medallion::after { content:""; display:block; width:100%; height:calc(var(--m)*.46); margin-top:calc(var(--m)*-.14); background:var(--shirt); border-radius:calc(var(--m)*.5) calc(var(--m)*.5) 0 0; }
   #app .stage-set.host-screen .catch-crew > li::after { content:""; display:block; width:100%; height:calc(var(--m)*.46); margin-top:calc(var(--m)*-.14); background:var(--shirt); border-radius:calc(var(--m)*.5) calc(var(--m)*.5) 0 0; }
   #app .stage-set.host-screen .catch-crew > li > span:not(.player-avatar) { position:static; order:-1; max-width:calc(var(--m) + 1.4*var(--u)); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0; background:none; font:700 max(16px,calc(1.5*var(--u)))/1.2 'House Sans',sans-serif; color:var(--st-ink); }
+  /* Up to three on a side have room for a whole name, over two lines when it is long. The rows stack upwards, so
+     "start" is the desk: every face sits on it, however tall the name above. */
+  #app .stage-set.host-screen .catch-crew:not(:has(> li:nth-child(4))) { align-items:flex-start; gap:calc(1*var(--u)) calc(6.8*var(--u)); }
+  #app .stage-set.host-screen .catch-crew:not(:has(> li:nth-child(4))) > li { grid-template-columns:100%; }
+  #app .stage-set.host-screen .catch-crew:not(:has(> li:nth-child(4))) > li > span:not(.player-avatar) { width:max-content; max-width:calc(12.2*var(--u)); white-space:normal; text-align:center; text-wrap:balance; }
 }
 
 /* A player standing on the stage: a face disc and shoulders in the show's trim. */

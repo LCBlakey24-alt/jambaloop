@@ -5,6 +5,9 @@ const accepted = [
   // ---- Content scrolled inside a panel -------------------------------------------------------------------
   { kind: 'cut', screen: /-question-phone/, match: /hidden in ruler-wheel:/,
     reason: 'The number wheel on the phone is meant to scroll: the guess is chosen by turning it, with the arrows, step buttons and typed box beside it.' },
+  // ---- Contrast measured against the wrong thing ---------------------------------------------------------
+  { kind: 'faint', games: ['catchup'], screen: /-tv\d+$/, match: /span in li:/,
+    reason: 'The names stand above their team desk, on the dark stage, in white. The check measures them against the desk they belong to. Reviewed by eye on 24 December 2026.' },
 ];
 
 export function allowed(name, kind, detail) {

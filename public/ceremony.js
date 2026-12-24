@@ -159,12 +159,14 @@ export function awardMoment(award, player, { escape, icons, left = 0 }) {
     <button type="button" class="button primary" data-award-close>${left ? 'Next award' : 'Lovely, thanks!'}</button></div>`;
 }
 
+/** An award many people share names two of them, so that "and 109 more" is never cut off. */
+const sharedNames = award => award.names.slice(0, award.tied > award.names.length ? 2 : undefined);
 export function awardView(awards, escape, icons) {
   if (!awards?.length) return '';
   return `<section class="game-panel awards-panel" aria-label="Round awards"><div class="eyebrow">GAME NIGHT HONOURS</div><h2>The awards</h2>
     <div class="award-grid">${awards.map(award => `<article class="award-card" data-award="${award.id}">
       <span class="award-icon" aria-hidden="true">${icons(awardIcons[award.id])}</span>
       <div><h3>${award.title}</h3><small>${award.label} · ${escape(award.value)}</small>
-      <strong>${award.names.map(escape).join(', ')}${award.tied > award.names.length ? ' and ' + (award.tied - award.names.length) + ' more' : ''}</strong></div>
+      <strong>${sharedNames(award).map(escape).join(', ')}${award.tied > sharedNames(award).length ? ' and ' + (award.tied - sharedNames(award).length) + ' more' : ''}</strong></div>
     </article>`).join('')}</div></section>`;
 }

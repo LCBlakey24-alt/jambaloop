@@ -111,6 +111,8 @@ Jambaloop adapts to phones and small touch screens. The launcher and setup can u
 
 Each game carries its film illustrations, palette and lettering into live rounds. Phones use the same identity around their controls. The images load when a game starts. Board Race and Dice Rally use a flat board and dice, and Symbol Dash one straight lane for each racer. Only Pinfall Party needs WebGL, and it has a flat lane for a browser without it. [TV screenshots](docs/previews/illustrated-stages/television.webp) · [Phone screenshots](docs/previews/illustrated-stages/phones.webp)
 
+Loop, the little assistant, explains the chosen game on the TV's ready page and waits by How to play on phones. Loop dresses for games that suit it: a racing helmet for Symbol Dash, a pirate hat on Treasure Island, a chef's hat for Hot Potato (`public/loop-outfits.js`).
+
 Every game has the same simple tile: its own colour, one flat symbol, its name in its own typeface and one small line. Board Race has four painted boards and Dice Rally a flat tray; each roll settles on the number drawn by the room server. Both games carry the roll result into the question screen. Reduced motion displays the settled result.
 
 ## Desktop game library and ongoing content

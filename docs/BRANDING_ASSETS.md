@@ -394,6 +394,12 @@ The 24 mascots in `public/mascots/` replace player photos. They are original vec
 
 The owner asked for more mascots and more variety, ready for a massive group. The set is now 60: these 36 were drawn the same way as the first 24, as plain shapes in code for Jambaloop, with no image generator, stock art, font, photograph or third-party source, each under 1.5 KB. None is based on an existing character or brand, and the ones that could be mistaken for a known character were drawn away from it (the snowman wears a top hat, scarf and buttons in the house colours and is called Carrots; the ghost is Wisp; the mushroom has a plain tan cap). The new ones are Dog, Tiger, Koala, Mouse, Raccoon, Monkey, Giraffe, Pig, Zebra, Cow, Sloth, Hippo, Sheep, Llama, Crocodile, Whale, Crab, Duck, Turtle, Flamingo, Bee, Ghost, Dinosaur, Monster, Star, Moon, Snowman, Doughnut, Pizza, Strawberry, Burger, Avocado, Ice Cream, Popcorn, Mushroom and Teapot. The four extra background colours for repeats are CSS, not files.
 
+### Loop's outfits, 24 December 2026
+
+`public/loop-outfits.js` holds 15 original vector outfits (racing helmet, vampire cape, pirate hat, space helmet and
+others), drawn in code for Jambaloop. They are laid behind and over Loop's own drawing. The official logo files are
+unchanged and are never dressed. No outside pictures, packs or generators were used.
+
 ### Board Race's four boards, 24 December 2026
 
 `public/boards/garden.svg`, `island.svg`, `summit.svg` and `space.svg` are original artwork for Jambaloop, drawn from

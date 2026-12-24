@@ -2112,7 +2112,7 @@ function render(s) {
     const title = board ? `${escape(team.name)}’s turn` : twisting ? rolling && !host ? 'Watch the TV!' : 'Bank or ride?' : 'Roll for points';
     // A long name is set smaller so its longest word still fits the column in one piece (about ten letters do at full size).
     const status = twisting ? '' : rolling ? (board ? 'Rolling the die…' : 'Rolling the dice…')
-      : board ? needsPath ? (s.playStyle === 'individual' ? 'This piece is on the junction. Choose a lane, then roll.' : 'Your team is on the junction. Choose a lane, then roll.') : 'The die sets the move, base points, and question level. ' + (s.playStyle === 'individual' ? 'Everyone answers' : 'Every team answers') + ' the landing square’s genre.' : 'The dice set the multiplier for everyone’s correct answers.';
+      : board ? needsPath ? (s.playStyle === 'individual' ? 'This piece is on the junction. Choose a lane, then roll.' : 'Your team is on the junction. Choose a lane, then roll.') : 'The die sets the move, the level and the points. Everyone answers the question for the space it lands on.' : 'The dice set the multiplier for everyone’s correct answers.';
     body = `<div class="game-panel turn-panel board-turn">
       ${host ? (board ? boardView(s) : diceView(s)) : ''}
       <div class="turn-copy"><div class="eyebrow">${board ? 'TURN' : 'QUESTION'} ${s.index + 1} OF ${s.total}</div>

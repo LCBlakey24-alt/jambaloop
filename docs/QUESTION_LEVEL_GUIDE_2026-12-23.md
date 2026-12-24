@@ -2,7 +2,7 @@
 
 **Why this exists.** The owner said our questions were "either so easy it's insulting or incredibly difficult", with a massive jump from level 1 to 2 and again to 3. The levels had been set pack by pack, so the same number meant different things in different topics. This page sets one scale. Every question in the bank has been read against it.
 
-**What it does not claim.** The percentages are an editor's judgement, not measurements. Nobody has played a real game night on the new levels yet. `factsCheckedOn` in `public/content-date.js` has not moved: this was a review of difficulty and wording, not a full fact check.
+**What it does not claim.** The percentages are an editor's judgement, not measurements. Nobody has played a real game night on the new levels yet. This was a review of difficulty and wording. The facts and their sources were checked separately, straight afterwards: see [the fact-check record](QUESTION_FACT_CHECK_2026-12-23.md).
 
 ## The six levels
 
@@ -51,8 +51,9 @@ All of these are live in the bank.
 5. **One clearly right answer.** If a friend could argue, reword it.
 6. **Ask for the interesting part.** "Why did it close after two days?" beats "Which year did it open?". The best reactions are "I knew that!" and "I never knew that!".
 7. **Date anything that can change.** Name the year or season.
-8. **Our own words.** Never copy another quiz's question or set of options, even one with an open licence. Check the fact, then write it fresh.
-9. **Ask each fact once in a topic and format.**
+8. **Our own words.** Never copy another quiz's question or set of options unless its licence allows it and the credit is on the licences page. The only source used that way is the Open Trivia Database (`open-trivia-2026-12-23.js`), and even those were reworded and checked.
+9. **A page that proves it.** Open the page and find the answer in its own words before you write the question. No page, no question.
+10. **Ask each fact once in a topic and format.**
 
 **Quick test before you save a question**
 

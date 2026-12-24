@@ -3,7 +3,8 @@
 // Packs name the page each question was written from, but some of those pages never
 // stated the answer, had gone, or were open to anyone to edit. So a link reaches a
 // player only from this list: each page here was opened and the answer was found in
-// its own words. A question that is not listed shows no link at all.
+// its own words. A question that is not listed shows no link at all. `several` in the
+// same file lists the ones that need more than one page, for the record: no link is shown.
 // docs/QUESTION_FACT_CHECK_2026-12-23.md says how it was done. Server only.
 import { readFileSync } from 'node:fs';
 

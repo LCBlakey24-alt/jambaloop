@@ -187,5 +187,5 @@ test('the fact-check ledger classes every new row as checked against an official
 });
 
 test('this bounded pack does not move the whole-library facts-checked date', () => {
-  assert.equal(factsCheckedOn, '2026-11-27');
+  assert.equal(factsCheckedOn, '2026-12-23');
 });

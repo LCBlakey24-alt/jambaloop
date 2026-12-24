@@ -91,5 +91,5 @@ test('a group that has drawn every earlier Medium or Hard prompt is given the ne
 });
 
 test('drawing prompts are not quiz facts, so the facts-checked date does not move', () => {
-  assert.equal(factsCheckedOn, '2026-11-27');
+  assert.equal(factsCheckedOn, '2026-12-23');
 });

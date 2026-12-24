@@ -105,11 +105,11 @@ export const levelMovesEveryday2 = {
         'The body can turn which substance in yellow, red and leafy green vegetables into vitamin A?',
       ],
       '5 to 6': [
+        'What is “sabrage”?',
         'Which ancient traders are said to have introduced the leek to Wales while trading for tin?',
         'In the New Forest, what is the Common of Mast?',
         'Which writer’s 1727 tour of Britain passed through “Stilton, a town famous for cheese”?',
         'What legume is traditionally used to make dal makhani?',
-        'Under its protected name, Stilton may only be made in which three counties?',
         'According to the British Nutrition Foundation, roughly how many UK adults meet the fibre recommendation?',
         'Which word, modelled on “terroir”, describes how an oyster’s growing waters shape its flavour?',
       ],
@@ -131,13 +131,15 @@ export const levelMovesEveryday2 = {
       ],
     },
     boolean: {
+      '5 to 6': [
+        'Isle of Man Queenies are a type of oyster.',
+      ],
       '2 to 1': [
         'A raisin is a dried grape.',
         'Olive oil is made from the fruit of olive trees.',
         'A Cornish pasty is traditionally filled with fish.',
       ],
       '3 to 2': [
-        'Sourdough bread is named after a variety of grape.',
         'Couscous is a type of rice.',
         'Mozzarella was traditionally made from the milk of water buffalo.',
         'Maple syrup is made from the sap of oak trees.',
@@ -163,9 +165,6 @@ export const levelMovesEveryday2 = {
       ],
       '5 to 4': [
         'The kiwi fruit is native to New Zealand.',
-      ],
-      '6 to 3': [
-        'Vanillin is the main aroma compound in saffron.',
       ],
       '6 to 4': [
         'The vegetable called swede in Britain is known as rutabaga in North America.',
@@ -326,7 +325,6 @@ export const levelMovesEveryday2 = {
       ],
       '4 to 3': [
         'Which French sculptor created The Thinker?',
-        'Which Dutch painter created Girl with a Pearl Earring?',
         'Which French painter’s picture Impression, Sunrise gave the Impressionist movement its name?',
         'Before a red pigment faded, what colour were the flowers meant to be in Van Gogh’s Irises at The Met?',
         'The name Bauhaus joins the German words for which two things?',
@@ -420,7 +418,6 @@ export const levelMovesEveryday2 = {
       '2 to 1': [
         'A self-portrait depicts the artist who made it.',
         'Leonardo da Vinci painted the Mona Lisa.',
-        'In traditional painting, the primary colours can be mixed from other colours.',
         'Tate Modern is in London.',
         'Clay pots are usually hardened by firing them in a kiln.',
         'Watercolour paint is usually used on paper.',
@@ -477,12 +474,10 @@ export const levelMovesEveryday2 = {
         'How many secondary colours are on the traditional painter’s colour wheel?',
       ],
       '2 to 3': [
+        'In what year did Pablo Picasso paint Guernica?',
         'In what year did Tate Modern open in the former Bankside Power Station in London?',
         'In what year did Banksy’s Girl with Balloon shred itself just after being sold at auction?',
         'How tall is Antony Gormley’s Angel of the North, in metres?',
-      ],
-      '2 to 4': [
-        'In what year did Pablo Picasso paint Guernica?',
       ],
       '3 to 4': [
         'In what year did the Louvre Pyramid open to the public?',
@@ -731,6 +726,9 @@ export const levelMovesEveryday2 = {
       ],
     },
     estimate: {
+      '5 to 6': [
+        'At top speed, about how many feet does a cheetah cover in a single stride?',
+      ],
       '1 to 3': [
         'How many wings does an adult dragonfly have?',
       ],
@@ -1195,7 +1193,6 @@ export const levelMovesEveryday2 = {
       ],
       '5 to 4': [
         'In backgammon, how many checkers does each player start with?',
-        'In the game of Go, which colour stones belong to the player who moves first?',
         'Which Nintendo artist created the arcade game Donkey Kong?',
         'How many hotels come with a classic Monopoly set?',
         'To which company did Charles Darrow present Monopoly in 1934?',
@@ -2403,7 +2400,6 @@ export const levelMovesEveryday2 = {
         'A Christingle traditionally uses an orange.',
       ],
       '4 to 2': [
-        '“Jingle Bells” mentions Santa Claus in its chorus.',
         'Prince Albert helped to make Christmas trees fashionable in Victorian Britain.',
       ],
       '4 to 3': [

@@ -184,5 +184,5 @@ test('the ledger classes every batch 1 row as an official dated check, and the l
     assert.equal(row.class, 'official', row.prompt);
     assert.equal(row.checkDate, '2026-12-16', row.prompt);
   }
-  assert.equal(factsCheckedOn, '2026-11-27');
+  assert.equal(factsCheckedOn, '2026-12-23');
 });

@@ -544,7 +544,6 @@ export const levelMovesEveryday1 = {
         'Which of Earth’s five traditionally recognised oceans is the smallest?',
         'Which body of water is often described as the world’s largest lake, despite being called a sea?',
         'What is the largest of Japan’s four main islands?',
-        'In which country is the ancient archaeological site of Troy?',
         'In which country is Lake Bled?',
       ],
       '1 to 4': [
@@ -684,7 +683,6 @@ export const levelMovesEveryday1 = {
       ],
       '3 to 1': [
         'Lisbon is the capital of Portugal.',
-        'Iceland is further north than Ireland.',
         'Tsunamis can be caused by undersea earthquakes.',
       ],
       '3 to 2': [
@@ -777,9 +775,6 @@ export const levelMovesEveryday1 = {
       '5 to 3': [
         'What is the elevation of Mount Everest, rounded to the nearest metre using the 2020 survey?',
         'According to the ONS, what was the UK’s population at mid-2025, to the nearest million?',
-      ],
-      '5 to 4': [
-        'According to the World Bank, what was Japan’s population in 2024, to the nearest million?',
       ],
       '5 to 6': [
         'Approximately how many million years old is Lake Baikal?',
@@ -1019,7 +1014,6 @@ export const levelMovesEveryday1 = {
         'An alpha particle consists of two protons and two neutrons.',
         'Alexander Fleming received the 1945 Nobel Prize for penicillin alone, without sharing it.',
         'A lightning bolt is usually only about 2–3 centimetres wide.',
-        'The equilux, when day and night are exactly equal, falls a few days before the spring equinox.',
       ],
     },
     estimate: {
@@ -1600,7 +1594,6 @@ export const levelMovesEveryday1 = {
       ],
       '6 to 5': [
         'Under World Darts Federation rules, how far is the back of the oche from the face of the board, in centimetres?',
-        'Under World Darts Federation rules, what is the overall diameter of a dartboard, in millimetres?',
         'In what year was the first official Tour de France held?',
       ],
     },
@@ -1692,7 +1685,6 @@ export const levelMovesEveryday1 = {
         'Which South Korean film won Best Picture at the 2020 Oscars?',
         'Joaquin Phoenix won Best Actor at the 2020 Oscars for which film?',
         'Who won Best Director at the 2004 Oscars for The Return of the King?',
-        'Heath Ledger won Best Supporting Actor at the 2009 Oscars for which film?',
         '“City of Stars”, Best Original Song at the 2017 Oscars, comes from which film?',
         'Who presented the first Newsround, the BBC’s children’s news bulletin, in 1972?',
         'Who presented the 1979 BBC series Life on Earth?',
@@ -1703,7 +1695,6 @@ export const levelMovesEveryday1 = {
         'Robin Williams won Best Supporting Actor at the 1998 Oscars for which film?',
         'Which film won the Best Animated Feature Oscar at the 2002 ceremony?',
         'Which film won Best Animated Feature at the 2010 Oscars?',
-        'Which musical won Best Picture at the 1966 Oscars?',
         'John Williams won the Original Score Oscar at the 1983 ceremony for which film?',
         'Which Disney film won both the Original Score and Original Song Oscars at the 1992 ceremony?',
         'Which Pixar film won Best Animated Feature at the 2008 Oscars?',
@@ -1725,7 +1716,6 @@ export const levelMovesEveryday1 = {
         'Which composer wrote the music for the stage musicals Cats and Evita?',
         'Which actor played the title role in the 1971 film Willy Wonka & the Chocolate Factory?',
         'In which BBC sitcom did Victor Meldrew find a frozen cat in his freezer?',
-        '“Jai Ho”, Best Original Song at the 2009 Oscars, comes from which film?',
         'The name CEEFAX comes from which phrase?',
       ],
       '4 to 3': [
@@ -1795,7 +1785,6 @@ export const levelMovesEveryday1 = {
       '5 to 6': [
         'Who is the credited director of the 1939 film The Wizard of Oz?',
         'Who won Best Director at the 1960 Oscars for Ben-Hur?',
-        'Who won Best Director at the 1966 Oscars for The Sound of Music?',
         'Julie Christie won Best Actress at the 1966 Oscars for which film?',
         'Jack Palance won Best Supporting Actor at the 1992 Oscars for which film?',
         'Ringo Starr’s collarless 1963 stage suit was inspired by a design by which fashion designer?',
@@ -1928,7 +1917,6 @@ export const levelMovesEveryday1 = {
         'Put these films in order of release.',
       ],
       '4 to 3': [
-        'Put these Toy Story characters in order by the main-series film in which they debut.',
         'Put these 21st-century Best Picture Oscar winners in order of their ceremony, earliest first.',
         'Order these UK television channels by launch, earliest first.',
         'Order these James Bond films by release, earliest first.',
@@ -2208,6 +2196,10 @@ export const levelMovesEveryday1 = {
       ],
     },
     order: {
+      '2 to 1': [
+        'Put these acts in order of their first UK number one single.',
+        'Put these ways of buying or playing music in the order they appeared.',
+      ],
       '2 to 3': [
         'Put these Beatles albums in order of release, earliest first.',
         'Put these Beatles UK number ones in order, earliest first.',
@@ -2215,7 +2207,6 @@ export const levelMovesEveryday1 = {
         'Order these Taylor Swift albums by original release, earliest first.',
       ],
       '2 to 4': [
-        'Order these instruments by how many strings they usually have, fewest first.',
         'Order these recorders from highest lowest note to deepest.',
       ],
       '3 to 2': [
@@ -2503,6 +2494,9 @@ export const levelMovesEveryday1 = {
       ],
     },
     order: {
+      '2 to 1': [
+        'Order these books by first publication, earliest first.',
+      ],
       '1 to 2': [
         'In The Gruffalo, put the creatures the mouse meets in the deep dark wood in story order.',
         'In The Very Hungry Caterpillar, order these fruits by how many of them the caterpillar eats, fewest first.',

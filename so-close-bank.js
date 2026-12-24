@@ -39,6 +39,7 @@ const rows = [
   graded(6, ['geography', 'What is the total height of Angel Falls in Venezuela, the world’s highest waterfall, to the nearest metre?', 979, 'metres', 200, 2500, 'https://www.britannica.com/place/Angel-Falls']),
   graded(5, ['geography', 'What is the Earth’s circumference at the equator, to the nearest kilometre?', 40075, 'km', 10000, 80000, 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html']),
   graded(2, ['geography', 'How many states make up the United States of America?', 50, 'states', 10, 120, 'https://www.usa.gov/states-and-territories']),
+  graded(2, ['geography', 'How many emirates make up the United Arab Emirates?', 7, 'emirates', 0, 30, 'https://u.ae/en/about-the-uae/the-seven-emirates']),
 
   // Animals and the human body
   graded(5, ['animals', 'How many teeth does an adult dog normally have?', 42, 'teeth', 10, 90, 'https://www.britannica.com/animal/dog/Physical-characteristics']),
@@ -52,6 +53,7 @@ const rows = [
   graded(6, ['space', 'How many Earth days does Jupiter take to orbit the Sun once, to the nearest day?', 4333, 'days', 1000, 9000, 'https://science.nasa.gov/jupiter/facts/']),
   graded(5, ['space', 'Sunlight takes about how many seconds to reach Earth, to the nearest ten seconds?', 500, 'seconds', 60, 1500, 'https://science.nasa.gov/sun/facts/']),
   graded(6, ['space', 'How fast does light travel in a vacuum, to the nearest kilometre per second?', 299792, 'km/s', 50000, 600000, 'https://www.britannica.com/science/speed-of-light']),
+  graded(5, ['space', 'How many six-sided segments make up the main mirror of the James Webb Space Telescope?', 18, 'segments', 0, 60, 'https://science.nasa.gov/mission/webb/webbs-mirrors/']),
   graded(4, ['space', 'In what year did Yuri Gagarin become the first person in space?', 1961, 'year', 1930, 1990, 'https://www.britannica.com/biography/Yuri-Gagarin']),
 
   // History
@@ -94,6 +96,7 @@ const rows = [
 
   // Music, art and technology
   graded(5, ['music', 'In what year did the Beatles release their first UK album, Please Please Me?', 1963, 'year', 1950, 1980, 'https://en.wikipedia.org/wiki/Please_Please_Me']),
+  graded(6, ['art', 'How wide is Seurat’s painting A Sunday on La Grande Jatte, to the nearest centimetre?', 308, 'cm', 50, 700, 'https://www.artic.edu/artworks/27992/a-sunday-on-la-grande-jatte-1884']),
   graded(6, ['art', 'How tall is the wooden panel the Mona Lisa is painted on, to the nearest centimetre?', 79, 'cm', 20, 200, 'https://collections.louvre.fr/en/ark:/53355/cl010062370']),
   graded(6, ['books', 'In what year was William Shakespeare baptised in Stratford-upon-Avon?', 1564, 'year', 1450, 1700, 'https://www.shakespeare.org.uk/explore-shakespeare/shakespedia/william-shakespeare/']),
   graded(5, ['technology', 'In what year was the first SMS text message sent?', 1992, 'year', 1970, 2010, 'https://www.britannica.com/technology/text-messaging']),

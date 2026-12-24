@@ -47,7 +47,7 @@ test('the bounded factual batch has provenance, scoped answers and no blanket fa
     if (row.status === 'derived' || row.answerMethod === 'derived') assert.ok(row.derivation, row.id);
     if (row.mayChange) assert.equal(row.asOf, '2026-11-30', row.id);
   }
-  assert.equal(factsCheckedOn, '2026-11-27');
+  assert.equal(factsCheckedOn, '2026-12-23');
   assert.deepEqual(questionLevelAudit(), []);
   assert.deepEqual(questionAudit(), []);
   assert.deepEqual(soCloseAudit(), []);

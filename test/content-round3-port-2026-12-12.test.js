@@ -86,5 +86,5 @@ test('no ported or new row repeats a prompt or related fact the library already 
 });
 
 test('a bounded content batch leaves the whole-library fact-check date alone', () => {
-  assert.equal(factsCheckedOn, '2026-11-27');
+  assert.equal(factsCheckedOn, '2026-12-23');
 });

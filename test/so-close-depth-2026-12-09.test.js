@@ -29,10 +29,11 @@ test('each 9 December measurement is sourced, scoped and inside a fair range', (
     assert.ok(soCloseBank.includes(row), row.id);
     assert.ok(['space', 'animals', 'geography'].includes(row.category), row.id);
     assert.ok(row.difficulty >= 1 && row.difficulty <= 3, `${row.id} is Easy or Medium`);
-    assert.match(row.source, /^https:\/\/(?:science\.nasa\.gov|www\.nhm\.ac\.uk|www\.nationalgeographic\.com|www\.nationalparks\.uk|oceanservice\.noaa\.gov|www\.lakedistrict\.gov\.uk)\//, row.id);
+    assert.match(row.source, /^https:\/\/(?:science\.nasa\.gov|www\.nasa\.gov|www\.nhm\.ac\.uk|www\.nationalgeographic\.com|www\.nationalparks\.uk|oceanservice\.noaa\.gov|www\.lakedistrict\.gov\.uk)\//, row.id);
     assert.equal(soCloseSourceFor(row.prompt), row.source);
     assert.equal(row.status, 'sourced');
-    assert.equal(row.reviewedOn, '2026-12-09');
+    // One row took a dropped row's place when every source was read again.
+    assert.equal(row.reviewedOn, row.id === 'space-station-orbit-minutes' ? '2026-12-24' : '2026-12-09');
     assert.ok(row.evidence.length >= 30 && row.factualScope.length >= 15, row.id);
     assert.ok(row.prompt.endsWith('?') && row.prompt.length <= 120, row.id);
     assert.ok(row.min === 0 || row.min < row.answer, row.id);
@@ -76,5 +77,5 @@ test('a family on one topic and Easy gets three games of five in space before a 
 });
 
 test('a bounded pack does not move the full-library fact-check date', () => {
-  assert.equal(factsCheckedOn, '2026-11-27');
+  assert.equal(factsCheckedOn, '2026-12-23');
 });

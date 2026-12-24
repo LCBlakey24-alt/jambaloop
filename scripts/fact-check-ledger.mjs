@@ -21,6 +21,9 @@
 // the ledger as it stood before that fact-check.
 //
 // This is a provenance ledger. It does not judge whether an answer is right.
+// It counts what each pack said of itself. Since 23 December 2026 the page a player
+// is shown comes from confirmed-sources-2026-12-23.json instead, where every page was
+// opened twice: docs/QUESTION_FACT_CHECK_2026-12-23.md.
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {questionHistoryId} from '../public/question-history.js';

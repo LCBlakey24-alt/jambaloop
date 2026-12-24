@@ -15,7 +15,7 @@ test('update labels distinguish factual-bank changes, creative editions and the 
   assert.equal(contentUpdatedOn({mode:'bluff'}),'2026-12-06','the eighth Bluff batch');
   assert.equal(contentUpdatedOn({mode:'bluff',afterDark:true}),'2026-12-12','the 12 December After Hours round');
   assert.equal(asksFacts('debate'),false);
-  assert.equal(factsCheckedOn,'2026-11-27','a partial content release cannot advance the whole-bank review');
+  assert.equal(factsCheckedOn,'2026-12-23','a partial content release cannot advance the whole-bank review');
   const registered=new Set(modes.map(([id])=>id));
   for(const edition of Object.values(contentUpdates))for(const [mode,date] of Object.entries(edition)){
     assert.ok(registered.has(mode),mode);

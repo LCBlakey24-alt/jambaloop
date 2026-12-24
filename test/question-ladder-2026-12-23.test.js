@@ -166,9 +166,9 @@ test('the new ladder questions are complete, sourced and new', () => {
   assert.ok(share > 0.35 && share < 0.65, `${Math.round(share * 100)}% of the new statements are true`);
 });
 
-test('the levels stay on the server and the fact-check date has not moved', () => {
+test('the levels stay on the server, and the fact-check date is the one the review wrote up', () => {
   assert.ok(existsSync(new URL('../docs/QUESTION_LEVEL_GUIDE_2026-12-23.md', import.meta.url)));
   const published = readdirSync(new URL('../public/', import.meta.url), {recursive: true}).map(String);
   assert.deepEqual(published.filter(file => /question-levels|retired-questions|verified-ladder/.test(file)), []);
-  assert.equal(factsCheckedOn, '2026-11-27');
+  assert.equal(factsCheckedOn, '2026-12-23');
 });

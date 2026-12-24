@@ -84,6 +84,9 @@ test('Regular deals each new pair, hides figures until the reveal and credits th
     assert.deepEqual(reveal.source, comparisonSource(q.id));
     const html = moreLessView({party:reveal, phase:room.phase, index:0, total:3}, {host:true, escape:String});
     // Only a page somebody opened and found both figures on is credited.
-    assert.equal(html.includes(' · ' + credits[q.topic]), comparisonSource(q.id) !== undefined, q.id);
+    const page = [comparisonSource(q.id)].flat()[0];
+    const credit = page?.includes('whats-on-netflix.com') ? 'What’s on Netflix'
+      : page?.includes('theartnewspaper.com') ? 'The Art Newspaper' : credits[q.topic];
+    assert.equal(html.includes(' · ' + credit), page !== undefined, q.id);
   }
 });

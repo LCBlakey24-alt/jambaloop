@@ -119,6 +119,10 @@ export const questionCorrections = {
         now: ['Which instrument accompanied the first performance of Silent Night in 1818?', 'A guitar', 'A harp', 'A violin', 'A flute'] },
       { why: 'wording', was: 'In which city did Tchaikovsky’s ballet The Nutcracker premiere in December 1892?',
         now: ['In which city was Tchaikovsky’s ballet The Nutcracker first performed, in the 1890s?', 'Saint Petersburg', 'Moscow', 'Vienna', 'Paris'] },
+      { why: 'wording', was: 'In which city did the shop Lewis’s open what is often called the first Santa’s grotto, in 1879?',
+        now: ['In which city did David Lewis’s store open what is often called the first Santa’s grotto, in 1879?', 'Liverpool', 'London', 'Edinburgh', 'Bristol'] },
+      { why: 'wording', was: 'Who wrote the original Ukrainian song “Shchedryk” on which “Carol of the Bells” is based?',
+        now: ['Which composer arranged “Shchedryk”, the Ukrainian song that became “Carol of the Bells”?', 'Mykola Leontovych', 'Peter Wilhousky', 'Pyotr Tchaikovsky', 'Dmitri Shostakovich'] },
     ],
     boolean: [
       { why: 'dated', was: 'In 2026, the Mayor of Oslo helps switch on the Trafalgar Square Christmas tree lights.',
@@ -144,7 +148,7 @@ export const questionCorrections = {
     ],
     boolean: [
       { why: 'wording', was: 'Belle’s horse is called Philippe.',
-        now: ['In Beauty and the Beast, the horse that carries Belle to the castle is called Philippe.', true] },
+        now: ['In Disney’s Beauty and the Beast, Maurice’s horse is called Philippe.', true] },
       { why: 'unclear', was: 'Frozen was the first Disney animated feature film with a woman among its directors.',
         now: ['Frozen was the first Walt Disney Animation Studios feature with a woman among its directors.', true] },
     ],
@@ -166,7 +170,7 @@ export const questionCorrections = {
       { why: 'wording', was: 'In which real Pennsylvania city is the US version of The Office set?',
         now: ['In which real Pennsylvania city is the US version of The Office set?', 'Scranton', 'Pittsburgh', 'Erie', 'Allentown'] },
       { why: 'wrong', was: 'The BBC’s first radio station began broadcasting in 1922 from a transmitter on the roof of which London store?',
-        now: ['In 1925 the BBC’s London radio station, 2LO, moved its transmitter to which Oxford Street store?', 'Selfridges', 'John Lewis', 'Bourne & Hollingsworth', 'Marshall & Snelgrove'] },
+        now: ['The BBC’s first London station, 2LO, once had its transmitter on the roof of which Oxford Street store?', 'Selfridges', 'John Lewis', 'Bourne & Hollingsworth', 'Marshall & Snelgrove'] },
       { why: 'wording', was: 'Which double act performed the famous “Stripper” breakfast sketch, scored in 1976?',
         now: ['Which double act made breakfast in time to the music of “The Stripper” in a famous 1976 sketch?', 'Morecambe and Wise', 'The Two Ronnies', 'French and Saunders', 'Little and Large'] },
       { why: 'wording', was: 'Which film won Best Animated Feature at the 2026 Oscars?',
@@ -191,6 +195,8 @@ export const questionCorrections = {
         now: ['On the version of Who Wants to Be a Millionaire? hosted by Jeremy Clarkson, how many correct answers win the top prize?', 15, 'answers', 0, 30] },
       { why: 'wrong', was: 'How many coaches sit in the spinning chairs on The Voice UK?',
         now: ['How many big spinning red chairs are there for the coaches on The Voice UK?', 4, 'chairs', 0, 10] },
+      { why: 'wording', was: 'How many Carry On films were made between 1958 and 1992?',
+        now: ['How many films are there in the British Carry On comedy series?', 31, 'films', 5, 70] },
     ],
   },
   f1: {
@@ -335,6 +341,8 @@ export const questionCorrections = {
         now: ['Which of these capitals does the Danube flow through?', 'Budapest', 'Paris', 'Madrid', 'Oslo'] },
       { why: 'wording', was: 'According to UN estimates, which country overtook China in 2023 to become the most populous?',
         now: ['According to UN estimates, which country overtook China in 2023 to become the most populous?', 'India', 'Nigeria', 'United States', 'Indonesia'] },
+      { why: 'wording', was: 'In the underground chapels of Poland’s Wieliczka and Bochnia mines, what are statues carved from?',
+        now: ['In the underground chapels of Poland’s Wieliczka mine, what are the statues carved from?', 'Rock salt', 'Limestone', 'Marble', 'Gypsum'] },
       { why: 'twoAnswers', was: 'Which narrow land bridge in Egypt connects Africa with Asia?',
         now: ['Which narrow land bridge in Egypt connects Africa with Asia?', 'The Isthmus of Suez', 'The Isthmus of Panama', 'The Isthmus of Kra', 'The Isthmus of Corinth'] },
       { why: 'wording', was: 'Which of Earth’s five traditionally recognised oceans is the smallest?',
@@ -347,6 +355,8 @@ export const questionCorrections = {
         now: ['Which mountain range is commonly used as part of the boundary between Europe and Asia?', 'The Ural Mountains', 'The Alps', 'The Carpathians', 'The Pyrenees'] },
       { why: 'wording', was: 'Which is the only country whose English name begins with the letter O?',
         now: ['Muscat is the capital of which country?', 'Oman', 'Qatar', 'Yemen', 'Bahrain'] },
+      { why: 'wording', was: 'Which of these countries has no permanent rivers?',
+        now: ['Which of these countries has no significant rivers or lakes?', 'Saudi Arabia', 'Iran', 'Mexico', 'Kenya'] },
     ],
     boolean: [
       { why: 'wrong', was: 'Africa is the only continent that lies in all four hemispheres.',
@@ -540,6 +550,10 @@ export const questionCorrections = {
     ],
   },
   nhl: {
+    choice: [
+      { why: 'wording', was: 'What is an “enforcer” known for?',
+        now: ['What is an “enforcer” in ice hockey known for?', 'Rough play and fighting', 'Saving penalty shots', 'Checking the ice', 'Arguing with referees'] },
+    ],
     boolean: [
       { why: 'wording', was: 'Hockey players can change lines while play continues.',
         now: ['Ice hockey players can change lines while play continues.', true] },
@@ -709,8 +723,12 @@ export const questionCorrections = {
         now: ['Which light metal’s ions carry the charge inside a phone battery?', 'Lithium', 'Silver', 'Tin', 'Zinc'] },
     ],
     boolean: [
+      { why: 'wording', was: 'Fibre-optic cables carry data as pulses of light.',
+        now: ['Fibre-optic cables carry data as light.', true] },
+      { why: 'wording', was: 'Nokia, once the biggest maker of mobile phones, started out as a paper mill.',
+        now: ['The phone company Nokia started out as a wood pulp mill.', true] },
       { why: 'unclear', was: 'The first photograph of a person was taken by accident, of a man having his shoes shined.',
-        now: ['The earliest surviving photograph showing a person caught him by chance, having his shoes shined.', true] },
+        now: ['What is thought to be the first photograph of a person shows a man having his boots shined.', true] },
     ],
     order: [
       { why: 'wrong', was: 'Put these optical disc formats in order of the stated or typical single-layer capacity, lowest first.',

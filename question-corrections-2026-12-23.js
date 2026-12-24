@@ -234,7 +234,7 @@ export const questionCorrections = {
       { why: 'wording', was: '“Dutch courage” means bravery from a drink. Which drink did it first describe?',
         now: ['“Dutch courage” means bravery that comes from what?', 'Drinking alcohol', 'Being in a crowd', 'A good night’s sleep', 'A big meal'] },
       { why: 'unclear', was: 'Danish pastries are called “bread from” which city in Denmark itself?',
-        now: ['In Denmark, Danish pastries are called ’bread from’ which foreign city?', 'Vienna', 'Paris', 'Berlin', 'Brussels'] },
+        now: ['In Denmark, Danish pastries are called “bread from” which foreign city?', 'Vienna', 'Paris', 'Berlin', 'Brussels'] },
       { why: 'unclear', was: 'What did the lamb-and-rice dish biryani’s Persian name first mean?',
         now: ['The name of the rice dish biryani comes from a Persian word meaning what?', 'Fried or roasted', 'Spiced', 'Royal', 'Yellow'] },
     ],
@@ -352,7 +352,7 @@ export const questionCorrections = {
   history: {
     choice: [
       { why: 'unclear', was: 'Which Prime Minister was hit in the eye by a stink bomb thrown by a schoolboy in 1969?',
-        now: ['drop the year: Which Prime Minister was hit in the eye by a stink bomb thrown by a schoolboy in the 1960s?', 'Harold Wilson', 'Edward Heath', 'Harold Macmillan', 'Alec Douglas-Home'] },
+        now: ['Which Prime Minister was hit in the eye by a stink bomb thrown by a schoolboy in the 1960s?', 'Harold Wilson', 'Edward Heath', 'Harold Macmillan', 'Alec Douglas-Home'] },
       { why: 'unclear', was: 'Which US president oversaw the building of the Panama Canal?',
         now: ['Which US president began the American building of the Panama Canal in 1904?', 'Theodore Roosevelt', 'Grover Cleveland', 'William McKinley', 'Franklin D. Roosevelt'] },
       { why: 'wrong', was: 'George C. Marshall became the only general ever to receive which award?',
@@ -442,7 +442,7 @@ export const questionCorrections = {
       { why: 'twoAnswers', was: 'Which singer was known as the Queen of Rock and Roll?',
         now: ['Which singer was known as the Queen of Rock and Roll?', 'Tina Turner', 'Donna Summer', 'Aretha Franklin', 'Diana Ross'] },
       { why: 'wording', was: 'In which section does the Philharmonia Orchestra list the saxophone?',
-        now: ['The saxophone is usually made of brass, but which family does it belong to?', 'Woodwind', 'Brass', 'Percussion', 'Strings (then also a duplicate of #4830)'] },
+        now: ['The saxophone is usually made of brass, but which family does it belong to?', 'Woodwind', 'Brass', 'Percussion', 'Strings'] },
     ],
     boolean: [
       { why: 'wording', was: 'A timpani is a type of string instrument.',
@@ -462,7 +462,7 @@ export const questionCorrections = {
   nba: {
     choice: [
       { why: 'wording', was: 'Before “showtime” in Los Angeles, Magic Johnson got his nickname from whom?',
-        now: ['Who first gave Earvin Johnson the nickname ’Magic’ when he was a high school player?', 'A local newspaper writer', 'His grandmother', 'A circus promoter', 'His first coach'] },
+        now: ['Who first gave Earvin Johnson the nickname “Magic” when he was a high school player?', 'A local newspaper writer', 'His grandmother', 'A circus promoter', 'His first coach'] },
     ],
     boolean: [
       { why: 'unclear', was: 'Defenders may not touch a shot once it is on its way down towards the basket.',

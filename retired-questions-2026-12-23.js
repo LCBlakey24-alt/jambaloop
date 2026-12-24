@@ -5,6 +5,7 @@
 //   exactNumber  turns on an exact obscure number, date or measurement
 //   wording      ambiguous, out of date or gives its own answer away
 //   repeat       the same fact is already asked in this topic
+//   noPage       no page that could be opened and checked proves the answer
 export const retiredQuestions = {
   general: {
     choice: {

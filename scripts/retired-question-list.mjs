@@ -15,6 +15,7 @@ const reasons = {
   exactNumber: 'Turns on an exact obscure number, date or measurement',
   wording: 'Ambiguous, out of date, doubtful or gives its own answer away',
   repeat: 'The same fact is already asked in this topic',
+  noPage: 'No page we could open and check proves the answer',
 };
 const formats = {choice: 'Multiple choice', boolean: 'True or false', estimate: 'Estimate', order: 'Put in order'};
 const scopes = {bank: '', challenge: ' (Challenge edition)', family: ' (Family edition)', grid: ' (Grid Gambit only)'};

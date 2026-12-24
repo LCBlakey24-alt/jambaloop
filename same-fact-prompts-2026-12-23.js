@@ -486,4 +486,18 @@ export const sameFactPrompts = [
     'How many permanent teeth does a typical adult domestic dog have?',
     'How many teeth does an adult dog normally have?',
   ],
+  [
+    'In Jacques Louis David’s The Death of Socrates, what is in the cup Socrates reaches for?',
+    'How was Socrates put to death?',
+  ],
+  [
+    'The turkey is a bird that first came from the country of Turkey.',
+    'Turkeys first came from the country of Turkey.',
+  ],
+  ['Which animal is Captain Hook afraid of?', 'Captain Hook is scared of a crocodile.'],
+  [
+    'What did the Swiss engineer who invented Velcro find stuck to his dog’s fur?',
+    'Velcro was inspired by burrs sticking to a dog’s fur.',
+  ],
+  ['How many teams are in the NFL?', 'The NFL has 30 teams.', 'How many teams play in the NFL?'],
 ];

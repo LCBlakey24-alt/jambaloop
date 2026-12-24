@@ -17,7 +17,7 @@ import {authoredRowsForAudit, boardQuestion, levelled, makeQuestions, makeRaceQu
 
 const formats = ['choice', 'boolean', 'estimate', 'order'];
 const levels = [1, 2, 3, 4, 5, 6];
-const reasons = ['tooEasy', 'specialist', 'exactNumber', 'wording', 'repeat'];
+const reasons = ['tooEasy', 'specialist', 'exactNumber', 'wording', 'repeat', 'noPage'];
 const authored = authoredRowsForAudit();
 const live = authored.filter(row => row.scope === 'bank' && !row.retired);
 const keyOf = (scope, topic, format, prompt) => [scope, topic, format, prompt].join('|');

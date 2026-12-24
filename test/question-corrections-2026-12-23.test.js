@@ -4,10 +4,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {boardExpert} from '../board-questions.js';
 import {confirmedPages, confirmedSource} from '../confirmed-sources.js';
 import {questionCorrections} from '../question-corrections-2026-12-23.js';
-import {retiredReason} from '../question-levels.js';
-import {authoredRowsForAudit, makeQuestions, questionCategories} from '../questions.js';
+import {currentRows, retiredReason} from '../question-levels.js';
+import {authoredRowsForAudit, choiceRowsForAudit, formatRowsForAudit, makeQuestions, questionCategories} from '../questions.js';
 import {sameFactPrompts} from '../same-fact-prompts-2026-12-23.js';
 import {triviaFactId} from '../related-trivia-facts.js';
 import {gridQuestionCatalogue} from '../grid-gambit-bank.js';
@@ -18,8 +19,16 @@ const fixes = Object.entries(questionCorrections).flatMap(([topic, byFormat]) =>
   .flatMap(([format, rows]) => rows.map(row => ({topic, format, ...row}))));
 const authored = authoredRowsForAudit();
 const authoredKeys = new Set(authored.map(({category, format, row}) => [category, format, row[0]].join('|')));
-const served = new Map(questionCategories.flatMap(topic =>
-  makeQuestions(topic, 5000, new Set(), 'mixed', true).map(question => [[topic, question.type, question.prompt].join('|'), question])));
+// Every row the shared draw can hold, and one long evening in each topic.
+const served = new Map([
+  ...formatRowsForAudit(),
+  ...choiceRowsForAudit().map(row => ({format: 'choice', ...row})),
+  ...Object.entries(boardExpert).flatMap(([category, formats]) => Object.entries(formats).flatMap(([format, row]) =>
+    currentRows(category, format, [Object.assign([...row], {difficulty: 6})]).map(now => ({category, format, row: [...now]})))),
+].map(({category, format, row}) => [[category, format, row[0]].join('|'), row]));
+const drawn = questionCategories.flatMap(topic => makeQuestions(topic, 5000, new Set(), 'mixed', true)
+  .map(question => ({topic, ...question})));
+const oldWordings = new Set(fixes.filter(({was, now}) => was !== now[0]).map(({topic, format, was}) => [topic, format, was].join('|')));
 const listed = JSON.parse(readFileSync(new URL('../confirmed-sources-2026-12-23.json', import.meta.url), 'utf8'));
 // Questions that belong to one game rather than to the shared library.
 const elsewhere = new Set([...gridQuestionCatalogue, ...rareFindBank, ...soCloseBank.map(row => ({prompt: row[0] ?? row.prompt}))].map(row => row.prompt));
@@ -59,20 +68,16 @@ test('players are asked the corrected question and never the old one', () => {
   let asked = 0;
   for (const {topic, format, was, now} of fixes) {
     if (was !== now[0]) assert.ok(!served.has([topic, format, was].join('|')), `Still asked in ${topic}: ${was}`);
-    const question = served.get([topic, format, now[0]].join('|'));
     if (retiredReason(topic, format, was)) continue;
-    assert.ok(question, `Never asked in ${topic}: ${now[0]}`);
+    assert.deepEqual(served.get([topic, format, now[0]].join('|')), now, `${topic}: ${now[0]}`);
     asked++;
-    if (format === 'choice') {
-      assert.deepEqual([...question.options].sort(), now.slice(1).sort(), now[0]);
-      assert.equal(question.answer ?? question.options[question.correct], now[1], now[0]);
-    }
   }
+  for (const {topic, type, prompt} of drawn) assert.ok(!oldWordings.has([topic, type, prompt].join('|')), `Drawn in ${topic}: ${prompt}`);
   assert.ok(asked >= 200, `${asked} corrected questions are in the draw`);
 });
 
 test('a fact asked in several ways counts as one question for an evening', () => {
-  const current = new Set([...served.values()].map(question => question.prompt));
+  const current = new Set([...served.values()].map(([prompt]) => prompt));
   for (const family of sameFactPrompts) {
     assert.ok(family.length > 1 && new Set(family).size === family.length, family[0]);
     assert.equal(new Set(family.map(triviaFactId)).size, 1, family.join(' / '));
@@ -95,14 +100,14 @@ test('every link belongs to a question that is still asked, word for word', () =
   for (const {now} of fixes) known.add(now[0]);
   const stray = Object.values(listed.questions).flat().filter(prompt => !known.has(prompt) && !elsewhere.has(prompt));
   assert.deepEqual(stray, []);
-  for (const question of served.values()) {
-    const link = confirmedSource(question.prompt);
-    if (link) assert.ok(listed.questions[link].includes(question.prompt), question.prompt);
+  for (const [prompt] of served.values()) {
+    const link = confirmedSource(prompt);
+    if (link) assert.ok(listed.questions[link].includes(prompt), prompt);
   }
 });
 
 test('most questions carry a confirmed page', () => {
-  const questions = [...new Set([...served.values()].map(question => question.prompt))];
+  const questions = [...new Set([...served.values()].map(([prompt]) => prompt))];
   const linked = questions.filter(confirmedSource).length;
   assert.ok(linked / questions.length > 0.85, `${linked} of ${questions.length}`);
 });

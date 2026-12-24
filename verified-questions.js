@@ -23,6 +23,8 @@ import { reviewedAnimalsDecember16 } from './verified-animals-2026-12-16.js';
 import { reviewedFieldNotes } from './verified-field-notes-2026-12-20.js';
 import { reviewedNbaDecember16 } from './verified-nba-2026-12-16.js';
 import { reviewedLadderDecember23 } from './verified-ladder-2026-12-23.js';
+import { openTriviaDecember23 } from './open-trivia-2026-12-23.js';
+import { freshQuestionsDecember23 } from './fresh-questions-2026-12-23.js';
 import { verifiedNewsNovember29 } from './verified-news-2026-11-29.js';
 import { reviewedArtGames } from './verified-art-games-2026-11-29.js';
 import { verifiedNovember28 } from './verified-pack-2026-11-28.js';
@@ -355,7 +357,7 @@ for (const [category, entries] of Object.entries(reviewedScienceFourthDecember14
 }
 // 16 December 2026: question bank batch 1 (issue #255), Animals and NBA. Their true/false
 // and estimate rows join the bank through questions.js.
-for (const [category, entries] of [reviewedAnimalsDecember16, reviewedNbaDecember16, reviewedLadderDecember23].flatMap(pack => Object.entries(pack))) {
+for (const [category, entries] of [reviewedAnimalsDecember16, reviewedNbaDecember16, reviewedLadderDecember23, openTriviaDecember23, freshQuestionsDecember23].flatMap(pack => Object.entries(pack))) {
   (catalogue[category] ??= []).push(...entries.filter(entry => entry.type === 'choice'));
 }
 for (const [category, entries] of Object.entries(reviewedFieldNotes)) {

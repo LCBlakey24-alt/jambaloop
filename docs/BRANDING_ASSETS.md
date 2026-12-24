@@ -406,3 +406,14 @@ The owner asked for sound effects on every game and no voice-overs. The new soun
 | `spotlight` (Spotlight), `horn` and `lever` (Fork in the Tracks), `chase` (Catch Up), `ladder` (Brain Ladder, Knockout), `buoy` (Tumble Tray), `stomp` (Team Showdown, Catch Up, Way Off, Fork in the Tracks) | One game's own colour |
 
 `public/sound-plan.js` says which of these, and which of the recordings listed above, each moment of each game uses. All of them pass through one limiter (`public/sound-out.js`), and only a few of the same sound may overlap. The recorded voices, the films and their captions, scripts and recording lists are kept but are not played or downloaded (`voicesOn` in `public/voices.js`).
+
+### Open Trivia Database questions, 23 December 2026
+
+The owner asked for questions to be taken from quiz websites where their licence allows it. Two were looked at closely:
+
+| Site | Licence | Used? |
+| --- | --- | --- |
+| [Open Trivia Database](https://opentdb.com) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/): free to copy and change, also in a paid product, with credit and under the same licence | Yes, in `open-trivia-2026-12-23.js` only |
+| [The Trivia API](https://the-trivia-api.com/license) | CC BY-NC 4.0: not for commercial use | No |
+
+The questions we use were reworded, given new wrong answers and a level, and checked against a page other than the database, which names no sources. `open-trivia-2026-12-23.js` says in its first lines that it, and only it, is shared under CC BY-SA 4.0; keep adapted questions in that file so that the licence never spreads to our own. The credit players see is the Quiz questions section of `public/licences.html`.

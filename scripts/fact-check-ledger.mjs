@@ -110,6 +110,8 @@ import {reviewedAnimalsDecember16} from '../verified-animals-2026-12-16.js';
 import {reviewedFieldNotes} from '../verified-field-notes-2026-12-20.js';
 import {reviewedNbaDecember16} from '../verified-nba-2026-12-16.js';
 import {reviewedLadderDecember23} from '../verified-ladder-2026-12-23.js';
+import {openTriviaDecember23} from '../open-trivia-2026-12-23.js';
+import {freshQuestionsDecember23} from '../fresh-questions-2026-12-23.js';
 import {challengeMixDecember23} from '../verified-ladder-mix-2026-12-23.js';
 import {soCloseBank} from '../so-close-bank.js';
 import {measurementsNovember30} from '../so-close-reviewed-2026-11-30.js';
@@ -242,6 +244,8 @@ function structuredRecords() {
   add(flat(reviewedAnimalsDecember16), 'verified-animals-2026-12-16.js');
   add(flat(reviewedNbaDecember16), 'verified-nba-2026-12-16.js');
   add(flat(reviewedLadderDecember23), 'verified-ladder-2026-12-23.js');
+  add(flat(openTriviaDecember23), 'open-trivia-2026-12-23.js');
+  add(flat(freshQuestionsDecember23), 'fresh-questions-2026-12-23.js');
   add(challengeMixDecember23, 'verified-ladder-mix-2026-12-23.js');
   add(flat(reviewedFieldNotes), 'verified-field-notes-2026-12-20.js');
   add(flat(verifiedChoiceQuestions), 'verified-questions.js');

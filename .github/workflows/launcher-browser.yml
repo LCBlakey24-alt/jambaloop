@@ -13,6 +13,7 @@ on:
       - 'scripts/settings-helpers.mjs'
       - 'scripts/settings-page-browser.mjs'
       - 'scripts/house-audio-browser.mjs'
+      - 'scripts/hostile-text-browser.mjs'
       - 'scripts/symbol-dash-compact-browser.mjs'
       - 'scripts/host-question-fit-browser.mjs'
       - 'scripts/finale-shell-browser.mjs'
@@ -410,6 +411,9 @@ jobs:
           # Whole games with Sound on: every moment is heard, and no voice or film is fetched.
           - group: Sound
             suites: sound-check house-audio
+          # Every game, open or still locked, with page code typed as players' names and replies: none of it may run on a TV or a phone.
+          - group: Player names
+            suites: hostile-text
           - group: Controllers
             suites: game-tiles lobby-picker settings-page welcome-show host-reactions stale-narration subtitles phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls mascots after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
     steps:

@@ -16,7 +16,7 @@ const brooklynDot = 'https://www.nyc.gov/html/dot/html/infrastructure/brooklyn-b
 const nistUnits = 'https://www.nist.gov/system/files/documents/2025/12/30/appc-26-HB44-20251222.pdf';
 const reviewed = '2026-11-29';
 
-export const comparisons = [
+export const authoredComparisons = [
   {id:'planet-day-earth-mars', difficulty:3, direction:'less', prompt:'Which planet has the shorter solar day?', options:[{label:'Earth',value:24},{label:'Mars',value:24.7}], unit:'hours', source:nasa, reviewedOn:reviewed},
   {id:'planet-day-jupiter-saturn', difficulty:5, direction:'more', prompt:'Which planet has the longer solar day?', options:[{label:'Jupiter',value:9.9},{label:'Saturn',value:10.7}], unit:'hours', source:nasa, reviewedOn:reviewed},
   {id:'planet-width-earth-venus', difficulty:3, direction:'more', prompt:'Which planet has the larger equatorial diameter?', options:[{label:'Earth',value:12756},{label:'Venus',value:12104}], unit:'km', source:nasa, reviewedOn:reviewed},
@@ -44,3 +44,12 @@ export const comparisons = [
   ...worldCloseCalls,
   ...cultureCloseCalls,
 ];
+
+// Rested on 24 December 2026: no page or data file we could open proves both figures
+// (docs/QUESTION_FACT_CHECK_2026-12-23.md). The rows stay in their packs.
+export const restedComparisons = [
+  'art-met-vangogh-width', 'art-met-bonheur-leutze-height', 'mens-euros-2016-2024-goals',
+  'boys-2025-oliver-theodore', 'boys-2025-james-elijah', 'boys-2025-noah-liam', 'boys-2025-lucas-william',
+  'girls-2025-mia-sophia', 'girls-2025-aurora-violet', 'girls-2025-charlotte-emma', 'girls-2025-chloe-luna',
+];
+export const comparisons = authoredComparisons.filter(row => !restedComparisons.includes(row.id));

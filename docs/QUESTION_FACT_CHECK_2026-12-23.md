@@ -22,27 +22,31 @@ The packs named the page each question was written from. Nobody had gone back to
 
 ## The rule now
 
-**A quiz question is asked only if its answer was found on a page, or can be worked out.** A link reaches a player only from `confirmed-sources-2026-12-23.json`, and only for the wording that was checked.
+**A question is asked only if its answer was found on a page or in an official data file, or can be worked out.** A link reaches a player only from `confirmed-sources-2026-12-23.json`, and only for the wording that was checked.
 
 1. **First reading.** Each question was read for a wrong answer, a second right answer, a hint that gives it away, words that will date and anything unclear. The recorded page was opened and searched for the answer.
 2. **Finding a page.** Where the page did not prove the answer, another was looked for: official bodies, museums, universities, dictionaries, encyclopedias, broadcasters and newspapers. Wikis, quiz sites, forums, fan pages, personal blogs and content farms were not accepted. About 45 questions rest on lighter magazines such as Mental Floss and Collider, where the answer is stated plainly; a better page for those is welcome.
 3. **Second reading.** A different reader, who had not chosen the page, had to say yes: somebody who opens this page will see, in its own words, that the answer is right.
 4. **No page, no question.** What could not be proved was rested. Nothing was deleted, and the full list is in [QUESTIONS_RETIRED_2026-12-23.md](QUESTIONS_RETIRED_2026-12-23.md).
 
+**A last look.** On 24 December, 40 questions were drawn at random from the finished list and their pages opened once more. All 40 showed the answer.
+
 ## Where it stands
 
 | Bank | Asked now | With a confirmed page to open |
 |---|---:|---:|
 | Quiz questions | 8,012 | 7,305 |
-| So Close and Way Off measurements | 101 | 91 |
-| More or Less comparisons | 415 | 338 |
-| Rare Find lists | 200 | 168 |
+| So Close and Way Off measurements | 101 | 93 |
+| More or Less comparisons | 404 | 353 |
+| Rare Find lists | 200 | 171 |
 
-4,909 different pages are used. A question without a link is one of three kinds:
+4,918 different pages are used. A question without a link is one of three kinds:
 
-- the answer can be worked out: a sum, a spelling, the order of the months (517 rows);
+- the answer can be worked out: a sum, a spelling, the order of the months (519 rows);
 - it takes several pages together, such as an order whose four dates sit on four pages (260 questions; the pages are listed under `several` in the same file);
-- a So Close, More or Less or Rare Find row whose figure could not be opened. These are the exception to the rule, because those three banks are small: 2 measurements, 43 comparisons and 4 lists. Most of the comparisons use official tables on sites that refuse automatic visits (UK attraction visits, US baby names, US city populations, Netflix viewing). They keep the figures they were written with, show no link, and should be checked by hand first.
+- both figures were compared with the official body's own published data file, because its page shows no figures or refuses automatic visits (16 More or Less comparisons: Netflix's viewing report, the US Census Bureau's city estimates and the World Bank's data service).
+
+Eleven More or Less comparisons were rested because neither route worked: eight on US baby names, two on paintings in the Met and one on goals at the men's EUROs.
 
 The sites used most: merriam-webster.com (609), science.nasa.gov (250), d23.com (232), formula1.com (180), ebsco.com (173), museumofplay.org (121), nba.com (115), history.com (112), nhl.com (112), tate.org.uk (111), gov.uk (109), education.nationalgeographic.org (101), marvel.com (101), animals.sandiegozoo.org (100).
 
@@ -107,7 +111,7 @@ The sites used most: merriam-webster.com (609), science.nasa.gov (250), d23.com 
 ## What this does not prove
 
 - A page can be wrong too. Two pages were not compared for each answer.
-- Britannica, UNESCO, the Library of Congress, the Royal Family's site, the World Bank and some other good sources refuse automatic visits. They were not used, even where they are surely right.
+- Britannica, UNESCO, the Library of Congress, the Royal Family's site, the World Bank's pages and some other good sources refuse automatic visits. Their pages were not used, even where they are surely right.
 - Pages move. A link that worked on 24 December can fail later. `scripts/` has no automatic link check, on purpose: it would visit thousands of sites on every test run.
 - Prompt games, After Hours, Brain Ladder's puzzles and a room's own quizzes hold no facts to check.
 

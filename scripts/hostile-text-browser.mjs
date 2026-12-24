@@ -1,7 +1,7 @@
 // Code sweep, 1 December 2026: play every game with markup-shaped player names and replies while a TV page and a
 // phone page watch. Fails if any of that text becomes markup on either screen, if a page throws, or if a screen
 // cannot draw a room update. Also reports console warnings and the longest tasks on a CPU-throttled TV
-// (THROTTLE=6 by default, to imitate a streaming stick; headless Chromium draws 3D in software, so the 3D
+// (THROTTLE=6 by default, or 1 in the hosted checks, to imitate a streaming stick; headless Chromium draws 3D in software, so the 3D
 // screens read far slower here than on a TV with a graphics chip).
 // Run: CHROME_BIN=/opt/pw-browsers/chromium node scripts/hostile-text-browser.mjs [mode,mode]   (starts its own server)
 import {chromium} from 'playwright';
@@ -12,10 +12,10 @@ import { rollKeys } from './wheel-spinners.mjs';
 const repo = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const only = process.argv[2]?.split(',');
 const server = spawn(process.execPath, ['server.js'], {cwd: repo, env: {...process.env, PORT: '0', PUBLIC_URL: '', ROOMS_PER_MINUTE: '100000', JOINS_PER_ROOM_PER_MINUTE: '100000',
-  BLUFF_UNMASK_MS: '300', RACE_LENGTH_SCALE: '.05', KNOCKOUT_PER_LEVEL: '1'}, stdio: ['ignore', 'pipe', 'inherit']});
+  JAMBALOOP_TURNBUCKLE_PREVIEW: 'on', BLUFF_UNMASK_MS: '300', RACE_LENGTH_SCALE: '.05', KNOCKOUT_PER_LEVEL: '1'}, stdio: ['ignore', 'pipe', 'inherit']});
 const [line] = await once(server.stdout, 'data');
 const site = String(line).match(/http:\/\/localhost:\d+/)[0];
-const throttle = Number(process.env.THROTTLE ?? 6);
+const throttle = Number(process.env.THROTTLE ?? (process.env.CI ? 1 : 6));
 const {modes, minimumPlayers} = await import(repo + '/public/game-config.js');
 const {queuedSettings} = await import(repo + '/public/game-night.js');
 
@@ -73,11 +73,13 @@ async function inspect(kind, page, mode, tag) {
   if (!result.text) noteError(`${kind} ${mode} ${tag}`, 'blank #app');
 }
 
-async function playMode(mode) {
-  const settings = {...queuedSettings(mode, 'club')};
+// A game that could not be played was not checked, so it is a failure and never a quiet pass.
+const unplayed = [];
+async function playMode(mode, extra = {}) {
+  const settings = {...queuedSettings(mode, 'club'), ...extra};
   if (mode === 'board') Object.assign(settings, {playStyle: 'individual'});
   const created = await call('', undefined, settings);
-  if (created.status !== 201) { console.log('CREATE FAIL', mode, JSON.stringify(created.data)); return; }
+  if (created.status !== 201) { unplayed.push(mode); console.log('CREATE FAIL', mode, JSON.stringify(created.data)); return; }
   const {code, host} = created.data;
   const path = '/' + code;
   const keys = [];
@@ -120,6 +122,15 @@ async function playMode(mode) {
         await call(path + '/predict', key, {...s, guess: 'high'});
       } else if (state.phase?.startsWith('race') && state.race?.own?.question) {
         await call(path + '/race-answer', key, {...s, option: Math.floor(Math.random() * 4)});
+      } else if (state.strike) {
+        // A ball for whoever's turn it is, or everybody's in the modes where all throw together.
+        const throwId = state.strike.active?.id === state.player?.id ? state.strike.active?.throwId : state.strike.volley?.throwId;
+        if (throwId && state.strike.phase === 'aim') await call(path + '/strike', key, {game: state.game, throwId, aim: Math.random() - .5, power: .7, style: 'standard'});
+      } else if (state.phase === 'edge-drop') {
+        await call(path + '/party', key, {action: 'drop', chute: 2, game: state.game, index: state.index, phase: state.phase, step: state.party.step, version: state.party.version, drop: state.party.drop, dropId: 'names-drop-' + step});
+      } else if (state.party?.type === 'gridgambit') {
+        const open = state.party.board?.flatMap(column => column.tiles).find(tile => !tile.used);
+        await call(path + '/party', key, {...s, action: state.phase === 'grid-pick' ? 'pick' : 'answer', tile: state.phase === 'grid-pick' ? open?.id : state.party.selected?.id, option: 0});
       } else if (state.bank) {
         await call(path + '/bank', key, {...s, type: 'keep'});
         await call(path + '/bank', key, {...s, type: 'predict', direction: 'higher'});
@@ -141,14 +152,18 @@ async function playMode(mode) {
     stuck = end?.revision + ':' + end?.phase + ':' + end?.index === before ? stuck + 1 : 0;
     if (stuck > 3) break;
   }
-  console.log(mode.padEnd(14), [...seen].join(' '));
+  console.log(mode.padEnd(14), [...seen].join(' '), extra.strikeMode ?? '');
   await tv.context.close();
   await phone.context.close();
 }
 
 for (const [mode] of modes) {
   if (only && !only.includes(mode)) continue;
-  try { await playMode(mode); } catch (error) { console.log('MODE FAIL', mode, error.message.split('\n')[0]); }
+  try {
+    await playMode(mode);
+    // The bowling party modes have pages of their own that say who is bowling, who is out and who won.
+    if (mode === 'strike') for (const strikeMode of ['storm', 'finalpin', 'lastpin']) await playMode(mode, {strikeMode, strikeTarget: undefined});
+  } catch (error) { unplayed.push(mode); console.log('MODE FAIL', mode, error.message.split('\n')[0]); }
 }
 console.log('\n=== INJECTED MARKUP', report.xss.length);
 for (const row of report.xss) console.log(row);
@@ -161,5 +176,5 @@ for (const row of report.long.filter(row => row.kind === 'phone').sort((a, b) =>
 await browser.close();
 server.kill();
 const faults = [...report.errors.keys()].filter(message => /^pageerror|could not draw a room update|blank #app|evaluate failed/.test(message));
-if (report.xss.length || faults.length) { console.error('FAIL: ' + report.xss.length + ' injected markup finding(s), ' + faults.length + ' page fault(s).'); process.exit(1); }
+if (report.xss.length || faults.length || unplayed.length) { console.error('FAIL: ' + report.xss.length + ' injected markup finding(s), ' + faults.length + ' page fault(s), ' + unplayed.length + ' game(s) not played' + (unplayed.length ? ': ' + unplayed.join(', ') : '') + '.'); process.exit(1); }
 console.log('PASS: no player text became markup and no page fault on the TV or a phone' + (only ? ' in ' + only.join(', ') : ' in every game') + '.');

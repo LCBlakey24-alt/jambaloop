@@ -28,7 +28,7 @@ async function fits(page, selectors, label) {
   }
 }
 
-async function run(browser, {name, width, height, reduced = false, noWebGL = false, loseContext = false}) {
+async function run(browser, {name, width, height, reduced = false, noWebGL = false}) {
   const mobile = width < 600;
   const context = await browser.newContext({viewport: {width, height}, isMobile: mobile, hasTouch: mobile,
     reducedMotion: reduced ? 'reduce' : 'no-preference'});
@@ -46,13 +46,16 @@ async function run(browser, {name, width, height, reduced = false, noWebGL = fal
     const picks = page.locator('#ball-picker [data-ball]');
     await picks.first().waitFor();
     await page.evaluate(() => document.fonts.ready);
-    if (reduced || noWebGL) {
-      await page.locator('#map:not([hidden]) .map-lane').first().waitFor();
-      if (noWebGL) assert.equal(await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2'))), false);
-    } else {
-      await page.waitForFunction(() => document.querySelector('#map').hidden &&
-        document.querySelector('#world canvas')?.getContext('webgl2'), null, {timeout: 25000});
-    }
+    // The race is drawn flat (24 December 2026): one 2D canvas, on every display, with or without WebGL.
+    await page.waitForFunction(() => document.querySelector('#map canvas.road-view')?.dataset.course, null, {timeout: 10000});
+    assert.equal(await page.locator('#world').count(), 0, 'The 3D scene has no place on the page');
+    const shape = await page.locator('#map canvas.road-view').evaluate(canvas => {
+      const box = canvas.getBoundingClientRect();
+      return {view:canvas.dataset.view, tall:box.height >= box.width * 1.05, width:box.width, height:box.height};
+    });
+    assert.ok(shape.width >= 200 && shape.height >= 120, `The race picture has room: ${JSON.stringify(shape)}`);
+    assert.equal(shape.view, shape.tall ? 'down' : 'across', 'The road runs down a tall picture and across a wide one');
+    if (noWebGL) assert.equal(await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2'))), false);
     const firstStyles = await page.locator('#ball-picker [data-ball]:visible').evaluateAll(nodes => nodes.map(n => n.dataset.ball));
     await tap('#skin-next');
     const nextStyles = await page.locator('#ball-picker [data-ball]:visible').evaluateAll(nodes => nodes.map(n => n.dataset.ball));
@@ -75,10 +78,9 @@ async function run(browser, {name, width, height, reduced = false, noWebGL = fal
     await fits(page, ['#race-status', '#grid'], name + ' racing');
     await capture('racing');
 
-    const fullRace = name !== 'tv-3d';
     const seen = new Set();
     const obstacles = new Map();
-    let usedFallback = false;
+    const shots = new Set();
     // Advance the page's clock in short strides: RAF, telemetry and cue decisions still come from the real game.
     for (let elapsed = 0; elapsed < 150_000;) {
       if (await page.locator('#rematch').isVisible()) break;
@@ -88,32 +90,17 @@ async function run(browser, {name, width, height, reduced = false, noWebGL = fal
       });
       if (hazard && outcome) obstacles.set(hazard, outcome);
       if (cue) seen.add(cue);
-      if (loseContext && !usedFallback && obstacles.size) {
-        await page.locator('#world canvas').evaluate(canvas => {
-          const ext = canvas.getContext('webgl2').getExtension('WEBGL_lose_context');
-          if (!ext) throw Error('Context-loss extension unavailable');
-          ext.loseContext();
-        });
-        await page.locator('#map:not([hidden]) .map-lane').first().waitFor();
-        await capture('context-loss');
-        usedFallback = true;
-      }
-      // Physics advances through every step. The TV smoke can skip rendering the
-      // middle of the race once the WebGL scene has shown an obstacle receipt.
-      if (!fullRace && obstacles.size > 0) {
-        await page.clock.fastForward(140_000);
-        break;
-      }
+      // Where the camera is: it must move down the course with the race.
+      shots.add(await page.locator('#map canvas.road-view').getAttribute('data-from'));
+      if (shots.size === 12) await capture('mid-race');
       const stride = 700;
       await page.clock.fastForward(stride);
       elapsed += stride;
     }
-    assert.equal(usedFallback, loseContext);
-    if (fullRace) {
-      assert.ok(obstacles.size >= 3, `Different obstacles should register on the HUD: ${JSON.stringify([...obstacles])}`);
-      assert.ok([...obstacles.values()].every(outcome => ['hit','cleared'].includes(outcome)), 'Only physical outcomes');
-      assert.ok(seen.has('approach'), `The cue names what is ahead; observed ${[...seen]}`);
-    } else assert.ok(obstacles.size, 'The WebGL heat crossed an obstacle');
+    assert.ok(obstacles.size >= 3, `Different obstacles should register on the HUD: ${JSON.stringify([...obstacles])}`);
+    assert.ok([...obstacles.values()].every(outcome => ['hit','cleared'].includes(outcome)), 'Only physical outcomes');
+    assert.ok(seen.has('approach'), `The cue names what is ahead; observed ${[...seen]}`);
+    assert.ok(shots.size >= 20, `The camera follows the race down the course; it stood in ${shots.size} places`);
     await page.locator('#rematch').waitFor({timeout: 4000});
     await page.clock.resume();
     const results = await page.locator('#grid li:visible').evaluateAll(rows => rows.map(row => ({
@@ -142,7 +129,8 @@ async function run(browser, {name, width, height, reduced = false, noWebGL = fal
     assert.equal(await page.locator(selected).getAttribute('aria-pressed'), 'true', 'Replay keeps the chosen ball');
     await tap('#start');
     await page.locator('body[data-phase="racing"]').waitFor();
-    if (reduced) assert.ok(!requests.has('/marble-preview/course.js'), 'Reduced motion fetched the 3D scene');
+    const heavy = [...requests].filter(path => /three|\.glb$|\/course\.js$|camera-fit/.test(path));
+    assert.deepEqual(heavy, [], 'The flat race fetches no 3D code or models');
     assert.deepEqual(errors, []);
     console.log(`PASS ${name}: ${chosenName} raced; ${results[0].name} won in ${results[0].time}; the replay started a fresh heat.`);
   } catch (error) {
@@ -153,8 +141,8 @@ async function run(browser, {name, width, height, reduced = false, noWebGL = fal
 
 console.log('Screenshots: ' + output);
 const scenarios = [
-  {name:'tv-3d', width:1280, height:720},
-  {name:'phone-3d', width:390, height:844, loseContext:true},
+  {name:'tv', width:1280, height:720},
+  {name:'phone', width:390, height:844},
   {name:'phone-reduced', width:390, height:844, reduced:true},
   {name:'tv-no-webgl', width:1280, height:720, noWebGL:true},
 ];

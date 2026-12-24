@@ -1,5 +1,6 @@
 import { marbleRaceCapacity, marbles, minimumMarblePicks } from './layout.js';
 import { mountFlatCourse } from './flat-course.js';
+import { mountRoadView, tvClear } from './road-view.js';
 import { courseLabel, courseShort, mountCoursePicker } from './course-picker.js';
 import { clearRoomSession, forgetPlayer, joinAttemptId, parseRoomCode, rememberedPlayer, rememberPlayer, restoreRoomSession, saveRoomSession } from '../room-session.js';
 import { prepareMarbleScreen } from './screen.js';
@@ -70,17 +71,14 @@ let refused = '';
 // End a heat mid-race: the first tap arms the button for this heat, the second ends it (no pop-up, no paging).
 let endArmed;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-let scene;
-let sceneKey = '';
-let sceneVersion = 0;
 let frame;
 let positions = [];
 let previous = new Map();
 let sampledAt = 0;
 let blendTime = 200;
-const flat = mountFlatCourse($('flat-course'));
-// Quality pass (16 December 2026): while the 3D broadcast follows the leading
-// group, a small plan of the whole course in the corner shows every marble.
+// The race is drawn flat (24 December 2026): a rolling road seen from above, to the physics' own scale. A screen
+// that watches the whole race also has a small plan of the course in the corner, with every marble on it.
+const flat = mountRoadView($('flat-course'), undefined, {clear:tvClear});
 const miniMap = mountFlatCourse($('mini-map'), undefined, {markerScale:2.6});
 let caption = {heat:null};
 // Several courses (7 December 2026): the TV host or captain chooses in the
@@ -182,39 +180,19 @@ function remember(next) {
   history.replaceState(null, '', '?room=' + next.code);
 }
 
-function clearScene() {
-  sceneVersion++;
-  sceneKey = '';
-  cancelAnimationFrame(frame);
-  scene?.dispose();
-  scene = undefined;
+function selectScene(show, viewpoint) {
   $('flat-course').hidden = false;
-  $('mini-map').hidden = true;
+  $('mini-map').hidden = !show || viewpoint.view !== 'tv';
+  if (show) paint();
 }
 
-async function selectScene(show, viewpoint) {
-  if (!show) {
-    if (sceneKey) clearScene();
-    return;
-  }
-  const key = [viewpoint.view, viewpoint.marbleId, viewpoint.course, reduced.matches].join('-');
-  if (sceneKey === key) return;
-  clearScene();
-  sceneKey = key;
-  if (reduced.matches) { paint(); return; }
-  const version = sceneVersion;
-  try {
-    const {mountCourse} = await import('./course.js');
-    if (version !== sceneVersion) return;
-    const ready = await mountCourse($('world'), viewpoint.view === 'tv' ? {...viewpoint, reserve:.22} : viewpoint);
-    if (version !== sceneVersion) { ready.dispose(); return; }
-    scene = ready;
-    $('flat-course').hidden = true;
-    $('mini-map').hidden = viewpoint.view !== 'tv';
-    paint();
-  } catch {
-    if (version === sceneVersion) $('flat-course').hidden = false;
-  }
+// The race clock between two samples, moved on with the marbles, so a spinner's bar is drawn where it was when
+// the marbles were where they are drawn.
+let clockFrom = 0, clockTo = 0;
+const settleMs = 1500;                 // long enough for the camera to come to rest
+function visualClock(now) {
+  const fraction = Math.min(1, Math.max(0, (now - sampledAt) / blendTime));
+  return reduced.matches ? clockTo : clockFrom + (clockTo - clockFrom) * fraction;
 }
 
 function visualRows(now) {
@@ -237,19 +215,19 @@ function paint() {
   cancelAnimationFrame(frame);
   if (document.hidden || $('circuit').hidden) return;
   const now = performance.now();
-  const rows = visualRows(now);
-  if (scene) {
-    try { scene.draw(rows); }
-    catch { const failed = sceneKey; clearScene(); sceneKey = failed; }
-  }
-  if (!scene) flat.draw(rows, current?.own ?? null, current?.elapsed ?? 0);
-  else if (!$('mini-map').hidden) miniMap.draw(rows, current?.own ?? null, current?.elapsed ?? 0);
-  if (current?.phase === 'racing' && !reduced.matches && now - sampledAt < blendTime) frame = requestAnimationFrame(paint);
+  const rows = visualRows(now), clock = visualClock(now);
+  flat.draw(rows, current?.own ?? null, clock);
+  if (!$('mini-map').hidden) miniMap.draw(rows, current?.own ?? null, clock);
+  // The camera eases and the spinners turn between samples, so a race is painted on every frame. If the samples
+  // stop coming (a lost connection), the picture settles and is left at its last frame.
+  if (current?.phase === 'racing' && !reduced.matches && now - sampledAt < blendTime + settleMs) frame = requestAnimationFrame(paint);
 }
 
-function sample(rows, reset) {
+function sample(rows, reset, elapsed = clockTo) {
   const now = performance.now();
   previous = new Map((reset ? [] : visualRows(now)).map(row => [row.id, row]));
+  clockFrom = reset ? elapsed : visualClock(now);
+  clockTo = elapsed;
   blendTime = Math.max(90, Math.min(360, now - sampledAt));
   sampledAt = now;
   positions = rows;
@@ -579,7 +557,7 @@ function render(next) {
   });
   if ((racing || finished) && newFrame) {
     const labelled = next.racers.map(row => ({...row, name: labelFor(row, owns)}));
-    sample(labelled, reset);
+    sample(labelled, reset, next.elapsed);
   }
   // A phone rides with its own marble; once it finishes (or a spectator
   // watches) it gets the whole-course view with its marble picked out.
@@ -601,7 +579,7 @@ function endSession() {
   clearRoomSession();
   clearNotice();
   if (!session.host) forgetPlayer(session.code);
-  session = undefined; current = undefined; ordinary = undefined; clearScene();
+  session = undefined; current = undefined; ordinary = undefined; cancelAnimationFrame(frame);
   $('room').hidden = true; $('entry').hidden = false; $('practice').hidden = false;
   $('host-room').disabled = false;
   text($('host-room'), 'Host game');
@@ -748,18 +726,13 @@ $('join-form').onsubmit = event => {
     ordinary = undefined;
   });
 };
-$('world').addEventListener('marble-context-lost', () => {
-  const key = sceneKey;
-  clearScene(); sceneKey = key;
-  paint();
-});
 reduced.addEventListener('change', () => { if (current) render(current); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { soundConnected = false; marbleAudio?.stop(); clearTimeout(pollTimer); cancelAnimationFrame(frame); }
   else { sync(); paint(); }
 });
 window.addEventListener('online', sync);
-window.addEventListener('pagehide', () => { soundConnected = false; marbleAudio?.stop(); ++epoch; keepStream?.abort(); clearTimeout(pollTimer); clearScene(); });
+window.addEventListener('pagehide', () => { soundConnected = false; marbleAudio?.stop(); ++epoch; keepStream?.abort(); clearTimeout(pollTimer); cancelAnimationFrame(frame); });
 window.addEventListener('pageshow', event => { if (event.persisted) sync(); });
 text($('host-info'), 'Race with 1–' + marbleRaceCapacity + ' players. House marbles can fill a small grid.');
 if (invited) {

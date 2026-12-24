@@ -27,8 +27,8 @@ on:
 permissions:
   contents: read
 
-# Marble Race is a locked Coming Soon game (22 December 2026). These checks open it, and its 3D view, on their own
-# private server with the same switch an operator uses.
+# Marble Race is a locked Coming Soon game (22 December 2026). These checks open it on their own private server with
+# the same switch an operator uses. It is drawn flat (24 December 2026): no check here needs a graphics card.
 env:
   JAMBALOOP_TURNBUCKLE_PREVIEW: "on"
 
@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        surface: [preview, room, fallback, remote, guide, fairness, broadcast]
+        surface: [preview, room, fallback, remote, guide, fairness]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -63,20 +63,16 @@ jobs:
           curl --fail --silent --retry 12 --retry-connrefused --retry-delay 1 "$SITE/marble-preview/" > /dev/null
           node --test test/marble-*.test.js
           case "${{ matrix.surface }}" in
-            preview)
-              node scripts/marble-preview-browser.mjs
-              node scripts/marble-course-budget-browser.mjs
-              node scripts/marble-finishes-browser.mjs
-              ;;
+            preview) node scripts/marble-preview-browser.mjs ;;
             room) node scripts/marble-room-browser.mjs ;;
             remote) node scripts/marble-remote-browser.mjs ;;
             guide) node scripts/marble-guide-browser.mjs ;;
             # 600 seeded twelve-marble heats per course: slot and cell fairness, timing, no unfinished heats.
             fairness) node scripts/marble-fairness.mjs ;;
-            # Whole seeded heats through the TV camera: the followed marble stays in the picture, plates never overlap.
-            broadcast) node scripts/marble-broadcast-browser.mjs ;;
+            # The same room race on a small phone, then every page of the room at every screen size.
+            # (Whole seeded heats through the flat camera are unit tests now: test/marble-road-view.test.js.)
             fallback)
-              node scripts/marble-room-browser.mjs --flat
+              PHONE_SIZE=320x568 node scripts/marble-room-browser.mjs
               node scripts/marble-room-layout.mjs
               ;;
           esac

@@ -24,7 +24,7 @@ Also gone: the Kenney Car Kit and Racing Kit models, and the switch between flat
 
 - **Pinfall Party's lane** and three.js itself, which only that game loads. See
   [the eight alleys](BOWLING_ALLEYS_AND_SIMPLER_HOME_2026-12-23.md).
-- **Marble Race** is a separate page and still 3D. It is locked as Coming Soon, and is due a flat rebuild before it opens.
+- **Marble Race** was a separate page and still 3D on 23 December. It was rebuilt flat on 24 December 2026 ([record](MARBLE_RACE_FLAT_2026-12-24.md)): its 3D scene, camera code and models are gone. It stays locked as Coming Soon until the owner has seen it and says to open it.
 - **A race's look setting** (`raceTrack`) is still accepted from old rooms and saved Game Nights, and ignored.
 
 ## Small phones

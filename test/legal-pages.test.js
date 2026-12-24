@@ -69,7 +69,7 @@ test('the licences page names every runtime package and every shipped typeface',
   for (const file of readdirSync(new URL('../public/fonts/', import.meta.url)).filter(name => name.endsWith('-OFL.txt'))) {
     assert.ok(html.includes(`data-font-licence="${file}"`), `${file} is credited`);
   }
-  for (const pack of ['Marble Kit', 'Graveyard Kit', 'Train Kit', 'Board Game Icons', 'UI Pack', 'Boardgame Pack', 'jsQR', 'ElevenLabs']) {
+  for (const pack of ['Graveyard Kit', 'Train Kit', 'Board Game Icons', 'UI Pack', 'Boardgame Pack', 'jsQR', 'ElevenLabs']) {
     assert.ok(html.includes(pack), `${pack} is credited`);
   }
 });

@@ -75,7 +75,16 @@ html #dialog.settings-page .settings-groups [data-supply-note].supply-warning { 
 html #dialog.settings-page .has-pictures img { filter: none; display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 8px; object-fit: cover; }
 .settings-page .has-pictures > .setting-choice b { align-self: center; font-size: 14px; }
 @media (min-width: 600px) { .settings-page .setting-choices.has-pictures { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-.settings-page .setting-choices.has-detail { grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); }
+/* Board Race: the whole of each board, which is nearly square. */
+.settings-page .setting-choices.has-pictures[data-count="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html #dialog.settings-page .setting-choices.has-pictures[data-count="4"] img { aspect-ratio: 1120 / 870; }
+@media (min-width: 600px) { .settings-page .setting-choices.has-pictures[data-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* A phone on its side: all four in one row, and low enough to see whole between the bars. */
+@media (max-height: 430px) and (orientation: landscape) {
+  .settings-page .setting-choices.has-pictures[data-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  html #dialog.settings-page .setting-choices.has-pictures[data-count="4"] img { width: auto; max-width: 100%; height: min(24vh, 90px); justify-self: center; }
+}
+.settings-page .setting-choices.has-detail:not(.has-pictures) { grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); }
 .settings-page :is(.setting-choice, .play-style-options span, .format-picks-grid label, .switch-row) { border: 2px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); }
 .settings-page .setting-choice { display: grid; align-content: center; justify-items: center; gap: 2px; min-width: 0; min-height: 54px; padding: 7px 6px; text-align: center; }
 .settings-page .setting-choice b { font-size: 17px; font-weight: 750; line-height: 1.15; overflow-wrap: anywhere; }

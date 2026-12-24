@@ -1,5 +1,7 @@
 # Board Race branch paths and shared Solo / Teams setup
 
+> **Newer:** since 24 December 2026 the board is one of four painted ones, flat only: see [the boards' record](BOARD_RACE_BOARDS_2026-12-24.md). The lanes and rules below still hold; descriptions of the 3D and square boards are history.
+
 **Status:** Implemented and automated-tested in draft PR #8, not yet manually deployed to the family Render server. This is a gameplay expansion for the existing one-screen Jambaloop site.
 
 ## Solo vs Teams (game setup)

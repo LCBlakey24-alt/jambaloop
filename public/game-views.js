@@ -4,10 +4,10 @@ import { assetUrl } from './asset-url.js';
 import { awaySeatsView, captainPassButton, endedEarlyView } from './captain-cover-view.js';
 import { settingUpLine } from './lobby-picker.js';
 import {bandLabel,gradedModes,timerSummary,phaseSeconds,timeLabel,symbolGridSummary,wheelQuestionCount} from './play-controls.js';
-import { boardRoute, boardPath, boardPathChoices, boardFinish, boardFork, boardMappedPosition, boardDuration, durationLabel, boardPowers } from './board-route.js';
+import { boardFinish, boardMappedPosition, boardDuration, durationLabel, boardPowers } from './board-route.js';
 import { avatarView } from './party-views.js';
 import { crowdGrid } from './mascots.js';
-import { computerLevel } from './player-face.js';
+import { avatarOf, computerLevel, face } from './player-face.js';
 import { computerPlayersView } from './computer-players-view.js';
 import { isComingSoon, categories, categoryName, modes, partyModes, minimumPlayers, capacityError, BOARD_PIECES, offerSummary, strikeGroupingLine, strikeSetupSummary } from './game-config.js';
 import {requiredPlayers, teamPlayModes} from './team-play.js';
@@ -24,7 +24,7 @@ const safeName = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':
 export const pawnMarks = ['◆', '▲', '●', '■', '▬', '◯', '⬟', '▼'];
 const pipCells = [[], [5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]];
 
-function dieBadge(value) {
+export function dieBadge(value) {
   const pips = pipCells[value];
   const grid = Array.from({ length: 9 }, (_, index) => `<i${pips.includes(index + 1) ? ' class="pip"' : ''}></i>`).join('');
   return `<span class="die-badge" aria-hidden="true">${grid}</span>`;
@@ -55,7 +55,7 @@ function powersInPlay(state) {
   return chips.length ? `<div class="powers-in-play" role="status"><span>IN PLAY</span>${chips.join('')}</div>` : '';
 }
 /** Small chips for the power-ups a team is holding, has in play, or has had played on it. */
-const tinyPower = { fifty: '50/50', skip: 'NEW Q', points: '×2', half: '½' };
+export const tinyPower = { fifty: '50/50', skip: 'NEW Q', points: '×2', half: '½' };
 function powerChips(team, tight = false) {
   if (!team.powers) return '';
   const chips = [
@@ -90,34 +90,20 @@ export function powerBar(state, team) {
   }).join('')}</section>`;
 }
 
+/** A piece beside its name: the player's mascot when everyone plays for themselves, or the team's mark. */
+function pieceFace(state, team) {
+  const player = state.mode === 'board' && state.playStyle === 'individual' ? team.members?.[0] : undefined;
+  return player && avatarOf(player) ? `<span class="team-mark team-face" aria-hidden="true">${face(player)}</span>` : `<span class="team-mark" aria-hidden="true">${pawnMarks[team.id]}</span>`;
+}
+
 export function teamList(state, personalTeam, compact = false) {
   const showScores = state.phase === 'finished' || (state.scoreInterval ?? 1) === 1;
   return `<div class="board-teams ${compact ? 'compact-teams' : ''} ${state.teams.length > 3 ? 'many-teams' : ''}">${state.teams.map(team => `<div class="board-team ${team.id === state.activeTeam ? 'active-team' : ''}" style="--team:${team.color}">
-    <span class="team-mark" aria-hidden="true">${pawnMarks[team.id]}</span><span><strong>${safeName(team.name)}${team.id === personalTeam ? (state.playStyle === 'individual' ? ' · you' : ' · your team') : ''}</strong>
+    ${pieceFace(state, team)}<span><strong>${safeName(team.name)}${team.id === personalTeam ? (state.playStyle === 'individual' ? ' · you' : ' · your team') : ''}</strong>
     <small>${team.position >= boardFinish(state.boardLength,team.pathChoice) ? 'Finished' : Math.round(boardMappedPosition(state.boardLength,team.position,team.pathChoice)*10)/10 + ' / ' + state.boardLength + (state.teams.length > 3 ? '' : ' towards finish')}${team.pathChoice ? ' · ' + (team.pathChoice === 'power' ? 'Power Lane' : 'Question Trail') : ''}${showScores ? ' · ' + team.score.toLocaleString() + ' pts' : ''}</small></span>
     ${showScores && state.phase === 'reveal' && team.roundPoints ? `<span class="team-bonus">+${team.roundPoints} pts</span>` : ''}${powerChips(team, state.teams.length > 3)}</div>`).join('')}</div>`;
 }
 
-export function boardView(state) {
-  const route = boardRoute(state.boardLength, state.includeChristmas);
-  const edge = state.boardLength / 8;
-  const tiles = route.map(({ x, z, index, category, label, finish }) => {
-    const entry = categories.find(([id]) => id === category);
-    const tokens = state.teams.filter(team => Math.round(boardMappedPosition(state.boardLength,team.position,team.pathChoice)) === index);
-    return `<div class="fallback-tile" data-landing="${index === state.motion?.to}" style="grid-area:${z + edge + 1}/${x + edge + 1};--tile:${entry?.[4] ?? '#fff0d4'}" title="${label}">
-      <strong>${finish ? '⚑' : index || '✦'}</strong><small${(entry?.[5] ?? label).length > 8 ? ' data-long' : ''}>${entry?.[5] ?? label}</small>
-      <span>${tokens.map(team => `<i style="--pawn:${team.color}">${pawnMarks[team.id]}</i>`).join('')}</span></div>`;
-  }).join('');
-  const label = state.motion ? `Race board, rolled ${state.motion.die}, landing on space ${state.motion.to}`
-    : `Race board with ${state.boardLength} spaces`;
-  return `<div class="board-stage race-stage" id="board-stage" role="img" aria-label="${label}">
-    <div class="board-fallback" style="--board-grid:${edge * 2 + 1};--center-end:${edge * 2 + 1}" aria-hidden="true">${tiles}
-    <div class="fallback-center"><strong>Board Race</strong><span>${state.boardLength} spaces · Fork ahead</span><small>POWER ×2 · QUIZ +4 tiles</small>
-    ${state.motion ? dieBadge(state.motion.die) : ''}</div></div>
-    <div class="board-fork-key" aria-hidden="true"><span class="power">Power ×2</span><span class="questions">Question Trail +4</span></div>
-    ${rollRecap(state, true)}
-  </div>`;
-}
 
 export function diceView(state) {
   const values = state.motion?.dice ?? [1, 6];

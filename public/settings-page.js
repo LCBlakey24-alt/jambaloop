@@ -1,4 +1,6 @@
-// The settings page (owner, 22 December 2026): choosing a game opens that game's settings, full screen, on the
+
+import { assetUrl } from './asset-url.js';
+import { boardMap } from './board-maps.js';// The settings page (owner, 22 December 2026): choosing a game opens that game's settings, full screen, on the
 // device that chose it. The game is only chosen by the big button at the end; Back changes nothing.
 //
 // This is a way of showing the ordinary setup form (openDialog in app.js), not a second one. The form keeps its
@@ -33,6 +35,8 @@ export function choiceParts(label) {
   return rest.length ? [main, label.slice(main.length).replace(/^( · |: )/, '')] : [label, ''];
 }
 
+/** The picture on a button: a photograph of an alley, or the painted board that goes with that many spaces. */
+const pictureOf = (kind, value) => assetUrl(kind === 'boards' ? `/boards/${boardMap(value).id}.svg` : `/${kind}/${value}.webp`);
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
 const visibleOptions = select => [...select.options].filter(option => !option.hidden);
 
@@ -52,7 +56,7 @@ export function syncChoices(form) {
   for (const select of form.querySelectorAll('.settings-groups select')) {
     if (select.closest('.is-merged')) continue;
     const options = visibleOptions(select);
-    // A choice that is about looks (Pinfall Party's alleys) shows a picture of each, however many there are.
+    // A choice that is about looks (Pinfall Party's alleys, Board Race's boards) shows a picture of each, however many there are.
     const pictures = select.dataset.pictures;
     const fits = Boolean(pictures) || buttonsFit(options.map(option => option.textContent.trim()));
     let row = select.nextElementSibling?.matches('.setting-choices') ? select.nextElementSibling : undefined;
@@ -75,7 +79,7 @@ export function syncChoices(form) {
       row.dataset.count = String(options.length);
       row.innerHTML = fits ? options.map(option => {
         const [main, detail] = choiceParts(option.textContent.trim());
-        return `<button type="button" class="setting-choice" data-setting-value="${escapeHtml(option.value)}">${pictures ? `<img src="/${pictures}/${escapeHtml(option.value)}.webp" alt="" width="240" height="135">` : ''}<b>${escapeHtml(main)}</b>${detail ? `<small>${escapeHtml(detail)}</small>` : ''}</button>`;
+        return `<button type="button" class="setting-choice" data-setting-value="${escapeHtml(option.value)}">${pictures ? `<img src="${escapeHtml(pictureOf(pictures, option.value))}" alt="" width="240" height="${pictures === 'boards' ? 186 : 135}">` : ''}<b>${escapeHtml(main)}</b>${detail ? `<small>${escapeHtml(detail)}</small>` : ''}</button>`;
       }).join('') : '';
       row.classList.toggle('has-pictures', Boolean(pictures));
       row.classList.toggle('has-detail', Boolean(row.querySelector('small')));

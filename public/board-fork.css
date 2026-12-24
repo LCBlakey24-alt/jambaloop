@@ -1,4 +1,4 @@
-/* Board Race — two distinct paths, responsive team choice and TV track legend. */
+/* Board Race: the choice of lane, the board's picture on the settings page, and the painted boards on the TV. */
 .board-path-picker {
   display:grid; gap:7px; margin:clamp(5px,1vh,10px) 0;
   border:1px solid color-mix(in srgb,var(--pink) 32%,var(--edge));
@@ -25,20 +25,63 @@
 .board-route-selected { font-size:12px; margin:8px 0; }
 .board-path-setup-note { color:var(--muted); font-size:12px; line-height:1.35; }
 .board-path-setup-note strong { color:var(--ink); }
-.board-fork-key {
-  position:absolute; z-index:2; left:clamp(6px,1.2vw,15px); bottom:clamp(4px,1vh,12px);
-  display:flex; gap:7px; flex-wrap:wrap; pointer-events:none;
-}
-.board-fork-key span {
-  background:#0d1725d9; border:1px solid currentColor; border-radius:8px;
-  font:800 clamp(9px,1.3vh,12px)/1.2 'House Sans',sans-serif;
-  padding:5px 7px;
-}
-.board-fork-key .power { color:#ffd06c; }
-.board-fork-key .questions { color:#6be8d6; }
 @media (max-width:760px) {
   .board-path-picker { margin:6px 0; }
-  .board-fork-key { gap:4px; }
-  .board-fork-key span { font-size:9px; padding:3px 5px; }
 }
 @media (max-width:370px) { .board-path-options { grid-template-columns:1fr; } }
+
+/* Everyone for themselves: the piece beside a name is that player's mascot, as it is on the board. */
+.board-team .team-face { overflow:hidden; padding:0; border-color:var(--team); border-radius:50%; background:var(--team); }
+.board-team .team-face > .player-avatar { width:100%; height:100%; margin:0; border:0; border-radius:50%; background:none; box-shadow:none; object-fit:contain; }
+
+/* The painted boards (board-maps.js, board-view.js). --s is one unit of the board's own 1120 by 870 sheet. */
+.board-map { --s:calc(var(--u,1vw)*var(--board-wide,56)/1120); position:absolute; inset:0; overflow:hidden; border-radius:calc(28*var(--s)); }
+.board-map > .board-art { position:absolute; inset:0; width:100%; height:100%; filter:none; }
+.board-space { position:absolute; display:grid; place-items:center; box-sizing:border-box; width:calc((var(--space) - 8)*var(--s)); height:calc((var(--space) - 8)*var(--s));
+  translate:-50% -50%; border-radius:50%; background:radial-gradient(circle at 34% 26%,#ffffffb0 0 12%,transparent 46%),var(--tile); box-shadow:inset 0 calc(-5*var(--s)) 0 #00000026; }
+.board-space:has(em) { z-index:1; }
+.board-space > img { width:54%; height:54%; filter:none; }
+.board-space:is([data-kind="start"],[data-kind="finish"]) { background:radial-gradient(circle at 34% 26%,#fff 0 12%,transparent 46%),#ffd23f; }
+.board-space[data-kind="finish"] { box-shadow:0 0 0 calc(7*var(--s)) #fff,0 0 calc(30*var(--s)) calc(12*var(--s)) #ffd23fd0; }
+.board-space > em, .board-post { background:#2a1b40; color:#fff; font:700 max(16px,calc(25*var(--s)))/1 'House Sans',sans-serif; white-space:nowrap; }
+.board-space > em { position:absolute; left:50%; top:100%; translate:-50% -70%; padding:.16em .42em .2em; border-radius:9em; }
+.board-post { position:absolute; z-index:1; translate:-50% -50%; padding:.34em .6em .4em; border-radius:.5em; }
+.board-post[data-lane="power"] { background:#ffc83d; color:#2a1b40; box-shadow:0 0 0 calc(4*var(--s)) #2a1b40; }
+.board-post[data-lane="questions"] { background:#4fd6c2; color:#2a1b40; box-shadow:0 0 0 calc(4*var(--s)) #2a1b40; }
+@media (max-aspect-ratio:3/2) { .board-sign li, .board-landing > * { letter-spacing:-.025em; } .board-sign li { gap:.28em; } }
+/* A piece's layer is the whole board, so a move is one transform; the piece itself stands at the layer's corner. */
+.board-piece { position:absolute; z-index:2; inset:0; pointer-events:none; }
+.board-piece > i { position:absolute; left:0; top:0; display:grid; place-items:center; box-sizing:border-box; width:calc(var(--space)*var(--size)*var(--s)); height:calc(var(--space)*var(--size)*var(--s));
+  margin:calc(var(--space)*var(--size)*var(--s)*-.5) 0 0 calc(var(--space)*var(--size)*var(--s)*-.5); overflow:hidden; border:calc(5*var(--s)) solid #fff; border-radius:50%; background:var(--pawn); color:#1c1230;
+  font:700 calc(var(--space)*var(--size)*var(--s)*.5)/1 'House Sans',sans-serif; font-style:normal; box-shadow:0 0 0 calc(3*var(--s)) #2a1b40,0 calc(7*var(--s)) calc(8*var(--s)) #0000006b; }
+.board-piece .player-avatar { width:100%; height:100%; margin:0; border:0; border-radius:50%; background:none; box-shadow:none; object-fit:contain; }
+.board-piece[data-turn] > i { box-shadow:0 0 0 calc(3*var(--s)) #2a1b40,0 0 0 calc(9*var(--s)) #fff,0 calc(9*var(--s)) calc(16*var(--s)) #000a; }
+/* The sign: what each number would land on, then the roll itself in the same place. */
+.board-sign, .board-map > .board-roll { position:absolute; z-index:1; inset:auto; left:calc(var(--sign-x)*var(--s)); top:calc(var(--sign-y)*var(--s)); width:calc(var(--sign-w)*var(--s)); height:calc(var(--sign-h)*var(--s)); max-width:none; margin:0; box-sizing:border-box;
+  padding:calc(9*var(--s)) calc(14*var(--s)); border:calc(5*var(--s)) solid #2a1b40; border-radius:calc(22*var(--s)); background:#fff6e2; color:#2a1b40; box-shadow:0 calc(8*var(--s)) 0 #2a1b4055; transform:none; text-align:left; }
+.board-sign { display:grid; align-content:center; gap:calc(8*var(--s)); }
+.board-sign > b { font:700 max(16px,calc(27*var(--s)))/1.05 'House Sans',sans-serif; }
+.board-sign ol { display:grid; grid-template:repeat(3,auto)/auto auto; grid-auto-flow:column; justify-content:space-between; gap:calc(5*var(--s)) calc(10*var(--s)); margin:0; padding:0; list-style:none; }
+.board-sign li { display:flex; align-items:center; gap:.4em; font:600 max(16px,calc(26*var(--s)))/1.1 'House Sans',sans-serif; white-space:nowrap; }
+.board-sign li > i { display:grid; place-items:center; min-width:1.25em; padding:0 .16em; border-radius:.28em; background:#2a1b40; color:#fff; font-style:normal; }
+.board-sign[data-name] { justify-items:center; text-align:center; }
+.board-sign[data-name] > b { font-size:calc(46*var(--s)); }
+.board-sign[data-name] > span { font:600 max(16px,calc(30*var(--s)))/1.1 'House Sans',sans-serif; }
+.board-map > .board-roll { display:flex; align-items:center; gap:calc(13*var(--s)); }
+.board-roll .die-badge { --face-size:calc(98*var(--s)); padding:calc(10*var(--s)); margin:0; }
+.board-landing { display:grid; gap:calc(5*var(--s)); min-width:0; flex:1; }
+.board-landing > * { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.board-landing > strong, .board-landing > small { font:600 max(16px,calc(25*var(--s)))/1.12 'House Sans',sans-serif; color:inherit; letter-spacing:0; text-transform:none; opacity:1; }
+.board-landing > b { font:700 calc(44*var(--s))/1.05 'House Sans',sans-serif; }
+/* The die tumbles, the piece hops to its space, and only then is the topic told. */
+#board-stage[data-ride="roll"] .board-landing, #board-stage[data-ride="move"] .board-landing > :not(strong) { visibility:hidden; }
+@media (prefers-reduced-motion:no-preference) {
+  #board-stage[data-ride="roll"] .board-roll .die-badge { animation:board-die 1.45s cubic-bezier(.3,.1,.4,1) both; }
+  #board-stage[data-ride="land"] .board-landing > b { animation:board-told .4s cubic-bezier(.2,1.5,.4,1) both; }
+  #board-stage[data-ride="land"] .board-space[data-landing] { animation:board-lit .7s ease-out 2; }
+  .game[data-phase="ready"] .board-piece[data-turn] > i { animation:board-turn 1.5s ease-in-out infinite; }
+}
+@keyframes board-die { 0% { translate:-20% -30%; rotate:0deg; } 30% { translate:20% -70%; rotate:460deg; } 62% { translate:-14% 0; rotate:880deg; } 80% { translate:6% -20%; rotate:1010deg; } 92%,100% { translate:0 0; rotate:1080deg; } }
+@keyframes board-told { from { opacity:0; transform:scale(.7); } }
+@keyframes board-lit { 0% { box-shadow:0 0 0 0 #fff; } 100% { box-shadow:0 0 0 calc(34*var(--s)) #fff0; } }
+@keyframes board-turn { 0%,100% { translate:0 0; } 50% { translate:0 -16%; } }

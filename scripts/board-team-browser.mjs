@@ -10,23 +10,25 @@ const browser=await chromium.launch({
   args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader'],
 });
 await mkdir('browser-screenshots',{recursive:true});
-// What can go wrong with the flat board on the TV: a name wider than its square, a marker outside its square or on top
-// of the square's own words, the board off its stage, the roll banner over a square, and a heading that breaks a word.
+// What can go wrong with the painted board on the TV: no picture, a sign over a space or with words that do not fit, a
+// piece off the board, and a heading that breaks a word.
 const boardFaults=page=>page.evaluate(()=>{
   const rect=node=>node.getBoundingClientRect(),shown=node=>node&&getComputedStyle(node).display!=='none';
   const words=node=>{const range=document.createRange();range.selectNodeContents(node);return range.getBoundingClientRect()};
-  const hit=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
-  const faults=[],board=document.querySelector('.board-fallback'),stage=document.querySelector('#board-stage');
+  const faults=[],board=document.querySelector('.board-map'),stage=document.querySelector('#board-stage');
   if(!board)return ['no board'];
-  for(const tile of board.querySelectorAll('.fallback-tile')){
-    const box=rect(tile),name=tile.querySelector('small'),number=tile.querySelector('strong'),markers=[...tile.querySelectorAll('i')];
-    if(shown(name)&&(words(name).left<box.left-1||words(name).right>box.right+1))faults.push(tile.title+': name wider than its square');
-    for(const marker of markers){const at=rect(marker);if(at.left<box.left-1||at.right>box.right+1||at.top<box.top-1||at.bottom>box.bottom+1)faults.push(tile.title+': marker outside its square');}
-    for(const text of [name,number])if(shown(text)&&markers.some(marker=>hit(words(text),rect(marker))))faults.push(tile.title+': marker over its '+(text===name?'name':'number'));
-  }
-  if(Math.abs(rect(board).top-rect(stage).top)>3||Math.abs(rect(board).bottom-rect(stage).bottom)>3)faults.push('the board is off its stage');
-  const banner=stage.querySelector(':scope > .stage-score');
-  if(banner)for(const tile of board.querySelectorAll('.fallback-tile'))if(hit(rect(banner),rect(tile))){faults.push('the roll banner covers '+tile.title);break;}
+  const art=board.querySelector('.board-art');if(!art.complete||!art.naturalWidth)faults.push('the board has no picture');
+  // The sign and the lanes' posts stand clear of every space, and their words fit.
+  const spaces=[...board.querySelectorAll('.board-space')],signs=[...board.querySelectorAll('.board-sign,.board-roll,.board-post')];
+  const near=(box,at)=>Math.hypot(Math.max(box.left-at.x,0,at.x-box.right),Math.max(box.top-at.y,0,at.y-box.bottom));
+  for(const space of spaces){const box=rect(space),at={x:(box.left+box.right)/2,y:(box.top+box.bottom)/2};
+    if(box.width<30)faults.push(space.title+': a space '+Math.round(box.width)+'px wide');
+    for(const sign of signs)if(near(rect(sign),at)<box.width*.42)faults.push((sign.textContent||'the sign').trim().slice(0,20)+' covers '+space.title);}
+  for(const sign of signs)for(const part of sign.querySelectorAll('b,strong,small,li')){const at=words(part),box=rect(sign);
+    if(at.width&&(at.left<box.left||at.right>box.right||at.top<box.top||at.bottom>box.bottom||part.scrollWidth>part.clientWidth+1))faults.push('does not fit its sign: '+part.textContent);
+    if(at.width&&parseFloat(getComputedStyle(part).fontSize)<16)faults.push('too small to read: '+part.textContent);}
+  for(const piece of board.querySelectorAll('.board-piece > i')){const at=rect(piece),box=rect(board);
+    if(at.left<box.left-3||at.right>box.right+3||at.top<box.top-3||at.bottom>box.bottom+3)faults.push('a piece is off the board');}
   const heading=document.querySelector('.turn-copy h1');
   if(heading){const lines=Math.round(rect(heading).height/parseFloat(getComputedStyle(heading).lineHeight));
     if(lines>heading.textContent.trim().split(/[\s-]+/).length)faults.push('the heading breaks a word: '+heading.textContent);}
@@ -83,8 +85,13 @@ try {
     await page.waitForFunction(()=>!document.getAnimations().some(motion=>motion.playState==='running'&&Number.isFinite(motion.effect?.getComputedTiming().endTime)),null,{timeout:10000});
     assert.deepEqual(await boardFaults(page),[],'the board before the roll, '+style+' at '+width+'×'+height);
     await page.locator('.turn-copy [data-action="roll"]').click();
-    await page.locator('#board-stage > .stage-score').waitFor({timeout:15000});
-    await page.waitForTimeout(600);
+    await page.locator('#board-stage[data-ride="move"] .stage-score').waitFor({timeout:15000});
+    // The piece hops from where it stood, and the topic is told when it lands.
+    const hopping=await page.locator('.board-piece[data-turn] > i').boundingBox();
+    await page.locator('#board-stage[data-ride="land"] .stage-score').waitFor({timeout:15000});
+    const landed=await page.locator('.board-piece[data-turn] > i').boundingBox();
+    assert.ok(Math.hypot(hopping.x-landed.x,hopping.y-landed.y)>8,'the piece moved along the board');
+    await page.waitForTimeout(500);
     assert.deepEqual(await boardFaults(page),[],'the board during the roll, '+style+' at '+width+'×'+height);
     await page.locator('#board-stage').waitFor({timeout:15000});
     const layout=await page.evaluate(()=>{

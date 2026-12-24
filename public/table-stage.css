@@ -31,43 +31,7 @@
   border-radius: inherit;
   box-shadow: inset 0 0 70px #0006;
 }
-.board-stage .dice-fallback, .board-stage .board-fallback { z-index: 1; }
-.board-stage .board-fallback {
-  inset: 50% auto auto 50%;
-  width: min(calc(100cqw - 22px), calc(100cqh - 22px), 430px);
-  margin: 0;
-  transform: translate(-50%, -50%);
-  padding: 8px;
-  border: 1px solid #c19c63;
-  background: radial-gradient(ellipse, #426b50, #203b31);
-  box-shadow: 0 6px 0 #382621, 0 10px 18px #0005, inset 0 0 0 3px #dfc69059;
-  color: #ffebbd;
-}
-.board-stage:has(.stage-score) .board-fallback {
-  top: 10px;
-  transform: translateX(-50%);
-  width: min(calc(100cqw - 22px), calc(100cqh - 105px), 430px);
-}
-.board-fallback .fallback-center strong { font-size: clamp(18px, 6.3cqw, 54px); }
-.board-fallback .fallback-tile {
-  box-shadow: 0 2px 0 #211f27c7, inset 0 1px 0 #fff8;
-  background: linear-gradient(145deg, #fff7, transparent 55%), var(--tile);
-}
-.fallback-tile[data-landing="true"] {
-  outline: 2px solid #fff2bd;
-  box-shadow: 0 0 13px #ffec93;
-}
-.fallback-tile i {
-  display: grid;
-  place-items: center;
-  width: clamp(9px, 1vw, 12px);
-  height: clamp(9px, 1vw, 12px);
-  box-shadow: 0 1px 3px #0009;
-  background: #151a20;
-  color: var(--pawn);
-  font-size: 8px;
-  font-style: normal;
-}
+.board-stage .dice-fallback { z-index: 1; }
 .dice-fallback { position: relative; }
 .die-badge {
   --face-size: 39px;
@@ -120,7 +84,6 @@
 }
 .dice-fallback .die-badge { --face-size: clamp(64px, 14vw, 122px); padding: 13px; transform: rotate(-12deg); }
 .dice-fallback .die-badge + .die-badge { transform: rotate(13deg); background: linear-gradient(155deg, var(--game-accent), #bd7862); }
-.fallback-center .die-badge { padding: 5px; margin-top: 3px; }
 .board-team .team-mark {
   width: 28px;
   height: 28px;
@@ -139,15 +102,12 @@
 @media (max-width: 460px) {
   .race-stage { height: clamp(275px, 87vw, 390px); }
   .race-stage:has(.stage-score) { min-height: 335px; }
-  .board-stage:has(.stage-score) .board-fallback { width: min(calc(100cqw - 16px), calc(100cqh - 105px)); }
-  .board-stage .board-fallback { gap: 2px; padding: 4px; }
-  .board-fallback .fallback-tile { font-size: .68rem; }
   .roll-recap .die-badge { --face-size: 32px; }
 }
 
 /* The die tumbles where it sits and shows the server's number. */
 @media (prefers-reduced-motion: no-preference) {
-  .game[data-phase="rolling"] .board-stage :is(.dice-fallback,.fallback-center) .die-badge {
+  .game[data-phase="rolling"] .board-stage .dice-fallback .die-badge {
     animation: flat-die-roll .72s cubic-bezier(.22,.68,.32,1);
   }
   .game[data-phase="rolling"] .board-stage .dice-fallback .die-badge + .die-badge {
@@ -163,21 +123,6 @@
 
 /* On the TV the board and the dice take the whole stage. */
 @media (min-width:761px) and (min-height:500px) {
-  .immersive .board-stage .board-fallback { width:min(calc(100cqw - 40px), calc(100cqh - 64px)); top:calc(50% - 16px); padding:10px; gap:4px;
-    grid-template:repeat(var(--board-grid,5),minmax(0,1fr)) / repeat(var(--board-grid,5),minmax(0,1fr)); }
-  .immersive .board-stage:has(.stage-score) .board-fallback { width:min(calc(100cqw - 40px), calc(100cqh - 104px)); top:14px; }
-  .immersive .board-fallback .fallback-tile { font-size:clamp(18px,3.3cqh,40px); font-weight:800; }
-  .immersive .board-fallback .fallback-tile small { font-size:clamp(11px,1.9cqh,20px); font-weight:700; }
-  .immersive .board-fallback .fallback-center strong { font-size:clamp(34px,8cqh,96px); }
-  .immersive .fallback-tile i { width:clamp(16px,3.4cqh,34px); height:clamp(16px,3.4cqh,34px); font-size:clamp(11px,2.3cqh,24px); border-width:2px; }
-  .immersive .fallback-tile > span { inset:auto 0 4px; flex-wrap:wrap; }
-  /* Where pieces stand, the words move up to make room; four or more on one square keep only its number. */
-  .immersive .fallback-tile:has(i) { align-content:start; padding-top:4%; line-height:1; }
-  .immersive .fallback-tile:has(i:nth-child(3)) small { display:none; }
-  .immersive .fallback-tile:has(i:nth-child(3)) i { width:clamp(14px,2.9cqh,28px); height:clamp(14px,2.9cqh,28px); }
-  .immersive .fallback-tile small { letter-spacing:-.03em; }
-  .immersive .fallback-center > :is(span:not(.die-badge), small) { display:none; }
   .immersive .dice-stage .dice-fallback { gap:6cqw; }
   .immersive .dice-stage .dice-fallback .die-badge { --face-size:min(32cqw, 46cqh); padding:4%; }
-  .immersive .fallback-center .die-badge { margin-top:10px; --face-size:clamp(56px,13cqh,130px); }
 }

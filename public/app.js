@@ -57,7 +57,8 @@ import { syncLoop } from './loop.js';
 import { gatherPhone, gatherTv, movePicker, pageClosedNote, paintSettingUp, pickerPhone, pickerTv, settingsSnapshot, showSettingsNote } from './lobby-picker.js';
 import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
 import { replyDraftKey, typingProgress, updateTypingProgress, withoutReplyCounts } from './typing-progress.js';
-import { boardLengths, boardRoute, boardDuration, durationLabel, suggestedTurnCap, boardRequiresChoice, boardPathChoices } from './board-route.js';
+import { boardMap } from './board-maps.js';
+import { boardLengths, boardDuration, durationLabel, suggestedTurnCap, boardRequiresChoice, boardPathChoices } from './board-route.js';
 import {teamPlayModes} from './team-play.js';
 import { avatarView, partyView, showAnswerPage } from './party-views.js';
 import { identityVariables } from './game-identities.js';
@@ -70,7 +71,7 @@ import {rememberSound, soundWanted, wakeSound, hasTouchscreen, isTvScreen, prepa
 import { markAppReady } from './launch-signal.js';
 import { enableRemote } from './tv-remote.js';
 import { isComingSoon, isOpenGame, openFirst, cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeAlleyChoices, surpriseAlley, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
-import { boardView, diceView, lobbySteps, lobbyView, pawnMarks, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard } from './game-views.js';
+import { diceView, lobbySteps, lobbyView, pawnMarks, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard } from './game-views.js';
 import { assetUrl } from './asset-url.js';
 
 const icons = (name, css = '') => `<img class="${css}" src="${assetUrl(`/icons/${name}.svg`)}" alt="">`;
@@ -135,6 +136,8 @@ const heartsShow = viewCall('knockout-ladder', 'heartsShow');
 const heartsPhone = viewCall('knockout-ladder', 'heartsPhone');
 const phoneHearts = viewCall('knockout-ladder', 'phoneHearts');
 const wheelTurnView = viewCall('wheel-turn-view', 'wheelTurnView');
+const boardView = viewCall('board-view', 'boardView');
+const driveBoard = (...args) => gameViews.module('board-view')?.driveBoard(...args);
 /** Effects that also run when the game is not on screen: nothing to do until its module is here. */
 const animateBankChange = (...args) => gameViews.module('bank-view')?.animateBankChange(...args);
 const animateOfferChange = (...args) => gameViews.module('offer-view')?.animateOfferChange(...args);
@@ -891,11 +894,10 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
       <span><strong>Private questions</strong><small>Deal a different question to each phone. The TV shows team scores.</small></span></label>
     <label id="team-count-field"><span id="team-count-label">Number of teams</span><select name="teamCount" aria-labelledby="team-count-label">${selected([2, 3, 4, 5, 6, 7, 8].map(n => [n, n + ' teams']), configured ? setupState.teamCount : 2)}</select></label>
     <fieldset class="board-planner" id="board-planner" hidden><legend>Board &amp; timing</legend>
-      <div class="form-row"><label>Board spaces<select name="boardLength">${selected(boardLengths.map(length => [length, length + ' spaces']), configured ? setupState.boardLength : 24)}</select></label>
+      <div class="form-row"><label>Board<select name="boardLength" data-pictures="boards">${selected(boardLengths.map(length => [length, boardMap(length).name + ' · ' + length + ' spaces']), configured ? setupState.boardLength : 24)}</select></label>
       <label>Expected players<input name="plannedPlayers" type="number" min="1" max="300" value="${configured ? setupState.playerCount || setupState.teamCount : 4}"></label></div>
       <label id="board-speed-field">Max speed bonus<select name="boardSpeed">${selected(boardSpeedValues.map(value => [value, value ? '+' + value + '% of the die roll' : 'Off']), speed)}</select></label>
-      <div class="route-preview" aria-hidden="true"></div>
-      <p class="board-path-setup-note"><strong>Two paths at the fork:</strong> Power Lane = fewer spaces and ×2 points for the active team on its special tiles; Question Trail = four extra spaces and more turns to earn points.</p>
+      <p class="board-path-setup-note"><strong>The road splits.</strong> Power Lane is shorter, with ×2 points for whoever lands there. Question Trail is four spaces longer, with more turns to score.</p>
       <output class="duration-preview" aria-live="polite"></output>
       <small>Estimates use dice odds, question time and time between turns.</small>
     </fieldset>
@@ -1108,10 +1110,6 @@ function openDialog(mode, value, gameMode, quizId, { launch = false, fetched = f
           seconds: Number(form.elements.seconds.value), autoReveal: form.elements.autoReveal.checked });
         form.querySelector('.duration-preview').textContent = 'About ' + durationLabel(plan) + ' · ' + plan.teams
           + (plan.teams === 1 ? ' piece' : ' pieces') + ' · ' + (plan.low === plan.high ? plan.low : plan.low + '–' + plan.high) + ' turns';
-        form.querySelector('.route-preview').innerHTML = boardRoute(spaces, form.elements.includeChristmas.checked).slice(1).map(tile => {
-          const color = categories.find(([id]) => id === tile.category)[4];
-          return `<span style="--tile:${color}" title="${escape(tile.label)}">${tile.index}</span>`;
-        }).join('');
       }
       updatePlayControls(form,game,configured?setupState:undefined,event);
       // Tumble Tray: Pot mode has its own question timer instead of the everyone-answers timer.
@@ -2408,6 +2406,7 @@ function render(s) {
   // doing carries on instead of starting again.
   if (stage) app.querySelector('#board-stage, .wheel-frame')?.replaceWith(stage);
   driveWheel(app, s, { now: () => Date.now() + offset, audio: () => session?.host && soundEnabled && !reconnecting && !document.hidden ? sound : undefined });
+  driveBoard(app, s, { now: () => Date.now() + offset, audio: () => session?.host && soundEnabled && !reconnecting && !document.hidden ? sound : undefined });
   // Bank's event effects follow accepted server revisions, never a receipt,
   // presence update or the first snapshot after opening/rejoining a room.
   const previousBank = renderedBank?.code === s.code && renderedBank.game === s.game ? renderedBank.bank : undefined;
@@ -3211,7 +3210,7 @@ function soundMoments(before, next) {
   // Real dice on the table: a shake as the roll starts, then the dice landing.
   if (next.phase === 'rolling' && ['board', 'dice'].includes(next.mode)) {
     playSfx(sound, 'dice-shake', { volume: 0.6 });
-    playSfx(sound, 'dice-throw-' + (1 + next.index % 2), { volume: 0.7, at: next.mode === 'board' ? 2.2 : 1.3 });
+    playSfx(sound, 'dice-throw-' + (1 + next.index % 2), { volume: 0.7, at: 1.3 });
   }
   // Cards going down: party answers being turned over.
   if (next.phase === 'party-reveal' && ['cards', 'punchline'].includes(next.mode)) playSfx(sound, 'card-slide', { volume: 0.6 });

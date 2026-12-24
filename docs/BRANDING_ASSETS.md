@@ -394,6 +394,11 @@ The 24 mascots in `public/mascots/` replace player photos. They are original vec
 
 The owner asked for more mascots and more variety, ready for a massive group. The set is now 60: these 36 were drawn the same way as the first 24, as plain shapes in code for Jambaloop, with no image generator, stock art, font, photograph or third-party source, each under 1.5 KB. None is based on an existing character or brand, and the ones that could be mistaken for a known character were drawn away from it (the snowman wears a top hat, scarf and buttons in the house colours and is called Carrots; the ghost is Wisp; the mushroom has a plain tan cap). The new ones are Dog, Tiger, Koala, Mouse, Raccoon, Monkey, Giraffe, Pig, Zebra, Cow, Sloth, Hippo, Sheep, Llama, Crocodile, Whale, Crab, Duck, Turtle, Flamingo, Bee, Ghost, Dinosaur, Monster, Star, Moon, Snowman, Doughnut, Pizza, Strawberry, Burger, Avocado, Ice Cream, Popcorn, Mushroom and Teapot. The four extra background colours for repeats are CSS, not files.
 
+### Board Race's four boards, 24 December 2026
+
+`public/boards/garden.svg`, `island.svg`, `summit.svg` and `space.svg` are original artwork for Jambaloop, drawn from
+plain shapes in code by `scripts/draw-board-maps.mjs`. No outside pictures, packs, fonts or generators were used.
+
 ### Short tunes made in code, 23 December 2026
 
 The owner asked for sound effects on every game and no voice-overs. The new sounds are not files: `public/game-motifs.js` plays them with the browser's own oscillators and a little noise, written by hand for Jambaloop. There was no sound generator, sample, download, licence or paid service. Each tune is a few notes counted up and down the game's own three notes and voice in `public/mode-style.js`, so the same moment sounds different in every game.

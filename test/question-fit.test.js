@@ -158,11 +158,10 @@ test('each step of the column has its rule, and a long name is sized so its long
   assert.match(readFileSync(new URL('../public/question-fit.js', import.meta.url), 'utf8'), /export function fitHostQuestion\(root\) \{\n  fitTurnColumn\(/, 'fitted after every draw, with the question card');
 });
 
-test('the flat board fills its stage through the roll, and small squares show what fits beside their markers', () => {
+test('the painted board keeps its shape on its stage, and is larger on a 4:3 screen', () => {
   const css = readFileSync(new URL('../public/live-art/stage.css', import.meta.url), 'utf8');
-  assert.match(css, /\.board-stage\.race-stage \.board-fallback \{ inset:50% auto auto 50%; transform:translate\(-50%,-50%\); width:calc\(56\*var\(--u\)\); height:calc\(43\.5\*var\(--u\)\);/, 'one place, before and during the roll');
-  assert.match(css, /\.board-stage\.race-stage > \.stage-score \{ inset:22% auto auto 50%;/, 'the roll banner stands in the board\u2019s empty middle, clear of the finish square');
-  assert.match(css, /\.board-stage\.race-stage > \.board-fork-key \{ display:none; \}/, 'no key for lanes this board does not draw');
-  assert.match(css, /\.fallback-tile:has\(i\):not\(:has\(i:nth-child\(3\)\)\) > strong \{ display:none; \}/, 'one or two markers: the square keeps its name');
-  assert.match(css, /\.fallback-tile:has\(i:nth-child\(5\)\) > strong,/, 'five or more: the markers alone');
+  assert.match(css, /\.board-stage\.race-stage \{ --board-wide:56; width:calc\(var\(--board-wide\)\*var\(--u\)\); height:calc\(var\(--board-wide\)\*var\(--u\)\*870\/1120\); \}/, 'the sheet the boards are drawn on is 1120 by 870');
+  assert.match(css, /@media \(max-aspect-ratio:3\/2\) \{ [^\n]*--board-wide:62;/);
+  const board = readFileSync(new URL('../public/board-fork.css', import.meta.url), 'utf8');
+  assert.match(board, /\.board-map \{ --s:calc\(var\(--u,1vw\)\*var\(--board-wide,56\)\/1120\);/, 'and everything on it is measured in the same units');
 });

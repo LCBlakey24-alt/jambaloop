@@ -62,7 +62,7 @@ try {
       const label=await stage.getAttribute('aria-label');
       const state=await request('/'+room.code,room.host);
       if(mode==='board'){
-        assert.ok(await stage.locator('.fallback-tile[data-landing="true"]').count());
+        assert.ok(await stage.locator('.board-space[data-landing="true"]').count());
         assert.equal(label,'Race board, rolled '+state.motion.die+', landing on space '+state.motion.to);
       } else {
         assert.equal(label,'Rolled '+state.motion.dice.join(' and '));

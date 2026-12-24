@@ -1,5 +1,8 @@
-// An original chiptune loop in the lobby, the house racing theme while the marbles run, and two synth cues.
+// An original chiptune loop in the lobby, the house racing theme while the marbles run, the race's own noises over it
+// (race-sounds.js), and two synth cues.
 import { playMusic, stopMusic } from '../sfx.js';
+import { courseModel } from './heat.js';
+import { createRaceNoises, raceEvents, rollOf } from './race-sounds.js';
 export function marbleCue(before, next) {
   if (!before || !next) return null;
   if (before.phase === 'lobby' && next.phase === 'racing') return 'start';
@@ -30,7 +33,7 @@ function makeLoop(ctx) {
 }
 
 export function createMarbleSound({ play = playMusic, silence = stopMusic } = {}) {
-  let ctx, bus, loop, buffer;
+  let ctx, bus, loop, buffer, noises, memory = {}, heard = null;
   function stopLoop() {
     if (!loop) return;
     loop.stop();
@@ -39,13 +42,14 @@ export function createMarbleSound({ play = playMusic, silence = stopMusic } = {}
   }
   function stop() {
     stopLoop();
+    noises?.stop();
     silence();
     bus?.disconnect();
     bus = undefined;
   }
   function update(context, before, next) {
     if (context?.state !== 'running' || !next) { stop(); return; }
-    if (ctx !== context) { stop(); ctx = context; buffer = undefined; }
+    if (ctx !== context) { stop(); ctx = context; buffer = undefined; noises = undefined; }
     if (!bus) { bus = ctx.createGain(); bus.gain.value = .9; bus.connect(ctx.destination); }
     if (next.phase === 'lobby') {
       if (!loop) {
@@ -62,6 +66,12 @@ export function createMarbleSound({ play = playMusic, silence = stopMusic } = {}
       if (next.phase === 'racing') play('game-quizrace');
       else if (next.phase === 'finished' && before?.phase === 'racing') play('finale', { loop: false, then: 'lobby' });
       else if (next.phase === 'finished' && before?.phase !== 'finished') play('lobby', { quiet: true });
+    }
+    if (next.racers) {
+      if (heard !== next.heat) { heard = next.heat; memory = {}; }
+      const gates = next.course ? courseModel(next.course).dynamics.clockGates : [];
+      noises ??= createRaceNoises(ctx);
+      noises.update(raceEvents(before, next, gates, memory), rollOf(next));
     }
     const cue = marbleCue(before, next);
     if (!cue) return;

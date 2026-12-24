@@ -7,6 +7,7 @@ import {courseModel} from './heat.js';
 
 const ink = '#140f33', bed = '#5157b8', bedDark = '#474ca9', wall = '#3a2f7d', curb = '#ffc244', cream = '#fff2ce', orange = '#ff8a3c';
 const ground = '#2a2160', groundBand = '#31276d', shut = '#ff5d6c';
+const arrow = '#6d74da', arrowEvery = 2, boardEvery = 4;   // how a bend is dressed, in metres of course
 const marbleRadius = .17;                 // metres, as dynamics.js has it
 /** The widest the camera may be asked to show, in metres of course: any wider and marbles are specks on a TV. */
 export const widestShot = 13;
@@ -100,6 +101,8 @@ export function drawRoad(ctx, box, model, rows, shot, {clock = 0, own = null, do
     const [a, b] = at(s1, x1), [c, d] = at(s2, x2);
     ctx.fillRect(Math.min(a, c), Math.min(b, d), Math.abs(c - a), Math.abs(d - b));
   };
+  // Which wall is the outside of the bend here (0 on a straight). The physics measures a bend toward positive x.
+  const outsideOf = s => { const turn = s < 0 || s > length ? 0 : bendAt(s); return Math.abs(turn) < .08 ? 0 : -Math.sign(turn); };
   const line = (s1, x1, s2, x2) => {
     const [a, b] = at(s1, x1), [c, d] = at(s2, x2);
     ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke();
@@ -129,13 +132,24 @@ export function drawRoad(ctx, box, model, rows, shot, {clock = 0, own = null, do
     ctx.save(); outline(0); ctx.clip();
     ctx.fillStyle = bedDark;
     for (let s = Math.floor(from / 2) * 2; s < to; s += 2) rect(s, -8, s + 1, 8);
-    // A bend is drawn straight, so its outside edge wears racing kerbs: that is the wall the marbles are thrown at.
+    // A bend is drawn straight, so it is dressed as one: big arrows painted on the road, and racing kerbs along the
+    // outside wall, the one the marbles are thrown at.
+    ctx.strokeStyle = arrow; ctx.lineWidth = scale * .2; ctx.lineJoin = 'miter';
+    for (let s = Math.floor(from / arrowEvery) * arrowEvery; s < to + 1; s += arrowEvery) {
+      const side = outsideOf(s);
+      if (!side) continue;
+      const reach = widthAt(s) * .3, tip = -side * reach * .35;                  // the point leans into the bend
+      ctx.beginPath(); ctx.moveTo(...at(s - .32, side * reach)); ctx.lineTo(...at(s + .32, tip)); ctx.lineTo(...at(s - .32, -side * reach)); ctx.stroke();
+    }
     for (let s = Math.floor(Math.max(0, from) * 2) / 2; s < Math.min(length, to); s += .5) {
-      const turn = bendAt(s + .25);
-      if (Math.abs(turn) < .08) continue;
-      const half = widthAt(s + .25) / 2, side = turn > 0 ? 1 : -1;
+      const side = outsideOf(s + .25);
+      if (!side) continue;
       ctx.fillStyle = Math.round(s * 2) % 2 ? orange : cream;
-      rect(s, side * (half - .16), s + .5, side * half);
+      const parts = Math.abs(widthAt(s) - widthAt(s + .5)) > .02 ? 5 : 1;       // where the road flares, the kerb goes with it
+      for (let i = 0; i < parts; i++) {
+        const a = s + .5 * i / parts, b = a + .5 / parts, half = widthAt((a + b) / 2) / 2;
+        rect(a, side * (half - .16), b, side * half);
+      }
     }
 
     for (const h of layout.hazards) {
@@ -211,6 +225,7 @@ export function drawRoad(ctx, box, model, rows, shot, {clock = 0, own = null, do
   // The names of the stretches stand beside the road and pass like signs. A sign is only put up where it fits
   // whole between the road's wall and the edge of the picture: the page names the stretch as well.
   ctx.fillStyle = 'rgba(255,242,206,.82)'; ctx.font = `800 ${type}px 'Marble Display', system-ui, sans-serif`; ctx.textBaseline = 'middle';
+  const signs = [];                                      // the stretch of road each name on the picture takes up
   for (const sector of layout.sectors) {
     const s = sector.from * length + .6, name = sector.name.toUpperCase();
     if (s < from - 8 || s > to) continue;
@@ -219,12 +234,23 @@ export function drawRoad(ctx, box, model, rows, shot, {clock = 0, own = null, do
     if (down) {
       const [wallEdge, y] = at(s, -(half + .45)), right = box.x + box.w - type * .6;
       if (wallEdge + ctx.measureText(name).width > right) continue;
-      ctx.textAlign = 'right'; ctx.fillText(name, right, y);
+      ctx.textAlign = 'right'; ctx.fillText(name, right, y); signs.push([s, s]);
     } else {
       const [x, y] = at(s, -(half + .8));
       if (y - type * .7 < box.y) continue;
-      ctx.textAlign = 'left'; ctx.fillText(name, x, y);
+      ctx.textAlign = 'left'; ctx.fillText(name, x, y); signs.push([s, s + ctx.measureText(name).width / scale]);
     }
+  }
+
+  // Boards with an arrow stand outside a bend, as they do on a race track. A board gives way to a name.
+  for (let s = Math.floor(from / boardEvery) * boardEvery; s < to + 1; s += boardEvery) {
+    const side = outsideOf(s);
+    if (!side || !outsideOf(s - .5) || !outsideOf(s + .5) || side < 0 && signs.some(([first, last]) => s > first - .7 && s < last + .7)) continue;
+    const x = side * (widthAt(s) / 2 + .78);
+    ctx.fillStyle = ink; rect(s - .42, x - .32, s + .42, x + .32);
+    ctx.fillStyle = curb; rect(s - .36, x - .26, s + .36, x + .26);
+    ctx.strokeStyle = ink; ctx.lineWidth = scale * .11;
+    for (const step of [-.17, .13]) { ctx.beginPath(); ctx.moveTo(...at(s + step - .08, x - .17)); ctx.lineTo(...at(s + step + .1, x)); ctx.lineTo(...at(s + step - .08, x + .17)); ctx.stroke(); }
   }
 
   // Marbles: back markers first, so the leader is never hidden; the phone's own marble last of all.

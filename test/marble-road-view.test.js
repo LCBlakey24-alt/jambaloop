@@ -129,6 +129,28 @@ test('a gate is red only while the server says it is shut', () => {
   assert.ok(paint('all') >= paint(1), 'the whole gate is at least as red as half of it');
 });
 
+test('a bend wears its kerbs on the wall the marbles are thrown at', () => {
+  const model = courseModel('switchback'), {length, widthAt} = measure('switchback');
+  const corkscrew = model.layout.sectors.find(sector => sector.name === 'Corkscrew'), next = model.layout.sectors.find(sector => sector.from > corkscrew.from);
+  const start = corkscrew.from * length, end = next.from * length;
+  // Where the physics really puts them: the middle of the field, over whole heats.
+  let sum = 0, count = 0;
+  for (const seed of [1, 2]) {
+    const world = createHeatWorld(seededRandom(seed), ids(12), 'switchback', noCutoff);
+    for (let t = 20000; t < 45000; t += 500) for (const row of standings(world.racers, t)) if (row.stationMeters > start + 4 && row.stationMeters < end - 1) { sum += row.lateralMeters; count++; }
+  }
+  assert.ok(count > 50 && Math.abs(sum / count) > .3, 'the corkscrew throws them to one side');
+  const thrown = Math.sign(sum), {ctx, calls} = recorder(), scale = 60;
+  drawRoad(ctx, {x:0, y:0, w:600, h:400}, model, [], {scale, from:start + 6}, {});
+  const half = widthAt(start + 8) / 2 * scale, kerbs = calls.filter(call => call.op === 'fillRect' && call.fill === '#ff8a3c' && Math.abs(call.args[3] - .16 * scale) < 1e-6);
+  assert.ok(kerbs.length >= 8, 'kerbs all along it');
+  for (const {args:[, y,, h]} of kerbs) assert.ok(Math.abs(y + h / 2 - 200 - thrown * (half - .08 * scale)) < 2, 'against the outside wall');
+  assert.ok(calls.some(call => call.op === 'stroke' && call.stroke === '#6d74da'), 'arrows are painted on the road');
+  const straight = recorder();
+  drawRoad(straight.ctx, {x:0, y:0, w:300, h:400}, model, [], {scale:60, from:8}, {});
+  assert.ok(!straight.calls.some(call => call.op === 'stroke' && call.stroke === '#6d74da'), 'a straight has none');
+});
+
 test('names: the big screen names the first three and shortens a long one; a phone marks its own marble YOU', () => {
   const model = courseModel('switchback'), shot = {scale:70, from:0};
   const rows = [

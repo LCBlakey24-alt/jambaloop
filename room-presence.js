@@ -103,7 +103,9 @@ export const captainAwayMs = /^\d+$/.test(process.env.CAPTAIN_AWAY_MS ?? '') ? N
 // LONG_AWAY_MS is for tests only.
 export const longAwayMs = /^\d+$/.test(process.env.LONG_AWAY_MS ?? '') ? Number(process.env.LONG_AWAY_MS) : 120_000;
 export function longAway(room, key, now = Date.now()) {
-  return !isConnected(room, key, now) && now - (room.lastSeen.get(key) ?? 0) >= longAwayMs;
+  // A modern phone may stop sending heartbeats before its transport closes. Use the same
+  // presence signal as rejoining and captain transfer, without shortening the reconnect grace.
+  return phoneGone(room, key, Math.max(longAwayMs, reconnectWindow), now);
 }
 
 export function trackConnection(room, key, response) {

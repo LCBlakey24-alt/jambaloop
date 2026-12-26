@@ -421,41 +421,69 @@ try {
     await finale(game, 'teams');
   }
 
-  // ---- Reduced motion and no WebGL: the flat wide lane rests on the stored result. ----
+  // ---- Reduced motion and no WebGL: keep the real settled rack visible, at both common TV sizes. ----
   if (run('flat')) {
-    const flatTv = await screen(browser, 1280, 720, {reduced: true});
-    const create = await tv.request.post(site + '/api/rooms', {data: {mode: 'strike', category: 'mixed', format: 'choice', count: 1, seconds: 0, playStyle: 'individual', strikeMode: 'storm'}});
-    const room = await create.json();
-    const url = site + '/api/rooms/' + room.code;
-    const seats = [];
-    for (const name of ['Sky', 'Lou']) seats.push(await (await tv.request.post(url + '/join', {data: {name}})).json());
-    const lobby = await (await tv.request.get(url, {headers: {'x-game-key': room.host}})).json();
-    assert.equal((await tv.request.post(url + '/advance', {headers: {'x-game-key': room.host}, data: {game: lobby.game, phase: lobby.phase, index: lobby.index, lobbyVersion: lobby.lobbyVersion}})).status(), 204);
-    await enter(flatTv, {code: room.code, key: room.host, host: true});
-    await flatTv.locator('.strike-stage.strike-tv .bowl-canvas').waitFor();
-    assert.equal(await flatTv.locator('.strike-alley-canvas').count(), 0, 'reduced motion never mounts the 3D alley');
-    for (const seat of seats) {
-      const own = await (await tv.request.get(url, {headers: {'x-game-key': seat.key}})).json();
-      assert.equal((await tv.request.post(url + '/strike', {headers: {'x-game-key': seat.key}, data: {game: own.game, throwId: own.strike.volley.throwId, aim: 0.1, power: 0.75, style: 'standard'}})).status(), 200);
+    async function checkFlatResult(flatTv, label, {reduced = false} = {}) {
+      const create = await tv.request.post(site + '/api/rooms', {data: {mode: 'strike', category: 'mixed', format: 'choice', count: 1, seconds: 0, playStyle: 'individual', strikeMode: 'storm'}});
+      assert.equal(create.status(), 201, await create.text());
+      const room = await create.json();
+      const url = site + '/api/rooms/' + room.code;
+      const seats = [];
+      for (const name of ['Sky', 'Lou']) {
+        const join = await tv.request.post(url + '/join', {data: {name}});
+        assert.equal(join.status(), 201, await join.text());
+        seats.push(await join.json());
+      }
+      const lobby = await (await tv.request.get(url, {headers: {'x-game-key': room.host}})).json();
+      assert.equal((await tv.request.post(url + '/advance', {headers: {'x-game-key': room.host}, data: {game: lobby.game, phase: lobby.phase, index: lobby.index, lobbyVersion: lobby.lobbyVersion}})).status(), 204);
+      await enter(flatTv, {code: room.code, key: room.host, host: true});
+      await flatTv.locator('.strike-stage.strike-tv .bowl-canvas').waitFor();
+      assert.equal(await flatTv.locator('[data-strike3d="ready"]').count(), 0, label + ': no 3D renderer');
+      if (reduced) assert.equal(await flatTv.locator('.strike-alley-canvas').count(), 0, 'reduced motion never mounts the 3D alley');
+      for (const seat of seats) {
+        const own = await (await tv.request.get(url, {headers: {'x-game-key': seat.key}})).json();
+        assert.equal((await tv.request.post(url + '/strike', {headers: {'x-game-key': seat.key}, data: {game: own.game, throwId: own.strike.volley.throwId, aim: 0.1, power: 0.75, style: 'standard'}})).status(), 200);
+      }
+      await flatTv.locator('[data-strike-call]:not([hidden])').waitFor({timeout: 20000});
+      await flatTv.waitForFunction(() => document.querySelector('[data-strike-alley]')?.dataset.stage === 'rest', null, {timeout: 5000});
+      const after = await (await tv.request.get(url, {headers: {'x-game-key': room.host}})).json();
+      const stored = after.strike.last.after;
+      const standing = stored.filter(pin => !pin.down).length;
+      assert.ok(standing > 0, label + ': the result must have upright pins to inspect');
+      await flatTv.waitForFunction(count => document.querySelector('[data-strike-alley]')?.dataset.standing === String(count), standing, {timeout: 5000});
+      assert.equal(Number(await flatTv.locator('[data-strike-alley]').getAttribute('data-standing')), standing, label + ': still shows the server\'s stored pins');
+      assert.equal(await flatTv.locator('[data-strike3d="ready"]').count(), 0, label + ': fallback persisted');
+      // Use the actual renderer projection and canvas pixel/CSS scaling, not an assumed fixed
+      // position. Keep the whole original pin deck plus any remaining upright pins above the call.
+      const geometry = await flatTv.evaluate(async ({lane, before, after}) => {
+        const {laneView} = await import('/bowl-lane.js');
+        const canvas = document.querySelector('[data-strike-alley] > .bowl-canvas');
+        const rect = canvas.getBoundingClientRect();
+        const view = laneView(lane, canvas.width, canvas.height, lane.halfWidth > 1 && canvas.width > canvas.height ? 0.24 : 0);
+        const deckBottom = Math.max(...[...before, ...after.filter(pin => !pin.down)].map(pin => {
+          const point = view.at(pin.x, pin.y);
+          return rect.top + (point.y + view.pinHeight * point.s * 0.045) * rect.height / canvas.height;
+        }));
+        const call = document.querySelector('[data-strike-call]');
+        const callBox = call.getBoundingClientRect();
+        const canvasBottom = rect.bottom;
+        return {deckBottom, callTop: callBox.top, callBottom: callBox.bottom, canvasBottom, width: innerWidth, height: innerHeight};
+      }, {lane: after.strike.last.lane ?? after.strike.lane, before: after.strike.last.before, after: stored});
+      await capture(flatTv, label);
+      assert.ok(geometry.callTop >= geometry.deckBottom + 4 && geometry.callBottom <= geometry.canvasBottom + 1,
+        label + ': result call must stay below the rack and inside the lane ' + JSON.stringify(geometry));
+      await fit(flatTv, '.strike-stage.strike-tv, .strike-board, [data-strike-call]');
     }
-    await flatTv.locator('[data-strike-call]:not([hidden])').waitFor({timeout: 20000});
-    const after = await (await tv.request.get(url, {headers: {'x-game-key': room.host}})).json();
-    const standing = after.strike.last.after.filter(pin => !pin.down).length;
-    // The flat lane settles a moment after the call shows, so wait (up to 5 s) for it to match the stored pins.
-    await flatTv.waitForFunction(count => document.querySelector('[data-strike-alley]').dataset.standing === String(count),
-      standing, {timeout: 5000}).catch(() => {});
-    const shownStanding = Number(await flatTv.locator('[data-strike-alley]').getAttribute('data-standing'));
-    assert.equal(shownStanding, standing, 'the flat lane rests on the server\'s stored pins');
-    await fit(flatTv, '.strike-stage.strike-tv, .strike-board');
-    await capture(flatTv, 'storm-tv-reduced-motion');
     const plain = await launch(['--disable-webgl', '--disable-3d-apis']);
     try {
-      const noGl = await screen(plain, 1280, 720);
-      await enter(noGl, {code: room.code, key: room.host, host: true});
-      await noGl.locator('.strike-stage.strike-tv .bowl-canvas').waitFor();
-      await noGl.waitForTimeout(1200);
-      assert.equal(await noGl.locator('[data-strike3d="ready"]').count(), 0, 'no alley without WebGL');
-      await capture(noGl, 'storm-tv-no-webgl');
+      for (const [width, height] of [[1280, 720], [1920, 1080]]) {
+        const flatTv = await screen(browser, width, height, {reduced: true});
+        try { await checkFlatResult(flatTv, 'storm-tv-reduced-motion-' + width, {reduced: true}); }
+        finally { await flatTv.context().close(); }
+        const noGl = await screen(plain, width, height);
+        try { await checkFlatResult(noGl, 'storm-tv-no-webgl-' + width); }
+        finally { await noGl.context().close(); }
+      }
     } finally {
       await plain.close();
     }

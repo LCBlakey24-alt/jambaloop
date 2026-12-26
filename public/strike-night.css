@@ -51,6 +51,11 @@
   #app .strike-tv > .strike-callout > strong { white-space:nowrap; }
   #app .strike-tv > .strike-callout > strong { font-size:calc(min(7.2,47/var(--letters,8))*var(--u)); }
   #app .strike-tv > .strike-news { font-size:calc(3.6*var(--u)); color:var(--sn-gold); }
+  /* Pin Storm's flat pin deck takes the top half of the lane. Put the result on the empty
+   * lower run-up, not on the pins that players are trying to count. The 3D broadcast stays unchanged. */
+  #app .strike-tv[data-strike-mode="storm"]:has(> .strike-alley:not([data-strike3d="ready"])) > .strike-callout {
+    left:calc(2.4*var(--u)); right:calc(30*var(--u)); top:auto; bottom:calc(7.4vh + 1.4*var(--u));
+  }
   /* On a wide lane the call lies over the sign and the pins, so it has a plate of its own. */
   #app .strike-tv:not([data-strike-mode="classic"]) > .strike-callout > strong { padding:calc(.7*var(--u)) calc(1.6*var(--u)); border-radius:calc(1.6*var(--u)); background:var(--plate); text-shadow:none; font-size:calc(min(6.4,43/var(--letters,8))*var(--u)); }
   .strike-callout > span { padding:calc(.4*var(--u)) calc(1.4*var(--u)); border-radius:calc(2*var(--u)); text-wrap:balance; background:var(--plate); font-size:max(18px,calc(2.1*var(--u))); }

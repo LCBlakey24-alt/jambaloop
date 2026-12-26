@@ -53,8 +53,7 @@ input{display:block;width:100%;min-height:44px;margin-top:4px;padding:6px 12px;f
 #circuit{min-height:min(54vh,690px);padding:0;isolation:isolate;background:linear-gradient(145deg,#1d4547,#102a33)}
 .track-heading{position:absolute;top:10px;left:14px;right:14px;z-index:1;pointer-events:none}
 time,#place{font-variant-numeric:tabular-nums}
-#world,#flat-course{position:absolute;inset:40px 0 0}
-#world canvas{display:block;width:100%;height:100%}
+#flat-course{position:absolute;inset:40px 0 0}
 #flat-course{display:block}
 .progress-line{position:relative;height:12px;border-radius:5px;background:repeating-linear-gradient(90deg,#36575c 0 9.5%,#527473 9.5% 10%)}
 #rankings{padding:0;list-style:none;margin:.7em 0 0}
@@ -102,7 +101,7 @@ main[data-role=phone] #circuit{min-height:clamp(165px,40svh,430px)}
 main[data-role=phone][data-phase=racing] .leaderboard{display:none}
 main[data-role=phone] #phone-lane{padding:clamp(10px,1.7vw,22px)}
 main[data-role=phone] .track-heading{top:5px}
-main[data-role=phone] #world,main[data-role=phone] #flat-course{top:29px}
+main[data-role=phone] #flat-course{top:29px}
 @media(max-height:660px) and (orientation:portrait){
   main[data-role=phone] header{margin-bottom:3px}main[data-role=phone] header a{min-height:33px}
   main[data-role=phone] #circuit{min-height:24svh}

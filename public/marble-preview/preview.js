@@ -1,5 +1,5 @@
 import {courseModel, createHeat, heatClock, marbles, practiceFieldIds, resolveCourse, standings} from './heat.js';
-import {mountFlatCourse} from './flat-course.js';
+import {mountRoadView} from './road-view.js';
 import {mountCoursePicker} from './course-picker.js';
 import {prepareMarbleScreen} from './screen.js';
 
@@ -11,8 +11,8 @@ const map = $('#map');
 // each starting grid; choosing one by name keeps it until it is changed.
 let courseChoice = 'random';
 let heatCourseId = resolveCourse(courseChoice);
-const flatCourse = mountFlatCourse(map, heatCourseId);
-const world = $('#world');
+// The practice race is drawn flat, like the room's (24 December 2026): a rolling road seen from above.
+const flatCourse = mountRoadView(map, heatCourseId);
 const grid = $('#grid');
 const picker = $('#ball-picker');
 const status = $('#race-status');
@@ -35,8 +35,6 @@ let lastGrid = -Infinity;
 let receiptUntil = 0;
 let lastHazardId;
 let lastBumpTime = -Infinity;
-let course;
-let generation = 0;
 
 function label(element, text) {
   if (element.textContent !== text) element.textContent = text;
@@ -52,7 +50,7 @@ else $('#home-link').removeAttribute('href');
 function showCourse() {
   const model = courseModel(heatCourseId);
   label($('.series'), model.name);
-  world.dataset.course = model.id;
+  map.dataset.course = model.id;
   flatCourse.setCourse(model.id);
   $('.gates').replaceChildren(...model.layout.hazards.map(hazard => {
     const stripe = document.createElement('s');
@@ -90,29 +88,11 @@ for (const marble of marbles) {
   positions.set(marble.id,{button,row,rank:row.firstElementChild,result:row.lastElementChild});
 }
 
-function restoreMap() {
-  const previous = course;
-  course = undefined;
-  previous?.dispose();
-  map.hidden = false;
-}
-async function chooseRenderer() {
-  const version = ++generation;
+// A phone rides with the marble it picked; a wider screen watches the leaders, as the room's TV does.
+function chooseRenderer() {
   const view = phoneCamera.matches ? 'pov' : 'tv';
-  world.dataset.view = view;
-  restoreMap();
-  if (motion.matches) return;
-  try {
-    const {mountCourse} = await import('./course.js');
-    if (version !== generation) return;
-    const next = await mountCourse(world,{view,marbleId:playerId,course:heatCourseId});
-    if (version !== generation) return next.dispose();
-    course = next;
-    next.draw(standings(racers, elapsed),playerId);
-    map.hidden = true;
-  } catch {
-    if (version === generation) restoreMap();
-  }
+  map.dataset.view = view;
+  flatCourse.setMarkerScale(view === 'tv' ? 1.5 : 1);
 }
 
 function setPhase(next) {
@@ -139,7 +119,7 @@ function prepareField(id) {
 }
 function selectMarble(id) {
   playerId = id;
-  world.dataset.marbleId = id;
+  map.dataset.marbleId = id;
   const mine = marbles.find(marble => marble.id === id);
   document.documentElement.style.setProperty('--selected',mine.color);
   for (const [key, {button,row}] of positions) {
@@ -169,10 +149,7 @@ function coaching(player) {
 function present() {
   const rows = standings(racers,elapsed);
   const player = rows.find(row => row.id === playerId);
-  if (course) {
-    try { course.draw(rows,playerId); } catch { restoreMap(); }
-  }
-  if (!map.hidden) flatCourse.draw(rows,playerId,elapsed);
+  flatCourse.draw(rows,playerId,elapsed);
   $('#needle').style.left = player.progress * 100 + '%';
   // The heat ends a set time after the winner, or when every marble is in (heatClock, shared with the room).
   const {cutoffMs, endMs} = heatClock(racers);
@@ -293,7 +270,6 @@ $('#rematch').addEventListener('click',() => { startingGrid(); positions.get(pla
 for (const preference of [phoneCamera,motion]) {
   preference.addEventListener('change',() => { chooseRenderer(); present(); });
 }
-world.addEventListener('marble-context-lost',() => { generation++; restoreMap(); present(); });
 document.addEventListener('visibilitychange',() => {
   if (phase !== 'racing') return;
   if (document.hidden) {
@@ -305,7 +281,7 @@ document.addEventListener('visibilitychange',() => {
     frame = requestAnimationFrame(tick);
   }
 });
-window.addEventListener('pagehide',() => { generation++; cancelAnimationFrame(frame); restoreMap(); });
+window.addEventListener('pagehide',() => { cancelAnimationFrame(frame); });
 window.addEventListener('pageshow',event => {
   if (!event.persisted) return;
   chooseRenderer();

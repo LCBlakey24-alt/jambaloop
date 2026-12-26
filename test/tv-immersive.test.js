@@ -39,14 +39,16 @@ test('the entrances on the TV are flat and opt-out', () => {
   assert.doesNotMatch(css, /perspective|rotateX|rotateY|translateZ/);
 });
 
-test('Pinfall Party and Marble Race are the only screens that load a 3D library', () => {
+// Marble Race's own 3D scene went on 24 December 2026: it is drawn flat (public/marble-preview/road-view.js).
+test('Pinfall Party is the only screen that loads a 3D library', () => {
   const uses = (folder, inside = '') => readdirSync(new URL('../public/' + folder, import.meta.url), { withFileTypes: true }).flatMap(entry => {
     const name = inside + entry.name;
-    if (entry.isDirectory()) return ['marble-preview', 'three-addons', 'vendor'].includes(entry.name) ? [] : uses(folder + entry.name + '/', name + '/');
+    if (entry.isDirectory()) return ['three-addons', 'vendor'].includes(entry.name) ? [] : uses(folder + entry.name + '/', name + '/');
     return entry.name.endsWith('.js') && /vendor\/three|three-addons|getContext\(['"]webgl/.test(read('public/' + folder + entry.name)) ? [name] : [];
   });
   assert.deepEqual(uses('').filter(name => !/^(strike-|bowl-)/.test(name)), []);
-  for (const gone of ['race-3d.js', 'race-driver.js', 'race-world.js', 'quiz-race-track.js', 'board.js', 'main-event-ring.js', 'relic-fight-arena3d.js', 'over-the-edge/tray-3d.js', 'models/cars', 'models/racing'])
+  for (const gone of ['race-3d.js', 'race-driver.js', 'race-world.js', 'quiz-race-track.js', 'board.js', 'main-event-ring.js', 'relic-fight-arena3d.js', 'over-the-edge/tray-3d.js', 'models/cars', 'models/racing',
+    'marble-preview/course.js', 'marble-preview/camera-fit.js', 'marble-preview/assets'])
     assert.equal(existsSync(new URL('../public/' + gone, import.meta.url)), false, gone);
   assert.doesNotMatch(html + app, /data-views|dataset\.views|flat-views/, 'no switch between two kinds of view is left');
 });

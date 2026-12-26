@@ -3,7 +3,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {attachHeatWorld, courseModel, createHeatWorld, marbles, seededRandom, standings, stepMs} from '../public/marble-preview/heat.js';
-import {broadcastPack, fitBroadcast, packSize} from '../public/marble-preview/camera-fit.js';
 
 const field = n => createHeatWorld(seededRandom(312), marbles.slice(0,n).map(m=>m.id), 'cascade');
 const block = (world,id,t) => standings(world.racers,t).find(row=>row.gates).gates.find(g=>g.id===id).block;
@@ -39,24 +38,5 @@ test('an opened gate lets a chaser through, while small fields and legacy handov
     if (n===13) world.bodies[0].clearedThrough=gate.s+1;
     assert.equal(block(world,gate.id,200),n===13?null:'all');
     assert.equal(chaser.s>gate.s,n===13,'a closed panel still stops the marble');
-  }
-});
-
-test('the chase pack stays in shot when the most recent finisher is too far ahead', () => {
-  const lead={x:0,y:0,pad:.75}, road={x:3,y:0,pad:.5}, rival={x:-2,y:0,pad:.75};
-  const distant={x:28,y:1,pad:.75,crossed:true}, photo={...distant,x:4};
-  assert.deepEqual(broadcastPack([lead,road,distant,rival],16/9,5.5),[lead,road,rival]);
-  assert.deepEqual(broadcastPack([lead,road,photo,rival],16/9,5.5),[lead,road,photo,rival]);
-  assert.deepEqual(broadcastPack([photo,distant],16/9,5.5),[photo]);
-  assert.deepEqual(broadcastPack([],16/9,5.5),[]);
-});
-
-test('the single-pass camera fit agrees with fitting each prefix on phones and TVs', () => {
-  const random=seededRandom(3851);
-  for(const aspect of [390/844,1,16/9]) for(let i=0;i<50;i++){
-    const points=Array.from({length:24},(_,j)=>({x:j*random(),y:j*random(),pad:.1+random()}));
-    let count=1;
-    while(count<points.length&&fitBroadcast(points.slice(0,count+1),aspect,null,1,0).halfY<=5.5) count++;
-    assert.equal(packSize(points,aspect,5.5),count);
   }
 });

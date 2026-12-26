@@ -1,7 +1,7 @@
 // Marble Race courses (7 December 2026). Each course is plain data: a plan of
 // straight rows, circular turns and spirals in metres, the height at the start
 // of every plan segment, and the features the field meets. layout.js,
-// course-profile.js, dynamics.js, heat.js, course.js and flat-course.js all
+// course-profile.js, dynamics.js, heat.js, road-view.js and flat-course.js all
 // build from one of these definitions, so the server, every screen and the flat
 // map agree on the same course. All three keep the Kenney Marble Kit's yellow
 // and purple Variation B palette; only the sky, light and accent pieces differ.
